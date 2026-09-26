@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+shield:
+  name: extra_module_shield
+  full_name: Extra-module fixture shield
+  vendor: none
+  template: true
