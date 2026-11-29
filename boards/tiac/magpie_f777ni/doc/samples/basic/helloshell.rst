@@ -72,9 +72,9 @@ prompt. All shell commands are available and would looks like:
            devmem     : Read/write physical memory
                         Usage:
                         Read memory at address with optional width:
-                        devmem address [width]
+                        devmem <address> [<width>]
                         Write memory at address with mandatory width and value:
-                        devmem address <width> <value>
+                        devmem <address> <width> <value>
            eeprom     : EEPROM shell commands
            flash      : Flash shell commands
            gpio       : GPIO commands
@@ -153,7 +153,7 @@ Simple test execution on target
               DT node labels: gpioj
             - gpio\ @\ 40022000 (READY)
               DT node labels: gpioi
-            - gpio\ @\ 40021C00 (READY)
+            - gpio\ @\ 40021c00 (READY)
               DT node labels: gpioh
             - gpio\ @\ 40021800 (READY)
               DT node labels: gpiog
@@ -161,7 +161,7 @@ Simple test execution on target
               DT node labels: gpiof
             - gpio\ @\ 40021000 (READY)
               DT node labels: gpioe
-            - gpio\ @\ 40020C00 (READY)
+            - gpio\ @\ 40020c00 (READY)
               DT node labels: gpiod
             - gpio\ @\ 40020800 (READY)
               DT node labels: gpioc
@@ -171,29 +171,29 @@ Simple test execution on target
               DT node labels: gpioa
             - interrupt-controller\ @\ 40013c00 (READY)
               DT node labels: exti
+            - rtc\ @\ 40002800 (READY)
+              DT node labels: rtc
             - rng\ @\ 50060800 (READY)
               DT node labels: rng
+            - flash-controller\ @\ 40023c00 (READY)
+              DT node labels: flash
             - serial\ @\ 40007800 (READY)
               DT node labels: uart7
             - serial\ @\ 40004c00 (READY)
               DT node labels: uart4 tmph_serial1 tmph_serial
-            - rtc\ @\ 40002800 (READY)
-              DT node labels: rtc
             - adc\ @\ 40012200 (READY)
               DT node labels: adc3 tmph_adc
-            - flash-controller\ @\ 40023c00 (READY)
-              DT node labels: flash
+            - adc\ @\ 40012000 (READY)
+              DT node labels: adc123_common
             - i2c\ @\ 40006000 (READY)
               DT node labels: i2c4 tmph_i2c1 tmph_i2c
             - i2c\ @\ 40005800 (READY)
               DT node labels: i2c2
             - pwm (READY)
               DT node labels: pwm8 tmph_pwms
-            - spi\ @\ 40013400 (READY)
-              DT node labels: spi4 tmph_spi1 tmph_spi
             - mdio (READY)
               DT node labels: mdio
-            - ethernet (READY)
+            - ethernet\ @\ 40028000 (READY)
               DT node labels: mac
             - ethernet-phy\ @\ 0 (READY)
               DT node labels: eth_phy
@@ -266,7 +266,7 @@ Simple test execution on target
             adc\ @\ 40012200:
             Gain: 1
             Reference: INTERNAL
-            Acquisition Time: 0
+            Acquisition Time: default
             Channel ID: 9
             Differential: 0
             Resolution: 12
@@ -406,17 +406,17 @@ Simple test execution on target
             Default interface: 1
 
 
-            Interface eth0 (0x200216d0) (Ethernet) [1]
+            Interface eth0 (0x20021410) (Ethernet) [1]
             ===================================
             Link addr : **02:80:E1:4F:98:16**
             MTU       : 1500
             Flags     : AUTO_START,IPv4,IPv6
-            Device    : **ethernet** (0x8033e2c)
+            Device    : **ethernet@40028000** (0x80379bc)
             Status    : oper=UP, admin=UP, carrier=ON
             Ethernet capabilities supported:
                     10 Mbits
                     100 Mbits
-            Ethernet PHY device: **ethernet-phy@0** (0x8033e4c)
+            Ethernet PHY device: **ethernet-phy@0** (0x80379dc)
             Ethernet link speed: **100 Mbits full-duplex**
             IPv6 unicast addresses (max 2):
                     fe80::80:e1ff:fee1:9a39 autoconf preferred infinite
@@ -434,7 +434,7 @@ Simple test execution on target
             IPv4 unicast addresses (max 1):
                     **192.168.10.197**/255.255.255.0 DHCP preferred
             IPv4 multicast addresses (max 2):
-                    224.0.0.1
+                    <none>
             IPv4 gateway : 192.168.10.1
             DHCPv4 lease time : 28800
             DHCPv4 renew time : 14400
@@ -474,6 +474,9 @@ Simple test execution on target
             :bgn:`uart:~$` **net ping -p 0 -c 1 192.168.10.1**
             PING 192.168.10.1
             28 bytes from 192.168.10.1 to **192.168.10.197**: icmp_seq=1 ttl=64 time=0 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 0/0/0 ms
 
       .. container:: highlight highlight-console notranslate
 
@@ -481,7 +484,10 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net ping -p 0 -c 1 192.178.183.100**
             PING 192.178.183.100
-            28 bytes from 192.178.183.100 to **192.168.10.197**: icmp_seq=1 ttl=113 time=16 ms
+            28 bytes from 192.178.183.100 to **192.168.10.197**: icmp_seq=1 ttl=114 time=16 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 16/16/16 ms
 
       .. container:: highlight highlight-console notranslate
 
@@ -489,7 +495,10 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net ping -p 0 -c 1 8.8.8.8**
             PING 8.8.8.8
-            28 bytes from 8.8.8.8 to **192.168.10.197**: icmp_seq=1 ttl=117 time=17 ms
+            28 bytes from 8.8.8.8 to **192.168.10.197**: icmp_seq=1 ttl=118 time=17 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 17/17/17 ms
 
       .. container:: highlight highlight-console notranslate
 

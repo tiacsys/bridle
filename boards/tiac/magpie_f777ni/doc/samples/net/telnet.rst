@@ -29,7 +29,7 @@ Build and flash TELNET Console as follows:
       :build-dir: telnet-magpie_f777ni
       :board: magpie_f777ni
       :gen-args: \
-          -DCONFIG_NET_DHCPV4=y -DCONFIG_LOG=y -DCONFIG_NET_LOG=y \
+          -DCONFIG_ETH_DRIVER=y -DCONFIG_NET_DHCPV4=y -DCONFIG_LOG=y -DCONFIG_NET_LOG=y \
           -DCONFIG_GPIO=y -DCONFIG_GPIO_SHELL=y -DCONFIG_I2C=y -DCONFIG_I2C_SHELL=y
       :west-args: -p
       :goals: flash
@@ -49,9 +49,9 @@ are shown on the console like this:
          \*\*\* Booting Zephyr OS build |zephyr_version_em|\ *…* \*\*\*
          [00:00:00.058,000] <inf> shell_telnet: Telnet shell backend initialized
          [00:00:00.058,000] <inf> net_config: Initializing network
-         [00:00:00.058,000] <inf> net_config: Waiting interface 1 (0x200214c8) to be up...
+         [00:00:00.058,000] <inf> net_config: Waiting interface 1 (0x20021208) to be up...
          [00:00:02.453,000] <inf> phy_mii: PHY (0) Link speed **100 Mb**, **full duplex**
-         [00:00:02.459,000] <inf> net_config: Interface 1 (0x200214c8) coming up
+         [00:00:02.459,000] <inf> net_config: Interface 1 (0x20021208) coming up
          [00:00:02.459,000] <inf> net_config: IPv4 address: 192.0.2.1
          [00:00:02.459,000] <inf> net_config: Running dhcpv4 client...
          [00:00:02.460,000] <inf> net_telnet_sample: Starting Telnet sample
@@ -77,23 +77,23 @@ the network interface, and has received an IPv4 address by typing on Linux host:
 
             :bgn:`$` **ping -c3 192.168.10.197**
             PING 192.168.10.197 (192.168.10.197) 56(84) bytes of data.
-            64 bytes from 192.168.10.197: icmp_seq=1 ttl=64 time=0.738 ms
-            64 bytes from 192.168.10.197: icmp_seq=2 ttl=64 time=0.391 ms
-            64 bytes from 192.168.10.197: icmp_seq=3 ttl=64 time=0.403 ms
+            64 bytes from 192.168.10.197: icmp_seq=1 ttl=64 time=0.699 ms
+            64 bytes from 192.168.10.197: icmp_seq=2 ttl=64 time=0.442 ms
+            64 bytes from 192.168.10.197: icmp_seq=3 ttl=64 time=0.436 ms
 
             --- 192.168.10.197 ping statistics ---
-            3 packets transmitted, 3 received, 0% packet loss, time 2043ms
-            rtt min/avg/max/mdev = 0.391/0.510/0.738/0.160 ms
+            3 packets transmitted, 3 received, 0% packet loss, time 2056ms
+            rtt min/avg/max/mdev = 0.436/0.525/0.699/0.122 ms
 
             :bgn:`$` **nmap -Pn 192.168.10.197**
             Starting Nmap 7.80 ( https://nmap.org ) at … … …
             Nmap scan report for 192.168.10.197
-            Host is up (0.00057s latency).
+            Host is up (0.00053s latency).
             Not shown: 999 closed ports
             PORT   STATE SERVICE
             23/tcp open  telnet
 
-            Nmap done: 1 IP address (1 host up) scanned in 1.69 seconds
+            Nmap done: 1 IP address (1 host up) scanned in 2.84 seconds
 
 At this point you should be able to connect via ``telnet`` over the network.
 On your Linux host:
@@ -139,7 +139,7 @@ or ``kernel version``.
            DT node labels: gpioj
          - gpio\ @\ 40022000 (READY)
            DT node labels: gpioi
-         - gpio\ @\ 40021C00 (READY)
+         - gpio\ @\ 40021c00 (READY)
            DT node labels: gpioh
          - gpio\ @\ 40021800 (READY)
            DT node labels: gpiog
@@ -147,7 +147,7 @@ or ``kernel version``.
            DT node labels: gpiof
          - gpio\ @\ 40021000 (READY)
            DT node labels: gpioe
-         - gpio\ @\ 40020C00 (READY)
+         - gpio\ @\ 40020c00 (READY)
            DT node labels: gpiod
          - gpio\ @\ 40020800 (READY)
            DT node labels: gpioc
@@ -157,23 +157,21 @@ or ``kernel version``.
            DT node labels: gpioa
          - interrupt-controller\ @\ 40013c00 (READY)
            DT node labels: exti
+         - rtc\ @\ 40002800 (READY)
+           DT node labels: rtc
          - rng\ @\ 50060800 (READY)
            DT node labels: rng
          - serial\ @\ 40007800 (READY)
            DT node labels: uart7
          - serial\ @\ 40004c00 (READY)
            DT node labels: uart4 tmph_serial1 tmph_serial
-         - rtc\ @\ 40002800 (READY)
-           DT node labels: rtc
          - i2c\ @\ 40006000 (READY)
            DT node labels: i2c4 tmph_i2c1 tmph_i2c
          - i2c\ @\ 40005800 (READY)
            DT node labels: i2c2
-         - spi\ @\ 40013400 (READY)
-           DT node labels: spi4 tmph_spi1 tmph_spi
          - mdio (READY)
            DT node labels: mdio
-         - ethernet (READY)
+         - ethernet\ @\ 40028000 (READY)
            DT node labels: mac
          - ethernet-phy\ @\ 0 (READY)
            DT node labels: eth_phy

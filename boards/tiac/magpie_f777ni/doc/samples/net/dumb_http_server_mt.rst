@@ -31,7 +31,7 @@ this:
       :app: zephyr/samples/net/sockets/dumb_http_server_mt
       :build-dir: dumb_http_server_mt-magpie_f777ni
       :board: magpie_f777ni
-      :gen-args: -DCONFIG_NET_UDP=y -DCONFIG_NET_DHCPV4=y
+      :gen-args: -DCONFIG_ETH_DRIVER=y -DCONFIG_NET_UDP=y -DCONFIG_NET_DHCPV4=y
       :west-args: -p
       :goals: flash
       :host-os: unix
@@ -49,9 +49,9 @@ are shown on the console like this:
          [00:00:00.050,000] <inf> phy_mii: PHY (0) ID 221560
          \*\*\* Booting Zephyr OS build |zephyr_version_em|\ *…* \*\*\*
          [00:00:00.059,000] <inf> net_config: Initializing network
-         [00:00:00.059,000] <inf> net_config: Waiting interface 1 (0x20021b08) to be up...
+         [00:00:00.059,000] <inf> net_config: Waiting interface 1 (0x20021810) to be up...
          [00:00:02.453,000] <inf> phy_mii: PHY (0) Link speed **100 Mb**, **full duplex**
-         [00:00:02.460,000] <inf> net_config: Interface 1 (0x20021b08) coming up
+         [00:00:02.460,000] <inf> net_config: Interface 1 (0x20021810) coming up
          [00:00:02.460,000] <inf> net_config: IPv4 address: 192.0.2.1
          [00:00:02.460,000] <inf> net_config: Running dhcpv4 client...
          [00:00:02.561,000] <inf> net_config: IPv6 address: 2001:db8::1

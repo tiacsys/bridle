@@ -28,6 +28,7 @@ Build and flash DHCPv4 Client as follows:
       :app: zephyr/samples/net/dhcpv4_client
       :build-dir: dhcpv4_client-magpie_f777ni
       :board: magpie_f777ni
+      :gen-args: -DCONFIG_ETH_DRIVER=y
       :west-args: -p
       :goals: flash
       :host-os: unix
@@ -45,7 +46,7 @@ are shown on the console like this:
          [00:00:00.050,000] <inf> phy_mii: PHY (0) ID 221560
          \*\*\* Booting Zephyr OS build |zephyr_version_em|\ *…* \*\*\*
          [00:00:00.057,000] <inf> net_dhcpv4_client_sample: Run dhcpv4 client
-         [00:00:00.057,000] <inf> net_dhcpv4_client_sample: Start on **ethernet**: index=1
+         [00:00:00.057,000] <inf> net_dhcpv4_client_sample: Start on **ethernet@40028000**: index=1
          [00:00:02.453,000] <inf> phy_mii: PHY (0) Link speed **100 Mb**, **full duplex**
          [00:00:06.460,000] <inf> net_dhcpv4_client_sample: DHCP Option 42: 192.168.10.1
          [00:00:06.460,000] :byl:`<wrn> net_dhcpv4: DHCP server provided more DNS servers than can be saved`
@@ -71,13 +72,13 @@ an IPv4 address by typing on Linux host:
 
             :bgn:`$` **ping -c3 192.168.10.197**
             PING 192.168.10.197 (192.168.10.197) 56(84) bytes of data.
-            64 bytes from 192.168.10.197: icmp_seq=1 ttl=64 time=0.614 ms
-            64 bytes from 192.168.10.197: icmp_seq=2 ttl=64 time=0.418 ms
-            64 bytes from 192.168.10.197: icmp_seq=3 ttl=64 time=0.417 ms
+            64 bytes from 192.168.10.197: icmp_seq=1 ttl=64 time=0.581 ms
+            64 bytes from 192.168.10.197: icmp_seq=2 ttl=64 time=0.345 ms
+            64 bytes from 192.168.10.197: icmp_seq=3 ttl=64 time=0.402 ms
 
             --- 192.168.10.197 ping statistics ---
-            3 packets transmitted, 3 received, 0% packet loss, time 2033ms
-            rtt min/avg/max/mdev = 0.417/0.483/0.614/0.092 ms
+            3 packets transmitted, 3 received, 0% packet loss, time 2026ms
+            rtt min/avg/max/mdev = 0.345/0.442/0.581/0.100 ms
 
 On Zephyr, Shell command line:
 
@@ -94,22 +95,22 @@ On Zephyr, Shell command line:
             Default interface: 1
 
 
-            Interface eth0 (0x20020ec8) (Ethernet) [1]
+            Interface eth0 (0x20020e10) (Ethernet) [1]
             ===================================
             Link addr : **02:80:E1:4F:98:16**
             MTU       : 1500
             Flags     : AUTO_START,IPv4
-            Device    : **ethernet** (0x8021044)
+            Device    : **ethernet@40028000** (0x80223e8)
             Status    : oper=UP, admin=UP, carrier=ON
             Ethernet capabilities supported:
                     10 Mbits
                     100 Mbits
-            Ethernet PHY device: **ethernet-phy@0** (0x8021064)
+            Ethernet PHY device: **ethernet-phy@0** (0x8022408)
             Ethernet link speed: **100 Mbits full-duplex**
             IPv4 unicast addresses (max 1):
                     **192.168.10.197**/255.255.255.0 DHCP preferred
             IPv4 multicast addresses (max 2):
-                    224.0.0.1
+                    <none>
             IPv4 gateway : 192.168.10.1
             DHCPv4 lease time : 28800
             DHCPv4 renew time : 14400
@@ -126,6 +127,9 @@ On Zephyr, Shell command line:
             :bgn:`uart:~$` **net ping -p 0 -c 1 192.168.10.1**
             PING 192.168.10.1
             28 bytes from 192.168.10.1 to **192.168.10.197**: icmp_seq=0 ttl=64 time=0 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 0/0/0 ms
 
       .. container:: highlight highlight-console notranslate
 
@@ -134,4 +138,4 @@ On Zephyr, Shell command line:
             :bgn:`uart:~$` **net arp**
                  Interface  Link              Address
             [ 0] 1          BC:EE:7B:32:E5:D0 192.168.10.1
-            [ 1] 1          00:80:77:84:BF:81 192.168.10.10
+            [ 1] 1          6A:B2:C3:64:D2:F1 192.168.10.167
