@@ -364,7 +364,7 @@ You should see the following message on the console (e.g. on |RPi Pico W|):
          \*\*\* Booting Zephyr OS build |zephyr_version_em|\ *…*\*\*\*
          Hello World! I'm THE SHELL from rpi_pico
          [00:00:03.473,000] <inf> net_config: Initializing network
-         [00:00:03.473,000] <inf> net_config: Waiting interface 1 (0x200014e8) to be up...
+         [00:00:03.473,000] <inf> net_config: Waiting interface 1 (0x200016e0) to be up...
 
 Simple test execution on target
 -------------------------------
@@ -393,11 +393,11 @@ Simple test execution on target
             :bgn:`uart:~$` **wifi connect -s <SSID> -k <key_management> -p <passphrase>**
             Connected
             Connection requested
-            [00:00:13.732,000] <inf> net_config: Interface 1 (0x200014e8) coming up
+            [00:00:13.732,000] <inf> net_config: Interface 1 (0x200016e0) coming up
             [00:00:13.733,000] <inf> net_config: Running dhcpv4 client...
             [00:00:13.733,000] <inf> net_config: Running dhcpv6 client...
-            [00:00:13.831,000] <inf> net_dhcpv4: Received: **192.168.10.197**
-            [00:00:13.832,000] <inf> net_config: IPv4 address: **192.168.10.197**
+            [00:00:13.831,000] <inf> net_dhcpv4: Received: **192.168.10.137**
+            [00:00:13.832,000] <inf> net_config: IPv4 address: **192.168.10.137**
             [00:00:13.832,000] <inf> net_config: Lease time: 28800 seconds
             [00:00:13.833,000] <inf> net_config: Subnet: 255.255.255.0
             [00:00:13.833,000] <inf> net_config: Router: 192.168.10.1
@@ -412,7 +412,7 @@ Simple test execution on target
          .. parsed-literal::
 
             :bgn:`uart:~$` **date get**
-            2026-07-16 20:46:28 UTC
+            2026-11-29 09:49:54 UTC
 
       .. container:: highlight highlight-console notranslate
 
@@ -422,7 +422,7 @@ Simple test execution on target
             Default interface: 1
 
 
-            Interface wlan0 (0x200014e8) (WiFi) [1]
+            Interface wlan0 (0x200016e0) (WiFi) [1]
             ===============================
             Link addr : **29:F7:28:FC:67:1C**
             MTU       : 1500
@@ -435,25 +435,31 @@ Simple test execution on target
             IPv6 unicast addresses (max 2):
                     fe80::2acd:c1ff:fe02:74f4 autoconf preferred infinite
                     fd9c:33d7:ba99:0:2acd:c1ff:fe02:74f4 autoconf preferred infinite
+                    fd9c:33d7:ba99::84c DHCP preferred
             IPv6 multicast addresses (max 3):
                     ff02::1
                     ff02::1:ff02:74f4
+                    ff02::1:ff00:84c
             IPv6 prefixes (max 2):
-                    fd9c:33d7:ba99::/64 infinite
+                    fd9c:33d7:ba99::/64
             IPv6 hop limit           : 64
             IPv6 base reachable time : 30000
-            IPv6 reachable time      : 20783
+            IPv6 reachable time      : 44313
             IPv6 retransmit timer    : 0
-            DHCPv6 state             : disabled
+            DHCPv6 renewal time (T1) : 1469139 ms
+            DHCPv6 rebind time (T2)  : 2279139 ms
+            DHCPv6 expire time       : 196905 ms
+            DHCPv6 address           : fd9c:33d7:ba99::84c
+            DHCPv6 state             : bound
             IPv4 unicast addresses (max 1):
-                    **192.168.10.197**/255.255.255.0 DHCP preferred
+                    **192.168.10.137**/255.255.255.0 DHCP preferred
             IPv4 multicast addresses (max 2):
-                    224.0.0.1
+                    <none>
             IPv4 gateway : 192.168.10.1
             DHCPv4 lease time : 28800
             DHCPv4 renew time : 14400
             DHCPv4 server     : 192.168.10.10
-            DHCPv4 requested  : 192.168.10.197
+            DHCPv4 requested  : 192.168.10.137
             DHCPv4 state      : bound
             DHCPv4 attempts   : 1
             DHCPv4 state      : bound
@@ -467,9 +473,9 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net dns**
             DNS servers:
+                    [fd9c:33d7:ba99::1]:53 via wlan0 (IPv6 RA)
                     192.168.10.10:53 via wlan0 (DHCP)
                     192.168.10.20:53 via wlan0 (DHCP)
-                    [fd9c:33d7:ba99::1]:53 via wlan0 (IPv6 RA)
             Pending queries:
 
       .. container:: highlight highlight-console notranslate
@@ -495,7 +501,10 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net ping -p 0 -c 1 8.8.8.8**
             PING 8.8.8.8
-            28 bytes from 8.8.8.8 to 192.168.10.197: icmp_seq=1 ttl=118 time=25 ms
+            28 bytes from 8.8.8.8 to 192.168.10.137: icmp_seq=1 ttl=118 time=45 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 45/45/45 ms
 
       .. container:: highlight highlight-console notranslate
 
@@ -503,7 +512,10 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net ping -p 0 -c 1 192.168.10.1**
             PING 192.168.10.1
-            28 bytes from 192.168.10.1 to 192.168.10.197: icmp_seq=1 ttl=64 time=9 ms
+            28 bytes from 192.168.10.1 to 192.168.10.137: icmp_seq=1 ttl=64 time=6 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 6/6/6 ms
 
       .. container:: highlight highlight-console notranslate
 
@@ -511,7 +523,10 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net ping -p 0 -c 1 fd9c:33d7:ba99::1**
             PING fd9c:33d7:ba99::1
-            8 bytes from fd9c:33d7:ba99::1 to fd9c:33d7:ba99:0:2acd:c1ff:fe02:74f4: icmp_seq=1 ttl=64 time=15 ms
+            8 bytes from fd9c:33d7:ba99::1 to fd9c:33d7:ba99::84c: icmp_seq=1 ttl=64 time=10 ms
+            --- ping statistics ---
+            1 packets transmitted, 1 received, 0% packet loss
+            rtt min/avg/max = 10/10/10 ms
 
    .. admonition:: ARP list, list of connections, and interface statistics
       :class: note dropdown
@@ -521,24 +536,24 @@ Simple test execution on target
          .. parsed-literal::
 
             :bgn:`uart:~$` **net arp**
-                 Interface  Link              Address
-            [ 0] 1          BC:EE:7B:32:E5:D0 192.168.10.1
-            [ 1] 1          00:80:77:84:BF:81 192.168.10.10
+                 Interface  Link              Type     Address
+            [ 0] 1          BC:EE:7B:32:E5:D0 dynamic  192.168.10.1
+            [ 1] 1          00:80:77:84:BF:81 dynamic  192.168.10.10
 
          .. parsed-literal::
 
             :bgn:`uart:~$` **net conn**
                  Context    Iface  Flags            Local             Remote
-            [ 1] 0x20005c8c 1      4DU      0.0.0.0:42759          0.0.0.0:0
-            [ 2] 0x20005d3c 1      4DU      0.0.0.0:38313          0.0.0.0:0
-            [ 3] 0x20005dec 1      6DU         [::]:38774             [::]:0
+            [ 1] 0x20005f2c 1      6DU         [::]:62797             [::]:0
+            [ 2] 0x20005fe8 1      4DU      0.0.0.0:52110          0.0.0.0:0
+            [ 3] 0x200060a4 1      4DU      0.0.0.0:62125          0.0.0.0:0
 
                  Handler    Callback  Proto            Local                  Remote
-            [ 1] 0x20006510 0x10024b79  UDP       [::]:38774                  [::]:0
-            [ 2] 0x200065a0 0x10024b79  UDP    0.0.0.0:38313               0.0.0.0:0
-            [ 3] 0x20006558 0x10024b79  UDP    0.0.0.0:42759               0.0.0.0:0
-            [ 4] 0x200065e8 0x10030165  UDP         [::]:546                  [::]:0
-            [ 5] 0x20006630 0x100310d9  UDP       0.0.0.0:68               0.0.0.0:0
+            [ 1] 0x2000688c 0x10029721  UDP       [::]:62797                  [::]:0
+            [ 2] 0x20006844 0x10029721  UDP    0.0.0.0:62125               0.0.0.0:0
+            [ 3] 0x200067fc 0x10029721  UDP    0.0.0.0:52110               0.0.0.0:0
+            [ 4] 0x200068d4 0x10035069  UDP         [::]:546                  [::]:0
+            [ 5] 0x2000691c 0x100361f5  UDP       0.0.0.0:68               0.0.0.0:0
 
             TCP        Context   Src port Dst port   Send-Seq   Send-Ack  MSS    State
             No TCP connections
@@ -548,18 +563,17 @@ Simple test execution on target
 
             :bgn:`uart:~$` **net stats**
 
-            Interface 0x200014e8 (WiFi) [1]
+            Interface 0x200016e0 (WiFi) [1]
             ===============================
-            IPv6 recv      34       sent    38      drop    3       forwarded       0
-            IPv6 ND recv   21       sent    22      drop    1
-            IPv6 MLD recv  0        sent    2       drop    0
-            IPv4 recv      40       sent    39      drop    2       forwarded       0
-            IP vhlerr      49       hblener 0       lblener 0
-            IP fragerr     0        chkerr  0       protoer 49
-            ICMP recv      61       sent    64      drop    0
+            IPv6 recv      32       sent    48      drop    0       forwarded       0
+            IPv6 ND recv   26       sent    29      drop    3
+            IPv6 MLD recv  0        sent    11      drop    0
+            IPv4 recv      9        sent    10      drop    1       forwarded       0
+            IP vhlerr      0        hblener 0       lblener 0
+            IP fragerr     0        chkerr  0       protoer 0
+            ICMP recv      29       sent    43      drop    0
             ICMP typeer    0        chkerr  0
-            IGMP recv      0        sent    0       drop    0
-            UDP recv       8        sent    8       drop    5
+            UDP recv       11       sent    10      drop    1
             UDP chkerr     0
             TCP bytes recv 0        sent    0       resent  0
             TCP seg recv   0        sent    0       drop    0
@@ -567,10 +581,10 @@ Simple test execution on target
             TCP seg rsterr 0        rst     0
             TCP conn drop  0        connrst 0
             TCP pkt drop   0
-            DNS recv       3        sent    4       drop    1
-            Bytes received 42752
-            Bytes sent     6278
-            Processing err 11
+            DNS recv       2        sent    2       drop    0
+            Bytes received 100272
+            Bytes sent     6680
+            Processing err 34
 
    .. admonition:: Wi-Fi interface statistics and SSID scan
       :class: note dropdown
@@ -580,11 +594,11 @@ Simple test execution on target
          .. parsed-literal::
 
             :bgn:`uart:~$` **wifi statistics**
-            Statistics for Wi-Fi interface 0x200014e8 [1]
-            Bytes received   : 45148
-            Bytes sent       : 6622
-            Packets received : 163
-            Packets sent     : 96
+            Statistics for Wi-Fi interface 0x200016e0 [1]
+            Bytes received   : 106922
+            Bytes sent       : 6770
+            Packets received : 400
+            Packets sent     : 72
             Receive errors   : 0
             Send errors      : 0
             Bcast received   : 0
@@ -613,7 +627,7 @@ Simple test execution on target
             Channel: 1
             Security:  WPA2-PSK
             MFP: Disable
-            RSSI: -57
+            RSSI: -53
             Beacon Interval: 100
             DTIM: 2
             TWT: Not supported
@@ -626,14 +640,15 @@ Simple test execution on target
             :bgn:`uart:~$` **wifi scan**
             Scan requested
 
-            Num | SSID               (len) | Chan (Band)   | RSSI | Security          | BSSID             | MFP
-            1   | FRITZ!Box 7490 MK  17    | 1    (2.4GHz) | -80  | WPA2-PSK          | F0:B0:14:BA:EE:C7 | Disable
-            2   | WLAN-985778        11    | 6    (2.4GHz) | -80  | WPA2-PSK          | BC:30:D9:47:0A:F8 | Disable
-            3   | PYUR-X852J6        11    | 6    (2.4GHz) | -86  | WPA/WPA2/WPA3 PSK | A0:3C:20:34:0C:F5 | Disable
-            4   | MagentaWLAN-YR3U   16    | 6    (2.4GHz) | -80  | WPA/WPA2/WPA3 PSK | 4C:22:F3:60:E6:CE | Disable
-            5   | Fallschirm Gast    15    | 7    (2.4GHz) | -76  | WPA2-PSK          | 4A:5D:35:6C:F9:CF | Disable
-            6   | Fallschirm         10    | 7    (2.4GHz) | -75  | WPA2-PSK          | 48:5D:35:6C:F9:CF | Disable
-            7   | o2-WLAN65          9     | 10   (2.4GHz) | -93  | WPA2-PSK          | 4C:1B:86:29:D8:B1 | Disable
-            8   | FRITZ!Box 7430 SH  17    | 11   (2.4GHz) | -81  | WPA2-PSK          | F0:B0:14:28:E2:AF | Disable
-            9   | FRITZ!Box 7430 SH  17    | 11   (2.4GHz) | -81  | WPA2-PSK          | F0:B0:14:28:E2:AF | Disable
+            Num  | SSID              (len) | Chan (Band)   | RSSI | Security          | BSSID             | MFP
+            1    | Fallschirm Gast   15    | 1    (2.4GHz) | -78  | WPA2-PSK          | 4A:5D:35:6C:F9:CF | Disable
+            2    | Fallschirm        10    | 1    (2.4GHz) | -78  | WPA2-PSK          | 48:5D:35:6C:F9:CF | Disable
+            3    | o2-WLAN65         9     | 5    (2.4GHz) | -81  | WPA2-PSK          | 4C:1B:86:29:D8:B1 | Disable
+            4    | o2-WLAN65         9     | 5    (2.4GHz) | -78  | WPA2-PSK          | 4C:1B:86:29:D8:B1 | Disable
+            5    | o2-WLAN65         9     | 5    (2.4GHz) | -79  | WPA2-PSK          | 4C:1B:86:29:D8:B1 | Disable
+            6    | WLAN-985778       11    | 6    (2.4GHz) | -81  | WPA2-PSK          | BC:30:D9:47:0A:F8 | Disable
+            7    | Telekom_QS_XYZABC 30    | 6    (2.4GHz) | -81  | WPA/WPA2/WPA3 PSK | 20:37:F0:C1:6B:50 | Disable
+            8    | PYUR-X852J6       11    | 11   (2.4GHz) | -63  | WPA/WPA2/WPA3 PSK | A0:3C:20:34:0C:F5 | Disable
+            9    | FRITZ!Box 7490 MK 17    | 11   (2.4GHz) | -76  | WPA2-PSK          | F0:B0:14:BA:EE:C7 | Disable
+            10   | PYUR-X852J6       11    | 11   (2.4GHz) | -65  | WPA/WPA2/WPA3 PSK | A0:3C:20:34:0C:F5 | Disable
             Scan request done
