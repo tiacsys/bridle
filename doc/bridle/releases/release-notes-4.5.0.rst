@@ -1,7 +1,7 @@
 .. _bridle_release_notes_450:
 
-|BRIDLE| 4.5.0 Release Notes (Working draft)
-############################################
+|BRIDLE| 4.5.0 Release Notes
+############################
 
 This project demonstrate the integration of |TIAC| support in open
 source projects, like the Zephyr RTOS, with libraries and source code
@@ -10,8 +10,6 @@ product development.
 
 Highlights
 **********
-
-* :brd:`NOT YET, tbd.`
 
 * First (beta) implementation to support true composability for boards and
   shields with the new :program:`west rigs` extension, incl. documentation.
@@ -167,8 +165,6 @@ For more details, see: :ref:`repos_and_revs`.
 Supported boards
 ****************
 
-:brd:`NOT YET, tbd.`
-
 .. zephyr-keep-sorted-start re(^\* \w)
 
 * Arduino/Genuino Zero
@@ -211,8 +207,6 @@ Supported boards
 Supported shields
 *****************
 
-:brd:`NOT YET, tbd.`
-
 .. zephyr-keep-sorted-start re(^\* \w)
 
 * Grove Button Shields
@@ -236,8 +230,6 @@ Supported shields
 Supported snippets
 ******************
 
-:brd:`NOT YET, tbd.`
-
 .. zephyr-keep-sorted-start re(^\* \w)
 
 * BME280 Sensor Sample Tweaks (samples-sensor-bme280-tweaks)
@@ -259,8 +251,6 @@ Supported snippets
 Supported rigs
 **************
 
-:brd:`NOT YET, tbd.`
-
 .. zephyr-keep-sorted-start re(^\* \w)
 
 * Seeeduino Lotus with Grove Button + LED modules.
@@ -271,10 +261,6 @@ Supported rigs
 Change log
 **********
 
-:brd:`NOT YET, tbd.`
-
-* tbd.
-* tbd.
 * Separating combined board and shield directories. Strictly converts **all**
   old and now completely obsolete  *HWMv1* board extensions to the new *HWMv2*
   board extension with the Bridle specific board qualifier ``bbe``.
@@ -315,18 +301,11 @@ Change log
 
 The following sections provide detailed lists of changes by component.
 
-:brd:`NOT YET, tbd.`
-
-* tbd.
-* tbd.
-* tbd.
-
 * PROJECT UPDATE to `Zephyr Project`_ v4.5.0
+* PROJECT UPDATE to `CANnectivity Project`_ v1.5-branch
 
 Build Infrastructure
 ====================
-
-:brd:`NOT YET, tbd.`
 
 * Special freeze of reuse package as required by Zephyr and Bridle extensions.
 * Extend the basic setup of the Python virtual environment with installing
@@ -344,14 +323,11 @@ Build Infrastructure
 Documentation
 =============
 
-:brd:`NOT YET, tbd.`
-
-1. tbd.
-2. How to build the documentation: The Zephyr inventory is required for each
+1. How to build the documentation: The Zephyr inventory is required for each
    single documentation set. The CANnectivity is also provided and required
    to build the Bridle documentation set.
-3. Provides a new project licensing page, auto-generated from REUSE metadata.
-4. Update all output messages in documentation to be in sync with the upcoming
+2. Provides a new project licensing page, auto-generated from REUSE metadata.
+3. Update all output messages in documentation to be in sync with the upcoming
    Bridle version v4.5.0, based on Zephyr v4.5 (samples and tests).
 
 Issue Related Items
