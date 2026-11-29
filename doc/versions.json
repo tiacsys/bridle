@@ -1,6 +1,7 @@
 {
   "VERSIONS": [
     "latest",
+    "4.5.0",
     "4.4",
     "4.4.2",
     "4.4.1",
@@ -50,7 +51,12 @@
   ],
   "COMPONENTS_BY_VERSION": {
     "latest": {
-      "bridle": "4.4.99",
+      "bridle": "4.5.0",
+      "zephyr": "4.5.0",
+      "cannectivity": "1.5.0"
+    },
+    "4.5.0": {
+      "bridle": "4.5.0",
       "zephyr": "4.5.0",
       "cannectivity": "1.5.0"
     },
