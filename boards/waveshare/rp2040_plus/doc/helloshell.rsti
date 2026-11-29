@@ -385,7 +385,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
             adc\ @\ 4004c000:
             Gain: 1
             Reference: INTERNAL
-            Acquisition Time: 0
+            Acquisition Time: default
             Channel ID: 0
             Differential: 0
             Resolution: 12
