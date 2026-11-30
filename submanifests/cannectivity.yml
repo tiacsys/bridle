@@ -49,7 +49,7 @@ manifest:
       path: cannectivity
       remote: tiacsys
       repo-path: cannectivity
-      revision: tiacsys/v1.5.0
+      revision: tiacsys/v1.5-branch
       clone-depth: 5000
       # import submodules from CANnectivity manifest
       import:
