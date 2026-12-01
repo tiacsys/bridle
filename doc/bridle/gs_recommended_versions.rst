@@ -584,6 +584,9 @@ Building documentation
    * - |imagesize|_
      - |imagesize_ver|
      - |imagesize_des|
+   * - |reuse|_
+     - |reuse_ver|
+     - |reuse_des|
    * - |sphinx-autobuild|_
      - |sphinx-autobuild_ver|
      - |sphinx-autobuild_des|

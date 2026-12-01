@@ -265,6 +265,10 @@
 .. |regex_des| replace:: RegEx with additional functionality; backwards-compatible to the standard Python_ :python:`re` module
 .. |regex_ver| replace:: @REGEX_VERSION@
 
+.. |reuse| replace:: :strong:`reuse`
+.. |reuse_des| replace:: tool for compliance with the `REUSE SOFTWARE`_ recommendations
+.. |reuse_ver| replace:: @REUSE_VERSION@
+
 .. |Zephyr RTOS meta tool| replace:: :emphasis:`Zephyr RTOS meta tool`
 .. |west_pypa| replace:: :emphasis:`Zephyr RTOS meta tool` :command:`west` (PyPA)
 .. |west| replace:: :strong:`west`
