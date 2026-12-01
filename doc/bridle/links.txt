@@ -238,6 +238,8 @@
 .. _`pytest`: https://pypi.org/project/pytest
 .. _`PyYAML`: https://pypi.org/project/PyYAML
 .. _`regex`: https://pypi.org/project/regex
+.. _`reuse`: https://pypi.org/project/reuse
+.. _`REUSE SOFTWARE`: https://reuse.software/
 
 .. _`Sphinx`: https://pypi.org/project/Sphinx
 .. _`sphinx-tsn-theme`: https://pypi.org/project/sphinx-tsn-theme
