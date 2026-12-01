@@ -10,6 +10,7 @@ doxmlparser~=1.18
 imagesize>=2.0
 pillow~=13.0
 pygments~=2.21
+reuse~=6.3.0
 sphinx-autobuild~=2025.8
 sphinx-copybutton~=0.5
 sphinx-csv-filter~=0.4
@@ -27,12 +28,3 @@ sphinxcontrib-svg2pdfconverter~=2.1
 sphinx~=9.1
 sphobjinv~=2.4
 # zephyr-keep-sorted-stop
-
-# Used by the licensing extension and requires the latest (not yet) released,
-# but already merged PR 1368 with merge commit f94ae0b1bb by Benjamin Cabé:
-# "Preserve unknown REUSE.toml annotation keys as custom_properties".
-# Also respect the switch to GitHub merged on Zephyr by Henrik Brix Andersen
-# in PR 122462: "Switch to fetching the FSFE reuse tool from the GitHub mirror"
-https://github.com/fsfe/reuse-tool/archive/f94ae0b1bb1d4d2ea91f49df88f3184c5d781a1d.tar.gz#egg=reuse
-#reuse @ https://github.com/fsfe/reuse-tool/archive/f94ae0b1bb1d4d2ea91f49df88f3184c5d781a1d.tar.gz \
-#       --hash=sha256:aa155da6b54c41b0bb7a5652a571a9187c019d71f3b1bb63469acc738cf4e811

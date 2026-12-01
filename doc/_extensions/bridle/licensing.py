@@ -192,7 +192,7 @@ def load_exceptions() -> list[LicensingException]:
     An annotation is a documented exception when it has an explicitly set
     ``Bridle-Description`` and ``SPDX-FileComment`` justification.
     """
-    reuse_toml = ReuseTOML.from_file(REUSE_TOML)
+    reuse_toml = ReuseTOML.from_file(REUSE_TOML, BRIDLE_BASE)
     exceptions = [
         LicensingException(annotation)
         for annotation in reuse_toml.annotations
