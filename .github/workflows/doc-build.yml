@@ -169,7 +169,8 @@ jobs:
             cmake -DDT_TURBO_MODE=1 -DHW_FEATURES_TURBO_MODE=1 \
                   -DNO_EXTERNAL_DEPS=1 -B build -GNinja bridle/doc
           else
-            cmake -DNO_EXTERNAL_DEPS=1 -B build -GNinja bridle/doc
+            cmake -DHW_FEATURES_TURBO_MODE=1 \
+                  -DNO_EXTERNAL_DEPS=1 -B build -GNinja bridle/doc
           fi
           ninja -C build build-all
 
