@@ -21,7 +21,9 @@ own declared_param_includes, never a rig-level list.
 
 from __future__ import annotations
 
-from rigc.diag import SourceRef
+import pytest
+
+from rigc.diag import LoadError, SourceRef
 from rigc.loader.documents import parse_marked
 from rigc.loader.params import (
     apply_config_block,
@@ -245,6 +247,38 @@ def test_apply_config_block_node_name_no_longer_resolves(tmp_path) -> None:
     assert diags[0].code == "lang-config"
     assert "names no config element 'addr-strap'" in diags[0].message
     assert "addr_strap" in diags[0].message  # the sentence names the real label
+
+
+def test_apply_config_block_strap_value_must_be_a_number(tmp_path) -> None:
+    """Refused here, where the rig's own line is at hand: the analyzer
+    formats a strap value as an address without looking at its type."""
+    shield = _shield()
+    shield.straps["addr-strap"] = Strap(
+        name="addr-strap", label="addr_strap", domain=[(0x48, 0), (0x49, 1)], sheet_label=""
+    )
+    for value in ("hello", "x49", "'0x49'", "true", "", "[73]", "{a: 73}"):
+        config_v = _val(tmp_path, f"v: {{addr_strap: {value}}}\n")
+        straps, strap_refs, _, _, diags = apply_config_block(config_v, "a", shield)
+        assert (straps, strap_refs) == ({}, {}), value
+        assert [d.code for d in diags] == ["lang-config"], value
+        assert diags[0].refs == (config_v.value["addr_strap"].src,), value
+
+
+def test_config_and_params_must_be_mappings(tmp_path) -> None:
+    shield = _shield(_device("dev", declared_params=["p"]))
+    config_v = _val(tmp_path, "v: hello\n")
+    with pytest.raises(LoadError) as excinfo:
+        apply_config_block(config_v, "a", shield)
+    assert excinfo.value.diags[0].code == "lang-schema"
+    for text in ("v: hello\n", "v: {dev: 3}\n"):
+        params_v = _val(tmp_path, text)
+        for call in (
+            lambda v: apply_params_block(v, "a", shield, str(tmp_path), "tag"),
+            lambda v: check_restate(v, {}, "a"),
+        ):
+            with pytest.raises(LoadError) as excinfo:
+                call(params_v)
+            assert excinfo.value.diags[0].code == "lang-schema", text
 
 
 def test_apply_config_block_unknown_config_element_is_rejected(tmp_path) -> None:

@@ -1,0 +1,3 @@
+error[lang-config]: instance 'temp': strap 'fs_addr' of shield 'fixture_strap' selects an address, which must be a number
+    addresses it can select: 0x48, 0x49
+    at tests/fixtures/boards/rigs/strap-not-a-number/strap_not_a_number.yml:9 (instances[0].config.fs_addr)

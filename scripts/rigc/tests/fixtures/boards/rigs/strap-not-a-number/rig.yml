@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Synthetic fixture: an address strap set to something that is not a
+# number -- lang-config.
+rig:
+  name: strap_not_a_number

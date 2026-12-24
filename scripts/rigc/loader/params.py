@@ -26,7 +26,7 @@ from ..deps import Deps, touch, union
 from ..diag import Diagnostic, SourceRef, error
 from ..dtsio import MODULE_INC, check_include, is_int_literal, resolve_token, zephyr_inc
 from ..model import Device, Shield, Strap
-from .documents import Val
+from .documents import Val, as_mapping
 
 
 def device_required_params(dev: Device) -> list[str]:
@@ -189,7 +189,7 @@ def apply_params_block(
     params: dict[str, dict[str, str]] = {}
     param_refs: dict[str, dict[str, SourceRef]] = {}
     devices_by_label = {d.label: d for d in shield.devices}
-    for dev_label, props_v in params_v.value.items():
+    for dev_label, props_v in as_mapping(params_v, f"instance '{inst_name}': params").items():
         dev = devices_by_label.get(dev_label)
         if dev is None:
             context = f" ({unknown_device_context})" if unknown_device_context else ""
@@ -204,7 +204,8 @@ def apply_params_block(
                 )
             )
             continue
-        for prop_name, val_v in props_v.value.items():
+        props = as_mapping(props_v, f"instance '{inst_name}': params of device '{dev_label}'")
+        for prop_name, val_v in props.items():
             if prop_name not in dev.declared_params:
                 diags.append(
                     error(
@@ -270,7 +271,7 @@ def apply_config_block(
     diags: list[Diagnostic] = []
     if config_v is None:
         return straps, strap_refs, jumpers, jumper_refs, diags
-    for cfg_label, val_v in config_v.value.items():
+    for cfg_label, val_v in as_mapping(config_v, f"instance '{inst_name}': config").items():
         # resolution rule: config keys name a config element (strap OR
         # routing jumper) of the named shield, BY LABEL
         elem = shield.config_element(cfg_label)
@@ -291,6 +292,19 @@ def apply_config_block(
             )
             continue
         if isinstance(elem, Strap):
+            # bool is an int to Python, but `true` is no address
+            if not isinstance(val_v.value, int) or isinstance(val_v.value, bool):
+                domain = ", ".join(f"{address:#04x}" for address, _state in elem.domain)
+                diags.append(
+                    error(
+                        "lang-config",
+                        f"instance '{inst_name}': strap '{cfg_label}' of shield "
+                        f"'{shield.name}' selects an address, which must be a "
+                        f"number\naddresses it can select: {domain}",
+                        (val_v.src,),
+                    )
+                )
+                continue
             straps[elem.name] = val_v.value
             strap_refs[elem.name] = val_v.src
         else:  # Jumper: position value
@@ -313,8 +327,10 @@ def check_restate(
     prior_params is read-only."""
     restated = {
         (dev_label, prop_name)
-        for dev_label, props_v in params_v.value.items()
-        for prop_name in props_v.value
+        for dev_label, props_v in as_mapping(params_v, f"instance '{inst_name}': params").items()
+        for prop_name in as_mapping(
+            props_v, f"instance '{inst_name}': params of device '{dev_label}'"
+        )
     }
     diags: list[Diagnostic] = []
     for dev_label, props in prior_params.items():

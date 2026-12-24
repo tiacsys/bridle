@@ -65,8 +65,10 @@ already settled.
    * - ``lang-config``
      - :ref:`rigs4zephyr_reference_api_loader`
      - An instance's ``config:`` block names a config element (strap or
-       jumper) the shield does not declare. Check the label against the
-       shield's own straps/jumpers, listed in the message.
+       jumper) the shield does not declare, or gives an address strap a
+       value that is not a number. Check the label against the shield's own
+       straps/jumpers, or the value against the strap's addresses, listed
+       in the message.
    * - ``lang-connector-root``
      - :ref:`rigs4zephyr_reference_api_loader`
      - No ``--connector-dir`` was given and the built-in dev/test
