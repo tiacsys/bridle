@@ -573,23 +573,24 @@ message(VERBOSE "Rig: expand command:\n${_rig_expand_render}")
 # wrong module if RIGC_COMPILE is ever overridden -- a rerun script naming
 # the wrong module would be worse than no rerun script at all.
 set(_rig_rerun_script "${_rig_out_dir}/rerun-expand.sh")
-set(_rig_rerun_lines
-  "#!/bin/sh"
-  "# regenerate: this file is rewritten on every configure -- edits here do not persist."
-  "# Re-runs cmake/modules/dts.cmake's pass-1 invocation standalone (e.g. under"
-  "# a debugger: copy the env + argv below into 'python3 -m pdb -m ${RIGC_COMPILE} expand ...')."
-  "set -e")
+# One string, never a list joined afterwards: the argv may carry a `;` (a
+# list promotion target), at which a list would be split.
+string(CONCAT _rig_rerun_content
+  "#!/bin/sh\n"
+  "# regenerate: this file is rewritten on every configure -- edits here do not persist.\n"
+  "# Re-runs cmake/modules/dts.cmake's pass-1 invocation standalone (e.g. under\n"
+  "# a debugger: copy the env + argv below into 'python3 -m pdb -m ${RIGC_COMPILE} expand ...').\n"
+  "set -e\n")
 foreach(_rig_env_pair ${_rig_debug_env})
   string(FIND "${_rig_env_pair}" "=" _rig_eq_pos)
   string(SUBSTRING "${_rig_env_pair}" 0 ${_rig_eq_pos} _rig_env_name)
   math(EXPR _rig_val_start "${_rig_eq_pos} + 1")
   string(SUBSTRING "${_rig_env_pair}" ${_rig_val_start} -1 _rig_env_value)
   _rig_shell_quote_token(_rig_env_value_render "${_rig_env_value}")
-  list(APPEND _rig_rerun_lines "export ${_rig_env_name}=${_rig_env_value_render}")
+  string(APPEND _rig_rerun_content "export ${_rig_env_name}=${_rig_env_value_render}\n")
 endforeach()
-list(APPEND _rig_rerun_lines "exec ${_rig_expand_argv_render} \"$@\"")
-list(JOIN _rig_rerun_lines "\n" _rig_rerun_content)
-file(WRITE "${_rig_rerun_script}" "${_rig_rerun_content}\n")
+string(APPEND _rig_rerun_content "exec ${_rig_expand_argv_render} \"$@\"\n")
+file(WRITE "${_rig_rerun_script}" "${_rig_rerun_content}")
 file(CHMOD "${_rig_rerun_script}" PERMISSIONS
   OWNER_READ OWNER_WRITE OWNER_EXECUTE
   GROUP_READ GROUP_EXECUTE
