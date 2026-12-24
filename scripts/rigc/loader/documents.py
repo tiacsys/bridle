@@ -126,6 +126,31 @@ def as_mapping(v: Val, what: str) -> dict[str, Val]:
     return v.value
 
 
+def as_sequence(v: Val, what: str) -> list[Val]:
+    """The Val's own value as a list; raises LoadError (lang-schema) when
+    it is not one. A key left without a value (every entry under it
+    commented out) reads as null and is refused too: silence there would
+    hide a rig that lost its content."""
+    if not isinstance(v.value, list):
+        hint = " -- write [] for an empty list" if v.value is None else ""
+        raise LoadError(error("lang-schema", f"{what} must be a list{hint}", (v.src,)))
+    return v.value
+
+
+def as_text(v: Val, what: str) -> str:
+    """The Val's own value as the text of a name, a reference or a token;
+    raises LoadError (lang-schema) for a list, a mapping or a missing
+    value. A number is allowed, so an instance may be called 3."""
+    if v.value is None or isinstance(v.value, (dict, list)):
+        got = "empty"
+        if v.value is not None:
+            got = "a list" if isinstance(v.value, list) else "a mapping"
+        raise LoadError(
+            error("lang-schema", f"{what} must be a single value, but is {got}", (v.src,))
+        )
+    return str(v.value)
+
+
 def require(mapping: Val, key: str, ctx: str) -> tuple[Val | None, list[Diagnostic]]:
     """A required key's Val, or a lang-schema diagnostic naming what is
     missing. Diagnostics are always returned rather than raised, so a

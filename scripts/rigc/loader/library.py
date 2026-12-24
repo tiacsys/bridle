@@ -72,7 +72,7 @@ from ..dtsio import MODULE_ROOT, parse_tu, source_files
 from ..model import AxisDecl, ConnectorType, Shield
 from ..registry import load_types
 from .axes import normalize_revision, parse_legacy_revision_decl, resolve_axis_selection
-from .documents import Val, parse_marked, require
+from .documents import Val, as_text, parse_marked, require
 from .shields import parse_shields
 
 log = logging.getLogger(__name__)
@@ -460,7 +460,7 @@ def _shield_yml_entries(
         diags += d
         if name_v is None:
             continue
-        name = str(name_v.value)
+        name = as_text(name_v, f"shield.yml {key} entry: 'name'")
         if name in seen:
             diags.append(
                 error(

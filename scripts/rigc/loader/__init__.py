@@ -64,7 +64,15 @@ from . import axes, binding, fragments
 from .axes import revision_fragment_name, variant_fragment_name
 from .binding import SocketBinding
 from .delta import Topology, apply_delta, parse_instance, parse_wire
-from .documents import Val, as_mapping, content_file_name, parse_marked, require
+from .documents import (
+    Val,
+    as_mapping,
+    as_sequence,
+    as_text,
+    content_file_name,
+    parse_marked,
+    require,
+)
 from .library import ShieldLibrary, load_shield_library
 from .params import check_param_invariant
 
@@ -130,7 +138,7 @@ def _resolve_metadata(
     if name_v is None:
         return MetadataResult(rig=None), diags
 
-    rig = Rig(name=name_v.value, src=rig_v.src)
+    rig = Rig(name=as_text(name_v, "rig: 'name'"), src=rig_v.src)
 
     revisions, d = axes.parse_revision_decl(rig_v, "revision", owner="rig")
     diags += d
@@ -315,7 +323,7 @@ def _build_topology(
         topology = Topology()
         insts_v, d = require(content.content_v, "instances", "content")
         diags += d
-        for item in insts_v.value if insts_v is not None else []:
+        for item in as_sequence(insts_v, "instances:") if insts_v is not None else []:
             inst, d, idep = parse_instance(item, sock_binding, lib, rig.name, workdir, include_dirs)
             diags += d
             deps = union(deps, idep)
@@ -325,7 +333,7 @@ def _build_topology(
                 diags += check_param_invariant([inst])
 
         wires_v = content_map.get("wires")
-        for item in wires_v.value if wires_v is not None else []:
+        for item in as_sequence(wires_v, "wires:") if wires_v is not None else []:
             wire, d = parse_wire(item, topology.effective)
             diags += d
             if wire is not None:

@@ -26,7 +26,7 @@ from ..deps import Deps, touch, union
 from ..diag import Diagnostic, SourceRef, error
 from ..dtsio import MODULE_INC, check_include, is_int_literal, resolve_token, zephyr_inc
 from ..model import Device, Shield, Strap
-from .documents import Val, as_mapping
+from .documents import Val, as_mapping, as_text
 
 
 def device_required_params(dev: Device) -> list[str]:
@@ -219,7 +219,10 @@ def apply_params_block(
                     )
                 )
                 continue
-            raw = str(val_v.value)
+            raw = as_text(
+                val_v,
+                f"instance '{inst_name}': device '{dev_label}' property '{prop_name}'",
+            )
             params.setdefault(dev_label, {})[prop_name] = raw
             param_refs.setdefault(dev_label, {})[prop_name] = val_v.src
             if not is_int_literal(raw):
