@@ -119,7 +119,7 @@ def parse_shields(
     every typed read and its message names the property, the node and the
     line, so it is caught once here rather than at each read."""
     shields: dict[str, Shield] = {}
-    diags: list[Diagnostic] = []
+    diags = _unread_content(dt)
     root = dt.root.nodes.get("shield-templates")
     if root is None:
         return shields, diags
@@ -131,6 +131,22 @@ def parse_shields(
         diags += d
         shields[shield.name] = shield
     return shields, diags
+
+
+def _unread_content(dt) -> list[Diagnostic]:
+    """One warning per root node or property beside `shield-templates`.
+    rigc reads none of it, so the build would lack it without a word."""
+    nodes = [n for n in dt.root.nodes.values() if n.name != "shield-templates"]
+    return [
+        warning(
+            "lang-shield-unread",
+            f"'/{item.name}' is ignored: rigc reads only /shield-templates from a .shield file\n"
+            "a shield cannot set tree-wide content such as /aliases or /chosen; "
+            "put it in the rig's own overlay",
+            (src_of(item),),
+        )
+        for item in (*dt.root.props.values(), *nodes)
+    ]
 
 
 def _is_plug_node(g) -> bool:

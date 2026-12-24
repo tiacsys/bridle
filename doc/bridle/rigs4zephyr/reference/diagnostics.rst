@@ -3,8 +3,8 @@
 Diagnostic codes
 ==================
 
-Every diagnostic :term:`rigc` can print, by code. **Forty-six**
-today — thirty ``lang-*`` and sixteen ``phys-*`` — derived straight from
+Every diagnostic :term:`rigc` can print, by code. **Forty-seven**
+today — thirty-one ``lang-*`` and sixteen ``phys-*`` — derived straight from
 ``scripts/rigc/``'s own construction sites (every ``error(...)``/
 ``warning(...)`` call in production source, never the golden test
 fixtures, whose *directory names* happen to reuse some of the same
@@ -249,6 +249,11 @@ already settled.
        connector type the registry does not know. Check the plug's
        ``shield,plugs`` value against the known connector types listed in
        the message — a typo, or a missing ``--connector-dir``.
+   * - ``lang-shield-unread``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - **Warning.** A ``.shield`` file has content outside
+       ``/shield-templates``, ``/aliases`` or ``/chosen`` for example.
+       ``rigc`` ignores it. Move it to the rig's own overlay.
    * - ``lang-unit-addr``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A node's ``@<unit-address>`` does not match its authored ``reg``
