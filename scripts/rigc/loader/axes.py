@@ -246,11 +246,11 @@ def _parse_revision_entries(
         diags += d
         if name_v is None:
             continue
-        if not isinstance(name_v.value, str):
+        if not name_v.is_string:
             diags.append(
                 error(
                     "lang-schema",
-                    f"{owner} {key}: revision id {name_v.value!r} must be a "
+                    f"{owner} {key}: revision id {name_v.text or name_v.value!r} must be a "
                     "quoted string -- an unquoted id can parse as a YAML "
                     "number and silently change value",
                     (name_v.src,),
@@ -347,7 +347,7 @@ def parse_revision_decl(
     default_v = axis_map.get("default")
     if default_v is None:
         return AxisDecl(values=values, format=fmt, exact=exact), diags
-    if not isinstance(default_v.value, str):
+    if not default_v.is_string:
         diags.append(
             error(
                 "lang-schema", f"{owner} {key}: 'default' must be a quoted string", (default_v.src,)

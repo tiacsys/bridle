@@ -28,16 +28,32 @@ from ..diag import Diagnostic, LoadError, SourceRef, error
 class Val:
     """A YAML scalar/collection plus its source position. Mappings hold
     {key: Val}, sequences hold [Val]; src carries the VALUE node's own
-    start line and the dotted/bracketed key path as the human label."""
+    start line and the dotted/bracketed key path as the human label.
+
+    text is a scalar exactly as written, and is_string says whether YAML
+    itself reads that spelling as a string. The two differ from value for
+    a number: an unquoted 010 has the value 8, and an unquoted 1.10 keeps
+    its spelling as value but is a float to every other YAML reader."""
 
     value: Any
     src: SourceRef
+    text: str = ""
+    is_string: bool = False
 
 
-def _scalar(node: Any) -> Any:
+#: PyYAML's own reading of an integer, so rigc and every other YAML 1.1
+#: consumer of the same file agree on octal (010), sexagesimal (1:30),
+#: hexadecimal and binary spellings.
+_yaml_int = yaml.SafeLoader("").construct_yaml_int
+
+
+def _scalar(node: Any, src: SourceRef) -> Any:
     v = node.value
     if node.tag.endswith(":int"):
-        return int(v.replace("_", ""), 0)
+        try:
+            return _yaml_int(node)
+        except ValueError as exc:  # an explicit !!int tag on something else
+            raise LoadError(error("lang-parse", f"'{v}' is not an integer", (src,))) from exc
     if node.tag.endswith(":bool"):
         return v.lower() in ("true", "yes", "on")
     if node.tag.endswith(":null"):
@@ -63,7 +79,7 @@ def _walk(node: Any, path: str, fname: str) -> Val:
         return Val(m, src)
     if isinstance(node, yaml.SequenceNode):
         return Val([_walk(v, f"{path}[{i}]", fname) for i, v in enumerate(node.value)], src)
-    return Val(_scalar(node), src)
+    return Val(_scalar(node, src), src, text=node.value, is_string=node.tag.endswith(":str"))
 
 
 def parse_marked(path: str) -> Val:

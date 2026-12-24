@@ -24,6 +24,7 @@ from pathlib import Path
 from textwrap import dedent
 
 import pytest
+import yaml
 
 from rigc.diag import Diagnostic, LoadError, SourceRef
 from rigc.loader.documents import Val, as_mapping, content_file_name, parse_marked, require
@@ -118,3 +119,27 @@ def test_as_mapping_refuses_other_shapes_at_their_own_line(tmp_path: Path) -> No
     (d,) = excinfo.value.diags
     assert d.code == "lang-schema"
     assert _ref(d).line == 3
+
+
+# ------------------------------------------------------------ YAML scalars
+
+
+def test_integers_read_as_every_other_yaml_reader_does(tmp_path: Path) -> None:
+    text = "[010, 1:30, 0x48, 0b11, 1_000, -7, 0, 08]\n"
+    values = [v.value for v in _doc(tmp_path, text).value]
+    assert values == yaml.safe_load(text)
+    assert values == [8, 90, 72, 3, 1000, -7, 0, "08"]
+
+
+def test_a_number_keeps_its_spelling_and_is_not_a_string(tmp_path: Path) -> None:
+    doc = _doc(tmp_path, 'a: 010\nb: 1.10\nc: "1.10"\nd: rev\n').value
+    assert [doc[k].text for k in "abcd"] == ["010", "1.10", "1.10", "rev"]
+    assert [doc[k].is_string for k in "abcd"] == [False, False, True, True]
+
+
+def test_an_int_tag_on_a_non_number_is_lang_parse(tmp_path: Path) -> None:
+    with pytest.raises(LoadError) as excinfo:
+        _doc(tmp_path, "a: 1\nb: !!int foo\n")
+    (d,) = excinfo.value.diags
+    assert d.code == "lang-parse"
+    assert _ref(d).line == 2
