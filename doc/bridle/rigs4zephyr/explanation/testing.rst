@@ -4,7 +4,7 @@ Why rigc's test suite is shaped this way
 ==========================================
 
 :term:`rigc` carries its own gate, ``scripts/rigc/check.sh``:
-mypy over the package, the unit suite under coverage, then the
+ruff and mypy over the package, the unit suite under coverage, then the
 integration suite. The suite itself lives in ``scripts/rigc/tests/``,
 split into ``unit/`` and ``integration/``, with the committed goldens in
 ``goldens/`` and every input they read in ``fixtures/``. This page
