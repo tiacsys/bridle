@@ -622,6 +622,17 @@ def _resolve_list_target(target, args):
 def parse_args():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     add_args(parser)
+    # Not in add_args, which `west rigs` shares: that command resolves a
+    # target through --explain.
+    parser.add_argument(
+        "--rig",
+        dest='rig',
+        default=None,
+        help='resolve a single rig target '
+        '(name[@rev][/variant][:opts]) instead of listing '
+        'every rig; prints via --cmakeformat if given, '
+        'else just the resolved name',
+    )
     add_args_formatting(parser)
     return parser.parse_args()
 
@@ -644,15 +655,6 @@ def add_args(parser):
         help='add a devicetree root whose dts/bindings/connectors and '
         'include/ supply the connector types a promotion target is '
         'resolved against, may be given more than once',
-    )
-    parser.add_argument(
-        "--rig",
-        dest='rig',
-        default=None,
-        help='resolve a single rig target '
-        '(name[@rev][/variant][:opts]) instead of listing '
-        'every rig; prints via --cmakeformat if given, '
-        'else just the resolved name',
     )
 
 

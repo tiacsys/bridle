@@ -214,5 +214,5 @@ refusals), promotion adds these, checked in this order:
       they load.
 
    :ref:`rigs4zephyr_reference_commands`
-      ``--rig``/``-DRIG=``/``--boards-for``/``--explain`` — the surfaces
+      ``-DRIG=``/``--boards-for``/``--explain`` — the surfaces
       that accept a promotion target.

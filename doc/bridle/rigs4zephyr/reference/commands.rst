@@ -159,12 +159,6 @@ shield that plugs a connector type the module defines.
    This is the copy-paste source for turning a promoted shield into a
    checked-in rig.
 
-``--rig TARGET``
-   Accepted and **without effect** on this command. It belongs to the
-   standalone resolver ``cmake`` calls, which shares its argument
-   definitions with this command; use ``--explain`` to resolve a target
-   here.
-
 ``--boards-for`` and ``--explain`` each short-circuit the listing, so
 ``-f`` and ``-n`` do not apply to them. Both exit non-zero, with a
 diagnostic on stderr, on a target that does not resolve.
@@ -173,7 +167,7 @@ diagnostic on stderr, on a target that does not resolve.
 Promotion targets
 -------------------
 
-A ``TARGET`` — the value of ``--rig``, ``-DRIG``, ``--boards-for`` and
+A ``TARGET`` — the value of ``-DRIG``, ``--boards-for`` and
 ``--explain`` alike — is either the name of a persisted rig, or a
 **promoted shield**: a shield name (optionally a ``;``-separated list of
 them), each with its own optional revision and ``:``-separated

@@ -90,3 +90,19 @@ def test_one_unreadable_rig_yml_is_named(text: str, tmp_path: Path) -> None:
         assert result.returncode == 1, result.stderr
         assert result.stderr.startswith("ERROR: "), result.stderr
         assert str(rig_yml) in result.stderr, result.stderr
+
+
+def test_west_rigs_does_not_offer_the_resolvers_rig_option() -> None:
+    """`west rigs --rig X` used to be accepted and ignored, printing the
+    full listing as though X had been looked up."""
+    result = subprocess.run(
+        [*_WEST_RIGS, "--rig", _SHIELD],
+        cwd=str(WEST_TOPDIR),
+        env={**os.environ, "ZEPHYR_BASE": zephyr_base()},
+        capture_output=True,
+        text=True,
+        timeout=subprocess_timeout(60),
+    )
+    assert result.returncode == 2, result.stderr
+    assert result.stdout == ""
+    assert "--rig" in result.stderr, result.stderr
