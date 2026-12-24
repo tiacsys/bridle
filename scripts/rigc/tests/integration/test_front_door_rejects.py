@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from harness import (
@@ -59,3 +60,33 @@ def test_an_unparsable_shield_is_a_diagnostic(cmd: list[str]) -> None:
     assert result.stdout == ""
     assert result.stderr.startswith("error[lang-parse]: "), result.stderr
     assert "fixture_unparsable.shield:11" in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["rig:\n  variants: [a\n  name: x\n", "- a\n", "rig: x\n"],
+    ids=["not-yaml", "not-a-mapping", "rig-not-a-mapping"],
+)
+def test_one_unreadable_rig_yml_is_named(text: str, tmp_path: Path) -> None:
+    """Finding any rig reads every rig.yml of the board root, so the user
+    may have asked for a different rig altogether: the message has to name
+    the file at fault."""
+    rig_yml = tmp_path / "boards" / "rigs" / "broken" / "rig.yml"
+    rig_yml.parent.mkdir(parents=True)
+    rig_yml.write_text(text)
+    for args in (["--rig=another_rig"], []):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "list_rigs.py"),
+                f"--board-root={tmp_path}",
+            ]
+            + args,
+            env={**os.environ, "ZEPHYR_BASE": zephyr_base()},
+            capture_output=True,
+            text=True,
+            timeout=subprocess_timeout(60),
+        )
+        assert result.returncode == 1, result.stderr
+        assert result.stderr.startswith("ERROR: "), result.stderr
+        assert str(rig_yml) in result.stderr, result.stderr

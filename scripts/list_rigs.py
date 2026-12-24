@@ -134,8 +134,15 @@ def find_rigs(args):
 
 
 def _load_rig(rig_dir, rig_yml):
-    data = yaml.load(rig_yml.read_text(), Loader=SafeLoader) or {}
-    rig_data = data.get('rig') or {}
+    # Every rig.yml of every board root is read to find one rig, so a broken
+    # one stops the search for any other: say which file it is.
+    try:
+        data = yaml.load(rig_yml.read_text(), Loader=SafeLoader) or {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        sys.exit(f'ERROR: cannot read {rig_yml.as_posix()}: {e}')
+    rig_data = (data.get('rig') or {}) if isinstance(data, dict) else {}
+    if not isinstance(rig_data, dict):
+        sys.exit(f'ERROR: rig: is not a mapping: {rig_yml.as_posix()}')
     name = rig_data.get('name')
     if not name:
         sys.exit(f'ERROR: rig has no rig.name: {rig_yml.as_posix()}')
