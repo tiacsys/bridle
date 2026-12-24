@@ -23,8 +23,10 @@ from __future__ import annotations
 from pathlib import Path
 from textwrap import dedent
 
-from rigc.diag import Diagnostic, SourceRef
-from rigc.loader.documents import Val, content_file_name, parse_marked, require
+import pytest
+
+from rigc.diag import Diagnostic, LoadError, SourceRef
+from rigc.loader.documents import Val, as_mapping, content_file_name, parse_marked, require
 
 
 def _ref(d: Diagnostic, i: int = 0) -> SourceRef:
@@ -74,3 +76,45 @@ def test_require_missing_key_is_a_lang_schema_error_anchored_at_container(tmp_pa
     assert d.severity == "error"
     assert d.code == "lang-schema"
     assert d.refs == (doc.src,)  # anchored at the CONTAINER, not a key
+
+
+# -------------------------------------------- documents that do not parse
+
+
+def test_unparseable_document_is_an_anchored_lang_parse(tmp_path: Path) -> None:
+    path = tmp_path / "rig.yml"
+    for text, line in (
+        ("a: 1\nb: [2\n", 3),  # flow sequence never closed: noticed at the end
+        ("a: 1\n  b: 2\n", 2),  # bad indentation
+        ("", 1),
+        ("# only a comment\n", 1),
+        ("a: 1\n? [x, y]\n: 2\n", 2),  # a key that is not a name
+    ):
+        path.write_text(text)
+        with pytest.raises(LoadError) as excinfo:
+            parse_marked(str(path))
+        (d,) = excinfo.value.diags
+        assert d.code == "lang-parse", text
+        assert (_ref(d).file, _ref(d).line) == (str(path), line), text
+
+
+def test_unreadable_files_are_lang_parse(tmp_path: Path) -> None:
+    binary = tmp_path / "binary.yml"
+    binary.write_bytes(b"\xff\xfe\x00\x01")
+    control = tmp_path / "control.yml"
+    control.write_bytes(b"a: \x07\n")
+    for path in (tmp_path / "absent.yml", tmp_path, binary, control):
+        with pytest.raises(LoadError) as excinfo:
+            parse_marked(str(path))
+        (d,) = excinfo.value.diags
+        assert d.code == "lang-parse"
+        assert str(path) in d.message  # no position to anchor, so the message names it
+
+
+def test_as_mapping_refuses_other_shapes_at_their_own_line(tmp_path: Path) -> None:
+    doc = _doc(tmp_path, "a: 1\nb:\n  - x\n")
+    with pytest.raises(LoadError) as excinfo:
+        as_mapping(doc.value["b"], "b")
+    (d,) = excinfo.value.diags
+    assert d.code == "lang-schema"
+    assert _ref(d).line == 3

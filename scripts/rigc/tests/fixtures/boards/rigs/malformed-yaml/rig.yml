@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Synthetic fixture: its content file is not valid YAML -- lang-parse. The
+# rig.yml itself stays readable: list_rigs.py reads every rig.yml of a board
+# root, so a broken one here would fail every test that scans this root.
+rig:
+  name: malformed_yaml

@@ -121,6 +121,8 @@ already settled.
        ``.shield`` source, or in something it ``#include``\ s. Check the
        file dtlib flagged and the line the message names; a plain syntax
        mistake (a missing brace, a stray property) is the common cause.
+       Also raised for a YAML file (``rig.yml``, a content or delta file,
+       ``shield.yml``) that is unreadable, empty or not valid YAML.
    * - ``lang-pad-role``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A pad's ``shield,role`` is not one of ``driver``/``listener``/

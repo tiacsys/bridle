@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+"""Malformed input is REJECTED, never a traceback. HERMETIC.
+
+Every case feeds the real CLI one input file that is broken in a way rigc
+used to crash on, and freezes the verdict and the rendered diagnostics --
+the wording a user has to act on -- against tests/goldens/<case>/. The
+structure of each diagnostic (code, anchor) is unit-tested beside the module
+that raises it.
+
+Refreeze with RIGC_REFREEZE=1, as in test_emitted_rejects.py.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from harness import (
+    FIXTURES_DIR,
+    GOLDENS_DIR,
+    assert_fixture_local,
+    freeze_or_assert,
+    normalize,
+    run_expand,
+    zephyr_base,
+)
+
+_RIGS = FIXTURES_DIR / "boards" / "rigs"
+_CONNECTORS = FIXTURES_DIR / "dts" / "unified-connectors"
+_INCLUDE = FIXTURES_DIR / "include"
+_BOARD_DTS = FIXTURES_DIR / "boards" / "mainboards" / "emitted_rejects_board.dts"
+
+#: fixture rig name (= golden name) -> the one code it must be rejected with
+_CASES = {
+    "malformed-yaml": "lang-parse",
+}
+
+
+@pytest.mark.parametrize("name", _CASES)
+def test_malformed_input_golden(name: str, tmp_path: Path) -> None:
+    rig_dir = _RIGS / name
+    shield_dirs = [d for d in (rig_dir / "shields",) if d.is_dir()]
+    assert_fixture_local([_BOARD_DTS, _CONNECTORS, _INCLUDE, *shield_dirs])
+    result = run_expand(
+        rig_dir / "rig.yml",
+        tmp_path / "out",
+        board="emitted_rejects_board",
+        board_dts=_BOARD_DTS,
+        shield_dirs=shield_dirs or [tmp_path],
+        connector_dirs=[_CONNECTORS],
+        include_dirs=[_INCLUDE],
+    )
+    assert result.returncode == 1, result.stderr
+    assert result.stderr.startswith(f"error[{_CASES[name]}]: "), result.stderr
+
+    golden_dir = GOLDENS_DIR / name
+    freeze_or_assert(golden_dir / "exit_code", f"{result.returncode}\n")
+    freeze_or_assert(golden_dir / "stderr.txt", normalize(result.stderr, zephyr_base()))

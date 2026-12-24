@@ -1,0 +1,2 @@
+error[lang-parse]: YAML syntax error: while parsing a flow sequence, expected ',' or ']', but got '<scalar>'
+    at tests/fixtures/boards/rigs/malformed-yaml/malformed_yaml.yml:8

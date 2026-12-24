@@ -426,9 +426,7 @@ def _shield_yml_entries(
     yml_path = os.path.join(shield_dir, "shield.yml")
     if not os.path.isfile(yml_path):
         return None, [], []
-    doc = parse_marked(yml_path)  # Unimplemented on a YAML parse
-    # failure -- no frozen golden
-    # covers this shape
+    doc = parse_marked(yml_path)  # LoadError on a YAML parse failure
     diags: list[Diagnostic] = []
     out: list[tuple[str, Val, bool]] = []
     shield_v = doc.value.get("shield")
