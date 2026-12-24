@@ -1,0 +1,1 @@
+error[phys-board]: --build-info: cannot read <REPO_ROOT>/scripts/rigc/tests/fixtures/no-such-build-info.yml: No such file or directory

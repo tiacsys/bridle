@@ -14,6 +14,8 @@ from __future__ import annotations
 from pathlib import Path
 from textwrap import dedent
 
+import pytest
+
 from rigc.board import edt_build
 
 
@@ -92,3 +94,20 @@ def test_recipe_from_build_info_board_path_absent_is_fine(tmp_path: Path) -> Non
     )
     recipe = edt_build.recipe_from_build_info(str(build_info))
     assert recipe.include_dirs == ["/a/include"]
+
+
+def test_recipe_from_an_unusable_build_info_names_the_file(tmp_path: Path) -> None:
+    path = tmp_path / "build_info.yml"
+
+    def _message() -> str:
+        with pytest.raises(edt_build.EdtBuildError) as excinfo:
+            edt_build.recipe_from_build_info(str(path))
+        assert str(path) in str(excinfo.value)
+        return str(excinfo.value)
+
+    assert "cannot read" in _message()
+    path.write_text("cmake: [\n")
+    assert "not valid YAML" in _message()
+    for text in ("", "- a\n", "cmake: {}\n", "cmake:\n  devicetree:\n    include-dirs: [a]\n"):
+        path.write_text(text)
+        assert "records no" in _message(), text

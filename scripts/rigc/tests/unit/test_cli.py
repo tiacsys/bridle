@@ -851,3 +851,15 @@ def test_log_format_carries_a_timestamp_and_the_emitting_function(
     assert re.search(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", err)
 
     _configure_logging()
+
+
+def test_missing_zephyr_base_is_a_usage_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Exit 2, not 1: the invocation is incomplete, the rig may be fine."""
+    monkeypatch.delenv("ZEPHYR_BASE", raising=False)
+    with pytest.raises(SystemExit) as e:
+        main(["expand", str(tmp_path / "rig.yml"), "--out-dir", str(tmp_path / "out")])
+    assert e.value.code == 2
+    assert "$ZEPHYR_BASE is not set" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()  # refused before anything ran

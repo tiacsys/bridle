@@ -65,3 +65,48 @@ def test_malformed_input_golden(name: str, tmp_path: Path) -> None:
     golden_dir = GOLDENS_DIR / name
     freeze_or_assert(golden_dir / "exit_code", f"{result.returncode}\n")
     freeze_or_assert(golden_dir / "stderr.txt", normalize(result.stderr, zephyr_base()))
+
+
+def test_unreadable_build_info_golden(tmp_path: Path) -> None:
+    """A --build-info that does not exist, on a rig that is fine."""
+    result = run_expand(
+        _RIGS / "empty-rig" / "rig.yml",
+        tmp_path / "out",
+        board="emitted_rejects_board",
+        board_dts=_BOARD_DTS,
+        shield_dirs=[tmp_path],
+        connector_dirs=[_CONNECTORS],
+        include_dirs=[_INCLUDE],
+        build_info=FIXTURES_DIR / "no-such-build-info.yml",
+    )
+    assert "error[phys-board]: --build-info: " in result.stderr, result.stderr
+    golden_dir = GOLDENS_DIR / "unreadable-build-info"
+    freeze_or_assert(golden_dir / "exit_code", f"{result.returncode}\n")
+    freeze_or_assert(golden_dir / "stderr.txt", normalize(result.stderr, zephyr_base()))
+
+
+@pytest.mark.parametrize(
+    ("dts", "named"),
+    [
+        ("/dts-v1/;\n#include <no/such/header.h>\n/ { };\n", "no/such/header.h"),
+        ("/dts-v1/;\n/ { model \"x\"; };\n", "parse error"),
+    ],
+    ids=["cpp-fails", "dtlib-fails"],
+)
+def test_unreadable_board_devicetree_is_rejected(dts: str, named: str, tmp_path: Path) -> None:
+    """No golden: the detail is cpp's and dtlib's own wording, which is
+    not rigc's to pin."""
+    board_dts = tmp_path / "board.dts"
+    board_dts.write_text(dts)
+    result = run_expand(
+        _RIGS / "empty-rig" / "rig.yml",
+        tmp_path / "out",
+        board="broken",
+        board_dts=board_dts,
+        shield_dirs=[tmp_path],
+        connector_dirs=[_CONNECTORS],
+        include_dirs=[_INCLUDE],
+    )
+    assert result.returncode == 1, result.stderr
+    assert result.stderr.startswith("error[phys-board]: board 'broken': "), result.stderr
+    assert named in result.stderr, result.stderr
