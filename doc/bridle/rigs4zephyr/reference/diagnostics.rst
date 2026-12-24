@@ -108,8 +108,9 @@ already settled.
        gpio-map/pwm-map/adc-map/bus-proxy row's phandle does not target
        one of the carrier's own plugs, a ``#<fn>-cells`` declaration is
        missing its matching ``-map`` property (or vice versa), a row is
-       truncated, or a bus-proxy names a bus the exposed connector type
-       does not declare. Check the exposed socket node's map/cells
+       truncated, a bus-proxy names a bus the exposed connector type
+       does not declare, or it names a device without a ``shield,channel``.
+       Check the exposed socket node's map/cells
        properties and phandle targets.
    * - ``lang-instance-shield``
      - :ref:`rigs4zephyr_reference_api_loader`

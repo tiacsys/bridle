@@ -907,6 +907,18 @@ def _parse_exposed(
         cs_pool[m.group(1)] = list(node.props[prop_name].to_nums())
 
     channel = node.props["shield,channel"].to_num() if "shield,channel" in node.props else None
+    scoped = [bus for bus, (how, _target) in buses.items() if how == "scope"]
+    if scoped and channel is None:
+        diags.append(
+            error(
+                "lang-exposed",
+                f"exposed socket '{node.name}': socket,{scoped[0]} names a device, "
+                "which opens a new bus behind it, but no shield,channel says which "
+                "channel of that device this is\n"
+                "add shield,channel = <N>, or name a plug to pass its bus through",
+                (src_of(node),),
+            )
+        )
     label, d = _require_label(node, "exposed socket", shield.name)
     diags += d
     return ExposedSocket(
