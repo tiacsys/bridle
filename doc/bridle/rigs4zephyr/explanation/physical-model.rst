@@ -182,6 +182,10 @@ refuse the rig, because it knows these pins from the connector type
 (``plug,bus-positions``) and does not read the board's pin control to confirm
 them. Pins the board itself uses, for its console say, are not checked.
 
+Wires are checked one at a time: each needs exactly one driver. They are not
+joined into nets, so two outputs wired to the same input, or a wire through a
+header position that something else drives, are not detected.
+
 Scopes: pass-through keeps nets, scope creation makes new copper
 --------------------------------------------------------------------
 

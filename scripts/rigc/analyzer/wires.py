@@ -14,7 +14,7 @@ already resolved, so the pass composes like every other one here
 from __future__ import annotations
 
 from ..diag import Diagnostic, error
-from ..model import ConnectorType, Instance, Rig, Wire
+from ..model import ConnectorType, Instance, Pad, Rig, Wire
 from .socketmap import Sockets, for_slot
 
 
@@ -84,7 +84,10 @@ def check_wires(
         roles = []
         for end in (wire.frm, wire.to):
             inst = by_name.get(end.instance_name)
-            pad = inst.shield.pads.get(end.node) if inst is not None else None
+            # by label, the scope the loader already resolved the name in --
+            # never `shield.pads`, whose keys are node names
+            named = inst.shield.by_name(end.node) if inst is not None else []
+            pad = next((n for n in named if isinstance(n, Pad)), None)
             if pad is None:
                 diags.append(
                     error(
