@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+shield:
+  name: fixture_unparsable
+  full_name: Shield template with a syntax error
+  vendor: none
+  template: true

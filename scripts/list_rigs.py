@@ -32,6 +32,7 @@
 # (Imports PyYAML like list_shields.py does — the same Zephyr venv dependency.)
 
 import argparse
+import contextlib
 import json
 import re
 import sys
@@ -441,6 +442,21 @@ def include_dirs(dts_roots):
     return [str(d) for d in dirs if d.is_dir()]
 
 
+@contextlib.contextmanager
+def rigc_rejections():
+    """Exit with rigc's own diagnostics when the enclosed calls hit a
+    shield, shield.yml or connector type rigc cannot load (`LoadError`),
+    as every other failure in this module exits: a message on stderr and
+    status 1, no traceback. Shared with `west rigs`. rigc is imported here,
+    not at the top, because a bare listing never needs it."""
+    from rigc.diag import LoadError, render
+
+    try:
+        yield
+    except LoadError as e:
+        sys.exit(render(e.diags))
+
+
 def _promotion_inputs(args):
     """The (types, include_dirs) pair a shield scan and a promotion
     resolution need, built from `args.dts_roots` (`--dts-root`). With no
@@ -733,6 +749,8 @@ def dump_rig_target(resolved, args):
 if __name__ == '__main__':
     args = parse_args()
     if args.rig is not None:
-        dump_rig_target(resolve_target(args.rig, args), args)
+        with rigc_rejections():
+            rig_target = resolve_target(args.rig, args)
+        dump_rig_target(rig_target, args)
     else:
         dump_rigs(find_rigs(args), args)

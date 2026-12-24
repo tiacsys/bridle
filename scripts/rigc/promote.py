@@ -612,12 +612,12 @@ def resolve_for_promotion(
     library.py`) and answering "what are this shield's slots" needs the
     template's actual plug nodes.
 
-    Returns the resolved Shield, or None when resolution fails for any
-    reason (an unknown name, a malformed template) -- the caller's own
-    subsequent `promote_shield`/`loader.load` call is what surfaces the
-    real diagnostic; this function exists only to answer the slot
-    question cheaply and is not itself a diagnostic source. The caller
-    owns the returned Shield.
+    Returns the resolved Shield, or None for a name that resolves to no
+    template -- the caller's own subsequent `promote_shield`/`loader.load`
+    call is what surfaces the real diagnostic. Raises LoadError, with the
+    diagnostics to render, when a template exists but cannot be read (cpp
+    or dtlib fails): every front door (cli.py, list_rigs.py, `west rigs`)
+    reports that as a rejection. The caller owns the returned Shield.
 
     `types` is threaded to the scan exactly as in `discover_shields`: None
     takes `registry.load_types()`'s module-relative default, which only

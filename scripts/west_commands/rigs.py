@@ -214,11 +214,13 @@ class Rigs(WestCommand):
         args.dts_roots += modules_dts_roots + [Path(ZEPHYR_BASE)]
 
         if args.boards_for is not None:
-            self._boards_for(args)
+            with list_rigs.rigc_rejections():
+                self._boards_for(args)
             return
 
         if args.explain is not None:
-            self._explain(args)
+            with list_rigs.rigc_rejections():
+                self._explain(args)
             return
 
         for rig in list_rigs.find_rigs(args):
