@@ -86,22 +86,39 @@ def project_edt(edt: edtlib.EDT, name: str) -> Board:
     return Board(name=name, sockets=sockets, aliases=aliases)
 
 
+def _board_error(node: edtlib.Node, message: str) -> LoadError:
+    """A phys-board LoadError anchored at `node`, for a board devicetree
+    rigc cannot project. resolve.load_board is the catch boundary."""
+    key = node.labels[0] if node.labels else node.path
+    return LoadError(error("phys-board", message, (SourceRef(node.filename, node.lineno, key),)))
+
+
 def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
+    """One socket node as a BoardSocket. Raises LoadError (phys-board)
+    when the node, or a controller it leads to, has a shape rigc cannot
+    use: overlays reference both by label, and a gpio cell layout other
+    than <pin flags> has no defined meaning here."""
     if not node.labels:
-        raise ValueError(
-            f"socket node {node.path} has no label -- rig socket: references sockets by label"
+        raise _board_error(
+            node, f"socket node {node.path} has no label -- a rig names its sockets by label"
         )
     label = node.labels[0]
     type_name = compat.split(",", 1)[1]
 
     gpio_map: dict[int, tuple[str, int, int]] = {}
     for entry in node.maps.get("gpio", []):
+        ctrl_label = _controller_label(entry.parent)
+        child_n, parent_n = len(entry.child_specifiers), len(entry.parent_specifiers)
+        if child_n != 2 or parent_n != 2:
+            raise _board_error(
+                node,
+                f"socket '{label}': its gpio-map translates <{child_n}> socket cells to "
+                f"<{parent_n}> cells of gpio controller '{ctrl_label}', but rigc supports "
+                "only 2-cell (pin, flags) GPIO specifiers on both sides",
+            )
         pos, _pos_flags = entry.child_specifiers
         pin, flags = entry.parent_specifiers
-        ctrl = entry.parent
-        if not ctrl.labels:
-            raise ValueError(f"gpio controller {ctrl.path} has no label")
-        gpio_map[pos] = (ctrl.labels[0], pin, flags)
+        gpio_map[pos] = (ctrl_label, pin, flags)
 
     # Per-bus cs_pool, keyed the same qualified way as buses below: the
     # legacy role-less "socket,cs-pool" (every real connector type's own
@@ -160,8 +177,6 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
         from devicetree import edtlib
 
         assert isinstance(bus_node, edtlib.Node)
-        if not bus_node.labels:
-            raise ValueError(f"bus controller {bus_node.path} has no label")
         qualified = prop_name[len("socket,") :]
         existing_cs_gpios: tuple[tuple[str, int, int], ...] = ()
         existing_child_regs: frozenset[int] = frozenset()
@@ -170,7 +185,7 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
             # never read for an i2c/uart controller node.
             existing_cs_gpios, existing_child_regs = _project_existing_spi(bus_node)
         buses[qualified] = BusRef(
-            label=bus_node.labels[0],
+            label=_controller_label(bus_node),
             path=bus_node.path,
             cs_pool=cs_pools.get(qualified),
             existing_cs_gpios=existing_cs_gpios,
@@ -220,19 +235,24 @@ def _project_existing_spi(
     cs_prop = bus_node.props.get("cs-gpios")
     if cs_prop is not None:
         assert isinstance(cs_prop.val, list)
-        for entry in cast("list[edtlib.ControllerAndData]", cs_prop.val):
-            ctrl = entry.controller
-            if not ctrl.labels:
-                raise ValueError(f"cs-gpios controller {ctrl.path} has no label")
+        for index, entry in enumerate(cast("list[edtlib.ControllerAndData | None]", cs_prop.val)):
+            if entry is None:
+                raise _board_error(
+                    bus_node,
+                    f"{bus_node.path}: cs-gpios entry {index} is <0>, the controller's "
+                    "own chip select -- rigc can only carry over GPIO chip selects",
+                )
+            ctrl_label = _controller_label(entry.controller)
             if "pin" not in entry.data or "flags" not in entry.data:
-                raise ValueError(
+                raise _board_error(
+                    bus_node,
                     f"{bus_node.path}: cs-gpios entry through controller "
-                    f"'{ctrl.labels[0]}' has specifier cells {sorted(entry.data)}, "
-                    "not the expected pin/flags pair"
+                    f"'{ctrl_label}' has specifier cells {sorted(entry.data)}, "
+                    "not the expected pin/flags pair",
                 )
             pin = cast(int, entry.data["pin"])
             flags = cast(int, entry.data["flags"])
-            existing_cs_gpios.append((ctrl.labels[0], pin, flags))
+            existing_cs_gpios.append((ctrl_label, pin, flags))
     child_regs: set[int] = set()
     for child in bus_node.children.values():
         if not child.regs:
@@ -367,5 +387,9 @@ def _controller_label(node: edtlib.Node) -> str:
     guard on it -- resolved (dts_equiv) resolves labels away and cannot
     catch a regression here."""
     if not node.labels:
-        raise ValueError(f"controller node {node.path} has no label")
+        raise _board_error(
+            node,
+            f"controller node {node.path} has no label -- a socket leads to it, and "
+            "the generated overlay can only reference it by label",
+        )
     return node.labels[0]

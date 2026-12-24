@@ -305,8 +305,10 @@ already settled.
        before the board reader ever runs — a rig names no board of its
        own), the name does not resolve to any devicetree, the devicetree
        exists but declares no ``socket,*`` node (not rig-enabled), no
-       build recipe was available to read it, or a socket's PWM/ADC nexus
-       declares a cell count ``rigc`` does not support. Check the board
+       build recipe was available to read it, a socket's GPIO/PWM/ADC
+       nexus or a ``cs-gpios`` entry has a cell layout ``rigc`` does not
+       support, or a socket or a controller it leads to has no label.
+       Check the board
        name/``--board-dts`` path, and whether its devicetree actually
        declares typed sockets.
    * - ``phys-channel``
