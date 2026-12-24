@@ -157,8 +157,9 @@ def load_types(
                     "directory -- that header numbers the connector's positions",
                 ) from e
             deps = union(deps, hdeps)
-            positions = {}
-            for pname, meta in binding.get("plug,positions", {}).items():
+            bus_positions = binding.get("plug,bus-positions", {})
+            claimable = binding.get("plug,positions", {})
+            for pname in [*claimable, *(p for ps in bus_positions.values() for p in ps)]:
                 if pname not in indices:
                     raise _binding_error(
                         name,
@@ -167,6 +168,8 @@ def load_types(
                         f"dt-bindings/connector/{name}.h does not define\n"
                         f"positions it defines: {', '.join(indices) or 'none'}",
                     )
+            positions = {}
+            for pname, meta in claimable.items():
                 positions[pname] = Position(
                     name=pname,
                     index=indices[pname],
@@ -181,5 +184,6 @@ def load_types(
                 bus_proxies=list(binding.get("plug,bus-proxies", [])),
                 stackable=stackable,
                 cs_pool=cs_pool,
+                bus_positions={b: [indices[p] for p in ps] for b, ps in bus_positions.items()},
             )
     return types, deps

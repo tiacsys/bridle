@@ -65,3 +65,9 @@ plug,positions:
   CS: {function: gpio}
   PWM: {function: gpio, optional: true}
   INT: {function: gpio}
+# Where each bus runs, claimable or not: rigc warns when a rig uses one of
+# these pins for something else while the bus is in use.
+plug,bus-positions:
+  i2c: [SCL, SDA]
+  spi: [SCK, MISO, MOSI]
+  uart: [RX, TX]

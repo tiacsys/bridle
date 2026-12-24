@@ -47,6 +47,11 @@ in order.
 
 .. automodule:: rigc.analyzer.wires
 
+``rigc.analyzer.buspins``
+---------------------------
+
+.. automodule:: rigc.analyzer.buspins
+
 ``rigc.analyzer.ordering``
 ----------------------------
 

@@ -178,3 +178,26 @@ def test_a_defective_connector_type_is_a_load_error(tmp_path: Path) -> None:
     binding.write_text(good)
     header.unlink()
     assert "fixture_type.h" in _message()
+
+
+def test_load_types_reads_where_each_bus_runs(tmp_path: Path) -> None:
+    """Resolved to header indices; a position no header defines is refused
+    like any other, and a type without the key has none."""
+    _write_type(tmp_path, "fixture_type", positions={"A": "gpio", "B": "gpio"})
+    roots = {
+        "connector_dirs": [str(tmp_path / "connectors")],
+        "header_dirs": [str(tmp_path / "include")],
+    }
+    assert load_types(**roots)[0]["fixture_type"].bus_positions == {}
+
+    path = tmp_path / "connectors" / "fixture_type.yaml"
+    binding = yaml.safe_load(path.read_text())
+    binding["plug,bus-positions"] = {"i2c": ["B", "A"]}
+    path.write_text(yaml.safe_dump(binding))
+    assert load_types(**roots)[0]["fixture_type"].bus_positions == {"i2c": [1, 0]}
+
+    binding["plug,bus-positions"] = {"i2c": ["NOPE"]}
+    path.write_text(yaml.safe_dump(binding))
+    with pytest.raises(LoadError) as e:
+        load_types(**roots)
+    assert "'NOPE'" in e.value.diags[0].message

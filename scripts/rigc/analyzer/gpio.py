@@ -352,7 +352,7 @@ def _net_descr(key: NetKey, claims: list[NetClaim], types: dict[str, ConnectorTy
     return "a shared net"
 
 
-def _claim_line(c: NetClaim, types: dict[str, ConnectorType]) -> str:
+def claim_line(c: NetClaim, types: dict[str, ConnectorType]) -> str:
     pos = types[c.socket.type_name].posname(c.position)
     return f"- {c.instance.name} (socket {c.socket.label}, {pos}): {c.what}"
 
@@ -375,7 +375,7 @@ def _exclusive_verdict(
                 "phys-net",
                 f"{descr} is claimed exclusively "
                 f"({dedicated[0].instance.name}: {dedicated[0].what}) but is also "
-                "claimed as a signal by:\n" + "\n".join(_claim_line(c, types) for c in others),
+                "claimed as a signal by:\n" + "\n".join(claim_line(c, types) for c in others),
                 tuple(c.src for c in claims if c.src),
             )
         ]
@@ -395,7 +395,7 @@ def _driver_verdict(
             error(
                 "phys-net",
                 f"{len(drivers)} drivers on one net — {descr}:\n"
-                + "\n".join(_claim_line(c, types) + " (device output)" for c in drivers)
+                + "\n".join(claim_line(c, types) + " (device output)" for c in drivers)
                 + "\nnote: if these outputs are open-drain, wired-AND sharing is "
                 "physically legal — drive-type on roles is a pending refinement "
                 "(would downgrade this to a warning).",
@@ -451,7 +451,7 @@ def _exclusive_conflict(
     return error(
         code,
         f"exclusive-resource conflict at {descr}:\n"
-        + "\n".join(_claim_line(c, types) for c in claims)
+        + "\n".join(claim_line(c, types) for c in claims)
         + tail,
         tuple(c.src for c in claims if c.src),
     )

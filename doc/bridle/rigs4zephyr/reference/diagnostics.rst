@@ -3,8 +3,8 @@
 Diagnostic codes
 ==================
 
-Every diagnostic :term:`rigc` can print, by code. **Forty-four**
-today — thirty ``lang-*`` and fourteen ``phys-*`` — derived straight from
+Every diagnostic :term:`rigc` can print, by code. **Forty-five**
+today — thirty ``lang-*`` and fifteen ``phys-*`` — derived straight from
 ``scripts/rigc/``'s own construction sites (every ``error(...)``/
 ``warning(...)`` call in production source, never the golden test
 fixtures, whose *directory names* happen to reuse some of the same
@@ -341,6 +341,12 @@ already settled.
        plug type (the connectors do not mate), or more than one instance
        mates a non-stackable socket. Check the socket's/plug's connector
        type, and whether that type is genuinely stackable.
+   * - ``phys-bus-pin``
+     - :ref:`rigs4zephyr_reference_api_analyzer`
+     - **Warning.** A pin is claimed as GPIO, PWM, ADC or chip select while
+       a bus in use runs on it, on this socket or another. Move the claim
+       to a free position. If the board really routes the bus elsewhere,
+       the warning can be ignored; ``--strict`` makes it an error.
    * - ``phys-net``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A resolved net (a shared SoC pin or controller channel) has more

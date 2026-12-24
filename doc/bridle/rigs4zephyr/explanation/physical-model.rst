@@ -170,10 +170,17 @@ refused, never quietly moved.
 UART sits in the dedicated row in principle, but ``rigc`` does not check
 it today: a UART-needing module is checked for whether its socket exposes
 ``socket,uart`` (``phys-subset``), and two modules on one UART controller
-reached through two different sockets are not detected. Bus lines
-themselves — SDA, SCL, SCK, MOSI, MISO — are not claimable positions
-(``lang-position``), so a GPIO claim on a pin the board also uses as bus
-copper does not appear as a net conflict.
+reached through two different sockets are not detected.
+
+Using a bus claims no position. Whether its lines can be claimed by
+something else depends on the connector type: mikroBUS keeps SDA, SCL, SCK,
+MOSI and MISO for the bus (``lang-position``), while the Arduino header offers
+D11 to D13 as GPIO although SPI runs there. And a pin that is plain GPIO on
+one socket can be a bus line on another. ``rigc`` therefore compares claims
+with the pins of every bus in use and *warns* (``phys-bus-pin``). It does not
+refuse the rig, because it knows these pins from the connector type
+(``plug,bus-positions``) and does not read the board's pin control to confirm
+them. Pins the board itself uses, for its console say, are not checked.
 
 Scopes: pass-through keeps nets, scope creation makes new copper
 --------------------------------------------------------------------
