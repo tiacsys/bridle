@@ -548,6 +548,10 @@ else()
   if(_rig_variant)
     list(APPEND _rig_debug_argv --variant "${_rig_variant}")
   endif()
+  # -DRIG_STRICT=ON: rigc's warnings reject the rig instead of only being shown.
+  if(RIG_STRICT)
+    list(APPEND _rig_debug_argv --strict)
+  endif()
   set(_rig_cmd "${CMAKE_COMMAND}" -E env ${_rig_debug_env} ${_rig_debug_argv})
 endif()
 
@@ -608,7 +612,13 @@ if(NOT _rig_result EQUAL 0)
     "--- command ---\n${_rig_cmd}\n"
     "--- stdout ---\n${_rig_stdout}\n--- stderr ---\n${_rig_stderr}")
 endif()
-if(_rig_stdout OR _rig_stderr)
+# A STATUS line drowns in a configure log, so a run that warned says so as a
+# cmake warning.
+if(_rig_stderr MATCHES "(^|\n)warning\\[")
+  message(WARNING
+    "Rig: ${RIGC_COMPILE} accepted -DRIG=${RIG} with warnings "
+    "(-DRIG_STRICT=ON makes them errors):\n${_rig_stdout}${_rig_stderr}")
+elseif(_rig_stdout OR _rig_stderr)
   message(STATUS "Rig: ${RIGC_COMPILE} output:\n${_rig_stdout}${_rig_stderr}")
 endif()
 if(NOT EXISTS "${_rig_overlay}")

@@ -73,6 +73,7 @@ def test_defaults_are_none() -> None:
     assert args.variant is None
     assert args.verbose == 0
     assert args.promote is None
+    assert args.strict is False
 
 
 # ------------------------------------------- --promote / positional exclusion
@@ -450,6 +451,42 @@ def test_accept_path_now_accepts_and_writes_artifacts(
     assert 'set(RIG_NAME "r")' in context_text
     assert 'set(RIG_BOARD "some_board/soc/rig")' in context_text
     assert 'set(RIG_SHIELDS "")' in context_text
+
+
+def test_strict_turns_an_accepted_warning_into_a_rejection(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same rig with the same finding: exit 0 with artifacts by default,
+    exit 1 without any under --strict. The finding is printed both times."""
+    from rigc.analyzer import Solved
+    from rigc.diag import warning
+
+    _write_zero_instance_rig(tmp_path)
+    _stub_board_reading(monkeypatch)
+    monkeypatch.setattr(
+        cli.analyzer, "analyze", lambda *_: (Solved(), [warning("phys-x", "suspicious")])
+    )
+    for extra, status, printed in (
+        ([], 0, "warning[phys-x]: suspicious"),
+        (["--strict"], 1, "error[phys-x]: suspicious"),
+    ):
+        out_dir = tmp_path / f"out{status}"
+        ret, err = _run(
+            capsys,
+            [
+                "expand",
+                str(tmp_path / "rig.yml"),
+                "--out-dir",
+                str(out_dir),
+                *_no_shields(tmp_path),
+                "--board",
+                "some_board/soc/rig",
+                *extra,
+            ],
+        )
+        assert ret == status
+        assert err.strip() == printed
+        assert (out_dir / "rig-gen.overlay").exists() is (status == 0)
 
 
 # ----------------------------------------------------------- the workdir

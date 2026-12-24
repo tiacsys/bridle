@@ -69,7 +69,7 @@ import sys
 from . import analyzer, loader, promote
 from .board import BuildRecipe, EdtBuildError, load_board, recipe_from_build_info
 from .deps import union as deps_union
-from .diag import Diagnostic, LoadError, has_errors, render
+from .diag import Diagnostic, LoadError, as_errors, has_errors, render
 from .diag import error as diag_error
 from .emitter import context, emit, write_artifacts
 from .model import ConnectorType
@@ -240,6 +240,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="NAME",
         help="the selected variant axis value",
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="treat every warning as an error, so a rig with one is rejected",
     )
     p.add_argument("--out-dir", required=True, help="directory to write the emitted artifacts into")
     p.add_argument(
@@ -474,6 +479,10 @@ def _expand(args: argparse.Namespace) -> int:
     # addresses, CS, wires, labels.
     solved, analyzer_diags = analyzer.analyze(rig, board, types)
     diags += analyzer_diags
+    # Raised here, once, after the last stage that can still find anything:
+    # an earlier rejection already is one, whatever its warnings are called.
+    if args.strict:
+        diags = as_errors(diags)
     if has_errors(diags):
         return _reject(diags)
 

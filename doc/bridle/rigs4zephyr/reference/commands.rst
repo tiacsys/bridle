@@ -41,6 +41,17 @@ Two rules this acquires:
   non-rig configure trips it too — pristine the directory (``-p always``)
   when switching one to ``-DRIG``.
 
+A rig that :term:`rigc` finds suspicious, but cannot prove wrong, still
+builds: the finding is shown as a cmake warning. Add ``-DRIG_STRICT=ON`` to
+turn every such warning into an error, in CI for example:
+
+.. code-block:: console
+
+   $ west build -b <board> <app-source-dir> -- -DRIG=<target> -DRIG_STRICT=ON
+
+Like any ``-D`` option it stays in the build directory's cache until it is set
+to ``OFF``.
+
 The ``$ZEPHYR_BASE`` a rig build resolves against, and everything else
 about the build, is whatever an ordinary ``west build``/``cmake``
 invocation would already use — nothing about ``-DRIG`` changes it.
@@ -252,6 +263,9 @@ required, and ``--out-dir`` always is.
      - The selected revision axis value.
    * - ``--variant NAME``
      - The selected variant axis value.
+   * - ``--strict``
+     - Treat every warning as an error: a rig that would be accepted with
+       warnings is rejected. A build passes it for ``-DRIG_STRICT=ON``.
    * - ``--verbose``, ``-v``, ``-vv``
      - Progress logging on stderr: given once for INFO, twice for DEBUG.
        Overrides ``RIGC_LOG``.
