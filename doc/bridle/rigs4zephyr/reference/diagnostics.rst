@@ -3,8 +3,8 @@
 Diagnostic codes
 ==================
 
-Every diagnostic :term:`rigc` can print, by code. **Forty-five**
-today — thirty ``lang-*`` and fifteen ``phys-*`` — derived straight from
+Every diagnostic :term:`rigc` can print, by code. **Forty-six**
+today — thirty ``lang-*`` and sixteen ``phys-*`` — derived straight from
 ``scripts/rigc/``'s own construction sites (every ``error(...)``/
 ``warning(...)`` call in production source, never the golden test
 fixtures, whose *directory names* happen to reuse some of the same
@@ -380,6 +380,11 @@ already settled.
        position does not match what the named parent socket actually
        offers. Check the socket's declared ``socket,<bus>`` set, or the
        carrier's exposed-socket cell counts, against the parent.
+   * - ``phys-unemitted``
+     - :ref:`rigs4zephyr_reference_api_analyzer`
+     - **Warning.** A device sits on a bus ``rigc`` accepts but cannot emit
+       yet, which today means UART. The generated overlay lacks it. Add the
+       node to the rig's own overlay or the application's.
    * - ``phys-wire``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A ``wires:`` entry's endpoint is not a wireable pad, a net has

@@ -170,7 +170,8 @@ refused, never quietly moved.
 UART sits in the dedicated row in principle, but ``rigc`` does not check
 it today: a UART-needing module is checked for whether its socket exposes
 ``socket,uart`` (``phys-subset``), and two modules on one UART controller
-reached through two different sockets are not detected.
+reached through two different sockets are not detected. Nor does ``rigc``
+write UART devices into the overlay; it warns (``phys-unemitted``).
 
 Using a bus claims no position. Whether its lines can be claimed by
 something else depends on the connector type: mikroBUS keeps SDA, SCL, SCK,

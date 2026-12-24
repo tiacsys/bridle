@@ -61,3 +61,8 @@ in order.
 --------------------------
 
 .. automodule:: rigc.analyzer.labels
+
+``rigc.analyzer.unemitted``
+-----------------------------
+
+.. automodule:: rigc.analyzer.unemitted
