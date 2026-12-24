@@ -52,6 +52,19 @@ def revision_contribution_names(
     return (f"{rig_name}_{norm}_defconfig", f"{rig_name}_{norm}.yml")
 
 
+def combined_contribution_names(
+    rig_name: str,
+    variant: str,
+    revision: str,
+) -> tuple[str, str]:
+    """Returns the two artifact names a variant and a revision selected
+    TOGETHER may contribute via, in message order: (overlay, defconfig).
+    The revision comes last and normalized, as cmake/modules/dts.cmake
+    builds the same names. There is no combined yml delta."""
+    stem = f"{rig_name}_{variant}_{normalize_revision(revision)}"
+    return (f"{stem}.overlay", f"{stem}_defconfig")
+
+
 @dataclass(frozen=True)
 class FragmentPresence:
     """Which contribution artifacts EXIST on disk for the selected axis
@@ -65,6 +78,9 @@ class FragmentPresence:
     variant_defconfig: bool = False
     revision_delta: bool = False
     revision_defconfig: bool = False
+    #: either of the combined pair; the build applies it for this selection,
+    #: so it is a contribution of the variant and of the revision alike
+    combined: bool = False
 
 
 def check_fragment_presence(
@@ -79,16 +95,23 @@ def check_fragment_presence(
     error diagnostics (variant first, then revision -- the frozen
     order); never mutates its inputs."""
     diags: list[Diagnostic] = []
+    if present.combined:
+        return diags
+    combined = (
+        list(combined_contribution_names(rig.name, rig.variant, rig.revision))
+        if rig.variant is not None and rig.revision is not None
+        else []
+    )
     if rig.variant is not None and not (
         rig.variants is not None and rig.variant == rig.variants.default
     ):
-        overlay, defconfig, delta = variant_contribution_names(rig.name, rig.variant)
+        *files, last = [*variant_contribution_names(rig.name, rig.variant), *combined]
         if not (present.variant_delta or present.variant_overlay or present.variant_defconfig):
             diags.append(
                 error(
                     "lang-variant",
                     f"rig '{rig.name}': variant '{rig.variant}' contributes "
-                    f"nothing -- looked for {overlay}, {defconfig} and {delta}, "
+                    f"nothing -- looked for {', '.join(files)} and {last}, "
                     f"none exist",
                     (src,),
                 )
@@ -96,14 +119,14 @@ def check_fragment_presence(
     if rig.revision is not None and not (
         rig.revisions is not None and rig.revision == rig.revisions.default
     ):
-        defconfig, delta = revision_contribution_names(rig.name, rig.revision)
+        *files, last = [*revision_contribution_names(rig.name, rig.revision), *combined]
         if not (present.revision_delta or present.revision_defconfig):
             diags.append(
                 error(
                     "lang-rev",
                     f"rig '{rig.name}': revision '{rig.revision}' contributes "
-                    f"nothing -- looked for {defconfig} and {delta}, neither "
-                    "exists",
+                    f"nothing -- looked for {', '.join(files)} and {last}, "
+                    f"{'none exist' if combined else 'neither exists'}",
                     (src,),
                 )
             )

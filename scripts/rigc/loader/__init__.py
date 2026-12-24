@@ -259,6 +259,10 @@ def _gather_content(
         if rig.revision is not None:
             defconfig, _ = fragments.revision_contribution_names(rig.name, rig.revision)
             revision_defconfig = os.path.isfile(os.path.join(rig_dir, defconfig))
+        combined = False
+        if rig.variant is not None and rig.revision is not None:
+            names = fragments.combined_contribution_names(rig.name, rig.variant, rig.revision)
+            combined = any(os.path.isfile(os.path.join(rig_dir, n)) for n in names)
         diags += fragments.check_fragment_presence(
             rig,
             rig.src,
@@ -268,6 +272,7 @@ def _gather_content(
                 variant_defconfig=variant_defconfig,
                 revision_delta=revision_delta_v is not None,
                 revision_defconfig=revision_defconfig,
+                combined=combined,
             ),
         )
 
