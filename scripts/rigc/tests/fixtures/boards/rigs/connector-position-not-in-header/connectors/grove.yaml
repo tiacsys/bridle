@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+description: Fixture connector type whose binding names a position too many.
+
+compatible: "socket,grove"
+
+plug,positions:
+  SIG0:
+    function: gpio
+  SIG7:
+    function: gpio

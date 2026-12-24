@@ -38,7 +38,7 @@ import yaml
 
 from .buskind import CS_POOL_PROP_RE as _CS_POOL_PROP_RE
 from .deps import Deps, touch, union
-from .diag import LoadError, error
+from .diag import LoadError, SourceRef, error
 from .dtsio import MODULE_ROOT, parse_header_indices
 from .model import ConnectorType, Position
 
@@ -77,6 +77,15 @@ def _socket_facts(binding: dict) -> tuple[bool, dict[str, list[int]]]:
             continue
         cs_pool[m.group(1)] = list((meta or {}).get("default", []))
     return bool(stackable), cs_pool
+
+
+def _binding_error(name: str, path: str, what: str) -> LoadError:
+    """A defect of one connector type's own binding, fatal to the whole
+    registry. The binding is read without YAML positions, so the file is
+    anchored as a whole, at its first line."""
+    return LoadError(
+        error("lang-connector-binding", f"connector type '{name}' {what}", (SourceRef(path, 1),))
+    )
 
 
 def load_types(
@@ -127,21 +136,36 @@ def load_types(
     for directory in dirs:
         for path in sorted(glob.glob(os.path.join(directory, "*.yaml"))):
             deps = union(deps, touch(path))
-            with open(path) as f:
-                binding = yaml.safe_load(f)
             name = os.path.splitext(os.path.basename(path))[0]
+            try:
+                with open(path) as f:
+                    binding = yaml.safe_load(f)
+            except yaml.YAMLError as e:
+                raise _binding_error(name, path, f"is not valid YAML: {e}") from e
+            if not isinstance(binding, dict):
+                raise _binding_error(name, path, "is not a YAML mapping")
 
             stackable, cs_pool = _socket_facts(binding)
 
-            indices, hdeps = parse_header_indices(name, header_dirs)
+            try:
+                indices, hdeps = parse_header_indices(name, header_dirs)
+            except FileNotFoundError as e:
+                raise _binding_error(
+                    name,
+                    path,
+                    f"has no header dt-bindings/connector/{name}.h in any include "
+                    "directory -- that header numbers the connector's positions",
+                ) from e
             deps = union(deps, hdeps)
             positions = {}
             for pname, meta in binding.get("plug,positions", {}).items():
                 if pname not in indices:
-                    raise KeyError(
-                        f"unified binding for '{name}' names position "
-                        f"'{pname}' which is not in "
-                        f"dt-bindings/connector/{name}.h"
+                    raise _binding_error(
+                        name,
+                        path,
+                        f"names position '{pname}', which "
+                        f"dt-bindings/connector/{name}.h does not define\n"
+                        f"positions it defines: {', '.join(indices) or 'none'}",
                     )
                 positions[pname] = Position(
                     name=pname,

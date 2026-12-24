@@ -69,6 +69,13 @@ already settled.
        value that is not a number. Check the label against the shield's own
        straps/jumpers, or the value against the strap's addresses, listed
        in the message.
+   * - ``lang-connector-binding``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - A connector type's binding is not valid YAML, has no
+       ``dt-bindings/connector/<type>.h`` on the include path, or names a
+       position in ``plug,positions`` that this header does not define.
+       Check the binding and the header against each other. This is a
+       defect of the connector type, not of the rig.
    * - ``lang-connector-root``
      - :ref:`rigs4zephyr_reference_api_loader`
      - No ``--connector-dir`` was given and the built-in dev/test

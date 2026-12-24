@@ -35,6 +35,7 @@ _BOARD_DTS = FIXTURES_DIR / "boards" / "mainboards" / "emitted_rejects_board.dts
 #: fixture rig name (= golden name) -> the one code it must be rejected with
 _CASES = {
     "config-element-without-domain": "lang-shield-config",
+    "connector-position-not-in-header": "lang-connector-binding",
     "malformed-yaml": "lang-parse",
     "strap-not-a-number": "lang-config",
     "unquoted-revision-id": "lang-schema",
@@ -44,15 +45,18 @@ _CASES = {
 @pytest.mark.parametrize("name", _CASES)
 def test_malformed_input_golden(name: str, tmp_path: Path) -> None:
     rig_dir = _RIGS / name
+    # A case brings its own shields or connector types when those are what
+    # is broken.
     shield_dirs = [d for d in (rig_dir / "shields",) if d.is_dir()]
-    assert_fixture_local([_BOARD_DTS, _CONNECTORS, _INCLUDE, *shield_dirs])
+    connectors = next((d for d in (rig_dir / "connectors",) if d.is_dir()), _CONNECTORS)
+    assert_fixture_local([_BOARD_DTS, connectors, _INCLUDE, *shield_dirs])
     result = run_expand(
         rig_dir / "rig.yml",
         tmp_path / "out",
         board="emitted_rejects_board",
         board_dts=_BOARD_DTS,
         shield_dirs=shield_dirs or [tmp_path],
-        connector_dirs=[_CONNECTORS],
+        connector_dirs=[connectors],
         include_dirs=[_INCLUDE],
     )
     assert result.returncode == 1, result.stderr
