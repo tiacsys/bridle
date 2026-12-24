@@ -34,6 +34,7 @@ _BOARD_DTS = FIXTURES_DIR / "boards" / "mainboards" / "emitted_rejects_board.dts
 
 #: fixture rig name (= golden name) -> the one code it must be rejected with
 _CASES = {
+    "config-element-without-domain": "lang-shield-config",
     "malformed-yaml": "lang-parse",
     "strap-not-a-number": "lang-config",
     "unquoted-revision-id": "lang-schema",

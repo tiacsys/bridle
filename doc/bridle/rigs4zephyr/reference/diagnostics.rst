@@ -178,6 +178,12 @@ already settled.
        list that is not a list, a duplicate name declared twice), a wire
        missing ``route:``. Check the YAML at the anchored line — the
        message spells out exactly which key or shape is wrong.
+   * - ``lang-shield-config``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - A ``config`` element of a shield declares neither ``shield,domain``
+       (an address strap) nor ``shield,position-domain`` (a routing
+       jumper), or its domain is not a list of complete pairs. Check the
+       node the message names.
    * - ``lang-shield-label``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A rig-facing node (plug, pad, strap, jumper, ...) has no DTS
@@ -211,6 +217,11 @@ already settled.
        (``shield,position-domain``) — the position domain has no plug
        axis to be relative to on a multi-plug shield. Check the jumper
        node against the shield's plug count.
+   * - ``lang-shield-property``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - A property in a ``.shield`` file holds the wrong type of value, such
+       as a string where numbers belong. The message, from ``dtlib``, names
+       the property and its line, and shows the expected form.
    * - ``lang-shield-proxy``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A bus-proxy-shaped group (uart/spi/i2c/...) sits at template level

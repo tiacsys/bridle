@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Synthetic fixture: a shield whose config element is neither a strap nor
+# a jumper -- lang-shield-config.
+rig:
+  name: config_element_without_domain
