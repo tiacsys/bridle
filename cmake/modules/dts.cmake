@@ -863,6 +863,12 @@ foreach(s ${RIG_SHIELDS})
   set(_rig_shield_rev "")
   foreach(_rig_sr ${RIG_SHIELD_REVISIONS})
     string(FIND "${_rig_sr}" "@" _rig_sr_at)
+    if(_rig_sr_at EQUAL -1)
+      message(FATAL_ERROR
+        "Rig: RIG_SHIELD_REVISIONS entry '${_rig_sr}' is not "
+        "<shield>@<revision>. ${RIGC_COMPILE} wrote it, so this is a bug "
+        "there and not in the rig.")
+    endif()
     string(SUBSTRING "${_rig_sr}" 0 ${_rig_sr_at} _rig_sr_name)
     if(_rig_sr_name STREQUAL s)
       math(EXPR _rig_sr_rev_start "${_rig_sr_at} + 1")
