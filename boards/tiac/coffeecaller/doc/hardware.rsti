@@ -1,8 +1,8 @@
 The board is **powered by 5V via the USB-C connector** and has a **3.3V/200㎃
 LDO** as needed by the chip and other peripherals on the board. It features
-**5 user buttons**, **4 GPIO LEDs**, **WS2812 RGB Strip with 4 LEDs**,
-**4 servo PIN headers**, **SHT40 temperature and humidity sensor**, **qwIIC
-Connector** and a **PWM buzzer**. Schematics and KiCad design files can be
+**5 user buttons**, **4 GPIO LEDs**, a **WS2812 RGB strip with 4 LEDs**,
+**4 servo pin headers**, an **SHT40 temperature and humidity sensor**, a **Qwiic
+connector** and a **PWM buzzer**. Schematics and KiCad design files can be
 found in the `TiaC CoffeeCaller nRF52 website`_.
 
 .. list-table::
@@ -50,14 +50,14 @@ found in the `TiaC CoffeeCaller nRF52 website`_.
        - On-board :bbl:`3.3V LDO regulator with 200㎃`
        - On-board :bbk:`RESET` button
        - On-board :bbl:`BOOT` button
-       - On-board :bbl:`4 User button`
+       - On-board :bbl:`4 User buttons`
        - On-board :bbl:`4 User LEDs`
-       - On-board :bbl:`4 User RGB LED`
+       - On-board :bbl:`4 User RGB LEDs`
        - On-board :bbl:`1 User PWM Buzzer`
        - On-board :bbl:`4 User PWM Servo Motor` connectors
        - :bbl:`8 GPIO` pins via :bbk:`Free pin header`
-       - :bbk:`1 UART` peripherals
-       - :bbk:`1 I2C` controllers
+       - :bbk:`1 UART` peripheral
+       - :bbk:`1 I2C` controller
        - :bbl:`5 PWM` channels
        - :bbl:`TH`: temperature and humidity (`SHT40 <SHT4x_>`_)
        - 1 Watchdog timer peripheral
