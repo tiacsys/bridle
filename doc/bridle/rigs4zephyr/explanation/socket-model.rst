@@ -206,8 +206,8 @@ route. How ``rigc`` handles that depends on the signal type:
 The same rule applies on a board socket. A shield that uses a position as
 PWM or ADC where the socket has no matching map entry is refused with
 ``phys-function``. On the Lotus, only ``grove_d2``, ``grove_d3`` and
-``grove_d4`` carry a ``pwm-map``, and only ``grove_a0`` and ``grove_a1``
-carry an ``io-channel-map``. So ``grove_pwm_led`` is accepted on
+``grove_d4`` carry a ``pwm-map``, and only ``grove_a0``, ``grove_a1``
+and ``grove_a2`` carry an ``io-channel-map``. So ``grove_pwm_led`` is accepted on
 ``grove_d2`` and refused on ``grove_d5``.
 
 Cell counts follow upstream bindings
@@ -241,8 +241,9 @@ position resolved to (``&tcc0 { status = "okay"; };``), and it lists the
 pin-mux requirement in the :term:`config sheet`, for example
 "grove_d2 SIG0 → PWM tcc0 ch0: mux the pin to the controller". It never
 writes a ``pinctrl-*`` property or a SoC pinmux value. A rig chooses and
-names pinmux the board already provides; the Lotus board devicetree
-supplies its own TCC and ADC pin control. A rig that authored SoC pinmux
+names pinmux the board already provides. The Lotus board devicetree routes
+its ADC pins, but leaves the TCC0 and TCC1 pins to the rig's own overlay (see
+:ref:`rigs4zephyr_explanation_build-integration`). A rig that authored SoC pinmux
 would tie itself to one SoC and undo the separation between board and
 rig.
 

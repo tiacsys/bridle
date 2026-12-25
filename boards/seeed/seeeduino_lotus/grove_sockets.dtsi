@@ -122,6 +122,9 @@ adc0: &adc {};
 	 * "#io-channel-cells" (one cell: channel only, no flags), so the map
 	 * row's child spec is fully resolved by the matched entry -- no
 	 * pass-thru bits needed (mask fully covers the position cell).
+	 *
+	 * The channel is the number of the SoC's analog input (AINn):
+	 * A0 = AIN0, A1 = AIN2, A2 = AIN3, A3 = AIN4. There is no AIN1 here.
 	 */
 	grove_a0: connector_grove_a0 {
 		compatible = "socket,grove";
@@ -133,7 +136,7 @@ adc0: &adc {};
 		#io-channel-cells = <1>;
 		io-channel-map-mask = <0xffffffff>;
 		io-channel-map-pass-thru = <0x00000000>;
-		io-channel-map = <GROVE_SIG0 &adc0 0>, <GROVE_SIG1 &adc0 1>;
+		io-channel-map = <GROVE_SIG0 &adc0 0>, <GROVE_SIG1 &adc0 2>;
 	};
 	grove_a1: connector_grove_a1 {
 		compatible = "socket,grove";
@@ -145,7 +148,7 @@ adc0: &adc {};
 		#io-channel-cells = <1>;
 		io-channel-map-mask = <0xffffffff>;
 		io-channel-map-pass-thru = <0x00000000>;
-		io-channel-map = <GROVE_SIG0 &adc0 1>, <GROVE_SIG1 &adc0 2>;
+		io-channel-map = <GROVE_SIG0 &adc0 2>, <GROVE_SIG1 &adc0 3>;
 	};
 	grove_a2: connector_grove_a2 {
 		compatible = "socket,grove";
@@ -153,6 +156,11 @@ adc0: &adc {};
 		gpio-map-mask = <0xffffffff 0xffffffc0>;
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &portb 9 0>, <GROVE_SIG1 0 &porta 4 0>;
+
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0x00000000>;
+		io-channel-map = <GROVE_SIG0 &adc0 3>, <GROVE_SIG1 &adc0 4>;
 	};
 
 	/* Bus Grove sockets. Both pins also work as plain GPIO; rigc warns when
