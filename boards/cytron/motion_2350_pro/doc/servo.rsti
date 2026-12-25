@@ -4,7 +4,7 @@
 
 .. rubric:: Servomotor Test
 
-The sample is prepared for servomotor :hwftlbl-act:`PWM_SERVO_0` at
+The sample is prepared for servomotor :hwftlbl-act:`PWM_SERVO_0` at the
 first on-board channel at :rpi-pico-pio:`GP0` / :rpi-pico-pwm:`PWM0`
 (PWM0CHA).
 

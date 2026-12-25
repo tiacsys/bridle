@@ -1,6 +1,6 @@
 External pin mapping on the |MOTION 2350 Pro| is not identical to any other
-standard edge connector, except the 3 Qwiic / STEMMA QT connectors (compatiple
-with the `Grove System`_). Note that analog channel A0 - A3 are connected to
+standard edge connector, except the 3 Qwiic / STEMMA QT connectors (compatible
+with the `Grove System`_). Note that the analog channels A0 - A3 are connected to
 the outside, but GPIO line 29 can be used on-board as analog channel A3 for
 VIN/6.1 voltage monitoring.
 
@@ -89,8 +89,8 @@ VIN/6.1 voltage monitoring.
              .. rubric:: Default Zephyr Peripheral Mapping (Maker Port 1)
              .. rst-class:: rst-columns edge-pinout
 
-             - | :rpi-pico-pin:`1` :rpi-pico-uart-dfl:`UART0_RX` : :rpi-pico-pio:`GP29` :rpi-pico-pwm:`PWM13`
-             - | :rpi-pico-pin:`2` :rpi-pico-uart-dfl:`UART0_TX` : :rpi-pico-pio:`GP28` :rpi-pico-pwm:`PWM12`
+             - | :rpi-pico-pin:`1` :rpi-pico-adc:`ADC_CH1` : :rpi-pico-pio:`GP27` (PWM11)
+             - | :rpi-pico-pin:`2` :rpi-pico-adc:`ADC_CH0` : :rpi-pico-pio:`GP26` (PWM10)
              - | :rpi-pico-pin:`3` :rpi-pico-vdd:`3V3(OUT)`
              - | :rpi-pico-pin:`4` :rpi-pico-gnd:`GND`
 
@@ -99,8 +99,8 @@ VIN/6.1 voltage monitoring.
              .. rubric:: Default Zephyr Peripheral Mapping (Maker Port 2)
              .. rst-class:: rst-columns edge-pinout
 
-             - | :rpi-pico-pin:`1` :rpi-pico-adc:`ADC_CH1` : :rpi-pico-pio:`GP27` (PWM11)
-             - | :rpi-pico-pin:`2` :rpi-pico-adc:`ADC_CH0` : :rpi-pico-pio:`GP26` (PWM10)
+             - | :rpi-pico-pin:`1` :rpi-pico-uart-dfl:`UART0_RX` : :rpi-pico-pio:`GP29` :rpi-pico-pwm:`PWM13`
+             - | :rpi-pico-pin:`2` :rpi-pico-uart-dfl:`UART0_TX` : :rpi-pico-pio:`GP28` :rpi-pico-pwm:`PWM12`
              - | :rpi-pico-pin:`3` :rpi-pico-vdd:`3V3(OUT)`
              - | :rpi-pico-pin:`4` :rpi-pico-gnd:`GND`
 

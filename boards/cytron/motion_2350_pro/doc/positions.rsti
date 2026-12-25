@@ -13,22 +13,22 @@
           .. container:: leftside
 
              1. | :strong:`USB Type-C connector`
-                | Supports USB2.0 hosts and slave devices
+                | Supports USB2.0 hosts and devices
              #. :strong:`RESET button`
              #. | :strong:`BOOT button`
                 | press it when resetting to enter download mode
              #. | :strong:`Maker Port 0`
-                | Qwiic / STEMMA QT compatiple connector and pinout
+                | Qwiic / STEMMA QT compatible connector and pinout
                   with conversion cable to Grove connector
                   supports **I2C0** (default), UART0, GPIO/PWM
                 | :strong:`Maker Port 1`
-                | Qwiic / STEMMA QT compatiple connector and pinout
+                | Qwiic / STEMMA QT compatible connector and pinout
                   with conversion cable to Grove connector
                   supports **ADC0 & ADC1** (default), UART1, I2C1, SPI1, GPIO/PWM
                 | :strong:`Maker Port 2`
-                | Qwiic / STEMMA QT compatiple connector and pinout
+                | Qwiic / STEMMA QT compatible connector and pinout
                   with conversion cable to Grove connector
-                  supports **UART0** (default), I2C0, SPI1, ADC3 & ADC4, GPIO/PWM
+                  supports **UART0** (default), I2C0, SPI1, ADC2 & ADC3, GPIO/PWM
              #. | :strong:`WS2812B`
                 | RGB LEDs
              #. :strong:`USER buttons`
@@ -38,7 +38,7 @@
           .. container:: rightside
 
              8. | :strong:`LED monochrome`
-                | user LEDs for diagnostic (not power indicator)
+                | user LEDs for diagnostics (not power indicator)
              #. :strong:`RP2350A`
              #. | :strong:`W25Q16JV`
                 | 2㎆ NOR-Flash
@@ -47,9 +47,9 @@
              #. | :strong:`On/Off switch`
                 | (Master) Motor Voltage on/off
              #. | :strong:`Motor Voltage terminal`
-                | Screw terminal block, for 3.6~6V
+                | Screw terminal block, for 3.6~16V
              #. | :strong:`AZ1117CH-3.3` (alternative :strong:`AMS1117-3.3`)
-                | 1A low dropout, high efficiency linear regulators LDO 3.3V
+                | 1A low dropout, high efficiency linear regulator, LDO 3.3V
              #. | :strong:`NCE4606`
                 | 6A @ 1.2~30V complementary N-/P-channel MOSFET arranged as
                   an H-bridge for brushed DC motor drive with 5A (10A peak)
