@@ -5,15 +5,15 @@
  * Board-DT fragment: Seeeduino Lotus typed "socket,grove" nodes.
  *
  * Included from seeeduino_lotus.dts at the END of that file, after every
- * label and override it defines: these nine sockets target &tcc0, &tcc1
- * and &adc, and the board .dts itself overrides all three (status,
- * compatible, pinctrl) -- the include only works once those overrides
+ * label and override it defines: these twelve sockets target &tcc0, &tcc1,
+ * &adc, &sercom3 and &sercom5, and the board .dts itself overrides all
+ * of them (status, compatible, pinctrl) -- the include only works once those overrides
  * already exist.
  *
  * Strictly additive: the board's own legacy arduino_header /
  * grove_*_connector nexus nodes (grove_d2_connector.dtsi and its seven
  * siblings, grove_i2c_connector.dtsi, grove_uart_connector.dtsi,
- * arduino_r3_connector.dtsi) stay untouched. These nine "socket,grove"
+ * arduino_r3_connector.dtsi) stay untouched. These "socket,grove"
  * nodes are a second, typed description layered alongside them, not a
  * replacement -- the other eight Grove-capable boards and the five
  * shield-side Grove providers in this tree are unaffected by this file.
@@ -153,5 +153,41 @@ adc0: &adc {};
 		gpio-map-mask = <0xffffffff 0xffffffc0>;
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &portb 9 0>, <GROVE_SIG1 0 &porta 4 0>;
+	};
+
+	/* Bus Grove sockets. Both pins also work as plain GPIO; rigc warns when
+	 * a rig claims one while the bus is in use. The "_socket" suffix keeps
+	 * the names clear of "grove_i2c", which is this board's label for the
+	 * controller itself (grove_i2c_connector.dtsi).
+	 *
+	 * The board has two I2C connectors on the same two pins, both printed
+	 * "I2C". Each is a socket of its own, because one socket takes one
+	 * module; the legacy nodes describe them as one grove_i2c_header.
+	 */
+	grove_i2c_socket_1: connector_grove_i2c_1 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &porta 23 0>,	/* SCL */
+			   <GROVE_SIG1 0 &porta 22 0>;	/* SDA */
+		socket,i2c = <&sercom3>;
+	};
+	grove_i2c_socket_2: connector_grove_i2c_2 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &porta 23 0>,	/* SCL */
+			   <GROVE_SIG1 0 &porta 22 0>;	/* SDA */
+		socket,i2c = <&sercom3>;
+	};
+	grove_uart_socket: connector_grove_uart {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &portb 23 0>, <GROVE_SIG1 0 &portb 22 0>;	/* RX, TX */
+		socket,uart = <&sercom5>;
 	};
 };

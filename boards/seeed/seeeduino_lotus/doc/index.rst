@@ -198,6 +198,104 @@ The following mappings are available:
 
    .. zephyr-keep-sorted-stop
 
+.. _seeeduino_lotus_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d2``
+     - D2
+     - PA14 (D2)
+     - PA9 (D3)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d3``
+     - D3
+     - PA9 (D3)
+     - PA8 (D4)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d4``
+     - D4
+     - PA8 (D4)
+     - PA15 (D5)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d5``
+     - D5
+     - PA15 (D5)
+     - PA20 (D6)
+     - GPIO
+   * - ``grove_d6``
+     - D6
+     - PA20 (D6)
+     - PA21 (D7)
+     - GPIO
+   * - ``grove_d7``
+     - D7
+     - PA21 (D7)
+     - PA6 (D8)
+     - GPIO
+   * - ``grove_a0``
+     - A0
+     - PA2 (A0)
+     - PB8 (A1)
+     - GPIO, ADC
+   * - ``grove_a1``
+     - A1
+     - PB8 (A1)
+     - PB9 (A2)
+     - GPIO, ADC
+   * - ``grove_a2``
+     - A2
+     - PB9 (A2)
+     - PA4 (A3)
+     - GPIO
+   * - ``grove_i2c_socket_1``
+     - I2C
+     - PA23 (SCL)
+     - PA22 (SDA)
+     - GPIO, I2C (SERCOM3)
+   * - ``grove_i2c_socket_2``
+     - I2C
+     - PA23 (SCL)
+     - PA22 (SDA)
+     - GPIO, I2C (SERCOM3)
+   * - ``grove_uart_socket``
+     - UART
+     - PB23 (RX)
+     - PB22 (TX)
+     - GPIO, UART (SERCOM5)
+
+Neighboring digital and analog connectors share a pin, for example D2 and D3 share
+PA9. The two I2C connectors share their pins, so modules on both of them need
+different I2C addresses.
+
+PWM also needs the pin routing, which a rig has to supply in its own overlay. See
+:ref:`rigs4zephyr_explanation_build-integration`.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet.
+
+For example, to build for a Grove LED on ``grove_d2``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: seeeduino_lotus
+   :board: seeeduino_lotus
+   :gen-args: -DRIG=grove_led:socket=grove_d2
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 

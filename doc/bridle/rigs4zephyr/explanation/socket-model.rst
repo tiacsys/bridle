@@ -104,14 +104,15 @@ directly and ties the overlay to one board again.
 That is why a shield template groups its bus devices under **bus proxy**
 nodes (``i2c { ... }``) instead of under a controller. The connector
 type's ``plug,bus-proxies`` lists the proxies a shield of that type may
-use. ``grove.yaml`` allows only ``i2c``, and a proxy the type doesn't list
-is refused with ``lang-shield-proxy``. Once the socket is resolved,
-``rigc`` places the devices under the real controller node that the
+use. ``grove.yaml`` allows ``i2c`` and ``uart``, and a proxy the type
+doesn't list is refused with ``lang-shield-proxy``. Once the socket is
+resolved, ``rigc`` places the devices under the real controller node that the
 socket's ``socket,<kind>`` names, and writes each device's ``reg`` and
 unit address as a matching pair. A socket exposes only the buses it
-declares, and a missing property is the declaration: none of the Lotus
-Grove sockets carry ``socket,i2c``, so a shield that needs I²C is refused
-on them with ``phys-subset``.
+declares, and a missing property is the declaration: of the Lotus Grove
+sockets, only ``grove_i2c_socket_1`` and ``grove_i2c_socket_2`` carry
+``socket,i2c``, so a shield that needs I²C is refused on all the others
+with ``phys-subset``.
 
 Chip-select: the case that looks like a signal
 ------------------------------------------------
@@ -282,7 +283,7 @@ resolves silently. Zero candidates, or more than one, is a
 breaks a tie, because any tie-break would choose hardware for the author.
 This lets a single-connector board take a shield with no placement
 written, as upstream ``--shield`` does. It doesn't replace naming
-sockets: the Lotus has nine Grove sockets, so an omitted ``socket:`` there
+sockets: the Lotus has twelve Grove sockets, so an omitted ``socket:`` there
 is always an error.
 
 Inference considers **board sockets only**, never a carrier's exposed
