@@ -108,7 +108,8 @@ Every claim also carries a *role* on its net, and the final net check reads
 the roles:
 
 - Two exclusive claims on one key are refused — ``phys-channel`` when the
-  key is a controller channel, ``phys-cs`` when it is a pin.
+  key is a controller channel, ``phys-cs`` when it is a pin and one of the
+  claims is a chip select, ``phys-net`` when it is a pin and none is.
 - One exclusive claim plus any other claim on the same net is refused as
   ``phys-net``: an exclusive resource cannot also carry a shared signal.
 - More than one *driver* on a net is refused as ``phys-net``. One driver

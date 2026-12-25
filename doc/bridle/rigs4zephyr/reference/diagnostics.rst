@@ -326,8 +326,8 @@ already settled.
    * - ``phys-cs``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A chip-select pool is exhausted for a scope member, a CS position
-       has no gpio-map entry the board can route, or two exclusive claims
-       resolve to the same SoC pin. Check the CS pool/candidates the
+       has no gpio-map entry the board can route, or a chip select and
+       another exclusive claim resolve to the same pin. Check the CS pool/candidates the
        message names against what is already claimed.
    * - ``phys-function``
      - :ref:`rigs4zephyr_reference_api_analyzer`
@@ -356,8 +356,9 @@ already settled.
    * - ``phys-net``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A resolved net (a shared SoC pin or controller channel) has more
-       than one driver, or an exclusively-claimed net is also claimed as
-       a shared signal. Check every claim line the message lists against
+       than one driver, is claimed exclusively twice (two PWM outputs on one
+       pin, say), or is claimed exclusively and also as a shared signal.
+       A clash involving a chip select is ``phys-cs`` instead. Check every claim line the message lists against
        that one physical net.
    * - ``phys-pin``
      - :ref:`rigs4zephyr_reference_api_analyzer`

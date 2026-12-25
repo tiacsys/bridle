@@ -57,6 +57,7 @@ class NetClaim:
     socket: BoardSocket
     position: int
     src: SourceRef | None = None
+    chip_select: bool = False  # a CS placement, which has its own code and hint
 
 
 #: Every net's claims, keyed by NetKey -- composed upward by simple dict
@@ -430,7 +431,8 @@ def _exclusive_conflict(
     key: NetKey, descr: str, claims: list[NetClaim], types: dict[str, ConnectorType]
 ) -> Diagnostic:
     """Two exclusive claims on one resource. The resource kind (from the
-    net key) tailors the code and the fix hint."""
+    net key) and whether a chip select is among the claims tailor the code
+    and the fix hint."""
     if key[0] == "chan":
         code, tail = (
             "phys-channel",
@@ -439,13 +441,21 @@ def _exclusive_conflict(
                 "both independently. Use a different socket/channel, or one device."
             ),
         )
-    else:
+    elif any(c.chip_select for c in claims):
         code, tail = (
             "phys-cs",
             (
                 "\ntwo exclusive claims resolve to the same pin — shorted together, "
                 "not realizable. If a CS is copper-fixed the pool cannot route around "
                 "it: use different sockets, positions, or rework the copper."
+            ),
+        )
+    else:
+        code, tail = (
+            "phys-net",
+            (
+                "\ntwo exclusive claims resolve to the same pin — it cannot serve "
+                "both. Use a different socket or position for one of them."
             ),
         )
     return error(
