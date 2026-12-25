@@ -452,9 +452,8 @@ def _expand(args: argparse.Namespace) -> int:
             + [
                 diag_error(
                     "phys-board",
-                    f"rig '{rig.name}': no board given -- a rig has no board "
-                    "of its own any more (board: left rig.yml's grammar "
-                    "entirely); pass --board <name>",
+                    f"rig '{rig.name}': no board given -- a rig does not name "
+                    "its board, so every run has to: pass --board <name>",
                 )
             ]
         )
