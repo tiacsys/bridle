@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 
-"""board/census.py: the text-only census over board rig-extension SOURCES
-that `west rigs --boards-for` runs against, and `boards_for`'s own
-conformance query over synthetic Rig/Board values.
+"""board/census.py: the text-only census over board SOURCES that
+`west rigs --boards-for` runs against, and `boards_for`'s own conformance
+query over synthetic Rig/Board values.
 
 No corpus rig omits `socket:` today (checked: all 41 instance socket
 references are explicit), so the inference-path tests below are the ONLY
@@ -13,6 +13,7 @@ slice, pure and millisecond-fast."""
 from __future__ import annotations
 
 import textwrap
+from pathlib import Path
 
 from rigc.board.census import (
     BoardVerdict,
@@ -20,6 +21,7 @@ from rigc.board.census import (
     board_targets,
     boards_for,
     census_board,
+    census_boards,
     scan_socket_nodes,
 )
 from rigc.model import Board, BoardSocket, Device, Rig, Shield
@@ -173,11 +175,9 @@ def test_census_board_skips_a_board_yml_with_neither_shape() -> None:
 def test_board_targets_skips_a_variant_entry_missing_its_qualifier() -> None:
     """The skip is per ENTRY, not per file: a board.yml whose variants
     mix a complete entry with an incomplete one yields the complete one
-    alone. Pinning this separately from the whole-file skip above because
-    census_boards now short-circuits on `board_targets(...)[1]` being
-    empty -- an entry-level skip that silently emptied the list would
-    make a real board invisible to the census rather than merely
-    partial."""
+    alone. Pinned separately from the whole-file skip above: an
+    entry-level skip that silently emptied the list would make a real
+    board invisible to the census rather than merely partial."""
     mixed = textwrap.dedent("""\
         board:
           extend: some_board
@@ -187,9 +187,70 @@ def test_board_targets_skips_a_variant_entry_missing_its_qualifier() -> None:
             - name: no_qualifier_here
             - not_even_a_mapping
         """)
-    extend, targets = board_targets(mixed)
-    assert extend == "some_board"
-    assert targets == ["some_board/soc1/rig"]
+    assert board_targets(mixed) == [("some_board", "some_board/soc1/rig")]
+
+
+def _native(name: str, *socs: str) -> str:
+    return f"board:\n  name: {name}\n  socs:\n" + "".join(f"    - name: {s}\n" for s in socs)
+
+
+def test_board_targets_of_a_native_board() -> None:
+    cases: list[tuple[str, list[str], list[str]]] = [
+        # Without twister files, board.yml's own SoCs are all there is.
+        (_native("lotus", "samd21"), [], ["lotus/samd21"]),
+        (_native("duo", "soc1", "soc2"), [], ["duo/soc1", "duo/soc2"]),
+        # An identifier may leave out the only SoC; the target never does.
+        (_native("lotus", "samd21"), ["lotus"], ["lotus/samd21"]),
+        # The CPU clusters are named nowhere but in the identifiers.
+        (
+            _native("motion", "rp2350a"),
+            ["motion/rp2350a/hazard3_0", "motion/rp2350a/m33_0"],
+            ["motion/rp2350a/hazard3_0", "motion/rp2350a/m33_0"],
+        ),
+        # Revisions differ in no socket, so they collapse into one target.
+        (_native("mini", "rp2040"), ["mini@4mb/rp2040", "mini@16mb/rp2040"], ["mini/rp2040"]),
+        # Another board's identifier in the same directory is not this board's.
+        (_native("mini", "rp2040"), ["mini_plus/rp2350a"], ["mini/rp2040"]),
+    ]
+    for board_yml, identifiers, expected in cases:
+        twister = [f"# twister\nidentifier: {i}\nname: Some Board\n" for i in identifiers]
+        targets = [target for _name, target in board_targets(board_yml, twister)]
+        assert targets == expected, (board_yml, identifiers)
+
+
+def test_board_targets_of_a_board_yml_declaring_several_boards() -> None:
+    boards = textwrap.dedent("""\
+        boards:
+          - name: one
+            socs: [{name: soc1}]
+          - name: two
+            socs: [{name: soc2}]
+        """)
+    assert board_targets(boards) == [("one", "one/soc1"), ("two", "two/soc2")]
+
+
+def test_census_boards_reads_native_boards_and_extensions_from_a_board_root(
+    tmp_path: Path,
+) -> None:
+    """The edge: what is read from disk, and that a board without sockets
+    is left out rather than listed with none."""
+    for name, board_yml, files in (
+        ("native", _native("native", "soc1"), {"sockets.dtsi": _FRAGMENT_A}),
+        ("extended", _BOARD_YML_ONE_VARIANT, {"ext.dts": _FRAGMENT_B}),
+        ("plain", _native("plain", "soc1"), {"plain.dts": "/ { };\n"}),
+    ):
+        directory = tmp_path / "boards" / "vendor" / name
+        directory.mkdir(parents=True)
+        (directory / "board.yml").write_text(board_yml)
+        for filename, text in files.items():
+            (directory / filename).write_text(text)
+    (tmp_path / "boards/vendor/native/native.yaml").write_text("identifier: native/soc1/cpu0\n")
+
+    found = [(cb.target, cb.dir, set(cb.board.sockets)) for cb in census_boards([str(tmp_path)])]
+    assert found == [
+        ("native/soc1/cpu0", tmp_path / "boards/vendor/native", {"sock_a"}),
+        ("nucleo_f401re/stm32f401xe/rig", tmp_path / "boards/vendor/extended", {"sock_b"}),
+    ]
 
 
 def test_scan_socket_nodes_yields_only_socket_compatible_nodes() -> None:

@@ -151,28 +151,20 @@ Check that it took
 --------------------
 
 There is no module to plug in yet, so there is no rig to build. What you
-*can in principle* confirm is that the board now advertises a socket, by
-asking which boards satisfy a Grove rig that already exists:
+can confirm is that the board now advertises its socket, by asking which
+boards could take bridle's Grove LED on a socket of that name:
 
 .. code-block:: console
 
-   $ west rigs --boards-for lotus_buttons
+   $ export EXTRA_ZEPHYR_MODULES=<workspace>/acme-rigs
+   $ west rigs --boards-for grove_led:socket=grove_d2
+   nucleo_f411re/stm32f411xe/rig
+   seeeduino_lotus/samd21g18a
 
-In a corpus where boards declare their sockets through a ``board.yml``
-``extend:``/``variants`` board rig-extension, that command lists every
-board whose declared sockets satisfy ``lotus_buttons`` — ``grove_d2``,
-``grove_d6`` and ``grove_a0`` — and excludes one like yours-so-far,
-carrying only the first, until you add the other two.
-
-.. note::
-
-   None of bridle's own real boards, ``seeeduino_lotus`` included, carry
-   that ``board.yml`` declaration today — it is unrelated to the
-   ``socket,*`` devicetree nodes this tutorial has you add, and bridle's
-   own boards use ``extend:``/``variants`` only for its own ``bbe``
-   variants. So in *this* workspace the command above prints nothing for
-   any target, not a verdict on this board's sockets specifically — a
-   gap in bridle's own board corpus, not in ``--boards-for`` itself.
+Your board is listed next to ``seeeduino_lotus``, which declares a
+``grove_d2`` of its own. The same question for the rig ``lotus_buttons``
+lists only ``seeeduino_lotus``: that rig also needs ``grove_d6`` and
+``grove_a0``.
 
 .. note::
 
