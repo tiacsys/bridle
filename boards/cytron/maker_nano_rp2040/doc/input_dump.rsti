@@ -1,8 +1,8 @@
-Prints all input events as defined by the shields Devicetree. See also Zephyr
+Prints all input events as defined by the board's devicetree. See also Zephyr
 sample: :external+zephyr:zephyr:code-sample:`input-dump`.
 
 Print the input events related to the one on-board user button
-using the :external+zephyr:ref:`Input subsystem API <input>`. That are:
+using the :external+zephyr:ref:`Input subsystem API <input>`. These are:
 
 | :hwftlbl-btn:`BTN1` : :dts:`zephyr,code = <INPUT_KEY_0>;`
 

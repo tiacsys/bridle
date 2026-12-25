@@ -1,8 +1,8 @@
-This samples and test applications are only applicable together with the
-|Waveshare 2.4 LCD| shield. This LCD module have to connected by free wiring.
+These samples and test applications are only applicable together with the
+|Waveshare 2.4 LCD| shield. This LCD module has to be connected by free wiring.
 
 Connect the |Waveshare 2.4 LCD| module by free wiring to the |Arduino Nano|
-header. Following module's pin assignments for *Arduino Nano R3*.
+header. The module's pin assignments for *Arduino Nano R3* are as follows.
 
 .. list-table::
    :align: center
