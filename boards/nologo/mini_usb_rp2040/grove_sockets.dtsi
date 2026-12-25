@@ -1,0 +1,29 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Nologo Mini USB RP2040 "socket,grove" node for the Maker Port.
+ *
+ * It exists alongside the "seeed,grove-connector" node, which stays
+ * unchanged. Included at the end of mini_usb_rp2040.dts, after the
+ * board has configured &i2c0.
+ *
+ * The socket also has a name for its bus, like the "grove_i2c_header" label
+ * of the existing node.
+ *
+ * No PWM: rigc cannot select the pin control for it.
+ */
+
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	grove_d17: grove_i2c_socket: connector_grove_d17 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 17 0>,	/* SCL */
+			   <GROVE_SIG1 0 &gpio0 16 0>;	/* SDA */
+		socket,i2c = <&i2c0>;
+	};
+};

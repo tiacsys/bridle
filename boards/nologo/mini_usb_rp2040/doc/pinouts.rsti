@@ -1,11 +1,11 @@
 External pin mapping on the |Mini USB RP2040| is :strong:`not identical`
 to the original |zephyr:board:rpi_pico| board. Almost all pins are rearranged
 in a more compact order. Likewise, the voltage sense and monitoring functions
-are not integrated. Thus all internal R2040 GPIO lines are available for free
-use, insofar there is sufficient space for them on the outer edge of the board
+are not integrated. Thus, all internal RP2040 GPIO lines are available for free
+use, insofar as there is sufficient space for them on the outer edge of the board
 or on the bottom side by additional solder points.
 
-GPIO line 22 is not only exclusively routed to the on-board user RGB LED. It is
+GPIO line 22 is not exclusively routed to the on-board user RGB LED. It is
 also accessible on the bottom side on one of the 13 solder pads. The **analog
 voltage reference** is internally hard-wired to the digital 3.3V power supply
 and **is not decoupled** by a simple resistor. There is no option to change

@@ -189,3 +189,5 @@ gpio0_lo: &gpio0 {
 		"ADC2",			/* GP28 */
 		"ADC3";			/* GP29 */
 };
+
+#include "grove_sockets.dtsi"
