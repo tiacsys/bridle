@@ -166,3 +166,5 @@ zephyr_udc0: &usbd {
 		"ADC2",			/* GP28 */
 		"ADC3";			/* GP29 */
 };
+
+#include "grove_sockets.dtsi"

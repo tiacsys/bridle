@@ -23,6 +23,9 @@ the last column leads to the socket names, their pins and their functions.
      - ``cytron_motion_2350_pro/rp2350a/hazard3_0``
        ``cytron_motion_2350_pro/rp2350a/m33_0``
      - :ref:`3 Grove <cytron_motion_2350_pro_grove_sockets>`
+   * - :ref:`mini_usb_rp2040`
+     - ``mini_usb_rp2040/rp2040``
+     - :ref:`1 Grove <mini_usb_rp2040_grove_sockets>`
    * - :ref:`picoboy_color_plus`
      - ``picoboy_color_plus/rp2350a/hazard3_0``
        ``picoboy_color_plus/rp2350a/m33_0``
