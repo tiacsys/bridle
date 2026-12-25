@@ -159,7 +159,9 @@ class Rigs(WestCommand):
                  builds on a listed board -- GPIO position routing, PWM and ADC
                  channels, CS-pool allocation, address domains and net analysis
                  need the board's real devicetree, which this census cannot
-                 see. Short-circuits the listing: -f/-n do not apply.''',
+                 see. A board left out only because several of its sockets
+                 match is named on stderr, with those sockets. Short-circuits
+                 the listing: -f/-n do not apply.''',
         )
         parser.add_argument(
             '--explain',
@@ -517,6 +519,34 @@ class Rigs(WestCommand):
         for verdict in sorted(board.boards_for(rig, types, boards), key=lambda v: v.target):
             if verdict.conforms:
                 self.inf(verdict.target)
+
+        choices = [(b.target, board.socket_choices(rig, types, b)) for b in boards]
+        choices = [(target, found) for target, found in choices if found]
+        if choices:
+            print(self._socket_hint(args.boards_for, choices, promoted), file=sys.stderr)
+
+    @staticmethod
+    def _socket_hint(rig_target, choices, promoted):
+        """The boards left out of the answer only because TARGET does not say
+        which of their sockets to use, with the sockets to choose from.
+        `choices` is [(board target, [SocketChoice, ...]), ...]. Goes to
+        stderr: stdout holds the answer alone, one board per line."""
+        lines = ['These boards have several matching sockets, so the rig has to name one:']
+        for target, found in choices:
+            if len(found) == 1:
+                lines.append(f'  {target}: {", ".join(found[0].sockets)}')
+                continue
+            lines.append(f'  {target}')
+            for choice in found:
+                lines.append(f'    {choice.instance}, {choice.option}: {", ".join(choice.sockets)}')
+        target, found = choices[0]
+        if promoted is not None and len(found) == 1 and ';' not in rig_target:
+            lines.append('For example:')
+            lines.append(
+                f'  west build -b {target} <app> -- '
+                f'-DRIG={rig_target}:{found[0].option}={found[0].sockets[0]}'
+            )
+        return '\n'.join(lines)
 
     def _explain(self, args):
         """`--explain`'s implementation: resolve TARGET against BOTH

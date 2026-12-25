@@ -79,7 +79,7 @@ from pathlib import Path
 
 import yaml
 
-from ..analyzer.sockets import resolve_sockets
+from ..analyzer.sockets import mating_ok, resolve_sockets
 from ..diag import Diagnostic, SourceRef, has_errors
 from ..dtsio import MODULE_ROOT
 from ..model import Board, BoardSocket, BusRef, ConnectorType, Rig
@@ -374,3 +374,57 @@ def boards_for(
         _resolution, diags = resolve_sockets(rig, cb.board, types)
         verdicts.append(BoardVerdict(target=cb.target, conforms=not has_errors(diags), diags=diags))
     return verdicts
+
+
+@dataclass(frozen=True)
+class SocketChoice:
+    """A plug of `rig` that names no socket, on a board where several mate
+    it. `option` is how a promotion target spells the plug ("socket", or
+    "socket.<slot>" for a shield with several). `sockets` are the labels it
+    could name, in the board's order."""
+
+    instance: str
+    option: str
+    sockets: list[str]
+
+
+def socket_choices(
+    rig: Rig, types: dict[str, ConnectorType], candidate: CensusBoard
+) -> list[SocketChoice]:
+    """What `rig` still has to say to fit `candidate`: one SocketChoice per
+    plug whose socket is ambiguous there. Empty when nothing is ambiguous,
+    and also when naming sockets would not help, because the board fails
+    for another reason or a plug has no socket that suits it.
+
+    A socket is offered when naming it, and it alone, clears an error and
+    adds none (`resolve_sockets` decides, as in `boards_for`). Several open
+    plugs are therefore each looked at on their own: two of them may be
+    offered the same socket. Pure over its arguments."""
+
+    def errors(attempt: Rig) -> list[Diagnostic]:
+        _resolution, diags = resolve_sockets(attempt, candidate.board, types)
+        return [d for d in diags if has_errors([d])]
+
+    bare = errors(rig)
+    choices = []
+    for index, inst in enumerate(rig.instances):
+        for slot, plug_type in inst.shield.plugs.items():
+            mating = [
+                label
+                for label, socket in candidate.board.sockets.items()
+                if mating_ok(plug_type, socket.type_name)
+            ]
+            if inst.sockets.get(slot) is not None or len(mating) < 2:
+                continue
+            suitable = []
+            for label in mating:
+                instances = list(rig.instances)
+                instances[index] = replace(inst, sockets={**inst.sockets, slot: label})
+                left = errors(replace(rig, instances=instances))
+                if len(left) < len(bare) and all(d in bare for d in left):
+                    suitable.append(label)
+            if not suitable:
+                return []
+            option = "socket" if len(inst.shield.plugs) == 1 else f"socket.{slot}"
+            choices.append(SocketChoice(inst.name, option, suitable))
+    return choices if len(choices) == len(bare) else []
