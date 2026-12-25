@@ -4,7 +4,7 @@
 
 See also Zephyr sample: :external+zephyr:zephyr:code-sample:`servo-motor`.
 
-This Zephyr sample is applicable for first on-board servo motor connector
+This Zephyr sample is applicable for the first on-board servo motor connector
 corresponding to the PWM1 channel 0.
 
 .. tsn-include:: snippets/pwm-servo/README.rst
