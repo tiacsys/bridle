@@ -92,6 +92,27 @@ def test_one_unreadable_rig_yml_is_named(text: str, tmp_path: Path) -> None:
         assert str(rig_yml) in result.stderr, result.stderr
 
 
+def test_a_revision_after_the_variant_is_refused() -> None:
+    """The revision goes with the name, as in a board target. An `@` in an
+    option value is none of the grammar's business."""
+    for target, refused in (
+        ("rig/variant@2", True),
+        ("rig@1/variant@2", True),
+        ("rig@2/variant", False),
+        ("rig:socket=a@2", False),
+    ):
+        result = subprocess.run(
+            [*_LIST_RIGS, f"--rig={target}"],
+            env={**os.environ, "ZEPHYR_BASE": zephyr_base()},
+            capture_output=True,
+            text=True,
+            timeout=subprocess_timeout(60),
+        )
+        assert result.returncode == 1, result.stderr  # no such rig either way
+        syntax = f"invalid rig target syntax: '{target}'. Valid format is: name[@rev]"
+        assert (syntax in result.stderr) is refused, result.stderr
+
+
 def test_west_rigs_does_not_offer_the_resolvers_rig_option() -> None:
     """`west rigs --rig X` used to be accepted and ignored, printing the
     full listing as though X had been looked up."""

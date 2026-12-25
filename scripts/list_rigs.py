@@ -65,8 +65,11 @@ RIG_YML = 'rig.yml'
 # `:` and not `,` as the separator is forced, not chosen: devicetree
 # property names contain commas (`zephyr,code`), and this grammar is
 # meant to grow the `<device>.<prop>=<value>` parameter form next.
-# The name stays `[^@/:]+`, so a `:` can never be read as part of it.
-_RIG_TARGET_RE = re.compile(r'^([^@/:]+)(@[^@/:]+)?(/([^:]+))?(:(.+))?$')
+# The name stays `[^@/:]+`, so a `:` can never be read as part of it. The
+# variant excludes `@` too: the revision belongs to the name, as in a board
+# target, so `rig/variant@2` is refused rather than read as a variant
+# called `variant@2`.
+_RIG_TARGET_RE = re.compile(r'^([^@/:]+)(@[^@/:]+)?(/([^@:]+))?(:(.+))?$')
 
 
 @dataclass(frozen=True)
@@ -210,7 +213,8 @@ def parse_rig_target(target):
     m = _RIG_TARGET_RE.match(target)
     if not m:
         sys.exit(
-            f"ERROR: invalid rig target syntax: {target!r} (expected name[@rev][/variant][:opts])"
+            f"ERROR: invalid rig target syntax: {target!r}. "
+            f"Valid format is: name[@rev][/variant][:opts]"
         )
     name = m.group(1)
     revision = m.group(2)[1:] if m.group(2) else None
