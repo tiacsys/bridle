@@ -285,3 +285,5 @@ led_strip: &ws2812 {};
 		"GROVE74_ADC2",		/* GP28 */
 		"VMOTOR_ADC3";		/* GP29 */
 };
+
+#include "grove_sockets.dtsi"

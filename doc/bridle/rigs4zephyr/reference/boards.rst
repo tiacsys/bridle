@@ -16,6 +16,9 @@ the last column leads to the socket names, their pins and their functions.
    * - :ref:`cytron_maker_nano_rp2040`
      - ``cytron_maker_nano_rp2040/rp2040``
      - :ref:`2 Grove <cytron_maker_nano_rp2040_grove_sockets>`
+   * - :ref:`cytron_maker_pi_rp2040`
+     - ``cytron_maker_pi_rp2040/rp2040``
+     - :ref:`7 Grove <cytron_maker_pi_rp2040_grove_sockets>`
    * - :ref:`seeeduino_cm0`
      - ``seeeduino_cm0/samd21g18a``
      - :ref:`3 Grove <seeeduino_cm0_grove_sockets>`
