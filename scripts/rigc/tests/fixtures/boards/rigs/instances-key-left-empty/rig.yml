@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+rig:
+  name: instances_key_left_empty

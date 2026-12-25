@@ -108,7 +108,8 @@ Every claim also carries a *role* on its net, and the final net check reads
 the roles:
 
 - Two exclusive claims on one key are refused — ``phys-channel`` when the
-  key is a controller channel, ``phys-cs`` when it is a pin.
+  key is a controller channel, ``phys-cs`` when it is a pin and one of the
+  claims is a chip select, ``phys-net`` when it is a pin and none is.
 - One exclusive claim plus any other claim on the same net is refused as
   ``phys-net``: an exclusive resource cannot also carry a shared signal.
 - More than one *driver* on a net is refused as ``phys-net``. One driver
@@ -170,10 +171,22 @@ refused, never quietly moved.
 UART sits in the dedicated row in principle, but ``rigc`` does not check
 it today: a UART-needing module is checked for whether its socket exposes
 ``socket,uart`` (``phys-subset``), and two modules on one UART controller
-reached through two different sockets are not detected. Bus lines
-themselves — SDA, SCL, SCK, MOSI, MISO — are not claimable positions
-(``lang-position``), so a GPIO claim on a pin the board also uses as bus
-copper does not appear as a net conflict.
+reached through two different sockets are not detected. Nor does ``rigc``
+write UART devices into the overlay; it warns (``phys-unemitted``).
+
+Using a bus claims no position. Whether its lines can be claimed by
+something else depends on the connector type: mikroBUS keeps SDA, SCL, SCK,
+MOSI and MISO for the bus (``lang-position``), while the Arduino header offers
+D11 to D13 as GPIO although SPI runs there. And a pin that is plain GPIO on
+one socket can be a bus line on another. ``rigc`` therefore compares claims
+with the pins of every bus in use and *warns* (``phys-bus-pin``). It does not
+refuse the rig, because it knows these pins from the connector type
+(``plug,bus-positions``) and does not read the board's pin control to confirm
+them. Pins the board itself uses, for its console say, are not checked.
+
+Wires are checked one at a time: each needs exactly one driver. They are not
+joined into nets, so two outputs wired to the same input, or a wire through a
+header position that something else drives, are not detected.
 
 Scopes: pass-through keeps nets, scope creation makes new copper
 --------------------------------------------------------------------

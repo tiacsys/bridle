@@ -3,8 +3,8 @@
 Diagnostic codes
 ==================
 
-Every diagnostic :term:`rigc` can print, by code. **Forty-four**
-today — thirty ``lang-*`` and fourteen ``phys-*`` — derived straight from
+Every diagnostic :term:`rigc` can print, by code. **Forty-seven**
+today — thirty-one ``lang-*`` and sixteen ``phys-*`` — derived straight from
 ``scripts/rigc/``'s own construction sites (every ``error(...)``/
 ``warning(...)`` call in production source, never the golden test
 fixtures, whose *directory names* happen to reuse some of the same
@@ -65,8 +65,17 @@ already settled.
    * - ``lang-config``
      - :ref:`rigs4zephyr_reference_api_loader`
      - An instance's ``config:`` block names a config element (strap or
-       jumper) the shield does not declare. Check the label against the
-       shield's own straps/jumpers, listed in the message.
+       jumper) the shield does not declare, or gives an address strap a
+       value that is not a number. Check the label against the shield's own
+       straps/jumpers, or the value against the strap's addresses, listed
+       in the message.
+   * - ``lang-connector-binding``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - A connector type's binding is not valid YAML, has no
+       ``dt-bindings/connector/<type>.h`` on the include path, or names a
+       position in ``plug,positions`` that this header does not define.
+       Check the binding and the header against each other. This is a
+       defect of the connector type, not of the rig.
    * - ``lang-connector-root``
      - :ref:`rigs4zephyr_reference_api_loader`
      - No ``--connector-dir`` was given and the built-in dev/test
@@ -99,8 +108,9 @@ already settled.
        gpio-map/pwm-map/adc-map/bus-proxy row's phandle does not target
        one of the carrier's own plugs, a ``#<fn>-cells`` declaration is
        missing its matching ``-map`` property (or vice versa), a row is
-       truncated, or a bus-proxy names a bus the exposed connector type
-       does not declare. Check the exposed socket node's map/cells
+       truncated, a bus-proxy names a bus the exposed connector type
+       does not declare, or it names a device without a ``shield,channel``.
+       Check the exposed socket node's map/cells
        properties and phandle targets.
    * - ``lang-instance-shield``
      - :ref:`rigs4zephyr_reference_api_loader`
@@ -121,6 +131,8 @@ already settled.
        ``.shield`` source, or in something it ``#include``\ s. Check the
        file dtlib flagged and the line the message names; a plain syntax
        mistake (a missing brace, a stray property) is the common cause.
+       Also raised for a YAML file (``rig.yml``, a content or delta file,
+       ``shield.yml``) that is unreadable, empty or not valid YAML.
    * - ``lang-pad-role``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A pad's ``shield,role`` is not one of ``driver``/``listener``/
@@ -174,6 +186,12 @@ already settled.
        list that is not a list, a duplicate name declared twice), a wire
        missing ``route:``. Check the YAML at the anchored line — the
        message spells out exactly which key or shape is wrong.
+   * - ``lang-shield-config``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - A ``config`` element of a shield declares neither ``shield,domain``
+       (an address strap) nor ``shield,position-domain`` (a routing
+       jumper), or its domain is not a list of complete pairs. Check the
+       node the message names.
    * - ``lang-shield-label``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A rig-facing node (plug, pad, strap, jumper, ...) has no DTS
@@ -207,6 +225,11 @@ already settled.
        (``shield,position-domain``) — the position domain has no plug
        axis to be relative to on a multi-plug shield. Check the jumper
        node against the shield's plug count.
+   * - ``lang-shield-property``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - A property in a ``.shield`` file holds the wrong type of value, such
+       as a string where numbers belong. The message, from ``dtlib``, names
+       the property and its line, and shows the expected form.
    * - ``lang-shield-proxy``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A bus-proxy-shaped group (uart/spi/i2c/...) sits at template level
@@ -226,6 +249,11 @@ already settled.
        connector type the registry does not know. Check the plug's
        ``shield,plugs`` value against the known connector types listed in
        the message — a typo, or a missing ``--connector-dir``.
+   * - ``lang-shield-unread``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - **Warning.** A ``.shield`` file has content outside
+       ``/shield-templates``, ``/aliases`` or ``/chosen`` for example.
+       ``rigc`` ignores it. Move it to the rig's own overlay.
    * - ``lang-unit-addr``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A node's ``@<unit-address>`` does not match its authored ``reg``
@@ -283,8 +311,11 @@ already settled.
        before the board reader ever runs — a rig names no board of its
        own), the name does not resolve to any devicetree, the devicetree
        exists but declares no ``socket,*`` node (not rig-enabled), no
-       build recipe was available to read it, or a socket's PWM/ADC nexus
-       declares a cell count ``rigc`` does not support. Check the board
+       build recipe was available to read it (or ``--build-info`` is not
+       usable), it does not preprocess or parse, a socket's GPIO/PWM/ADC
+       nexus or a ``cs-gpios`` entry has a cell layout ``rigc`` does not
+       support, or a socket or a controller it leads to has no label.
+       Check the board
        name/``--board-dts`` path, and whether its devicetree actually
        declares typed sockets.
    * - ``phys-channel``
@@ -295,8 +326,8 @@ already settled.
    * - ``phys-cs``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A chip-select pool is exhausted for a scope member, a CS position
-       has no gpio-map entry the board can route, or two exclusive claims
-       resolve to the same SoC pin. Check the CS pool/candidates the
+       has no gpio-map entry the board can route, or a chip select and
+       another exclusive claim resolve to the same pin. Check the CS pool/candidates the
        message names against what is already claimed.
    * - ``phys-function``
      - :ref:`rigs4zephyr_reference_api_analyzer`
@@ -316,11 +347,18 @@ already settled.
        plug type (the connectors do not mate), or more than one instance
        mates a non-stackable socket. Check the socket's/plug's connector
        type, and whether that type is genuinely stackable.
+   * - ``phys-bus-pin``
+     - :ref:`rigs4zephyr_reference_api_analyzer`
+     - **Warning.** A pin is claimed as GPIO, PWM, ADC or chip select while
+       a bus in use runs on it, on this socket or another. Move the claim
+       to a free position. If the board really routes the bus elsewhere,
+       the warning can be ignored; ``--strict`` makes it an error.
    * - ``phys-net``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A resolved net (a shared SoC pin or controller channel) has more
-       than one driver, or an exclusively-claimed net is also claimed as
-       a shared signal. Check every claim line the message lists against
+       than one driver, is claimed exclusively twice (two PWM outputs on one
+       pin, say), or is claimed exclusively and also as a shared signal.
+       A clash involving a chip select is ``phys-cs`` instead. Check every claim line the message lists against
        that one physical net.
    * - ``phys-pin``
      - :ref:`rigs4zephyr_reference_api_analyzer`
@@ -349,6 +387,11 @@ already settled.
        position does not match what the named parent socket actually
        offers. Check the socket's declared ``socket,<bus>`` set, or the
        carrier's exposed-socket cell counts, against the parent.
+   * - ``phys-unemitted``
+     - :ref:`rigs4zephyr_reference_api_analyzer`
+     - **Warning.** A device sits on a bus ``rigc`` accepts but cannot emit
+       yet, which today means UART. The generated overlay lacks it. Add the
+       node to the rig's own overlay or the application's.
    * - ``phys-wire``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A ``wires:`` entry's endpoint is not a wireable pad, a net has

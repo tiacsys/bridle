@@ -57,6 +57,7 @@ class NetClaim:
     socket: BoardSocket
     position: int
     src: SourceRef | None = None
+    chip_select: bool = False  # a CS placement, which has its own code and hint
 
 
 #: Every net's claims, keyed by NetKey -- composed upward by simple dict
@@ -307,7 +308,8 @@ def _resolve_jumper(
                 "phys-position",
                 f"'{inst.name}/{dev.name}: {ref.prop}' routes through jumper "
                 f"'{ref.jumper}' whose position must be selected — add "
-                f"config: {{ {jmp.label}: <position> }} to the instance "
+                f"config: {{ {jmp.label}: <position> }} to the instance, or "
+                f"config.{jmp.label}=<position> to the target of a promoted shield "
                 f"(domain: {dom})",
                 tuple(x for x in (ref.src, jmp.src) if x),
             )
@@ -352,7 +354,7 @@ def _net_descr(key: NetKey, claims: list[NetClaim], types: dict[str, ConnectorTy
     return "a shared net"
 
 
-def _claim_line(c: NetClaim, types: dict[str, ConnectorType]) -> str:
+def claim_line(c: NetClaim, types: dict[str, ConnectorType]) -> str:
     pos = types[c.socket.type_name].posname(c.position)
     return f"- {c.instance.name} (socket {c.socket.label}, {pos}): {c.what}"
 
@@ -375,7 +377,7 @@ def _exclusive_verdict(
                 "phys-net",
                 f"{descr} is claimed exclusively "
                 f"({dedicated[0].instance.name}: {dedicated[0].what}) but is also "
-                "claimed as a signal by:\n" + "\n".join(_claim_line(c, types) for c in others),
+                "claimed as a signal by:\n" + "\n".join(claim_line(c, types) for c in others),
                 tuple(c.src for c in claims if c.src),
             )
         ]
@@ -395,7 +397,7 @@ def _driver_verdict(
             error(
                 "phys-net",
                 f"{len(drivers)} drivers on one net — {descr}:\n"
-                + "\n".join(_claim_line(c, types) + " (device output)" for c in drivers)
+                + "\n".join(claim_line(c, types) + " (device output)" for c in drivers)
                 + "\nnote: if these outputs are open-drain, wired-AND sharing is "
                 "physically legal — drive-type on roles is a pending refinement "
                 "(would downgrade this to a warning).",
@@ -430,7 +432,8 @@ def _exclusive_conflict(
     key: NetKey, descr: str, claims: list[NetClaim], types: dict[str, ConnectorType]
 ) -> Diagnostic:
     """Two exclusive claims on one resource. The resource kind (from the
-    net key) tailors the code and the fix hint."""
+    net key) and whether a chip select is among the claims tailor the code
+    and the fix hint."""
     if key[0] == "chan":
         code, tail = (
             "phys-channel",
@@ -439,7 +442,7 @@ def _exclusive_conflict(
                 "both independently. Use a different socket/channel, or one device."
             ),
         )
-    else:
+    elif any(c.chip_select for c in claims):
         code, tail = (
             "phys-cs",
             (
@@ -448,10 +451,18 @@ def _exclusive_conflict(
                 "it: use different sockets, positions, or rework the copper."
             ),
         )
+    else:
+        code, tail = (
+            "phys-net",
+            (
+                "\ntwo exclusive claims resolve to the same pin — it cannot serve "
+                "both. Use a different socket or position for one of them."
+            ),
+        )
     return error(
         code,
         f"exclusive-resource conflict at {descr}:\n"
-        + "\n".join(_claim_line(c, types) for c in claims)
+        + "\n".join(claim_line(c, types) for c in claims)
         + tail,
         tuple(c.src for c in claims if c.src),
     )

@@ -14,6 +14,9 @@ fixtures every module here shares.
 
 from __future__ import annotations
 
+import pytest
+
+from rigc.diag import LoadError
 from rigc.loader.shields import parse_shields
 from rigc.model import Jumper, Pad, Strap
 
@@ -282,3 +285,46 @@ def test_plural_shield_straps_are_unaffected_template_level_facts(tmp_path) -> N
     shields, diags = parse_shields(dt, _PLURAL_TYPES)
     assert diags == []
     assert "addr-strap" in shields["fx"].straps
+
+
+def _config_shield(config: str) -> str:
+    return f"""
+\t\tfx: fx {{
+\t\t\tplug: plug {{
+\t\t\t\tcompatible = "shield,plug";
+\t\t\t\tshield,plugs = "fixture-type";
+\t\t\t}};
+\t\t\tconfig {{
+\t\t\t\tel: element {{ {config} }};
+\t\t\t}};
+\t\t}};
+"""
+
+
+def test_config_element_without_complete_pairs_is_rejected(tmp_path) -> None:
+    for config in (
+        "",  # neither a strap nor a jumper
+        "shield,domain = <>;",
+        "shield,domain = <0x48>;",
+        "shield,domain = <0x48 0 0x49>;",
+        "shield,position-domain = <0 0>, <1>;",
+    ):
+        _shields, diags = _one_shield(tmp_path, _config_shield(config))
+        assert [d.code for d in diags] == ["lang-shield-config"], config
+        assert "'element'" in diags[0].message
+        assert diags[0].refs[0] is not None, config
+
+
+def test_wrongly_typed_property_is_a_load_error(tmp_path) -> None:
+    """dtlib raises on the read itself; one boundary covers every typed
+    read of a template, of which these are two unrelated ones."""
+    for shield in (
+        _config_shield('shield,domain = "0x48";'),
+        _config_shield("shield,domain = <0x48 0>; shield,sheet-label = <1>;"),
+    ):
+        with pytest.raises(LoadError) as excinfo:
+            _one_shield(tmp_path, shield)
+        (d,) = excinfo.value.diags
+        assert d.code == "lang-shield-property"
+        assert "element" in d.message  # names the node ...
+        assert "shield," in d.message  # ... and the property

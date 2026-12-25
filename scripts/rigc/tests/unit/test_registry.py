@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
+from rigc.diag import LoadError, SourceRef
 from rigc.model import ConnectorType
 from rigc.registry import load_types
 
@@ -147,3 +149,55 @@ def test_load_types_widens_cs_pool_per_named_bus(tmp_path: Path) -> None:
     types, _ = load_types(connector_dirs=[str(yaml_dir)], header_dirs=[str(tmp_path / "include")])
 
     assert types["fixture_multibus"].cs_pool == {"spi-sensors": [10], "spi-motors": [11]}
+
+
+def test_a_defective_connector_type_is_a_load_error(tmp_path: Path) -> None:
+    """Three ways a binding and its header can disagree; each names the
+    type and is anchored at the binding."""
+    _write_type(tmp_path, "fixture_type", positions={"SIG0": "gpio", "SIG1": "gpio"})
+    binding = tmp_path / "connectors" / "fixture_type.yaml"
+    header = tmp_path / "include" / "dt-bindings" / "connector" / "fixture_type.h"
+    good = binding.read_text()
+
+    def _message() -> str:
+        with pytest.raises(LoadError) as excinfo:
+            load_types(
+                connector_dirs=[str(binding.parent)], header_dirs=[str(tmp_path / "include")]
+            )
+        (d,) = excinfo.value.diags
+        assert d.code == "lang-connector-binding"
+        assert d.refs == (SourceRef(str(binding), 1),)
+        assert "'fixture_type'" in d.message
+        return d.message
+
+    binding.write_text(good.replace("SIG1", "SIG9"))
+    assert "'SIG9'" in _message()
+    for broken in ("a: [", "- a\n", ""):
+        binding.write_text(broken)
+        _message()
+    binding.write_text(good)
+    header.unlink()
+    assert "fixture_type.h" in _message()
+
+
+def test_load_types_reads_where_each_bus_runs(tmp_path: Path) -> None:
+    """Resolved to header indices; a position no header defines is refused
+    like any other, and a type without the key has none."""
+    _write_type(tmp_path, "fixture_type", positions={"A": "gpio", "B": "gpio"})
+    roots = {
+        "connector_dirs": [str(tmp_path / "connectors")],
+        "header_dirs": [str(tmp_path / "include")],
+    }
+    assert load_types(**roots)[0]["fixture_type"].bus_positions == {}
+
+    path = tmp_path / "connectors" / "fixture_type.yaml"
+    binding = yaml.safe_load(path.read_text())
+    binding["plug,bus-positions"] = {"i2c": ["B", "A"]}
+    path.write_text(yaml.safe_dump(binding))
+    assert load_types(**roots)[0]["fixture_type"].bus_positions == {"i2c": [1, 0]}
+
+    binding["plug,bus-positions"] = {"i2c": ["NOPE"]}
+    path.write_text(yaml.safe_dump(binding))
+    with pytest.raises(LoadError) as e:
+        load_types(**roots)
+    assert "'NOPE'" in e.value.diags[0].message

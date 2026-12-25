@@ -53,7 +53,7 @@ import re
 
 from ..diag import Diagnostic, SourceRef, error
 from ..model import AxisDecl
-from .documents import Val, require
+from .documents import Val, as_sequence, as_text, require
 
 #: hwmv2's own per-format id shapes (extensions.cmake:1048 family, ported
 #: unchanged): `letter` is a single uppercase letter, `number` is digits
@@ -185,15 +185,15 @@ def parse_variant_decl(
     axis_map = axis_v.value if isinstance(axis_v.value, dict) else {}
     list_v = axis_map.get("list")
     values: list[str] = []
-    for item_v in list_v.value if list_v is not None else []:
+    for item_v in as_sequence(list_v, f"{owner} {key}: 'list'") if list_v is not None else []:
         if isinstance(item_v.value, dict):
             name_v, d = require(item_v, "name", f"{owner} {key} entry")
             diags += d
             if name_v is None:
                 continue
-            values.append(str(name_v.value))
+            values.append(as_text(name_v, f"{owner} {key} entry: 'name'"))
         else:
-            values.append(str(item_v.value))
+            values.append(as_text(item_v, f"{owner} {key} entry"))
     if not values:
         diags.append(
             error("lang-schema", f"{owner} {key}: 'list' must be a non-empty list", (axis_v.src,))
@@ -202,7 +202,7 @@ def parse_variant_decl(
     default_v = axis_map.get("default")
     if default_v is None:
         return AxisDecl(values=values), diags
-    default = str(default_v.value)
+    default = as_text(default_v, f"{owner} {key}: 'default'")
     if default not in values:
         diags.append(
             error(
@@ -231,7 +231,7 @@ def _parse_revision_entries(
     check, in list order."""
     diags: list[Diagnostic] = []
     values: list[str] = []
-    for item_v in list_v.value if list_v is not None else []:
+    for item_v in as_sequence(list_v, f"{owner} {key}: 'revisions'") if list_v is not None else []:
         if not isinstance(item_v.value, dict):
             diags.append(
                 error(
@@ -246,11 +246,12 @@ def _parse_revision_entries(
         diags += d
         if name_v is None:
             continue
-        if not isinstance(name_v.value, str):
+        text = as_text(name_v, f"{owner} {key} entry: 'name'")
+        if not name_v.is_string:
             diags.append(
                 error(
                     "lang-schema",
-                    f"{owner} {key}: revision id {name_v.value!r} must be a "
+                    f"{owner} {key}: revision id {name_v.text or text!r} must be a "
                     "quoted string -- an unquoted id can parse as a YAML "
                     "number and silently change value",
                     (name_v.src,),
@@ -318,8 +319,8 @@ def parse_revision_decl(
             )
         )
         return None, diags
-    fmt = format_v.value
-    if not isinstance(fmt, str) or fmt not in _ALL_REVISION_FORMATS:
+    fmt = as_text(format_v, f"{owner} {key}: 'format'")
+    if fmt not in _ALL_REVISION_FORMATS:
         diags.append(
             error(
                 "lang-schema",
@@ -347,7 +348,7 @@ def parse_revision_decl(
     default_v = axis_map.get("default")
     if default_v is None:
         return AxisDecl(values=values, format=fmt, exact=exact), diags
-    if not isinstance(default_v.value, str):
+    if not default_v.is_string:
         diags.append(
             error(
                 "lang-schema", f"{owner} {key}: 'default' must be a quoted string", (default_v.src,)
@@ -404,7 +405,7 @@ def parse_legacy_revision_decl(
     axis_map = axis_v.value if isinstance(axis_v.value, dict) else {}
     list_v = axis_map.get("list")
     values: list[str] = []
-    for item_v in list_v.value if list_v is not None else []:
+    for item_v in as_sequence(list_v, f"{owner} {key}: 'list'") if list_v is not None else []:
         if isinstance(item_v.value, dict):
             diags.append(
                 error(
@@ -415,7 +416,7 @@ def parse_legacy_revision_decl(
                 )
             )
             continue
-        values.append(str(item_v.value))
+        values.append(as_text(item_v, f"{owner} {key} entry"))
     if not values:
         diags.append(
             error("lang-schema", f"{owner} {key}: 'list' must be a non-empty list", (axis_v.src,))
@@ -424,7 +425,7 @@ def parse_legacy_revision_decl(
     default_v = axis_map.get("default")
     if default_v is None:
         return AxisDecl(values=values), diags
-    default = str(default_v.value)
+    default = as_text(default_v, f"{owner} {key}: 'default'")
     if default not in values:
         diags.append(
             error(

@@ -65,7 +65,7 @@ from typing import Any
 from ..buskind import BUS_PROP_RE as _BUS_PROP_RE
 from ..buskind import CS_POOL_PROP_RE as _CS_POOL_PROP_RE
 from ..buskind import bus_kind_of, is_bus_kind
-from ..diag import Diagnostic, error, warning
+from ..diag import Diagnostic, LoadError, error, warning
 from ..dtsio import get_dtlib, render_prop, src_of, words
 from ..model import ConnectorType, Device, ExposedSocket, FunctionRef, Jumper, Pad, Shield, Strap
 
@@ -112,17 +112,41 @@ def parse_shields(
 ) -> tuple[dict[str, Shield], list[Diagnostic]]:
     """Every `.shield` file has exactly one shield node under the
     `shield-templates` wrapper (a marker that distinguishes a TEMPLATE
-    from a real Zephyr shield's applied `<name>.overlay`)."""
+    from a real Zephyr shield's applied `<name>.overlay`).
+
+    Raises LoadError (lang-shield-property) when a property holds the
+    wrong type of value for what rigc reads it as. dtlib checks that on
+    every typed read and its message names the property, the node and the
+    line, so it is caught once here rather than at each read."""
     shields: dict[str, Shield] = {}
-    diags: list[Diagnostic] = []
+    diags = _unread_content(dt)
     root = dt.root.nodes.get("shield-templates")
     if root is None:
         return shields, diags
     for node in root.nodes.values():
-        shield, d = _parse_shield(node, types)
+        try:
+            shield, d = _parse_shield(node, types)
+        except get_dtlib().DTError as e:
+            raise LoadError(*diags, error("lang-shield-property", str(e))) from e
         diags += d
         shields[shield.name] = shield
     return shields, diags
+
+
+def _unread_content(dt) -> list[Diagnostic]:
+    """One warning per root node or property beside `shield-templates`.
+    rigc reads none of it, so the build would lack it without a word."""
+    nodes = [n for n in dt.root.nodes.values() if n.name != "shield-templates"]
+    return [
+        warning(
+            "lang-shield-unread",
+            f"'/{item.name}' is ignored: rigc reads only /shield-templates from a .shield file\n"
+            "a shield cannot set tree-wide content such as /aliases or /chosen; "
+            "put it in the rig's own overlay",
+            (src_of(item),),
+        )
+        for item in (*dt.root.props.values(), *nodes)
+    ]
 
 
 def _is_plug_node(g) -> bool:
@@ -899,6 +923,18 @@ def _parse_exposed(
         cs_pool[m.group(1)] = list(node.props[prop_name].to_nums())
 
     channel = node.props["shield,channel"].to_num() if "shield,channel" in node.props else None
+    scoped = [bus for bus, (how, _target) in buses.items() if how == "scope"]
+    if scoped and channel is None:
+        diags.append(
+            error(
+                "lang-exposed",
+                f"exposed socket '{node.name}': socket,{scoped[0]} names a device, "
+                "which opens a new bus behind it, but no shield,channel says which "
+                "channel of that device this is\n"
+                "add shield,channel = <N>, or name a plug to pass its bus through",
+                (src_of(node),),
+            )
+        )
     label, d = _require_label(node, "exposed socket", shield.name)
     diags += d
     return ExposedSocket(
@@ -1044,19 +1080,49 @@ def _parse_pad(node, shield_name: str) -> tuple[Pad, list[Diagnostic]]:
     return Pad(name=node.name, label=label, role=role, of=of, src=src_of(node)), diags
 
 
+def _parse_config_domain(
+    node, prop: str, selects: str, shield_name: str
+) -> tuple[list[tuple[int, int]], list[Diagnostic]]:
+    """The (value, state) pairs a config element chooses between.
+
+    Returns (domain, diagnostics): a missing property or an incomplete
+    pair yields an empty domain beside one lang-shield-config error, so
+    the caller can still build the element and keep collecting."""
+    what = f"config element '{node.name}' of shield '{shield_name}'"
+    if prop not in node.props:
+        return [], [
+            error(
+                "lang-shield-config",
+                f"{what} declares nothing to select -- give it shield,domain "
+                "(an address strap) or shield,position-domain (a routing jumper)",
+                (src_of(node),),
+            )
+        ]
+    cells = node.props[prop].to_nums()
+    if not cells or len(cells) % 2:
+        return [], [
+            error(
+                "lang-shield-config",
+                f"{what}: {prop} must list <{selects} state> pairs, but has {len(cells)} cell(s)",
+                (src_of(node),),
+            )
+        ]
+    return list(zip(cells[::2], cells[1::2], strict=True)), []
+
+
 def _parse_strap(node, shield_name: str) -> tuple[Strap, list[Diagnostic]]:
-    dom = node.props["shield,domain"].to_nums()
-    domain = [(dom[i], dom[i + 1]) for i in range(0, len(dom), 2)]
-    label, diags = _require_label(node, "strap", shield_name)
+    domain, diags = _parse_config_domain(node, "shield,domain", "address", shield_name)
+    label, d = _require_label(node, "strap", shield_name)
+    diags += d
     return Strap(
         name=node.name, label=label, domain=domain, sheet_label=_sheet_label(node), src=src_of(node)
     ), diags
 
 
 def _parse_jumper(node, shield_name: str) -> tuple[Jumper, list[Diagnostic]]:
-    dom = node.props["shield,position-domain"].to_nums()
-    domain = [(dom[i], dom[i + 1]) for i in range(0, len(dom), 2)]
-    label, diags = _require_label(node, "jumper", shield_name)
+    domain, diags = _parse_config_domain(node, "shield,position-domain", "position", shield_name)
+    label, d = _require_label(node, "jumper", shield_name)
+    diags += d
     return Jumper(
         name=node.name, label=label, domain=domain, sheet_label=_sheet_label(node), src=src_of(node)
     ), diags

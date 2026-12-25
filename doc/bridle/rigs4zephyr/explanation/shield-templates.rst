@@ -189,8 +189,9 @@ labels the rig's **public reference API**. They reach the final
 can rely on them.
 
 For the same reason, a shield never writes ``/aliases`` or ``/chosen``:
-``rigc`` reads nothing outside ``shield-templates``, so a template has no
-way to write either. An alias is a tree-wide singleton, and a unit that
+``rigc`` reads nothing outside ``shield-templates``, and warns about what it
+finds there (``lang-shield-unread``), so a template has no way to write
+either. An alias is a tree-wide singleton, and a unit that
 can be instantiated several times cannot own one: two instances would
 both claim ``led0``. ``rigc`` also never numbers aliases itself. Any
 numbering based on a counter would renumber a deployed rig's aliases

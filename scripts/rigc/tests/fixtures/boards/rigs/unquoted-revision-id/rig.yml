@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Synthetic fixture: revision ids YAML reads as numbers -- lang-schema.
+# 010 is octal (the value 8) and used to crash; 1.10 is a float (1.1) and
+# used to be accepted.
+rig:
+  name: unquoted_revision_id
+  revision:
+    format: major.minor.patch
+    default: "1.0.0"
+    revisions:
+      - name: "1.0.0"
+      - name: 010
+      - name: 1.10

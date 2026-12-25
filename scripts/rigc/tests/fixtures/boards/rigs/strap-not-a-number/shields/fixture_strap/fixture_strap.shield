@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Fixture shield: one I2C device whose address a strap selects.
+ */
+
+/ {
+	shield-templates {
+		fixture_strap: fixture_strap {
+			fs_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "grove";
+
+				i2c {
+					fs_sensor: sensor@addr_strap {
+						compatible = "vnd,fixture-sensor";
+						shield,addr-from = <&fs_addr>;
+					};
+				};
+			};
+
+			config {
+				fs_addr: addr-strap {
+					shield,domain = <0x48 0>, <0x49 1>;
+					shield,sheet-label = "ADDR";
+				};
+			};
+		};
+	};
+};

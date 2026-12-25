@@ -937,3 +937,138 @@ def test_every_board_rig_extension_socket_carries_its_type_convention_label() ->
         "naming convention ('<type>' singleton or '<type>_<silkscreen>' "
         f"family): {offenders}"
     )
+
+
+# ------------------------------------------- boards rigc cannot project
+
+_PLAIN_BINDINGS = {
+    "socket.yaml": """\
+        description: socket
+        compatible: "socket,fixture-plain"
+        properties:
+          "#gpio-cells": {type: int}
+          gpio-map: {type: compound}
+          gpio-map-mask: {type: compound}
+          gpio-map-pass-thru: {type: compound}
+          "socket,spi": {type: phandle}
+        """,
+    "gpio.yaml": """\
+        description: gpio controller
+        compatible: "fixturetest,plain-gpio"
+        properties:
+          gpio-controller: {type: boolean}
+          "#gpio-cells": {type: int}
+        gpio-cells: [pin, flags]
+        """,
+    "gpio-other-cells.yaml": """\
+        description: gpio controller naming its cells differently
+        compatible: "fixturetest,other-gpio"
+        properties:
+          gpio-controller: {type: boolean}
+          "#gpio-cells": {type: int}
+        gpio-cells: [line, mode]
+        """,
+    "spi.yaml": """\
+        description: spi controller
+        compatible: "fixturetest,plain-spi"
+        properties:
+          cs-gpios: {type: phandle-array}
+        """,
+}
+
+_PLAIN_DTS = """\
+/dts-v1/;
+/ {
+    gpio0: gpio-a { compatible = "fixturetest,plain-gpio"; gpio-controller; #gpio-cells = <2>; };
+    gpio1: gpio-b { compatible = "fixturetest,plain-gpio"; gpio-controller; #gpio-cells = <2>; };
+    spi0: spi { compatible = "fixturetest,plain-spi"; cs-gpios = <&gpio1 5 0>; };
+
+    plain: connector {
+        compatible = "socket,fixture-plain";
+        #gpio-cells = <2>;
+        gpio-map-mask = <0xffffffff 0>;
+        gpio-map-pass-thru = <0 0xffffffff>;
+        gpio-map = <0 0 &gpio0 3 0>;
+        socket,spi = <&spi0>;
+    };
+};
+"""
+
+
+def _plain_edt(tmp_path: Path, *replacements: tuple[str, str]):
+    """_PLAIN_DTS as an EDT, with each (old, new) applied -- one edit away
+    from a board that projects."""
+    text = _PLAIN_DTS
+    for old, new in replacements:
+        assert old in text, old
+        text = text.replace(old, new)
+    binding_dir = tmp_path / "bindings"
+    binding_dir.mkdir(exist_ok=True)
+    for name, binding in _PLAIN_BINDINGS.items():
+        (binding_dir / name).write_text(textwrap.dedent(binding))
+    dts_path = tmp_path / "plain.dts"
+    dts_path.write_text(text)
+    ensure_devicetree_on_path()
+    from devicetree import edtlib
+
+    return edtlib.EDT(str(dts_path), [str(binding_dir)], default_prop_types=True)
+
+
+def test_the_plain_fixture_board_projects(tmp_path: Path) -> None:
+    """The control for the rejects below: unedited, it is a good board."""
+    socket = project.project_edt(_plain_edt(tmp_path), "plain").sockets["plain"]
+    assert socket.gpio_map == {0: ("gpio0", 3, 0)}
+    assert socket.buses["spi"].existing_cs_gpios == (("gpio1", 5, 0),)
+
+
+def test_a_board_rigc_cannot_project_is_phys_board(tmp_path: Path) -> None:
+    three_cells = (
+        "#gpio-cells = <2>;\n        gpio-map-mask",
+        "#gpio-cells = <3>;\n        gpio-map-mask",
+    )
+    cases: list[tuple[str, list[tuple[str, str]], str]] = [
+        ("unlabelled socket", [("plain: connector", "connector")], "/connector"),
+        (
+            "unlabelled gpio controller",
+            [("gpio0: gpio-a", "gpio-a"), ("&gpio0", "&{/gpio-a}")],
+            "/gpio-a",
+        ),
+        (
+            "unlabelled bus controller",
+            [("spi0: spi", "spi"), ("&spi0", "&{/spi}")],
+            "/spi",
+        ),
+        (
+            "unlabelled cs-gpios controller",
+            [("gpio1: gpio-b", "gpio-b"), ("&gpio1", "&{/gpio-b}")],
+            "/gpio-b",
+        ),
+        (
+            "three-cell socket",
+            [
+                three_cells,
+                ("<0xffffffff 0>", "<0xffffffff 0 0>"),
+                ("<0 0xffffffff>", "<0 0xffffffff 0>"),
+                ("<0 0 &gpio0 3 0>", "<0 0 0 &gpio0 3 0>"),
+            ],
+            "<3>",
+        ),
+        ("native chip select", [("<&gpio1 5 0>", "<&gpio1 5 0>, <0>")], "entry 1"),
+        (
+            "cs-gpios cells not pin/flags",
+            [
+                (
+                    "gpio-b { compatible = \"fixturetest,plain-gpio\"",
+                    "gpio-b { compatible = \"fixturetest,other-gpio\"",
+                )
+            ],
+            "line",
+        ),
+    ]
+    for what, replacements, named in cases:
+        with pytest.raises(LoadError) as excinfo:
+            project.project_edt(_plain_edt(tmp_path, *replacements), "plain")
+        (diag,) = excinfo.value.diags
+        assert diag.code == "phys-board", what
+        assert named in diag.message, what
+        assert diag.refs[0] is not None and diag.refs[0].file.endswith("plain.dts"), what

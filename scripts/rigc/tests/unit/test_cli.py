@@ -5,9 +5,9 @@
 
 Two contracts live here, both cli.py's own: the frozen argv surface
 (`expand <rig_yml>` + the nine options, asserted in-process via
-build_parser()/main(), no subprocess) and the loud-refusal behaviour of
-unimplemented paths (exit 3, single-line `rigc: not implemented: <what>`
-on stderr, never a traceback, never exit 1, never a silent accept).
+build_parser()/main(), no subprocess) and what main() makes of input it
+cannot even read (exit 1 and an error[lang-parse] on stderr, never a
+traceback, never a silent accept).
 
 Every `main([...])` call below passes an EXPLICIT `--shield-dir` pointing
 at an empty/nonexistent directory (`_no_shields`) -- shield-dir scanning
@@ -73,6 +73,7 @@ def test_defaults_are_none() -> None:
     assert args.variant is None
     assert args.verbose == 0
     assert args.promote is None
+    assert args.strict is False
 
 
 # ------------------------------------------- --promote / positional exclusion
@@ -183,7 +184,7 @@ def test_unknown_command_is_a_usage_error() -> None:
 
 def test_main_is_callable_in_process(tmp_path: Path) -> None:
     """main(argv) -> int -- returns rather than raises for every
-    non-usage outcome (here: an unimplemented path, exit code 3)."""
+    non-usage outcome (here: an unreadable rig, exit code 1)."""
     ret = main(
         [
             "expand",
@@ -194,7 +195,7 @@ def test_main_is_callable_in_process(tmp_path: Path) -> None:
         ]
     )
     assert isinstance(ret, int)
-    assert ret == 3
+    assert ret == 1
 
 
 def test_board_reading_options_are_now_live(tmp_path: Path) -> None:
@@ -204,7 +205,7 @@ def test_board_reading_options_are_now_live(tmp_path: Path) -> None:
     disk must be rejected (exit 1, phys-board) -- proving the option
     actually reaches load_board rather than being parsed and discarded.
     (A rig the LOADER itself rejects first -- e.g. unreadable -- still
-    exits 3 regardless of these options: see test_recipe_resolved_lazily
+    rejects regardless of these options: see test_recipe_resolved_lazily
     below.) --board is given here too: rig.yml carries no board: of its
     own, so with no board injected, cli.py's own board-empty check would
     reject BEFORE ever reaching --board-dts, which is not what this test
@@ -311,7 +312,7 @@ def test_board_option_absent_is_a_clean_phys_board_reject(
     assert "no-such-board.dts" not in err
 
 
-def test_recipe_resolved_lazily(tmp_path: Path) -> None:
+def test_recipe_resolved_lazily(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A bogus --build-info path must never crash the run when the rig
     itself is rejected first (here: unreadable) -- the recipe is a
     board-reading concern, resolved only once the loader has already
@@ -330,7 +331,10 @@ def test_recipe_resolved_lazily(tmp_path: Path) -> None:
             str(tmp_path / "no-such-build-info.yml"),
         ]
     )
-    assert ret == 3
+    assert ret == 1
+    err = capsys.readouterr().err
+    assert "no-such-rig.yml" in err  # the rig's own rejection ...
+    assert "no-such-build-info" not in err  # ... with the recipe never opened
 
 
 # ------------------------------------------------- loud, distinct refusals
@@ -343,7 +347,7 @@ def _run(capsys: pytest.CaptureFixture[str], argv: list[str]) -> tuple[int, str]
     return ret, captured.err
 
 
-def test_unreadable_rig_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_unreadable_rig_rejects(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ret, err = _run(
         capsys,
         [
@@ -354,16 +358,14 @@ def test_unreadable_rig_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[st
             *_no_shields(tmp_path),
         ],
     )
-    assert ret == 3
-    assert err.startswith("rigc: not implemented: ")
+    assert ret == 1
+    assert err.startswith("error[lang-parse]: ")
     assert len(err.splitlines()) == 1  # one line -- never a traceback
 
 
-def test_out_of_scope_feature_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """params:/config: are fully implemented -- a YAML parse failure is
-    the capability that stays Unimplemented: no frozen golden covers
-    lang-parse wording, so Unimplemented remains the deliberate,
-    always-acceptable choice."""
+def test_yaml_syntax_error_rejects(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A typo is the user\'s input at fault: exit 1 with an anchor, not
+    the exit-3 "not implemented" channel."""
     (tmp_path / "rig.yml").write_text(
         dedent("""\
         rig: [this is not, valid: yaml
@@ -379,8 +381,9 @@ def test_out_of_scope_feature_refuses(tmp_path: Path, capsys: pytest.CaptureFixt
             *_no_shields(tmp_path),
         ],
     )
-    assert ret == 3
-    assert err.startswith("rigc: not implemented: ")
+    assert ret == 1
+    assert err.startswith("error[lang-parse]: ")
+    assert "rig.yml:" in err
 
 
 def _write_zero_instance_rig(tmp_path: Path) -> None:
@@ -448,6 +451,42 @@ def test_accept_path_now_accepts_and_writes_artifacts(
     assert 'set(RIG_NAME "r")' in context_text
     assert 'set(RIG_BOARD "some_board/soc/rig")' in context_text
     assert 'set(RIG_SHIELDS "")' in context_text
+
+
+def test_strict_turns_an_accepted_warning_into_a_rejection(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same rig with the same finding: exit 0 with artifacts by default,
+    exit 1 without any under --strict. The finding is printed both times."""
+    from rigc.analyzer import Solved
+    from rigc.diag import warning
+
+    _write_zero_instance_rig(tmp_path)
+    _stub_board_reading(monkeypatch)
+    monkeypatch.setattr(
+        cli.analyzer, "analyze", lambda *_: (Solved(), [warning("phys-x", "suspicious")])
+    )
+    for extra, status, printed in (
+        ([], 0, "warning[phys-x]: suspicious"),
+        (["--strict"], 1, "error[phys-x]: suspicious"),
+    ):
+        out_dir = tmp_path / f"out{status}"
+        ret, err = _run(
+            capsys,
+            [
+                "expand",
+                str(tmp_path / "rig.yml"),
+                "--out-dir",
+                str(out_dir),
+                *_no_shields(tmp_path),
+                "--board",
+                "some_board/soc/rig",
+                *extra,
+            ],
+        )
+        assert ret == status
+        assert err.strip() == printed
+        assert (out_dir / "rig-gen.overlay").exists() is (status == 0)
 
 
 # ----------------------------------------------------------- the workdir
@@ -849,3 +888,15 @@ def test_log_format_carries_a_timestamp_and_the_emitting_function(
     assert re.search(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", err)
 
     _configure_logging()
+
+
+def test_missing_zephyr_base_is_a_usage_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Exit 2, not 1: the invocation is incomplete, the rig may be fine."""
+    monkeypatch.delenv("ZEPHYR_BASE", raising=False)
+    with pytest.raises(SystemExit) as e:
+        main(["expand", str(tmp_path / "rig.yml"), "--out-dir", str(tmp_path / "out")])
+    assert e.value.code == 2
+    assert "$ZEPHYR_BASE is not set" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()  # refused before anything ran

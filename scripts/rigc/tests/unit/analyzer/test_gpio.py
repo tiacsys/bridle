@@ -106,7 +106,9 @@ def _dev(name="d") -> Device:
     )
 
 
-def _claim(role: str, what: str = "x", position: int = 0, socket=None) -> NetClaim:
+def _claim(
+    role: str, what: str = "x", position: int = 0, socket=None, chip_select: bool = False
+) -> NetClaim:
     return NetClaim(
         instance=_inst(),
         device=_dev(),
@@ -114,6 +116,7 @@ def _claim(role: str, what: str = "x", position: int = 0, socket=None) -> NetCla
         role=role,
         socket=socket or _socket(),
         position=position,
+        chip_select=chip_select,
     )
 
 
@@ -122,7 +125,24 @@ def test_check_nets_two_dedicated_claims_are_an_exclusive_conflict() -> None:
     nets: Nets = {key: [_claim("dedicated", "a"), _claim("dedicated", "b")]}
     diags = check_nets(nets, types={"t": _ctype()})
     assert len(diags) == 1
-    assert diags[0].code == "phys-cs"
+    assert diags[0].code == "phys-net"
+    assert "CS" not in diags[0].message
+
+
+def test_check_nets_an_exclusive_conflict_with_a_chip_select_is_phys_cs() -> None:
+    """One chip select among the claims is enough: its pool or its copper
+    is what the hint is about, whatever the other claim is."""
+    key = ("soc", "gpioa", 0)
+    for other_is_cs in (True, False):
+        nets: Nets = {
+            key: [
+                _claim("dedicated", "a", chip_select=True),
+                _claim("dedicated", "b", chip_select=other_is_cs),
+            ]
+        }
+        diags = check_nets(nets, types={"t": _ctype()})
+        assert [d.code for d in diags] == ["phys-cs"]
+        assert "copper-fixed" in diags[0].message
 
 
 def test_check_nets_two_channel_claims_are_phys_channel() -> None:
@@ -232,6 +252,9 @@ def test_collect_gpio_nets_jumper_deferred_position_needs_a_pin_selection() -> N
     assert result.nets == {}
     assert len(diags) == 1
     assert diags[0].code == "phys-position"
+    # A promoted shield has no rig file to edit, so both spellings are named.
+    assert "config: { irq_jmp: <position> }" in diags[0].message
+    assert "config.irq_jmp=<position>" in diags[0].message
 
 
 def test_collect_gpio_nets_channel_ref_registers_pin_and_channel_claims() -> None:

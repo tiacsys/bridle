@@ -85,3 +85,7 @@ plug,bus-proxies: [i2c]
 plug,positions:
   SIG0: {function: gpio}
   SIG1: {function: gpio}
+# Where each bus runs, claimable or not: rigc warns when a rig uses one of
+# these pins for something else while the bus is in use.
+plug,bus-positions:
+  i2c: [SIG0, SIG1]

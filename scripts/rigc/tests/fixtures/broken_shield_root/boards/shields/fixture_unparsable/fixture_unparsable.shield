@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Fixture shield: the template node has no opening brace.
+ */
+
+/ {
+	shield-templates {
+		fixture_unparsable: fixture_unparsable
+		};
+	};
+};

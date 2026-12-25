@@ -214,8 +214,7 @@ the bare menus that the ``gpio-keys`` and ``gpio-leds`` drivers live under.
 ``rigc`` itself writes no Kconfig. The fork has a slot for a generated
 ``build/rig/rig-gen.conf``: it would be merged ahead of ``<rig>_defconfig``
 and recorded in ``build_info.yml``. But no ``rigc`` run produces that file
-today. So every rig build prints ``Rig: no Kconfig fragment produced``. On a
-healthy build that line is expected and does not mean anything went wrong.
+today.
 
 Rebuilds track exactly what the run read
 ------------------------------------------

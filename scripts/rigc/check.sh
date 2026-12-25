@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 #
-# The rig transpiler's own gate: mypy clean + pytest green + a coverage floor.
+# The rig transpiler's own gate: ruff + mypy clean, pytest green, a coverage floor.
 #
 # It lives BESIDE the tool rather than in scripts/, because it checks exactly
 # one subtree and nothing else in this repository -- it must never name, check
@@ -19,7 +19,7 @@
 #                  came from. Kept because the marker is declared, and a build
 #                  test against a rig defined HERE may yet be written.
 #   PYTHON=<path>  interpreter to use (default python3). Point it at the
-#                  workspace venv so mypy and pytest are the pinned ones.
+#                  workspace venv so ruff, mypy and pytest are the pinned ones.
 
 set -e
 cd "$(dirname "$0")"
@@ -37,6 +37,14 @@ export MYPYPATH="$ZEPHYR_BASE/scripts/dts/python-devicetree/src"
 # Every tool is pointed at pyproject.toml explicitly rather than left to
 # discovery: this file is not at the repository root, and a bare invocation
 # from elsewhere would silently pick up different settings, or none.
+echo "== ruff: rigc =="
+# The two checks compliance runs over every python file a pull request
+# touches. No --config: ruff finds the repository's own .ruff.toml from the
+# files' location, so this gate can never disagree with compliance about
+# the rules.
+"$PY" -m ruff check --force-exclude .
+"$PY" -m ruff format --force-exclude --diff .
+
 echo "== mypy: rigc =="
 # From the parent, so `rigc` is a package rather than the working directory.
 (cd .. && "$PY" -m mypy --config-file rigc/"$CFG" rigc)

@@ -1,0 +1,2 @@
+error[lang-shield-config]: config element 'addr-strap' of shield 'fixture_no_domain' declares nothing to select -- give it shield,domain (an address strap) or shield,position-domain (a routing jumper)
+    at tests/fixtures/boards/rigs/config-element-without-domain/shields/fixture_no_domain/fixture_no_domain.shield:24 (fs_addr)

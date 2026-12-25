@@ -23,8 +23,11 @@ from __future__ import annotations
 from pathlib import Path
 from textwrap import dedent
 
-from rigc.diag import Diagnostic, SourceRef
-from rigc.loader.documents import Val, content_file_name, parse_marked, require
+import pytest
+import yaml
+
+from rigc.diag import Diagnostic, LoadError, SourceRef
+from rigc.loader.documents import Val, as_mapping, content_file_name, parse_marked, require
 
 
 def _ref(d: Diagnostic, i: int = 0) -> SourceRef:
@@ -74,3 +77,69 @@ def test_require_missing_key_is_a_lang_schema_error_anchored_at_container(tmp_pa
     assert d.severity == "error"
     assert d.code == "lang-schema"
     assert d.refs == (doc.src,)  # anchored at the CONTAINER, not a key
+
+
+# -------------------------------------------- documents that do not parse
+
+
+def test_unparseable_document_is_an_anchored_lang_parse(tmp_path: Path) -> None:
+    path = tmp_path / "rig.yml"
+    for text, line in (
+        ("a: 1\nb: [2\n", 3),  # flow sequence never closed: noticed at the end
+        ("a: 1\n  b: 2\n", 2),  # bad indentation
+        ("", 1),
+        ("# only a comment\n", 1),
+        ("a: 1\n? [x, y]\n: 2\n", 2),  # a key that is not a name
+    ):
+        path.write_text(text)
+        with pytest.raises(LoadError) as excinfo:
+            parse_marked(str(path))
+        (d,) = excinfo.value.diags
+        assert d.code == "lang-parse", text
+        assert (_ref(d).file, _ref(d).line) == (str(path), line), text
+
+
+def test_unreadable_files_are_lang_parse(tmp_path: Path) -> None:
+    binary = tmp_path / "binary.yml"
+    binary.write_bytes(b"\xff\xfe\x00\x01")
+    control = tmp_path / "control.yml"
+    control.write_bytes(b"a: \x07\n")
+    for path in (tmp_path / "absent.yml", tmp_path, binary, control):
+        with pytest.raises(LoadError) as excinfo:
+            parse_marked(str(path))
+        (d,) = excinfo.value.diags
+        assert d.code == "lang-parse"
+        assert str(path) in d.message  # no position to anchor, so the message names it
+
+
+def test_as_mapping_refuses_other_shapes_at_their_own_line(tmp_path: Path) -> None:
+    doc = _doc(tmp_path, "a: 1\nb:\n  - x\n")
+    with pytest.raises(LoadError) as excinfo:
+        as_mapping(doc.value["b"], "b")
+    (d,) = excinfo.value.diags
+    assert d.code == "lang-schema"
+    assert _ref(d).line == 3
+
+
+# ------------------------------------------------------------ YAML scalars
+
+
+def test_integers_read_as_every_other_yaml_reader_does(tmp_path: Path) -> None:
+    text = "[010, 1:30, 0x48, 0b11, 1_000, -7, 0, 08]\n"
+    values = [v.value for v in _doc(tmp_path, text).value]
+    assert values == yaml.safe_load(text)
+    assert values == [8, 90, 72, 3, 1000, -7, 0, "08"]
+
+
+def test_a_number_keeps_its_spelling_and_is_not_a_string(tmp_path: Path) -> None:
+    doc = _doc(tmp_path, 'a: 010\nb: 1.10\nc: "1.10"\nd: rev\n').value
+    assert [doc[k].text for k in "abcd"] == ["010", "1.10", "1.10", "rev"]
+    assert [doc[k].is_string for k in "abcd"] == [False, False, True, True]
+
+
+def test_an_int_tag_on_a_non_number_is_lang_parse(tmp_path: Path) -> None:
+    with pytest.raises(LoadError) as excinfo:
+        _doc(tmp_path, "a: 1\nb: !!int foo\n")
+    (d,) = excinfo.value.diags
+    assert d.code == "lang-parse"
+    assert _ref(d).line == 2
