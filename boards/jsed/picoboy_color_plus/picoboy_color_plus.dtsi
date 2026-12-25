@@ -430,3 +430,5 @@ gpio0_lo: &gpio0 {
 		"BTN_FORWARD",		/* GP28 */
 		"VSYS_ADC3";		/* GP29 */
 };
+
+#include "grove_sockets.dtsi"

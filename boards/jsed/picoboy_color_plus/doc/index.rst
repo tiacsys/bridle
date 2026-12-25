@@ -179,6 +179,45 @@ The `PicoBoy Color Plus <PicoBoy Color Plus Details_>`_ website has detailed
 information about board connections. Download the different datasheets there
 or as linked above on the positions for more details.
 
+.. _picoboy_color_plus_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_i2c_socket``
+     - Maker Port
+     - GP21 (SCL)
+     - GP20 (SDA)
+     - GPIO, I2C (I2C0)
+
+The on-board acceleration sensor is on the same bus, at address ``0x18``. An
+I2C module needs another address. If a module uses the pins as GPIO, like the LED
+in the example below, the acceleration sensor cannot be used at the same time.
+
+PWM is not available on the socket yet.
+
+For example, to build for a Grove LED on ``grove_i2c_socket``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: picoboy_color_plus
+   :board: picoboy_color_plus/rp2350a/m33_0
+   :gen-args: -DRIG=grove_led:socket=grove_i2c_socket
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
