@@ -18,9 +18,9 @@ board SOURCES instead
 question: which boards' typed sockets satisfy a rig's socket requirements
 -- reference resolution (defining label or conventional alias), connector-
 type mating, bus subset exposure, and stackability. It is NOT a promise
-the rig builds there: GPIO position routing, PWM and ADC channels, CS-pool
-allocation, address domains and net analysis all need the board's real
-devicetree, which a text scan cannot see.
+the rig builds there: GPIO position routing, CS-pool allocation, address
+domains and net analysis (two modules on one pin or one timer channel) all
+need the board's real devicetree, which a text scan cannot see.
 
 **Which boards**: a board that declares sockets in its own devicetree
 (board.yml `name:`), and a board rig-extension that adds them to a board
@@ -40,11 +40,13 @@ CensusBoard's type_name in place.
 
 **The partial Board** this census can build: only label,
 type_name, buses (membership, not target -- see `census_board`), src and
-path are real; gpio_map/pwm_map/adc_map/cs_pool stay empty/None, since a
-text scan cannot resolve a ``*-map``'s phandle target or a binding's default.
-Its only valid consumer is `analyzer.sockets.resolve_sockets`, which is
-exactly what `boards_for` runs -- ONE implementation of the mating/subset/
-alias/stackability rule, never restated here. An unrouted gpio_map is
+path are real; gpio_map/cs_pool stay empty/None, since a text scan cannot
+resolve a ``gpio-map``'s phandle target or a binding's default. pwm_map and
+adc_map are filled in by `with_channels`, which needs the connector types to
+number the positions; what is real in them is which positions they route.
+Its only valid consumers are `analyzer.sockets.resolve_sockets` and the
+PWM/ADC check of `analyzer.gpio.collect_gpio_nets` (`_errors` below) -- ONE
+implementation of each rule, never restated here. An unrouted gpio_map is
 harmless for that rule (`compose_socket` treats an unrouted parent
 position as socket-local); bus pass-through still checks, which is the
 part that matters. `resolve_sockets`'s stackability sweep indexes
@@ -79,6 +81,7 @@ from pathlib import Path
 
 import yaml
 
+from ..analyzer.gpio import collect_gpio_nets
 from ..analyzer.sockets import mating_ok, resolve_sockets
 from ..diag import Diagnostic, SourceRef, has_errors
 from ..dtsio import MODULE_ROOT
@@ -103,6 +106,28 @@ _NODE_OPEN_RE = re.compile(r"(?P<labels>(?:\w+\s*:\s*)+)(?P<name>[\w,.+-]+(?:@[\
 _COMMENT_OR_STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*', re.S)
 _COMPAT_RE = re.compile(r'compatible\s*=\s*"socket,([\w-]+)"')
 
+#: A channel map's property name and cell-count property, by function.
+_CHANNEL_PROPS = {
+    "pwm": (
+        re.compile(r"(?<![\w-])pwm-map\s*=([^;]*);"),
+        re.compile(r"#pwm-cells\s*=\s*<\s*(\d+)\s*>"),
+    ),
+    "adc": (
+        re.compile(r"(?<![\w-])io-channel-map\s*=([^;]*);"),
+        re.compile(r"#io-channel-cells\s*=\s*<\s*(\d+)\s*>"),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ChannelMap:
+    """A socket's pwm-map or io-channel-map as written: its cell count and,
+    per row, (position, controller label). A position is still the text in
+    the source, a macro or a number; `with_channels` resolves it."""
+
+    cells: int
+    rows: list[tuple[str, str]]
+
 
 @dataclass(frozen=True)
 class SocketNode:
@@ -115,7 +140,8 @@ class SocketNode:
     `compatible = "socket,<type>"` (the dash trap above). `buses` is which
     QUALIFIED bus names (kind, or kind-role) the node's text declares --
     MEMBERSHIP only, never a resolved target (a text scan cannot follow a
-    phandle to the controller it names)."""
+    phandle to the controller it names). `channels` holds the ChannelMap
+    of each function ("pwm", "adc") the node routes."""
 
     labels: list[str]
     name: str
@@ -123,6 +149,23 @@ class SocketNode:
     buses: list[str]
     filename: str
     line: int
+    channels: dict[str, ChannelMap] = field(default_factory=dict)
+
+
+def _channel_maps(body: str) -> dict[str, ChannelMap]:
+    """The ChannelMap of each function `body` (a socket node's own text)
+    routes. A row is `<position> <cells - 1 more> &<controller> ...`,
+    however the rows are grouped into `<...>`."""
+    maps = {}
+    for fn, (map_re, cells_re) in _CHANNEL_PROPS.items():
+        prop, cells = map_re.search(body), cells_re.search(body)
+        if prop is None or cells is None:
+            continue
+        count = int(cells[1])
+        row_re = re.compile(r"(\S+)" + r"\s+\S+" * (count - 1) + r"\s+&(\w+)")
+        rows = row_re.findall(re.sub(r"[<>,]", " ", prop[1]))
+        maps[fn] = ChannelMap(count, rows)
+    return maps
 
 
 def _blank(text: str) -> str:
@@ -179,6 +222,7 @@ def scan_socket_nodes(filename: str, text: str) -> Iterator[SocketNode]:
             buses=buses,
             filename=filename,
             line=line,
+            channels=_channel_maps(body),
         )
 
 
@@ -189,12 +233,14 @@ class CensusBoard:
     is the directory this was scanned from; `census_board` (pure over text,
     no filesystem context) always leaves it None, and `census_boards` (the
     edge) fills it in. `board` is read-only to every consumer; its only
-    valid use is `analyzer.sockets.resolve_sockets` (via `boards_for`
-    below), never a stand-in for a real project.Board."""
+    valid use is through `boards_for` and `socket_choices` below, never a
+    stand-in for a real project.Board. `channels` is each socket label's
+    SocketNode.channels."""
 
     target: str
     dir: Path | None
     board: Board
+    channels: dict[str, dict[str, ChannelMap]] = field(default_factory=dict)
 
 
 #: `identifier: <board>[@<revision>][/<qualifiers>]` in a board's twister
@@ -275,6 +321,7 @@ def census_board(
 
     sockets: dict[str, BoardSocket] = {}
     aliases: dict[str, str] = {}
+    channels: dict[str, dict[str, ChannelMap]] = {}
     for filename, text in fragments:
         for node in scan_socket_nodes(filename, text):
             label = node.labels[0]
@@ -293,12 +340,16 @@ def census_board(
                 buses=buses,
                 src=SourceRef(node.filename, node.line, label),
             )
+            channels[label] = node.channels
             for alias in node.labels[1:]:
                 aliases[alias] = label
 
     return [
         CensusBoard(
-            target=target, dir=None, board=Board(name=name, sockets=sockets, aliases=aliases)
+            target=target,
+            dir=None,
+            board=Board(name=name, sockets=sockets, aliases=aliases),
+            channels=channels,
         )
         for name, target in targets
     ]
@@ -341,13 +392,68 @@ def census_boards(board_roots: list[str] | None = None) -> list[CensusBoard]:
     return sorted(out, key=lambda cb: cb.target)
 
 
+def _routed_positions(rows: list[tuple[str, str]], ctype: ConnectorType) -> dict[int, str]:
+    """`rows` as position index -> controller label. A header's position
+    names come without their common prefix ("SIG0" for GROVE_SIG0), so a
+    macro matches the longest name it ends in. If any row does not resolve
+    (an expression, a macro of another header), EVERY position counts as
+    routed: a guess must not rule a board out."""
+    routed: dict[int, str] = {}
+    for token, controller in rows:
+        if token.isdecimal():
+            routed[int(token)] = controller
+            continue
+        names = [
+            (len(name), index)
+            for index, name in ctype.index2name.items()
+            if token == name or token.endswith(f"_{name}")
+        ]
+        if not names:
+            return dict.fromkeys(ctype.index2name, controller)
+        routed[max(names)[1]] = controller
+    return routed
+
+
+def with_channels(candidate: CensusBoard, types: dict[str, ConnectorType]) -> Board:
+    """`candidate.board` with each socket's pwm_map/adc_map and their cell
+    counts filled in from `candidate.channels`. The channel numbers are
+    placeholders (0): only which positions are routed is asked of them. A
+    socket of a type not in `types` is left as it is. Returns a new Board."""
+    sockets = {}
+    for label, socket in candidate.board.sockets.items():
+        ctype = types.get(socket.type_name)
+        if ctype is None:
+            sockets[label] = socket
+            continue
+        maps = {}
+        for fn, channel_map in candidate.channels.get(label, {}).items():
+            routed = _routed_positions(channel_map.rows, ctype)
+            maps[fn] = ({pos: (ctrl, 0) for pos, ctrl in routed.items()}, channel_map.cells)
+        pwm_map, pwm_cells = maps.get("pwm", ({}, None))
+        adc_map, adc_cells = maps.get("adc", ({}, None))
+        sockets[label] = replace(
+            socket, pwm_map=pwm_map, pwm_cells=pwm_cells, adc_map=adc_map, adc_cells=adc_cells
+        )
+    return replace(candidate.board, sockets=sockets)
+
+
+def _errors(rig: Rig, board: Board, types: dict[str, ConnectorType]) -> list[Diagnostic]:
+    """What rules `rig` out on `board`, by the analyzer's own passes: every
+    error of `resolve_sockets`, then from `collect_gpio_nets` only
+    `phys-function` (a PWM or ADC position the socket does not route). Its
+    other findings do not depend on the board or need its real devicetree."""
+    resolution, diags = resolve_sockets(rig, board, types)
+    _nets, net_diags = collect_gpio_nets(rig, resolution.sockets, types)
+    diags = diags + [d for d in net_diags if d.code == "phys-function"]
+    return [d for d in diags if has_errors([d])]
+
+
 @dataclass(frozen=True)
 class BoardVerdict:
     """One census board's conformance verdict against a rig. `conforms`
-    is `not has_errors(diags)` over `analyzer.sockets.resolve_sockets`'s
-    own run against this board -- mating, bus-subset, alias-aware
-    resolution and stackability, all through that ONE rule, never
-    restated here. `diags` is kept, not discarded, at no cost now: a
+    is "`_errors` found nothing" -- mating, bus-subset, alias-aware
+    resolution, stackability and PWM/ADC routing, all through the
+    analyzer's rules, never restated here. `diags` is kept, not discarded, at no cost now: a
     later "why not this board" affordance (--explain) and any
     --boards-for diagnostic surface both want it."""
 
@@ -359,7 +465,7 @@ class BoardVerdict:
 def boards_for(
     rig: Rig, types: dict[str, ConnectorType], boards: list[CensusBoard]
 ) -> list[BoardVerdict]:
-    """Runs `resolve_sockets(rig, cb.board, types)` for every `cb` in
+    """Runs `_errors` against `with_channels(cb, types)` for every `cb` in
     `boards` -- pure over its arguments (rig, types and every
     CensusBoard.board are read-only to this call). Returns one
     BoardVerdict per candidate, in `boards`' own order; the caller owns
@@ -367,12 +473,12 @@ def boards_for(
 
     This answers the query bounded in this module's own docstring: a
     conforming board satisfies mating + bus-subset exposure + alias-aware
-    reference resolution + stackability against `rig`'s socket
+    reference resolution + stackability + PWM/ADC routing against `rig`'s socket
     requirements -- never a promise the rig actually BUILDS there."""
     verdicts = []
     for cb in boards:
-        _resolution, diags = resolve_sockets(rig, cb.board, types)
-        verdicts.append(BoardVerdict(target=cb.target, conforms=not has_errors(diags), diags=diags))
+        diags = _errors(rig, with_channels(cb, types), types)
+        verdicts.append(BoardVerdict(target=cb.target, conforms=not diags, diags=diags))
     return verdicts
 
 
@@ -397,21 +503,18 @@ def socket_choices(
     for another reason or a plug has no socket that suits it.
 
     A socket is offered when naming it, and it alone, clears an error and
-    adds none (`resolve_sockets` decides, as in `boards_for`). Several open
+    adds none (`_errors` decides, as in `boards_for`). Several open
     plugs are therefore each looked at on their own: two of them may be
     offered the same socket. Pure over its arguments."""
 
-    def errors(attempt: Rig) -> list[Diagnostic]:
-        _resolution, diags = resolve_sockets(attempt, candidate.board, types)
-        return [d for d in diags if has_errors([d])]
-
-    bare = errors(rig)
+    board = with_channels(candidate, types)
+    bare = _errors(rig, board, types)
     choices = []
     for index, inst in enumerate(rig.instances):
         for slot, plug_type in inst.shield.plugs.items():
             mating = [
                 label
-                for label, socket in candidate.board.sockets.items()
+                for label, socket in board.sockets.items()
                 if mating_ok(plug_type, socket.type_name)
             ]
             if inst.sockets.get(slot) is not None or len(mating) < 2:
@@ -420,7 +523,7 @@ def socket_choices(
             for label in mating:
                 instances = list(rig.instances)
                 instances[index] = replace(inst, sockets={**inst.sockets, slot: label})
-                left = errors(replace(rig, instances=instances))
+                left = _errors(replace(rig, instances=instances), board, types)
                 if len(left) < len(bare) and all(d in bare for d in left):
                     suitable.append(label)
             if not suitable:

@@ -116,8 +116,8 @@ shield that plugs a connector type the module defines.
 
 ``--boards-for TARGET``
    Instead of listing, print every board whose typed sockets satisfy
-   ``TARGET`` — mating, bus-subset exposure, alias-aware reference
-   resolution and stackability, censused from board sources with no cmake
+   ``TARGET`` — mating, bus-subset exposure, PWM and ADC positions,
+   alias-aware reference resolution and stackability, censused from board sources with no cmake
    configure. ``TARGET`` resolves against both namespaces (a rig, or a
    :term:`promoted shield`), so *"which boards can host this module?"* is askable
    before any rig exists for it:
@@ -135,7 +135,7 @@ shield that plugs a connector type the module defines.
    per line on standard output. A bare ``grove_led`` fits neither board,
    because a build could not choose between their sockets. Such boards are
    named on standard error, with the sockets that have the right connector
-   type and buses. Once the target names a socket, they are listed:
+   type, buses, and PWM or ADC positions. Once the target names a socket, they are listed:
 
    .. code-block:: console
 
@@ -150,11 +150,10 @@ shield that plugs a connector type the module defines.
    bridle.
 
    **This is not a promise that the rig builds on a listed board.** GPIO
-   position routing, PWM and ADC channels, chip-select allocation, address
-   domains and net analysis all need the board's real devicetree, which this
-   census does not read. For example, ``grove_pwm_led:socket=grove_a0`` lists
-   ``seeeduino_lotus``, but the build refuses it because that socket has no
-   PWM. The census answers *cannot possibly work* with certainty, and *might
+   position routing, chip-select allocation, address domains and net analysis
+   all need the board's real devicetree, which this census does not read. For
+   example, it does not notice two modules that share a pin or a PWM channel.
+   The census answers *cannot possibly work* with certainty, and *might
    work* otherwise.
 
 ``--explain TARGET``

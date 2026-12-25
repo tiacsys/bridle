@@ -140,10 +140,10 @@ class Rigs(WestCommand):
             '--boards-for',
             metavar='TARGET',
             default=None,
-            help='''instead of listing rigs, print the boards whose typed
-                 sockets satisfy TARGET (name[@rev][/variant][:opts]):
-                 mating, bus-subset exposure, alias-aware reference
-                 resolution and stackability, censused from board
+            help='''instead of listing rigs, print the boards whose typed sockets
+                 satisfy TARGET (name[@rev][/variant][:opts]): mating,
+                 bus-subset exposure, PWM and ADC positions, alias-aware
+                 reference resolution and stackability, censused from board
                  SOURCES (no cmake configure). TARGET is resolved against BOTH
                  namespaces, exactly as --explain resolves it: a persisted rig,
                  or a discoverable shield promoted to one -- so "which boards
@@ -156,12 +156,12 @@ class Rigs(WestCommand):
                  "eth_click;temp_click" -- answers boards where the WHOLE
                  desugared rig resolves clean, socket exclusivity across
                  elements included. This is NOT a promise the rig actually
-                 builds on a listed board -- GPIO position routing, PWM and ADC
-                 channels, CS-pool allocation, address domains and net analysis
-                 need the board's real devicetree, which this census cannot
-                 see. A board left out only because several of its sockets
-                 match is named on stderr, with those sockets. Short-circuits
-                 the listing: -f/-n do not apply.''',
+                 builds on a listed board -- GPIO position routing, CS-pool
+                 allocation, address domains and net analysis need the board's
+                 real devicetree, which this census cannot see. A board left
+                 out only because several of its sockets match is named on
+                 stderr, with those sockets. Short-circuits the listing: -f/-n
+                 do not apply.''',
         )
         parser.add_argument(
             '--explain',
