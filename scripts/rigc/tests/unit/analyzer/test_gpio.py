@@ -252,6 +252,9 @@ def test_collect_gpio_nets_jumper_deferred_position_needs_a_pin_selection() -> N
     assert result.nets == {}
     assert len(diags) == 1
     assert diags[0].code == "phys-position"
+    # A promoted shield has no rig file to edit, so both spellings are named.
+    assert "config: { irq_jmp: <position> }" in diags[0].message
+    assert "config.irq_jmp=<position>" in diags[0].message
 
 
 def test_collect_gpio_nets_channel_ref_registers_pin_and_channel_claims() -> None:

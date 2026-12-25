@@ -308,7 +308,8 @@ def _resolve_jumper(
                 "phys-position",
                 f"'{inst.name}/{dev.name}: {ref.prop}' routes through jumper "
                 f"'{ref.jumper}' whose position must be selected — add "
-                f"config: {{ {jmp.label}: <position> }} to the instance "
+                f"config: {{ {jmp.label}: <position> }} to the instance, or "
+                f"config.{jmp.label}=<position> to the target of a promoted shield "
                 f"(domain: {dom})",
                 tuple(x for x in (ref.src, jmp.src) if x),
             )
