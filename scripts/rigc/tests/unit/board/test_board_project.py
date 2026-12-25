@@ -1021,6 +1021,23 @@ def test_the_plain_fixture_board_projects(tmp_path: Path) -> None:
     assert socket.buses["spi"].existing_cs_gpios == (("gpio1", 5, 0),)
 
 
+def test_group_paths_name_the_first_enabled_node_of_a_compatible(tmp_path: Path) -> None:
+    compat = "fixturetest,plain-gpio"
+    paths = project.project_edt(_plain_edt(tmp_path), "plain").group_paths
+    assert paths[compat] == "/gpio-a"
+
+    disabled = ("gpio0: gpio-a {", 'gpio0: gpio-a { status = "disabled";')
+    paths = project.project_edt(_plain_edt(tmp_path, disabled), "plain").group_paths
+    assert paths[compat] == "/gpio-b"
+
+    two = (
+        'gpio0: gpio-a { compatible = "fixturetest,plain-gpio"',
+        'gpio0: gpio-a { compatible = "fixturetest,plain-gpio", "fixturetest,more"',
+    )
+    paths = project.project_edt(_plain_edt(tmp_path, two), "plain").group_paths
+    assert paths[compat] == "/gpio-b"
+
+
 def test_a_board_rigc_cannot_project_is_phys_board(tmp_path: Path) -> None:
     three_cells = (
         "#gpio-cells = <2>;\n        gpio-map-mask",

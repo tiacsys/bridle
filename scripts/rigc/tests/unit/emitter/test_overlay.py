@@ -174,6 +174,31 @@ def test_a_collection_does_not_clash_with_one_of_the_board() -> None:
     assert "\trig_gpio_leds: rig_gpio_leds {" in text
 
 
+def test_a_collection_joins_the_boards_own_node() -> None:
+    """Reopened by path, at any depth. A compatible the board has no node for
+    still gets one from rigc."""
+    ref = FunctionRef(prop="gpios", position=0, flags=0, src=_SRC, function="gpio")
+    devs = [
+        _plain_dev(name="led", label="led", collect="gpio-leds", function_refs=[ref]),
+        _plain_dev(name="key", label="key", collect="gpio-keys", function_refs=[ref]),
+    ]
+    shield = Shield(name="sh", label="sh", plugs={"plug": "t"}, devices=devs)
+    rig = Rig(name="r", instances=[Instance(name="i1", shield=shield, sockets={"plug": "sock"})])
+
+    def render(path: str) -> str:
+        s = Solved(sockets={"i1": {"plug": _socket()}}, group_paths={"gpio-leds": path})
+        return render_overlay(rig, s, {"t": _ctype()})
+
+    text = render("/leds")
+    assert '\n\tleds {\n\t\tcompatible = "gpio-leds";\n\t\ti1_led: i1_led {\n' in text
+    assert "rig_gpio_leds" not in text
+    assert "\trig_gpio_keys: rig_gpio_keys {" in text
+
+    text = render("/panel/leds")
+    assert '\n\tpanel {\n\t\tleds {\n\t\t\tcompatible = "gpio-leds";\n' in text
+    assert text.count("{") == text.count("}")
+
+
 def test_pwm_collection_entry_renders_the_resolved_period_not_the_flags_cell() -> None:
     """A pwm-leds collection entry must render the resolved PERIOD from
     `s.channels` in the second cell, never the claim's flags/polarity

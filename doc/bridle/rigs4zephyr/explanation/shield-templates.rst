@@ -230,7 +230,7 @@ emits it for ``seeeduino_lotus``:
                            gpios = <&grove_d6 0 0x21>;     /* SIG0 inverted */
                    };
            };
-           rig_gpio_leds: rig_gpio_leds {
+           leds {
                    compatible = "gpio-leds";
                    led_status_gl_led: led_status_gl_led {
                            label = "led_status_gl_led";
@@ -239,13 +239,21 @@ emits it for ``seeeduino_lotus``:
            };
    };
 
+The board has a ``gpio-leds`` node of its own, called ``leds``, so the LED
+joins that one. It comes after the board's LEDs, whose numbers do not
+change. For an application, all of them belong to one LED device. The board
+has no ``gpio-keys`` node, so ``rigc`` makes one. Its label and name start
+with ``rig_``, so that they cannot clash with those of the board. ``rigc``
+also makes its own node if the board's is disabled, because Zephyr would
+ignore entries in it.
+
+Entries that join a node of the board also get its settings, such as the
+``debounce-interval-ms`` of a ``gpio-keys`` node.
+
 The merging happens only at emission. Each entry is still its own device
-in the model, so net and conflict analysis are unaffected. The same
-design sets two limits. There is one collection node per compatible, and
-a template cannot name a second one to split its entries off. And
-``rigc`` does not merge entries into a collection the *board* already
-declares: it always emits its own node. The node's label and name
-start with ``rig_``, so that they cannot clash with those of the board.
+in the model, so net and conflict analysis are unaffected. There is one
+collection node per compatible, and a template cannot name a second one to
+split its entries off.
 
 Shields with more than one plug
 ---------------------------------

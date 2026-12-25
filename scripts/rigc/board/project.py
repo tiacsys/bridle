@@ -83,7 +83,21 @@ def project_edt(edt: edtlib.EDT, name: str) -> Board:
         sockets[socket.label] = socket
         for alias in node.labels[1:]:
             aliases[alias] = socket.label
-    return Board(name=name, sockets=sockets, aliases=aliases)
+    return Board(name=name, sockets=sockets, aliases=aliases, group_paths=_group_paths(edt))
+
+
+def _group_paths(edt: edtlib.EDT) -> dict[str, str]:
+    """The path of the first enabled node of each compatible. A disabled node
+    is left out: Zephyr would ignore an entry added to it. So is a node with
+    several compatibles, because the emitter restates the one it was asked
+    for. The EDT is read-only; returns a fresh dict the caller owns."""
+    paths: dict[str, str] = {}
+    for compat, nodes in edt.compat2okay.items():
+        for node in nodes:
+            if node.compats == [compat]:
+                paths[compat] = node.path
+                break
+    return paths
 
 
 def _board_error(node: edtlib.Node, message: str) -> LoadError:

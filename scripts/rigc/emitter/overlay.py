@@ -202,10 +202,16 @@ def _collections(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[s
     """Aggregate collected entries (shield,collect) by their collection
     compatible into one node each -- the idiomatic gpio-keys/gpio-leds shape,
     where the compatible sits on the parent and each module is a child entry.
-    Label and node name have a `rig_` prefix, because boards have collections
-    of their own (`gpio_leds: gpio-leds`). The name matters too: Zephyr's
-    macros spell `/gpio-leds` and `/gpio_leds` the same.
-    (Merging into a board-provided collection of the same compatible: parked.)"""
+
+    If the board has an enabled node of that compatible, the entries join it,
+    behind the board's own. It is reopened by path, because not every board
+    labels it. The compatible is restated, so that the node still works if
+    another overlay deleted the board's.
+
+    Otherwise rigc makes a node. Its label and name have a `rig_` prefix: the
+    board may use the plain ones for a node the entries cannot join, such as
+    a disabled one. The name matters too: Zephyr's macros spell `/gpio-leds`
+    and `/gpio_leds` the same."""
     groups: dict[str, list[tuple[Instance, Device]]] = {}
     for inst in rig.instances:
         if not slots_of(s.sockets, inst):
@@ -218,11 +224,16 @@ def _collections(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[s
 
     out = ["/ {"]
     for compat in sorted(groups):
-        node = "rig_" + _sanitize(compat)
-        out += [f"\t{node}: {node} {{", f'\t\tcompatible = "{compat}";']
+        name = "rig_" + _sanitize(compat)
+        opening = [f"{name}: {name}"]
+        if compat in s.group_paths:
+            opening = s.group_paths[compat].strip("/").split("/")
+        depth = len(opening)
+        out += ["\t" * (i + 1) + f"{node} {{" for i, node in enumerate(opening)]
+        out.append("\t" * (depth + 1) + f'compatible = "{compat}";')
         for inst, dev in sorted(groups[compat], key=lambda m: m[0].name):
-            out += ["\t" + line for line in _collection_entry(s, types, inst, dev)]
-        out.append("\t};")
+            out += ["\t" * depth + line for line in _collection_entry(s, types, inst, dev)]
+        out += ["\t" * i + "};" for i in range(depth, 0, -1)]
     out += ["};", ""]
     return out
 
