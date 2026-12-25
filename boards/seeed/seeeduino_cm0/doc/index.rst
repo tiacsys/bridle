@@ -7,9 +7,10 @@ Overview
 ********
 
 The Seeeduino Cortex-M0+ is an Arduino form factor development board based on
-an Atmel SAMD21 ARM with onboard LEDs, USB-C port, and range of 14 digital I/O
-(10 of which support PWM) and 6 analog I/O broken out onto |Arduino UNO R3|
-header. It provides 3 on-board |Grove connectors| for I2C and UART.
+an Atmel SAMD21 ARM processor with onboard LEDs, a USB-C port, and a range of
+14 digital I/Os (10 of which support PWM) and 6 analog I/Os broken out onto the
+|Arduino UNO R3| header. It provides 3 onboard |Grove connectors| for I2C and
+UART.
 
 .. image:: img/seeeduino_cm0.jpg
    :align: center
@@ -25,12 +26,12 @@ Hardware
 - 256 KiB flash memory and 32 KiB of RAM
 - 3 user LEDs (blue/Rx/Tx)
 - One reset button
-- Native USB-C port (supply power and transmit data)
+- Native USB-C port (power supply and data transfer)
 - 3 |Grove connectors|
 - |Arduino UNO R3| header
 - Arduino ICSP header
-- `MP1496`_, switching step-down converter (max. 2A)
-- 7~15V DC power-in jack
+- `MP1496`_ switching step-down converter (max. 2 A)
+- 7–15 V DC power input jack
 
 Supported Features
 ==================
@@ -162,7 +163,7 @@ In addition to the |Arduino UNO R3| header, there are also 3 |Grove connectors|.
 These are provided by a specific interface for general signal mapping, the
 |Laced Grove Signal Interface|.
 
-Following mappings are well known:
+The following mappings are available:
 
 .. zephyr-keep-sorted-start re(^\* \|\w)
 
@@ -178,21 +179,21 @@ Following mappings are well known:
    .. group-tab:: GPIO mapping ``grove_gpios``
 
       This is the **GPIO signal line mapping** from the `Arduino Uno R3`_
-      header bindet with :dtcompatible:`arduino-header-r3` to the set of
+      header bound with :dtcompatible:`arduino-header-r3` to the set of
       |Grove connectors| provided as |Laced Grove Signal Interface|.
 
       .. include:: grove_gpios.rsti
 
    .. group-tab:: PWM mapping ``grove_pwms``
 
-      The corresponding mapping is always board or SOC specific. In addition
+      The corresponding mapping is always board- or SoC-specific. In addition
       to the **PWM signal line mapping**, the valid references to the PWM
-      function units in the SOC or on the board are therefore also defined
+      function units in the SoC or on the board are therefore also defined
       as **Grove PWM Labels**. The following table reflects the currently
-      supported mapping for :code:`seeeduino_cm0`, but this list will be
-      growing up with further development and maintenance.
+      supported mapping for :code:`seeeduino_cm0`, but this list will
+      grow with further development and maintenance.
 
-      **This list must not be complete!**
+      **This list may not be complete!**
 
       .. include:: grove_pwms.rsti
 
@@ -201,19 +202,19 @@ Following mappings are well known:
 System Clock
 ============
 
-The SAMD21 MCU is configured to use the 32 kHz external crystal with
+The SAMD21 MCU is configured to use the 32 kHz external crystal, with
 the on-chip PLL generating the 48 MHz system clock. The internal APB
-and GCLK unit are set up in the same way as the upstream Arduino
+and GCLK units are set up in the same way as the upstream Arduino
 libraries.
 
 GPIO (PWM) Ports
 ================
 
-The SAMD21 MCU has 2 GPIO ports, 3 PWM able Timer/Capture-Counter (TCC) and
-2 simple Timer/Counter (TC). On the Cortex-M0+, TCC2 channel 1 is available
-on first user LED (blue), all other user LEDs can be controlled as GPIO.
-Only if :kconfig:option:`CONFIG_PWM_SAM0_TCC` is enabled then the first user
-LED (blue) is driven by TCC2 instead of by GPIO. All channels of TCC0 are
+The SAMD21 MCU has 2 GPIO ports, 3 PWM-capable Timer/Counters for Control (TCC)
+and 2 simple Timer/Counters (TC). On the Cortex-M0+, TCC2 channel 1 is available
+on the first user LED (blue); all other user LEDs can be controlled as GPIO.
+The first user LED (blue) is driven by TCC2 instead of by GPIO only if
+:kconfig:option:`CONFIG_PWM_SAM0_TCC` is enabled. All channels of TCC0 are
 available on the |Arduino UNO R3| header and the |Grove connectors| (see
 above, :ref:`seeeduino_cm0_grove_if`).
 
@@ -224,27 +225,27 @@ The SAMD21 MCU has 1 DAC and 1 ADC. On the Cortex-M0+, the DAC voltage
 output (VOUT) is available on A0 of the |Arduino UNO R3| header. The ADC
 channels 2-5 and 10 are available on A1-A5 of the |Arduino UNO R3| header.
 
-The external voltage reference VREFA can be used optional for the DAC and
-ADC on same time and is available on AREF of the |Arduino UNO R3| header.
+The external voltage reference VREFA can optionally be used for the DAC and
+ADC at the same time and is available on AREF of the |Arduino UNO R3| header.
 
 SPI Port
 ========
 
-The SAMD21 MCU has 6 SERCOM based SPIs. On the Cortex-M0+, SERCOM1 can be put
+The SAMD21 MCU has 6 SERCOM-based SPIs. On the Cortex-M0+, SERCOM1 can be put
 into SPI mode and used to connect to devices over D11 (MOSI), D12 (MISO), and
 D13 (SCK) of the |Arduino UNO R3| header.
 
 I2C Port
 ========
 
-The SAMD21 MCU has 6 SERCOM based I2Cs. On the Cortex-M0+, SERCOM3 is available
+The SAMD21 MCU has 6 SERCOM-based I2Cs. On the Cortex-M0+, SERCOM3 is available
 on D18 (SDA) and D19 (SCL) of the |Arduino UNO R3| header and on pin 1 (SCL)
 and pin 2 (SDA) of the two Grove I2C connectors.
 
 Serial Port
 ===========
 
-The SAMD21 MCU has 6 SERCOM based USARTs. On the Cortex-M0+, SERCOM2 is
+The SAMD21 MCU has 6 SERCOM-based USARTs. On the Cortex-M0+, SERCOM2 is
 available on D0 (RX) and D1 (TX) of the |Arduino UNO R3| header and is the
 Zephyr console. SERCOM5 is available on pin 1 (RX) and pin 2 (TX) of the Grove
 UART connector and is an optional second serial port for applications.
@@ -255,9 +256,9 @@ USB Device Port
 The SAMD21 MCU has a (native) USB device port that can be used to communicate
 with a host PC. See the :external+zephyr:zephyr:code-sample-category:`usb`
 sample applications for more, such as the
-:external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample which sets up a virtual
-serial port that echos characters back to the host PC. As an alternative to the
-default Zephyr console on serial port the Bridle :ref:`snippet-usb-console` can
+:external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample, which sets up a virtual
+serial port that echoes characters back to the host PC. As an alternative to the
+default Zephyr console on the serial port, the Bridle :ref:`snippet-usb-console` can
 be used to enable :external+zephyr:ref:`usb_device_cdc_acm` and switch the
 console to USB:
 
@@ -274,7 +275,7 @@ console to USB:
 Programming and Debugging
 *************************
 
-The Cortex-M0+ ships the BOSSA compatible `UF2 bootloader`_ also known as
+The Cortex-M0+ ships with the BOSSA-compatible `UF2 bootloader`_, also known as
 `Arduino Zero Bootloader`_, a modern `SAM-BA`_ (Boot Assistant) replacement.
 The bootloader can be entered by pressing the RST button twice:
 
@@ -287,7 +288,7 @@ The bootloader can be entered by pressing the RST button twice:
          Product: |seeeduino_cm0_PStr_UF2|
          Manufacturer: |seeeduino_cm0_VStr_UF2|
 
-Additionally, if :kconfig:option:`CONFIG_USB_CDC_ACM` is enabled then the
+Additionally, if :kconfig:option:`CONFIG_USB_CDC_ACM` is enabled, the
 bootloader will be entered automatically when you run :program:`west flash`.
 
 .. image:: img/seeeduino_cm0_swd.jpg
@@ -297,18 +298,18 @@ bootloader will be entered automatically when you run :program:`west flash`.
 
 .. tip::
 
-   When ever you need to restore this original bootloader you should read
-   and following the directions in `Flashing the Arduino Bootloader using
+   Whenever you need to restore this original bootloader, you should read
+   and follow the directions in `Flashing the Arduino Bootloader using
    DAP Link`_.
    There is also a backup copy of the original bootloader together with
-   a ready to use Segger JFlash control file inside the Bridel project:
+   a ready-to-use Segger J-Flash control file inside the Bridle project:
 
       * :bridle_file:`boards/seeed/seeeduino_cm0/doc/bootloader/samd21_sam_ba.hex`
       * :bridle_file:`boards/seeed/seeeduino_cm0/doc/bootloader/samd21_sam_ba.jflash`
 
-There is also a SWD header (J10, not populated) on board which have to be
-used with tools like Segger J-Link for programming for bootloader restore
-or direct programming and debugging.
+There is also an SWD header (J10, not populated) on the board, which has to be
+used with tools like Segger J-Link to restore the bootloader or for direct
+programming and debugging.
 
 Flashing
 ========
@@ -326,7 +327,7 @@ Flashing
 
 #. Connect the Cortex-M0+ to your host computer using USB.
 
-#. Connect a 3.3 V USB to serial adapter to the board and to the
+#. Connect a 3.3 V USB-to-serial adapter to the board and to the
    host. See the `Serial Port`_ section above for the board's pin
    connections.
 
@@ -338,14 +339,14 @@ Flashing
       minicom -D /dev/ttyUSB0 -o
 
    The :code:`-o` option tells minicom not to send the modem initialization
-   string. Connection should be configured as follows:
+   string. The connection should be configured as follows:
 
       - Speed: 115200
       - Data: 8 bits
       - Parity: None
       - Stop bits: 1
 
-#. Pressing the RST button twice quickly to enter bootloader mode.
+#. Press the RST button twice quickly to enter bootloader mode.
 
 #. Flash the image:
 
@@ -360,8 +361,8 @@ Debugging
 
 **Debugging is only possible over SWD!**
 
-#. Do the for the debug session necessary steps as before except
-   enter the bootloader mode and the flashing.
+#. Follow the same steps as for flashing, except for entering
+   bootloader mode and flashing the image.
 
 #. Connect the Segger J-Link to the SWD header (J10).
 
@@ -376,7 +377,7 @@ Debugging
       :goals: debug
       :compact:
 
-   You should ends up in a debug console (e.g. a GDB session).
+   You should end up in a debug console (e.g. a GDB session).
 
 More Samples
 ************
@@ -604,7 +605,7 @@ Hello Shell with USB-CDC/ACM Console
 
    .. group-tab:: DAC/ADC
 
-      Operate with the loop-back wire from A0 (DAC CH0 VOUT)
+      Operate with a loopback wire from A0 (DAC CH0 VOUT)
       to A1 (ADC CH2 AIN):
 
       .. container:: highlight highlight-console notranslate
@@ -709,8 +710,8 @@ Hello Shell with USB-CDC/ACM Console
 
             :bgn:`uart:~$` **log enable inf i2c_sam0**
 
-      The I2C address ``0x77`` is a Bosch BMP280 Air Pressure Sensor and their
-      Chip-ID can read from register ``0xd0``. The Chip-ID must be ``0x58``:
+      The I2C address ``0x77`` is a Bosch BMP280 air pressure sensor, and its
+      chip ID can be read from register ``0xd0``. The chip ID must be ``0x58``:
 
       .. container:: highlight highlight-console notranslate
 
