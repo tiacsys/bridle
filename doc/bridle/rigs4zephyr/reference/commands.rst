@@ -126,13 +126,14 @@ shield that plugs a connector type the module defines.
 
       $ west rigs --boards-for grove_led
       These boards have several matching sockets, so the rig has to name one:
+        ...
         seeeduino_cm0/samd21g18a: grove_i2c_socket_1, grove_i2c_socket_2, grove_uart_socket
         seeeduino_lotus/samd21g18a: grove_d2, grove_d3, ..., grove_uart_socket
       For example:
-        west build -b seeeduino_cm0/samd21g18a <app> -- -DRIG=grove_led:socket=grove_i2c_socket_1
+        west build -b cytron_maker_nano_rp2040/rp2040 <app> -- -DRIG=grove_led:socket=grove_d0
 
    The answer proper is the list of boards the target fits as it stands, one
-   per line on standard output. A bare ``grove_led`` fits neither board,
+   per line on standard output. A bare ``grove_led`` fits none of these boards,
    because a build could not choose between their sockets. Such boards are
    named on standard error, with the sockets that have the right connector
    type, buses, and PWM or ADC positions. Once the target names a socket, they are listed:
@@ -140,6 +141,7 @@ shield that plugs a connector type the module defines.
    .. code-block:: console
 
       $ west rigs --boards-for grove_led:socket=grove_uart_socket
+      ...
       seeeduino_cm0/samd21g18a
       seeeduino_lotus/samd21g18a
 
