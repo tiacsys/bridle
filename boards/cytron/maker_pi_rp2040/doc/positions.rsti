@@ -13,7 +13,7 @@
           .. container:: leftside
 
              1. | :strong:`USB Type-B connector`
-                | Supports USB1.1 hosts and slave devices
+                | Supports USB1.1 hosts and devices
              #. :strong:`RESET button`
              #. | :strong:`BOOT button`
                 | press it when resetting to enter download mode
@@ -25,7 +25,7 @@
              #. | :strong:`Piezo Buzzer`
                 | 3.6Vo-p (2.5~4.5V) @ 2.730㎑ with 80~87㏈
              #. | :strong:`LED monochrome`
-                | user LEDs for diagnostic (not power indicator)
+                | user LEDs for diagnostics (not power indicator)
              #. :strong:`RP2040`
              #. | :strong:`W25Q16JV`
                 | 2㎆ NOR-Flash
@@ -43,7 +43,7 @@
              #.  | :strong:`CT2105`
                  | Lithium battery, single-cell, high-precision charger
                    with overcharge voltage and current protection
-             #.  | :strong:`MCP7381T-2ACI`
+             #.  | :strong:`MCP73831T-2ACI`
                  | Lithium battery, single-cell, 500㎃ @ 4.20V charge controller
              #.  | :strong:`MT3608` (alternative :strong:`SY7208`)
                  | 2A DC-DC buck-boost, step-up converter, 1~1.2㎒
