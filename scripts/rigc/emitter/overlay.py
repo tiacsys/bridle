@@ -202,6 +202,9 @@ def _collections(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[s
     """Aggregate collected entries (shield,collect) by their collection
     compatible into one node each -- the idiomatic gpio-keys/gpio-leds shape,
     where the compatible sits on the parent and each module is a child entry.
+    Label and node name have a `rig_` prefix, because boards have collections
+    of their own (`gpio_leds: gpio-leds`). The name matters too: Zephyr's
+    macros spell `/gpio-leds` and `/gpio_leds` the same.
     (Merging into a board-provided collection of the same compatible: parked.)"""
     groups: dict[str, list[tuple[Instance, Device]]] = {}
     for inst in rig.instances:
@@ -215,7 +218,7 @@ def _collections(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[s
 
     out = ["/ {"]
     for compat in sorted(groups):
-        node = _sanitize(compat)
+        node = "rig_" + _sanitize(compat)
         out += [f"\t{node}: {node} {{", f'\t\tcompatible = "{compat}";']
         for inst, dev in sorted(groups[compat], key=lambda m: m[0].name):
             out += ["\t" + line for line in _collection_entry(s, types, inst, dev)]

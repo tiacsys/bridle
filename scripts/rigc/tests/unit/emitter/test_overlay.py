@@ -160,6 +160,20 @@ def test_adc_ref_renders_position_only_no_flags_no_period() -> None:
     assert "io-channels = <&sock 3>;" in text
 
 
+def test_a_collection_does_not_clash_with_one_of_the_board() -> None:
+    """Several boards have a `gpio_leds: gpio-leds` of their own. The same
+    label on another node is a devicetree error, and a node `gpio_leds` gets
+    the same C identifiers as `gpio-leds`."""
+    ref = FunctionRef(prop="gpios", position=0, flags=0, src=_SRC, function="gpio")
+    dev = _plain_dev(name="led", label="led", collect="gpio-leds", function_refs=[ref])
+    shield = Shield(name="sh", label="sh", plugs={"plug": "t"}, devices=[dev])
+    rig = Rig(name="r", instances=[Instance(name="i1", shield=shield, sockets={"plug": "sock"})])
+
+    text = render_overlay(rig, Solved(sockets={"i1": {"plug": _socket()}}), {"t": _ctype()})
+
+    assert "\trig_gpio_leds: rig_gpio_leds {" in text
+
+
 def test_pwm_collection_entry_renders_the_resolved_period_not_the_flags_cell() -> None:
     """A pwm-leds collection entry must render the resolved PERIOD from
     `s.channels` in the second cell, never the claim's flags/polarity
