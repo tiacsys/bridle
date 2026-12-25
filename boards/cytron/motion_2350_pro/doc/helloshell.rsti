@@ -575,7 +575,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
             :bgn:`uart:~$` **gpio get gpio0 UBTN0**
             0
 
-      Get an overview of aviliable signale names:
+      Get an overview of available signal names:
 
       .. container:: highlight highlight-console notranslate
 

@@ -45,18 +45,18 @@ Supported boards are:
 
       The corresponding PWM pulse widths for a range of :b:`-90°` to
       :b:`+90°` (180°) are :bbl:`500 ㎲` to :bbl:`2,500 ㎲` with a
-      :bbl:`period of 50 ㎐`. All these servomotor specific parameters
-      are preset by the snippet :ref:`snippet-pwm-servo` that have to
-      use to get access to this dedicated PWM channel together with the
+      :bbl:`period of 50 ㎐`. All these servomotor-specific parameters
+      are preset by the snippet :ref:`snippet-pwm-servo`, which has to
+      be used to get access to this dedicated PWM channel together with the
       original Zephyr :external+zephyr:zephyr:code-sample:`servo-motor`
       sample. Invoke :program:`west build` and :program:`west flash`
-      with this snipped and optional mixed with others, for example:
+      with this snippet, optionally combined with others, for example:
 
          .. rubric:: On Hazard3 RISC-V (RV32IMAC+)
 
          .. zephyr-app-commands::
             :app: zephyr/samples/basic/servo_motor
-            :build-dir: cytron_motion_rp2350_pro
+            :build-dir: cytron_motion_2350_pro
             :board: cytron_motion_2350_pro/rp2350a/hazard3_0
             :snippets: "usb-console pwm-servo"
             :west-args: -p always
@@ -67,7 +67,7 @@ Supported boards are:
 
          .. zephyr-app-commands::
             :app: zephyr/samples/basic/servo_motor
-            :build-dir: cytron_motion_rp2350_pro
+            :build-dir: cytron_motion_2350_pro
             :board: cytron_motion_2350_pro/rp2350a/m33_0
             :snippets: "usb-console pwm-servo"
             :west-args: -p always
