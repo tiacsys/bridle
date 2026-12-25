@@ -30,7 +30,7 @@ Invoke :program:`west build` and :program:`west flash`:
 
 #. play a beep
 #. play a folk song
-#. play a chrismas song
+#. play a Christmas song
 
 .. container:: highlight highlight-console notranslate
 
