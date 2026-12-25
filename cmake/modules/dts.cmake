@@ -11,7 +11,7 @@
 # every other build behaves exactly as upstream.
 #
 # Rig build (-DRIG set): this is where the whole rig story lives — expand
-# the rig into a devicetree overlay (+ Kconfig fragment), resolve the
+# the rig into a devicetree overlay, resolve the
 # shields it instantiated, and hand both off to the REAL dts.cmake, which
 # this file includes as its own last act (zephyr_default.cmake then calls
 # the real module's own dts_init, as usual — this fork never wraps
@@ -992,12 +992,11 @@ endif()
 set(EXTRA_DTC_OVERLAY_FILE ${_rig_overlay_files} ${EXTRA_DTC_OVERLAY_FILE})
 
 # shield_conf_files handoff: rigc's generated fragment (${_rig_conf},
-# e.g. Kconfig facts derived from the topology) first, then the rig folder's
+# e.g. Kconfig facts derived from the topology; no rigc writes one yet, so
+# its absence is not worth a line in the log) first, then the rig folder's
 # own hand-authored <RIG>_defconfig
 if(EXISTS "${_rig_conf}")
   list(APPEND shield_conf_files "${_rig_conf}")
-else()
-  message(STATUS "Rig: no Kconfig fragment produced")
 endif()
 
 if(EXISTS "${_rig_conf_file}")
