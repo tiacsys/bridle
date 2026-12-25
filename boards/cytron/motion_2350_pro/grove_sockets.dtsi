@@ -1,0 +1,54 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Cytron MOTION 2350 Pro "socket,grove" nodes, one per maker port.
+ *
+ * They exist alongside the "seeed,grove-connector" nodes, which stay
+ * unchanged. Included at the end of cytron_motion_2350_pro.dtsi, after the
+ * board has configured &uart0, &i2c0 and &adc.
+ *
+ * The sockets with a bus also have a name for it, like the
+ * "grove_uart_header" and "grove_i2c_header" labels of the existing nodes.
+ *
+ * Only what the board routes by default is offered. GP26 and GP27 could be
+ * I2C1, but that is disabled and their pin control selects the ADC. GP28 and
+ * GP29 could be ADC channels 2 and 3, but they are routed to UART0. No PWM:
+ * rigc cannot select the pin control for it.
+ */
+
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	grove_d17: grove_i2c_socket: connector_grove_d17 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 17 0>,	/* SCL */
+			   <GROVE_SIG1 0 &gpio0 16 0>;	/* SDA */
+		socket,i2c = <&i2c0>;
+	};
+	grove_d27: connector_grove_d27 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 27 0>,	/* A1 */
+			   <GROVE_SIG1 0 &gpio0 26 0>;	/* A0 */
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0>;
+		io-channel-map = <GROVE_SIG0 &adc 1>,
+				 <GROVE_SIG1 &adc 0>;
+	};
+	grove_d29: grove_uart_socket: connector_grove_d29 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 29 0>,	/* RX */
+			   <GROVE_SIG1 0 &gpio0 28 0>;	/* TX */
+		socket,uart = <&uart0>;
+	};
+};

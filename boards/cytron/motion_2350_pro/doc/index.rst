@@ -3,11 +3,11 @@
 Cytron MOTION 2350 Pro
 ######################
 
-The `RP2350 SoC`_ by Raspberry Pi Ltd. is a small sized and low-cost 32-bit
-dual ARM Cortex-M33 and dual 32-bit Hazard3 RISC-V (RV32IMAC+) microcontroller
-and predestined for versatile board designs. The Cytron MOTION 2350 board
-series based on this microcontroller offers a wide range build an advanced
-robot, minimize efforts on electronics, and focus on mechanics.
+The `RP2350 SoC`_ by Raspberry Pi Ltd. is a small and low-cost 32-bit
+microcontroller with two ARM Cortex-M33 and two Hazard3 RISC-V (RV32IMAC+)
+cores, well suited for versatile board designs. With the Cytron MOTION 2350
+board series based on this microcontroller, you can build an advanced robot,
+minimize the effort for electronics, and focus on mechanics.
 
 Board Overview
 **************
@@ -31,14 +31,14 @@ The peripherals of the `RP2350 SoC`_ can be routed to various pins on
 the board. The configuration of these routes can be modified through
 :external+zephyr:ref:`DTS <devicetree>`. Please refer to the datasheet
 to see the possible routings for each peripheral. The default assignments
-for the board is defined below.
+for the board are defined below.
 
 .. include:: pinouts.rsti
 
 Supported Features
 ******************
 
-Similar to the |zephyr:board:rpi_pico2| the board configuration supports the
+Similar to the |zephyr:board:rpi_pico2|, the board configuration supports the
 following hardware features:
 
 .. list-table:: Hardware Features Supported by Zephyr
@@ -113,9 +113,9 @@ following hardware features:
      - :kconfig:option:`CONFIG_SPI`
      - :dtcompatible:`raspberrypi,pico-spi-pio`
      - :external+zephyr:ref:`spi_api`
-   * - WS2812 (PIO)
+   * - WS2812 (SPI)
      - :kconfig:option:`CONFIG_LED_STRIP`
-     - :dtcompatible:`worldsemi,ws2812-rpi-pico-pio`
+     - :dtcompatible:`worldsemi,ws2812-spi`
      - N/A
    * - DMA
      - :kconfig:option:`CONFIG_DMA`
@@ -152,8 +152,8 @@ configuration can be found in the different Kconfig files:
 
 .. zephyr-keep-sorted-start re(^\* :bridle_file:`\w)
 
-* :bridle_file:`boards/cytron/motion_rp2350_pro/cytron_motion_2350_pro_rp2350a_hazard3_0_defconfig`
-* :bridle_file:`boards/cytron/motion_rp2350_pro/cytron_motion_2350_pro_rp2350a_m33_0_defconfig`
+* :bridle_file:`boards/cytron/motion_2350_pro/cytron_motion_2350_pro_rp2350a_hazard3_0_defconfig`
+* :bridle_file:`boards/cytron/motion_2350_pro/cytron_motion_2350_pro_rp2350a_m33_0_defconfig`
 
 .. zephyr-keep-sorted-stop
 
@@ -164,7 +164,7 @@ The board can be configured for the following different use cases.
 
 .. rubric:: :command:`west build -b cytron_motion_2350_pro/rp2350a/hazard3_0`
 
-Use the serial port UART0 on edge header as
+Use the serial port UART0 on Maker Port 2 as
 Zephyr console and for the shell.
 Running on Hazard3/RISC-V core. :brd:`EXPERIMENTAL`
 
@@ -176,7 +176,7 @@ Running on Hazard3/RISC-V core. :brd:`EXPERIMENTAL`
 
 .. rubric:: :command:`west build -b cytron_motion_2350_pro/rp2350a/m33_0`
 
-Use the serial port UART0 on edge header as
+Use the serial port UART0 on Maker Port 2 as
 Zephyr console and for the shell.
 Running on Cortex-M33 core.
 
@@ -190,8 +190,7 @@ Connections and IOs
 ===================
 
 The `Cytron Marketplace`_ has detailed information about board connections.
-Download the different schematics or datasheets as linked above per board
-for more details. The pinout diagrams can also be found there.
+Download the schematics or datasheets linked above for more details. The pinout diagrams can also be found there.
 
 .. _cytron_motion_rp2350_pro_grove_if:
 
@@ -202,7 +201,7 @@ The board offers the option of connecting hardware modules via a variety of
 |Grove connectors|. These are provided by a specific interface for general
 signal mapping, the |Laced Grove Signal Interface|.
 
-Following mappings are well known:
+The following mappings are available:
 
 .. zephyr-keep-sorted-start re(^\* \|\w)
 
@@ -218,33 +217,88 @@ there are also 3 |Grove connectors| (Qwiic/STEMMA QT).
 
    .. group-tab:: GPIO mapping ``grove_gpios``
 
-      This is the **GPIO signal line mapping** from the `RP2350 SOC`_
+      This is the **GPIO signal line mapping** from the `RP2350 SoC`_
       to the set of |Grove connectors| provided as |Laced Grove Signal
       Interface|.
 
-      **This list must not be stable!**
+      **This list may not be stable!**
 
       .. include:: grove_gpios.rsti
 
    .. group-tab:: PWM mapping ``grove_pwms``
 
-      The corresponding mapping is always board or SOC specific.
+      The corresponding mapping is always board- or SoC-specific.
       In addition to the **PWM signal line mapping**, the valid
-      references to the PWM function units in the SOC or on the
+      references to the PWM function units in the SoC or on the
       board are therefore also defined as **Grove PWM Labels**.
       The following table reflects the currently supported mapping
       for :code:`cytron_motion_2350_pro/rp2350a/hazard3_0`
       and :code:`cytron_motion_2350_pro/rp2350a/m33_0`, but this list
-      will be growing up with further development and maintenance.
+      will grow with further development and maintenance.
 
-      **This list must not be complete or stable!**
+      **This list may not be complete or stable!**
 
       .. include:: grove_pwms.rsti
+
+.. _cytron_motion_2350_pro_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d17``
+     - Maker Port 0
+     - GP17 (SCL)
+     - GP16 (SDA)
+     - GPIO, I2C (I2C0)
+   * - ``grove_d27``
+     - Maker Port 1
+     - GP27 (A1)
+     - GP26 (A0)
+     - GPIO, ADC
+   * - ``grove_d29``
+     - Maker Port 2
+     - GP29 (RX)
+     - GP28 (TX)
+     - GPIO, UART (UART0)
+
+Two of the sockets can also be addressed by their bus: ``grove_d17`` as
+``grove_i2c_socket`` and ``grove_d29`` as ``grove_uart_socket``.
+
+UART0 is also the default Zephyr console. To use ``grove_d29`` for a module, move
+the console to USB with the :ref:`snippet-usb-console`. If the solder jumper for
+voltage monitoring is closed, ``grove_d29`` cannot be used for a module.
+
+All pins of the sockets are also on the GPIO breakout header.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet. PWM is not available on the sockets yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: cytron_motion_2350_pro
+   :board: cytron_motion_2350_pro/rp2350a/m33_0
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
 
 System Clock
 ============
 
-The `RP2350A <RP2350 SoC_>`_ MCU is configured to use the 12㎒ external crystal
+The `RP2350A <RP2350 SoC_>`_ MCU is configured to use the 12㎒ external crystal,
 with the on-chip PLL generating the 150㎒ system clock. The internal AHB and
 APB units are set up in the same way as the upstream `Raspberry Pi Pico C/C++
 SDK`_ libraries.
@@ -253,10 +307,10 @@ GPIO (PWM) Ports
 ================
 
 The `RP2350A <RP2350 SoC_>`_ MCU has 1 GPIO cell which covers all I/O pads and
-8 PWM function unit each with 2 channels beside a dedicated Timer unit. The
-channels PWM0 A to PWM3 B are reserved for driving eight servo motors and also
-PWM4 A to PWM5 B for the two on-board DC motor H-bridge drivers. In parallel
-the cannel PWM3 A will be used for the on-board Piezo buzzer.
+8 PWM function units, each with 2 channels, besides a dedicated Timer unit. The
+channels PWM0 A to PWM3 B are reserved for driving eight servo motors, and
+PWM4 A to PWM7 B for the on-board H-bridge drivers of the four DC motors. The
+channel PWM3 A is also used for the on-board piezo buzzer.
 
 ADC/TS Ports
 ============
@@ -264,9 +318,9 @@ ADC/TS Ports
 The `RP2350A <RP2350 SoC_>`_ MCU has 1 ADC with 4 channels and an additional
 fifth channel for the on-chip temperature sensor (TS). The ADC channels 0-3
 are available on the GPIO breakout header and on two of the Qwiic / STEMMA QT
-compatiple connectors. But this is not the default pin operation. Only the
-ADC channel 0-2 are available, ADC channel 3 can be used optional for internal
-on-board voltage monitoring.
+compatible connectors. By default, only channels 0 and 1 are used as ADC inputs,
+and the pins of channels 2 and 3 carry UART0. ADC channel 3 can optionally be
+used for on-board voltage monitoring, after closing a solder jumper.
 
 The external voltage reference ADC_VREF is directly connected to the 3.3V
 power supply.
@@ -274,25 +328,27 @@ power supply.
 SPI Port
 ========
 
-The `RP2350A <RP2350 SoC_>`_ MCU has 2 SPIs. The serial bus SPI1 is connect to
-external devices over GP27 (MOSI), GP28 (MISO), GP26 (SCK), and GP29 (CSn)
-on one of the Qwiic / STEMMA QT compatiple connectors or over the GPIO breakout
-header. SPI0 is not available in any default setup.
+The `RP2350A <RP2350 SoC_>`_ MCU has 2 SPIs. The serial bus SPI1 can be
+connected to external devices over GP27 (MOSI), GP28 (MISO), GP26 (SCK), and
+GP29 (CSn) on two of the Qwiic / STEMMA QT compatible connectors or over the
+GPIO breakout header. It is disabled by default. SPI0 drives the on-board
+RGB LEDs.
 
 I2C Port
 ========
 
-The `RP2350A <RP2350 SoC_>`_ MCU has 2 I2Cs. The serial bus I2C0 and I2C1 are
-connect to external devices over GP16 (I2C0_SDA), GP17 (I2C0_SCL),
-GP26 (I2C1_SDA), and GP27 (I2C1_SCL) on two of the Qwiic / STEMMA QT compatiple
-connectors or over the GPIO breakout header.
+The `RP2350A <RP2350 SoC_>`_ MCU has 2 I2Cs. The serial bus I2C0 is
+connected to external devices over GP16 (I2C0_SDA) and GP17 (I2C0_SCL) on one of
+the Qwiic / STEMMA QT compatible connectors or over the GPIO breakout header.
+I2C1 can be connected over GP26 (I2C1_SDA) and GP27 (I2C1_SCL) in the same way,
+but it is disabled by default.
 
 Serial Port
 ===========
 
 The `RP2350A <RP2350 SoC_>`_ MCU has 2 UARTs. One of the UARTs (UART0) is
 connected to external devices over GP28 (TX) and GP29 (RX) on one of the
-Qwiic / STEMMA QT compatiple connectors or over the GPIO breakout header
+Qwiic / STEMMA QT compatible connectors or over the GPIO breakout header
 and is the Zephyr console.
 
 USB Device Port
@@ -301,9 +357,9 @@ USB Device Port
 The `RP2350A <RP2350 SoC_>`_ MCU has a (native) USB device port that can be used
 to communicate with a host PC. See the
 :external+zephyr:zephyr:code-sample-category:`usb` sample applications for more,
-such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample which sets
-up a virtual serial port that echos characters back to the host PC. As an
-alternative to the default Zephyr console on serial port the Bridle
+such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample, which sets
+up a virtual serial port that echoes characters back to the host PC. As an
+alternative to the default Zephyr console on the serial port, the Bridle
 :ref:`snippet-usb-console` can be used to enable
 :external+zephyr:ref:`usb_device_cdc_acm` and switch the console to USB:
 
@@ -322,12 +378,12 @@ alternative to the default Zephyr console on serial port the Bridle
 Programmable I/O (PIO)
 **********************
 
-The `RP2350 SoC`_ comes with three PIO periherals. These are two simple
+The `RP2350 SoC`_ comes with three PIO peripherals. These are simple
 co-processors that are designed for I/O operations. The PIOs run a custom
 instruction set, generated from a custom assembly language. PIO programs
 are assembled using :program:`pioasm`, a tool provided by Raspberry Pi.
 Further information can be found in the `Raspberry Pi Pico C/C++ SDK`_
-document, section with title :emphasis:`"Using PIOASM, the PIO Assembler"`.
+document, section titled :emphasis:`"Using PIOASM, the PIO Assembler"`.
 
 Zephyr does not (currently) assemble PIO programs. Rather, they should be
 manually assembled and embedded in source code. An example of how this is done
@@ -359,27 +415,27 @@ storage device:
          Manufacturer: |rpi_VStr|
          SerialNumber: 7FBB52DD7E1B
 
-The UF2 file should be drag-and-dropped or copied on command line to the
+The UF2 file should be dragged and dropped or copied on the command line to the
 device, which will then flash the board.
 
 RP2350 Boot-ROM
 ---------------
 
-Each `RP2350 SoC`_ ships the `UF2 compatible <UF2 bootloader_>`_ bootloader
-pico-bootrom-rp2350_, a native support in silicon. The full source for the
-RP2040 bootrom at pico-bootrom-rp2350_ includes versions A2, A3 and A4 of
+Each `RP2350 SoC`_ ships with the `UF2 compatible <UF2 bootloader_>`_ bootloader
+pico-bootrom-rp2350_, supported natively in silicon. The full source for the
+RP2350 bootrom at pico-bootrom-rp2350_ includes versions A2, A3 and A4 of
 the bootrom, which correspond to the same silicon revisions, respectively.
 
 Note that every time you build a program for the RP2350, the Pico SDK selects
 and creates an appropriate image definition and/or partition table block with
 attributes and precedes it in the firmware. Further information can be found
-in the `RP2350 Datasheet`_, sections with title :emphasis:`"Bootrom"` and
+in the `RP2350 Datasheet`_, sections titled :emphasis:`"Bootrom"` and
 :emphasis:`"Processor Controlled Boot Sequence"`.
 
-Using SEGGER JLink
-------------------
+Using SEGGER J-Link
+-------------------
 
-You can flash the board with a SEGGER JLink debug probe as described in
+You can flash the board with a SEGGER J-Link debug probe as described in
 :external+zephyr:ref:`Building, Flashing and Debugging <west-flashing>`.
 
 Here is an example of building and flashing the
@@ -407,16 +463,16 @@ and write the line below:
          ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="0004", MODE="660", GROUP="plugdev", TAG+="uaccess"
          ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="000c", MODE="660", GROUP="plugdev", TAG+="uaccess"
 
-This example is valid for the case that the user joins to :code:`plugdev`
-groups.
+This example is valid if the user is a member of the :code:`plugdev`
+group.
 
 The board has an SWD interface that can be used to program and debug the
 on-board RP2350. This interface can be utilized by OpenOCD. To use it
 with the RP2350, OpenOCD version 0.12.0 or later is needed. If you are using a
-Debian based system (including RaspberryPi OS, Ubuntu, and more), using the
+Debian-based system (including Raspberry Pi OS, Ubuntu, and more), using the
 `pico_setup.sh`_ script is a convenient way to set up the forked version of
-OpenOCD. Depending on the interface used (such as JLink), you might need to
-checkout to a branch that supports this interface, before proceeding. Build
+OpenOCD. Depending on the interface used (such as J-Link), you might need to
+check out a branch that supports this interface before proceeding. Build
 and install OpenOCD as described in the README.
 
 Here is an example of building and flashing the
@@ -441,12 +497,12 @@ that was installed with the default configuration. This configuration also
 works with an environment that is set up by the `pico_setup.sh`_ script.
 
 :strong:`CYTRON_RP2350_DEBUG_ADAPTER` specifies what debug adapter is
-used for debugging. If :strong:`CYTRON_RP2350_DEBUG_ADAPTER` was not
+used for debugging. If :strong:`CYTRON_RP2350_DEBUG_ADAPTER` is not
 assigned, :dfn:`cmsis-dap` is used by default. The other supported adapters
 are :dfn:`picoprobe`, :dfn:`raspberrypi-swd`, :dfn:`jlink` and
 :dfn:`blackmagicprobe`. How to connect :dfn:`picoprobe` and
 :dfn:`raspberrypi-swd` is described in `Getting Started Guide with Raspberry
-Pi Pico`_. Any other SWD debug adapter maybe also work with this configuration.
+Pi Pico`_. Any other SWD debug adapter may also work with this configuration.
 The value of :strong:`CYTRON_RP2350_DEBUG_ADAPTER` is cached, so it can
 be omitted from :program:`west flash` and :program:`west debug` if it was
 previously set while running :program:`west build`.
@@ -456,7 +512,7 @@ previously set while running :program:`west build`.
 the debug adapter.
 
 You can also flash the board with the following command that directly calls
-OpenOCD (assuming a SEGGER JLink adapter is used):
+OpenOCD (assuming a SEGGER J-Link adapter is used):
 
 .. code-block:: console
 
@@ -471,12 +527,12 @@ Debugging
 =========
 
 The SWD interface can also be used to debug the board. To achieve this, you can
-either use SEGGER JLink or OpenOCD.
+either use SEGGER J-Link or OpenOCD.
 
-Using SEGGER JLink
-------------------
+Using SEGGER J-Link
+-------------------
 
-Use a SEGGER JLink debug probe and follow the instruction in
+Use a SEGGER J-Link debug probe and follow the instructions in
 :external+zephyr:ref:`Building, Flashing and Debugging <west-debugging>`.
 
 Using OpenOCD
@@ -484,7 +540,7 @@ Using OpenOCD
 
 Install OpenOCD as described for flashing the board.
 
-Here is an example for debugging the
+Here is an example of debugging the
 :external+zephyr:zephyr:code-sample:`blinky` application:
 
    .. zephyr-app-commands::
@@ -503,9 +559,9 @@ Here is an example for debugging the
 
 As with flashing, you can specify the debug adapter by specifying
 :strong:`CYTRON_RP2350_DEBUG_ADAPTER` at :program:`west build` time.
-No needs to specify it at :program:`west debug` time.
+There is no need to specify it at :program:`west debug` time.
 
-You can also debug with OpenOCD and gdb launching from command-line.
+You can also debug with OpenOCD and gdb launched from the command line.
 Run the following command:
 
 .. code-block:: console

@@ -1,22 +1,22 @@
 The `MOTION 2350 Pro`_ is a :bbk:`special sized` RP2350 development board
-:bbl:`designed for robot applications`. This board comes with two dual channel
-DC motor (H-bridge) driver, 8 servo motor (PWM) ports and 3 maker ports
-compatible with Sparkfun's Qwiic and Adafruit's STEMMA QT modules. By using
-the included conversion cables, maker ports are compatible with Seeed Studio's
+:bbl:`designed for robot applications`. This board comes with two dual-channel
+DC motor (H-bridge) drivers, 8 servo motor (PWM) ports and 3 maker ports
+compatible with SparkFun's Qwiic and Adafruit's STEMMA QT modules. By using
+the included conversion cables, the maker ports are compatible with Seeed Studio's
 `Grove System`_ modules too, ready for robot or motion control projects.
-The DC motor driver on-board is able to control 4 brushed DC motors or
-2 bipolar/unipolar stepper motor rated from 3.6V to 16V, providing up to 5A
+The on-board DC motor drivers are able to control 4 brushed DC motors or
+2 bipolar/unipolar stepper motors rated from 3.6V to 16V, providing up to 5A
 current per channel in Rev. 2.0 (3A in Rev. 1.0). The built-in quick test
-buttons and motor output LEDs allow functional test of the motor drivers in
-a quick and convenient way, without the need of writing any code. Vmotor for
+buttons and motor output LEDs allow a functional test of the motor drivers in
+a quick and convenient way, without the need to write any code. Vmotor for
 both DC and servo motors depends on the input voltage supplied to the board.
 It also has lots of LEDs useful for troubleshooting, two WS2812 Neopixel RGB
-LEDs, is able to make quite some noise with the on-board piezo buzzer and comes
+LEDs, can make quite some noise with the on-board piezo buzzer and comes
 with push buttons ready to detect your touch. There are two ways to supply
 power to the board: via USB (5V) socket or through the VIN (3.6-16V) terminals
-which can also connected to a precharged multi-cell LiPo/Li-Ion battery. Power
-supply from all these power sources can all be controlled with the power on/off
-switch on-board (with MOSFET shock-proof circuit).
+which can also be connected to a precharged multi-cell LiPo/Li-Ion battery. All
+these power sources can be controlled with the on-board power on/off
+switch (with MOSFET shock-proof circuit).
 
 .. list-table::
    :align: center
@@ -65,16 +65,16 @@ switch on-board (with MOSFET shock-proof circuit).
        - On-board :bbl:`3.3V LDO voltage regulator with 800~1000㎃`
        - On-board :bbk:`RESET` button
        - On-board :bbl:`BOOT` button
-       - On-board :bbl:`2 USER` button
+       - On-board :bbl:`2 USER` buttons
        - On-board :bbl:`1 Piezo` buzzer
        - On-board :bbl:`2 RGB LED` (strip)
        - On-board :bbl:`24 LED`
        - :bbl:`8 GPIO` pins via :bbk:`3.3V generic pin header`
        - :bbl:`8 GPIO` pins via :bbk:`5.0V servo pin header`
        - :bbl:`6 GPIO` pins via :bbk:`3 Grove connectors`
-       - :bbl:`1 UART` peripherals
+       - :bbl:`1 UART` peripheral
        - :bbl:`2 I2C` controllers
-       - :bbl:`1 SPI` controllers
+       - :bbl:`1 SPI` controller
        - :bbl:`8 PWM` channels
        - :bbl:`4 ADC` analog inputs
        - 12 Programmable I/O (PIO) state machines for custom peripherals
