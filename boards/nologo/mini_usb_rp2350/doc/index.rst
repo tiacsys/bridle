@@ -265,6 +265,43 @@ The following mappings are available:
 
    .. zephyr-keep-sorted-stop
 
+.. _mini_usb_rp2350_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d17``
+     - Maker Port
+     - GP17 (SCL)
+     - GP16 (SDA)
+     - GPIO, I2C (I2C0)
+
+The socket can also be addressed by its bus, as ``grove_i2c_socket``.
+
+PWM is not available on the socket yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: mini_usb_rp2350
+   :board: mini_usb_rp2350/rp2350a/m33_0
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
