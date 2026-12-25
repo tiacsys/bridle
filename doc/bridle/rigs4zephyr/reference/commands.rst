@@ -124,28 +124,25 @@ shield that plugs a connector type the module defines.
 
    .. code-block:: console
 
-      $ west rigs --boards-for adafruit_data_logger
-      frdm_k64f/mk64f12/rig
-      nucleo_f401re/stm32f401xe/rig
+      $ west rigs --boards-for grove_led:socket=grove_uart_socket
+      seeeduino_cm0/samd21g18a
+      seeeduino_lotus/samd21g18a
 
-   .. note::
+   Without ``:socket=``, a board is listed only if it has exactly one
+   matching socket, because a build could not choose between several. A bare
+   ``grove_led`` therefore lists neither of these two boards.
 
-      This worked example comes from btr-shields, the harness repository
-      the rig model comes from — see the note on
-      :ref:`rigs4zephyr_tutorials_build-a-rig-that-exists`. It will not reproduce
-      in bridle's own corpus: bridle already carries an unrelated,
-      non-rig ``adafruit_data_logger`` shield (real hardware, no
-      ``template: true``), and none of bridle's own boards declare their
-      sockets through a ``board.yml`` ``extend:``/``variants`` board
-      rig-extension — the shape this census reads — so ``--boards-for``
-      currently answers empty for any target here. Bridle's own two rigs
-      (``lotus_buttons``, ``lotus_pwm_led``) are demonstrated end to end
-      in :ref:`rigs4zephyr_tutorials_build-a-rig-that-exists` instead.
+   Boards with sockets in their own devicetree are found, and so are
+   :term:`board extension`\ s that add them. The socket nodes have to be in a
+   :file:`.dts` or :file:`.dtsi` file in the same directory as the
+   :file:`board.yml`.
 
    **This is not a promise that the rig builds on a listed board.** GPIO
-   position routing, chip-select allocation, address domains and net
-   analysis all need the board's real devicetree, which this census does
-   not read. It answers *cannot possibly work* with certainty, and *might
+   position routing, PWM and ADC channels, chip-select allocation, address
+   domains and net analysis all need the board's real devicetree, which this
+   census does not read. For example, ``grove_pwm_led:socket=grove_a0`` lists
+   ``seeeduino_lotus``, but the build refuses it because that socket has no
+   PWM. The census answers *cannot possibly work* with certainty, and *might
    work* otherwise.
 
 ``--explain TARGET``

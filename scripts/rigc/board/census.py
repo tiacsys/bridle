@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 
-"""A text-only census of board rig-extensions, and the query it answers:
+"""A text-only census of boards with typed sockets, and the query it answers:
 `west rigs --boards-for <target>`.
 
 This module is namespace-agnostic and stays that way: `boards_for` takes a
@@ -11,17 +11,22 @@ rigs.py before anything here runs. Nothing below needs to learn the
 difference.
 
 **The claim, bounded**: reading a board's REAL devicetree
-needs cpp + edtlib + a BuildRecipe, and every board this tooling can build
-is an hwmv2 extension a standalone catalog scan never sees -- a real
-per-board read costs a real cmake configure per candidate. That is not a
-query. So this module censuses board rig-extension SOURCES instead
+needs cpp + edtlib + a BuildRecipe -- a real per-board read costs a real
+cmake configure per candidate. That is not a query. So this module censuses
+board SOURCES instead
 (``*.dts``/``*.dtsi`` text, regex, no dtlib) and answers a narrower, cheaper
 question: which boards' typed sockets satisfy a rig's socket requirements
 -- reference resolution (defining label or conventional alias), connector-
 type mating, bus subset exposure, and stackability. It is NOT a promise
-the rig builds there: GPIO position routing, CS-pool allocation, address
-domains and net analysis all need the board's real devicetree, which a
-text scan cannot see.
+the rig builds there: GPIO position routing, PWM and ADC channels, CS-pool
+allocation, address domains and net analysis all need the board's real
+devicetree, which a text scan cannot see.
+
+**Which boards**: a board that declares sockets in its own devicetree
+(board.yml `name:`), and a board rig-extension that adds them to a board
+kept elsewhere (`extend:`). Both only when the socket nodes are written in a
+*.dts/*.dtsi beside the board.yml: an `#include` from another directory is
+not followed.
 
 **The dash trap**: `compatible = "socket,<type>"` names the
 type with dashes (e.g. "arduino-r3") -- project.py's own
@@ -68,7 +73,7 @@ from __future__ import annotations
 import glob
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -101,7 +106,7 @@ _COMPAT_RE = re.compile(r'compatible\s*=\s*"socket,([\w-]+)"')
 
 @dataclass(frozen=True)
 class SocketNode:
-    """One socket,*-compatible node, scanned from board-extension .dts/
+    """One socket,*-compatible node, scanned from board .dts/
     .dtsi TEXT. `labels` is every label the node declares, in declaration
     order (labels[0] is the DEFINING one, the rest are aliases -- the same
     split project.project_edt makes off a real edtlib.Node). `name` is
@@ -179,12 +184,10 @@ def scan_socket_nodes(filename: str, text: str) -> Iterator[SocketNode]:
 
 @dataclass(frozen=True)
 class CensusBoard:
-    """One board rig-extension target and the PARTIAL Board census_board
-    could build for it. `target` is the invocation coordinate
-    `<extend>/<qualifier>/<variant name>`, constructed --
-    never parsed off a directory name. `dir` is the board-extension
-    directory this was scanned from; `census_board` (pure over text, no
-    filesystem context) always leaves it None, and `census_boards` (the
+    """One board target and the PARTIAL Board census_board could build for
+    it. `target` is what `west build -b` takes, from `board_targets`. `dir`
+    is the directory this was scanned from; `census_board` (pure over text,
+    no filesystem context) always leaves it None, and `census_boards` (the
     edge) fills it in. `board` is read-only to every consumer; its only
     valid use is `analyzer.sockets.resolve_sockets` (via `boards_for`
     below), never a stand-in for a real project.Board."""
@@ -194,69 +197,80 @@ class CensusBoard:
     board: Board
 
 
-def board_targets(board_yml_text: str) -> tuple[str | None, list[str]]:
-    """The invocation coordinates one board.yml's raw YAML declares, as
-    (extended board name, targets). Pure over its one string argument.
+#: `identifier: <board>[@<revision>][/<qualifiers>]` in a board's twister
+#: file (`<board>*.yaml` beside its board.yml).
+_IDENTIFIER_RE = re.compile(
+    r"""^identifier:\s*["']?(?P<name>[\w-]+)(?:@[\w.-]+)?(?P<qualifiers>(?:/[\w-]+)*)""", re.M
+)
 
-    Target construction: `<extend>/<qualifier>/<variant
-    name>`, JOINED from the declared parts -- never parsed off a directory
-    name. A board.yml this rule cannot turn into a target -- no
-    `board.extend`, no `board.variants`, or a variant entry missing
-    `name`/`qualifier` -- contributes no target for that entry; one with
-    neither shape at all yields `(None, [])`. This is a considered SKIP
-    (the census's scope is board rig-extensions), never an error.
 
-    Split out from `census_board` so the EDGE can decide whether a
-    board.yml is in scope BEFORE reading the fragments beside it: a real
-    workspace's board roots hold ~1000 board.yml files with ~2800 .dts/
-    .dtsi files between them, and reading all of those only to discard
-    them is the difference between a query and a file sweep. The caller
-    owns the returned list."""
+def board_targets(board_yml_text: str, twister_texts: Iterable[str] = ()) -> list[tuple[str, str]]:
+    """The targets one board.yml's raw YAML declares, as (board name,
+    target) pairs in declaration order. Pure over its text arguments;
+    `twister_texts` are the contents of the *.yaml files beside it.
+
+    A board rig-extension: `<extend>/<qualifier>/<variant name>`, JOINED
+    from the declared parts -- never parsed off a directory name. A variant
+    missing `name`/`qualifier` contributes no target.
+
+    A native board: whatever its twister files identify, since board.yml
+    alone does not name the CPU clusters of a multi-core SoC. The revision
+    is dropped (sockets are not censused per revision), and an identifier
+    written without qualifiers gets the board's SoC when there is only one.
+    Without any identifier it is `<name>/<soc>` for each SoC.
+
+    A board.yml with none of this yields no target. That is a considered
+    SKIP, never an error."""
     doc = yaml.safe_load(board_yml_text) or {}
-    board_block = doc.get("board") or {}
-    extend = board_block.get("extend")
-    variants = board_block.get("variants")
-    if not extend or not variants:
-        return None, []
-
-    targets = []
-    for variant in variants:
-        if not isinstance(variant, dict):
+    identified = [m for text in twister_texts for m in _IDENTIFIER_RE.finditer(text)]
+    targets: list[tuple[str, str]] = []
+    for block in doc.get("boards") or [doc.get("board") or {}]:
+        extend = block.get("extend")
+        if extend:
+            for variant in block.get("variants") or []:
+                if not isinstance(variant, dict):
+                    continue
+                name, qualifier = variant.get("name"), variant.get("qualifier")
+                if name is not None and qualifier is not None:
+                    targets.append((extend, f"{extend}/{qualifier}/{name}"))
             continue
-        name = variant.get("name")
-        qualifier = variant.get("qualifier")
-        if name is None or qualifier is None:
+        name = block.get("name")
+        if not name:
             continue
-        targets.append(f"{extend}/{qualifier}/{name}")
-    return (extend if targets else None), targets
+        socs = [f"/{soc['name']}" for soc in block.get("socs") or []]
+        only_soc = socs[0] if len(socs) == 1 else ""
+        qualifiers = [m["qualifiers"] or only_soc for m in identified if m["name"] == name]
+        targets += [(name, name + q) for q in dict.fromkeys(qualifiers or socs)]
+    return targets
 
 
 def census_board(
     board_yml_text: str,
     fragments: list[tuple[str, str]],
+    twister_texts: Iterable[str] = (),
 ) -> list[CensusBoard]:
     """Pure over text values: `board_yml_text` is one
     board.yml's raw YAML; `fragments` is [(filename, text), ...] for every
-    *.dts/*.dtsi the caller found directly beside it (census_boards' own
-    job -- this function never touches a filesystem).
+    *.dts/*.dtsi the caller found directly beside it, `twister_texts` the
+    contents of the *.yaml files there (census_boards' own job -- this
+    function never touches a filesystem).
 
     Targets come from `board_targets` above, including its skip rule: a
-    board.yml naming no constructible target returns an empty list, and
-    the fragments are then never even looked at.
+    board.yml naming no constructible target returns an empty list.
 
     Every socket,* node scan_socket_nodes finds across ALL fragments
-    builds ONE shared socket set (a board-extension's sockets don't vary
-    per declared variant): Board.sockets keyed by each node's defining
+    builds ONE socket set shared by every target of the directory:
+    Board.sockets keyed by each node's defining
     label (labels[0]), Board.aliases carrying every additional label --
     the identical split project.project_edt makes off a real EDT.
 
-    Returns one CensusBoard per constructible variant target, ALL sharing
+    Returns one CensusBoard per target, ALL sharing
     that one socket set, each with `dir=None` (this function has no
     filesystem context to fill it with). The caller owns the list and
     every Board it holds; nothing here is shared with another call's
     result."""
-    extend, targets = board_targets(board_yml_text)
-    if extend is None:
+    targets = board_targets(board_yml_text, twister_texts)
+    if not targets:
         return []
 
     sockets: dict[str, BoardSocket] = {}
@@ -282,27 +296,26 @@ def census_board(
             for alias in node.labels[1:]:
                 aliases[alias] = label
 
-    board = Board(name=extend, sockets=sockets, aliases=aliases)
-    return [CensusBoard(target=t, dir=None, board=board) for t in targets]
+    return [
+        CensusBoard(
+            target=target, dir=None, board=Board(name=name, sockets=sockets, aliases=aliases)
+        )
+        for name, target in targets
+    ]
 
 
 def census_boards(board_roots: list[str] | None = None) -> list[CensusBoard]:
     """The edge: globs `<root>/boards/**/board.yml` for
     every root in `board_roots` (default: [MODULE_ROOT], this module's own
-    tree), reads each board.yml plus every *.dts/*.dtsi directly beside it
-    -- NOT recursive: a board rig-extension keeps its
-    socket fragment(s) beside its own board.yml, never in a subdirectory
-    -- and delegates all parsing to `census_board`, the only pure logic
-    in this module.
+    tree), reads every *.dts/*.dtsi directly beside it -- NOT recursive: a
+    board keeps its socket fragment(s) beside its own board.yml, never in a
+    subdirectory -- and delegates all parsing to `census_board`, the only
+    pure logic in this module.
 
-    Scanning every module board root (west's own `west rigs` front end
-    already assembles this list at rigs.py:109-116, for rig discovery)
-    rather than only MODULE_ROOT costs little, but only because the
-    in-scope test runs FIRST: `board_targets` reads one small YAML and
-    answers from it, so the ~2800 .dts/.dtsi files beside a real
-    workspace's ~1000 board.yml files are never opened. Zero real zephyr
-    board.yml declares `extend:`, so scanning that tree also never
-    manufactures a spurious target.
+    A real workspace's board roots hold ~1200 board.yml files with ~3800
+    .dts/.dtsi files beside them, almost none of which declare a socket. So
+    a plain substring test on the fragments (~0.1 s for all of them) runs
+    FIRST, and only a board that passes it has any YAML parsed.
 
     Returns every CensusBoard census_board built, across every matched
     board.yml, sorted by target; the caller owns the list."""
@@ -312,15 +325,18 @@ def census_boards(board_roots: list[str] | None = None) -> list[CensusBoard]:
         pattern = os.path.join(str(root), "boards", "**", "board.yml")
         for board_yml in sorted(glob.glob(pattern, recursive=True)):
             board_dir = Path(board_yml).parent
-            with open(board_yml) as f:
-                board_yml_text = f.read()
-            if not board_targets(board_yml_text)[1]:
+            fragments = [
+                (str(path), path.read_text(encoding="utf-8"))
+                for suffix in ("*.dts", "*.dtsi")
+                for path in sorted(board_dir.glob(suffix))
+            ]
+            if not any('"socket,' in text for _filename, text in fragments):
                 continue
-            fragments = []
-            for glob_pattern in ("*.dts", "*.dtsi"):
-                for frag_path in sorted(board_dir.glob(glob_pattern)):
-                    fragments.append((str(frag_path), frag_path.read_text()))
-            for cb in census_board(board_yml_text, fragments):
+            twister_texts = [
+                path.read_text(encoding="utf-8") for path in sorted(board_dir.glob("*.yaml"))
+            ]
+            board_yml_text = Path(board_yml).read_text(encoding="utf-8")
+            for cb in census_board(board_yml_text, fragments, twister_texts):
                 out.append(replace(cb, dir=board_dir))
     return sorted(out, key=lambda cb: cb.target)
 

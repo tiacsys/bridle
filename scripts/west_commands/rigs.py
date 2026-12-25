@@ -144,24 +144,22 @@ class Rigs(WestCommand):
                  sockets satisfy TARGET (name[@rev][/variant][:opts]):
                  mating, bus-subset exposure, alias-aware reference
                  resolution and stackability, censused from board
-                 rig-extension SOURCES (no cmake configure). TARGET is
-                 resolved against BOTH namespaces, exactly as --explain
-                 resolves it: a persisted rig, or a discoverable shield
-                 promoted to one -- so "which boards can host this
-                 shield?" is askable without a rig existing for it. A
-                 promoted shield may carry the same ":<key>=<value>"
+                 SOURCES (no cmake configure). TARGET is resolved against BOTH
+                 namespaces, exactly as --explain resolves it: a persisted rig,
+                 or a discoverable shield promoted to one -- so "which boards
+                 can host this shield?" is askable without a rig existing for
+                 it. A promoted shield may carry the same ":<key>=<value>"
                  assignments a persisted rig's `-DRIG=<target>` accepts, e.g.
                  "<shield>:socket=<label>" -- which is what makes a shield
-                 askable at all on a board carrying more than one socket
-                 of its type. TARGET may also be a `;`-separated LIST of
-                 shields, e.g. "eth_click;temp_click" -- answers boards
-                 where the WHOLE desugared rig resolves clean, socket
-                 exclusivity across elements included. This is NOT a
-                 promise the rig actually builds on a listed board -- GPIO
-                 position routing, CS-pool allocation, address domains and
-                 net analysis need the board's real devicetree, which this
-                 census cannot see. Short-circuits the listing: -f/-n do
-                 not apply.''',
+                 askable at all on a board carrying more than one socket of its
+                 type. TARGET may also be a `;`-separated LIST of shields, e.g.
+                 "eth_click;temp_click" -- answers boards where the WHOLE
+                 desugared rig resolves clean, socket exclusivity across
+                 elements included. This is NOT a promise the rig actually
+                 builds on a listed board -- GPIO position routing, PWM and ADC
+                 channels, CS-pool allocation, address domains and net analysis
+                 need the board's real devicetree, which this census cannot
+                 see. Short-circuits the listing: -f/-n do not apply.''',
         )
         parser.add_argument(
             '--explain',
@@ -411,7 +409,7 @@ class Rigs(WestCommand):
         --explain applies), load it standalone against the connector types
         and headers of every module's dts root (_types/_include_dirs, the
         roots a build threads), then run board_census.boards_for against
-        every censused board rig-extension.
+        every censused board.
         Prints one conforming target per line, sorted; nothing at all,
         exit 0, when none conform -- an empty answer is a fact, not an
         error. A rig that fails to LOAD renders its own diagnostics to
