@@ -269,6 +269,47 @@ The following mappings are available:
 
    .. zephyr-keep-sorted-stop
 
+.. _coffeecaller_nrf52_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d17``
+     - Qwiic connector
+     - P0.24 (SCL)
+     - P0.20 (SDA)
+     - GPIO, I2C (I2C0)
+
+The socket can also be addressed by its bus, as ``grove_i2c_socket``.
+
+The on-board temperature and humidity sensor is on the same bus, at address
+``0x46``. An I2C module needs another address. If a module uses the pins as GPIO,
+like the LED in the example below, the sensor cannot be used at the same time.
+
+PWM is not available on the socket yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: coffeecaller_nrf52
+   :board: coffeecaller_nrf52/nrf52840
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
+
 Programming and Debugging
 *************************
 
