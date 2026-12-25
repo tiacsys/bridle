@@ -50,9 +50,9 @@
 adc0: &adc {};
 
 / {
-	/* Digital Grove sockets. D2/D4 both reach TCC0 channel 0 (real bridle
-	 * fact, per bridle's GROVE_PWM_D2/D4_PINCTRL in its upstream
-	 * grove_d2/d4_connector.dtsi). #pwm-cells = <2> (channel + period,
+	/* Digital Grove sockets. TCC0 has four channels for D2 to D7: D2/D4 share
+	 * channel 0 and D3/D5 share channel 1. D8 is on TCC1. See
+	 * GROVE_PWM_D<n>_PINCTRL in grove_d<n>_connector.dtsi. #pwm-cells = <2> (channel + period,
 	 * matching &tcc0/&tcc1's own atmel,sam0-tcc-pwm override in the board
 	 * .dts); pwm-map-mask fully matches the position cell and ignores/
 	 * passes through the second child cell (period is a target-side fact,
@@ -101,6 +101,11 @@ adc0: &adc {};
 		gpio-map-mask = <0xffffffff 0xffffffc0>;
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &porta 15 0>, <GROVE_SIG1 0 &porta 20 0>;
+
+		#pwm-cells = <2>;
+		pwm-map-mask = <0xffffffff 0x00000000>;
+		pwm-map-pass-thru = <0x00000000 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, <GROVE_SIG1 0 &tcc0 2 0>;
 	};
 	grove_d6: connector_grove_d6 {
 		compatible = "socket,grove";
@@ -108,6 +113,11 @@ adc0: &adc {};
 		gpio-map-mask = <0xffffffff 0xffffffc0>;
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &porta 20 0>, <GROVE_SIG1 0 &porta 21 0>;
+
+		#pwm-cells = <2>;
+		pwm-map-mask = <0xffffffff 0x00000000>;
+		pwm-map-pass-thru = <0x00000000 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 &tcc0 2 0>, <GROVE_SIG1 0 &tcc0 3 0>;
 	};
 	grove_d7: connector_grove_d7 {
 		compatible = "socket,grove";
@@ -115,6 +125,11 @@ adc0: &adc {};
 		gpio-map-mask = <0xffffffff 0xffffffc0>;
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &porta 21 0>, <GROVE_SIG1 0 &porta 6 0>;
+
+		#pwm-cells = <2>;
+		pwm-map-mask = <0xffffffff 0x00000000>;
+		pwm-map-pass-thru = <0x00000000 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 &tcc0 3 0>, <GROVE_SIG1 0 &tcc1 0 0>;
 	};
 
 	/* Analog Grove sockets. io-channel-map nexus, position -> (adc0,
