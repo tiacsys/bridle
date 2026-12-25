@@ -223,6 +223,84 @@ there are also 7 |Grove connectors| (Qwiic/STEMMA QT).
 
       .. include:: grove_pwms.rsti
 
+.. _cytron_maker_pi_rp2040_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d1``
+     - Grove 1
+     - GP1 (RX)
+     - GP0 (TX)
+     - GPIO, UART (UART0)
+   * - ``grove_d3``
+     - Grove 2
+     - GP3
+     - GP2
+     - GPIO
+   * - ``grove_d5``
+     - Grove 3
+     - GP5
+     - GP4
+     - GPIO
+   * - ``grove_d17``
+     - Grove 4
+     - GP17 (SCL)
+     - GP16 (SDA)
+     - GPIO, I2C (I2C0)
+   * - ``grove_d26``
+     - Grove 5
+     - GP26 (A0)
+     - GP6
+     - GPIO, ADC on SIG0
+   * - ``grove_d27``
+     - Grove 6
+     - GP27 (A1)
+     - GP26 (A0)
+     - GPIO, ADC
+   * - ``grove_d28``
+     - Grove 7
+     - GP28 (A2)
+     - GP7
+     - GPIO, ADC on SIG0
+
+Two of the sockets can also be addressed by their bus: ``grove_d1`` as
+``grove_uart_socket`` and ``grove_d17`` as ``grove_i2c_socket``.
+
+Some pins have a second use:
+
+- UART0 is also the default Zephyr console. To use ``grove_d1`` for a module,
+  move the console to USB with the :ref:`snippet-usb-console`.
+- ``grove_d3`` and ``grove_d5`` are on the pins of SPI0. Use them only if the
+  application does not use SPI0.
+- ``grove_d26`` and ``grove_d27`` share GP26.
+- GP7 on ``grove_d28`` also drives the on-board LED.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet. PWM is not available on the sockets yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: cytron_maker_pi_rp2040
+   :board: cytron_maker_pi_rp2040
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 

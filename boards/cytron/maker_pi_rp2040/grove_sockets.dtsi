@@ -1,0 +1,93 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Cytron Maker Pi RP2040 "socket,grove" nodes, one per Grove connector.
+ *
+ * They exist alongside the "seeed,grove-connector" nodes, which stay
+ * unchanged. Included at the end of cytron_maker_pi_rp2040.dts, after the
+ * board has configured &uart0, &i2c0 and &adc.
+ *
+ * The sockets with a bus also have a name for it, like the
+ * "grove_uart_header" and "grove_i2c_header" labels of the existing nodes.
+ *
+ * Only what the board routes by default is offered. GP26 and GP27 could be
+ * I2C1, but that is disabled and their pin control selects the ADC. No PWM:
+ * rigc cannot select the pin control for it.
+ */
+
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	grove_d1: grove_uart_socket: connector_grove_d1 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 1 0>,	/* RX */
+			   <GROVE_SIG1 0 &gpio0 0 0>;	/* TX */
+		socket,uart = <&uart0>;
+	};
+	grove_d3: connector_grove_d3 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 3 0>,	/* SPI0 TX */
+			   <GROVE_SIG1 0 &gpio0 2 0>;	/* SPI0 SCK */
+	};
+	grove_d5: connector_grove_d5 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 5 0>,	/* SPI0 CSn */
+			   <GROVE_SIG1 0 &gpio0 4 0>;	/* SPI0 RX */
+	};
+	grove_d17: grove_i2c_socket: connector_grove_d17 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 17 0>,	/* SCL */
+			   <GROVE_SIG1 0 &gpio0 16 0>;	/* SDA */
+		socket,i2c = <&i2c0>;
+	};
+	grove_d26: connector_grove_d26 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 26 0>,	/* A0 */
+			   <GROVE_SIG1 0 &gpio0 6 0>;	/* D6 */
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0>;
+		io-channel-map = <GROVE_SIG0 &adc 0>;
+	};
+	grove_d27: connector_grove_d27 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 27 0>,	/* A1 */
+			   <GROVE_SIG1 0 &gpio0 26 0>;	/* A0 */
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0>;
+		io-channel-map = <GROVE_SIG0 &adc 1>,
+				 <GROVE_SIG1 &adc 0>;
+	};
+	grove_d28: connector_grove_d28 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 28 0>,	/* A2 */
+			   <GROVE_SIG1 0 &gpio0 7 0>;	/* D7, on-board LED */
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0>;
+		io-channel-map = <GROVE_SIG0 &adc 2>;
+	};
+};
