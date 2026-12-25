@@ -199,6 +199,55 @@ The following mappings are available:
 
    .. zephyr-keep-sorted-stop
 
+.. _seeeduino_cm0_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_i2c_socket_1``
+     - I2C
+     - PA23 (SCL)
+     - PA22 (SDA)
+     - GPIO, I2C (SERCOM3)
+   * - ``grove_i2c_socket_2``
+     - I2C
+     - PA23 (SCL)
+     - PA22 (SDA)
+     - GPIO, I2C (SERCOM3)
+   * - ``grove_uart_socket``
+     - UART
+     - PB23 (RX)
+     - PB22 (TX)
+     - GPIO, UART (SERCOM5)
+
+The two I2C connectors share their pins, so modules on both of them need
+different I2C addresses.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet.
+
+For example, to build for a Grove LED on ``grove_uart_socket``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: seeeduino_cm0
+   :board: seeeduino_cm0
+   :gen-args: -DRIG=grove_led:socket=grove_uart_socket
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 

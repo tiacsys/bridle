@@ -179,3 +179,5 @@ zephyr_udc0: &usb0 {
 		};
 	};
 };
+
+#include "grove_sockets.dtsi"
