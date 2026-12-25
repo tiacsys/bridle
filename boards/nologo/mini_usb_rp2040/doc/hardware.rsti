@@ -1,6 +1,6 @@
-The `Mini USB RP2040`_ is a :bbl:`mini sized` RP2040 development board.
+The `Mini USB RP2040`_ is a :bbl:`mini-sized` RP2040 development board.
 The on-board PCB USB-A connector makes it plug-and-play instantly.
-The castellated module allows soldering direct to carrier boards.
+The castellated module allows soldering directly to carrier boards.
 
 .. list-table::
    :align: center
@@ -45,11 +45,11 @@ The castellated module allows soldering direct to carrier boards.
        - :bbl:`15 GPIO` pins via :bbk:`edge pinout`
        - :bbl:`12 GPIO` pins via :bbk:`solder points`
        - :bbl:`2 GPIO` pins via :bbk:`Qwiic / STEMMA QT`
-       - :bbl:`1 UART` peripherals via :bbk:`edge pinout`
-       - :bbl:`1 SPI` controllers via :bbk:`edge pinout`
-       - :bbl:`1 I2C` controllers via :bbk:`edge pinout`
-       - :bbl:`1 I2C` controllers via :bbk:`Qwiic / STEMMA QT`
-       - :bbl:`1 PWM` channels via :bbk:`edge pinout`
+       - :bbl:`1 UART` peripheral via :bbk:`edge pinout`
+       - :bbl:`1 SPI` controller via :bbk:`edge pinout`
+       - :bbl:`1 I2C` controller via :bbk:`edge pinout`
+       - :bbl:`1 I2C` controller via :bbk:`Qwiic / STEMMA QT`
+       - :bbl:`1 PWM` channel via :bbk:`edge pinout`
        - :bbl:`11 PWM` channels via :bbk:`solder points`
        - :bbl:`2 PWM` pins via :bbk:`Qwiic / STEMMA QT`
        - :bbl:`4 ADC` analog inputs via :bbk:`edge pinout`
