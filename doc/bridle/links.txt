@@ -743,7 +743,7 @@
 
 .. ### Links to Cytron Systems
 
-.. _`Cytron Marktplace`:
+.. _`Cytron Marketplace`:
    https://www.cytron.io/
 
 .. ### Links to Cytron Maker Nano RP2040
