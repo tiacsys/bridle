@@ -312,3 +312,5 @@ gpio0_lo: &gpio0 {
 		"GBH7Q22_TX0",		/* GP28 */
 		"GBH8Q21_RX0";		/* GP29 */
 };
+
+#include "grove_sockets.dtsi"

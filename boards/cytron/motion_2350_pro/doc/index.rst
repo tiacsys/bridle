@@ -240,6 +240,61 @@ there are also 3 |Grove connectors| (Qwiic/STEMMA QT).
 
       .. include:: grove_pwms.rsti
 
+.. _cytron_motion_2350_pro_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d17``
+     - Maker Port 0
+     - GP17 (SCL)
+     - GP16 (SDA)
+     - GPIO, I2C (I2C0)
+   * - ``grove_d27``
+     - Maker Port 1
+     - GP27 (A1)
+     - GP26 (A0)
+     - GPIO, ADC
+   * - ``grove_d29``
+     - Maker Port 2
+     - GP29 (RX)
+     - GP28 (TX)
+     - GPIO, UART (UART0)
+
+Two of the sockets can also be addressed by their bus: ``grove_d17`` as
+``grove_i2c_socket`` and ``grove_d29`` as ``grove_uart_socket``.
+
+UART0 is also the default Zephyr console. To use ``grove_d29`` for a module, move
+the console to USB with the :ref:`snippet-usb-console`. If the solder jumper for
+voltage monitoring is closed, ``grove_d29`` cannot be used for a module.
+
+All pins of the sockets are also on the GPIO breakout header.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet. PWM is not available on the sockets yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: cytron_motion_2350_pro
+   :board: cytron_motion_2350_pro/rp2350a/m33_0
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
