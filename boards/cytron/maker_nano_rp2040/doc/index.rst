@@ -221,6 +221,53 @@ In addition to the |Arduino Nano| header, there are also 2 |Grove connectors| (Q
 
       .. include:: grove_pwms.rsti
 
+.. _cytron_maker_nano_rp2040_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d0``
+     - Maker Port 0
+     - GP1 (RX)
+     - GP0 (TX)
+     - GPIO, UART (UART0)
+   * - ``grove_d15``
+     - Maker Port 1
+     - GP27 (SCL)
+     - GP26 (SDA)
+     - GPIO, I2C (I2C1)
+
+The sockets can also be addressed by their bus, as ``grove_uart_socket`` and
+``grove_i2c_socket``.
+
+UART0 is also the default Zephyr console. To use ``grove_d0`` for a module, move
+the console to USB with the :ref:`snippet-usb-console`.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet. PWM and ADC are not available on the sockets yet.
+
+For example, to build for a Grove LED on ``grove_d15``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: cytron_maker_nano_rp2040
+   :board: cytron_maker_nano_rp2040
+   :gen-args: -DRIG=grove_led:socket=grove_d15
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
