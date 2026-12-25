@@ -1,18 +1,18 @@
 The `Maker Pi RP2040`_ is a :bbk:`special sized` RP2040 development board
-:bbl:`designed for robot applications`. This board comes with dual channel
+:bbl:`designed for robot applications`. This board comes with a dual-channel
 DC motor (H-bridge) driver, 4 servo motor (PWM) ports and 7 `Grove System`_
-connectors, ready for robot or motion control projects. The DC motor driver
-on-board is able to control 2 brushed DC motors or 1 bipolar/unipolar stepper
+connectors, ready for robot or motion control projects. The on-board DC motor
+driver is able to control 2 brushed DC motors or 1 bipolar/unipolar stepper
 motor rated from 3.6V to 6V, providing up to 1A current per channel. The
-built-in quick test buttons and motor output LEDs allow functional test of
-the motor driver in a quick and convenient way, without the need of writing
+built-in quick test buttons and motor output LEDs allow a functional test of
+the motor driver in a quick and convenient way, without the need to write
 any code. Vmotor for both DC and servo motors depends on the input voltage
-supplied to the board. It too has lots of LEDs useful for troubleshooting,
-is able to make quite some noise with the on-board piezo buzzer and comes
+supplied to the board. It also has lots of LEDs useful for troubleshooting,
+can make quite some noise with the on-board piezo buzzer and comes
 with push buttons ready to detect your touch. There are three ways to supply
-power to the board: via USB (5V) socket, with a single cell LiPo/Li-Ion
-battery or through the VIN (3.6-6V) terminals. Power supply from all these
-power sources can all be controlled with the power on/off switch on-board.
+power to the board: via USB (5V) socket, with a single-cell LiPo/Li-Ion
+battery or through the VIN (3.6-6V) terminals. All these power sources
+can be controlled with the on-board power on/off switch.
 
 .. list-table::
    :align: center
@@ -58,11 +58,11 @@ power sources can all be controlled with the power on/off switch on-board.
        - :bbk:`2㎆` on-board QSPI flash with XIP capabilities
        - USB 1.1 controller (host/device)
        - On-board :bbk:`USB-B micro connector`
-       - On-board :bbl:`DC-DC setp-up converter with 2A switch`
+       - On-board :bbl:`DC-DC step-up converter with 2A switch`
        - On-board :bbl:`Lithium battery charger`
        - On-board :bbk:`RESET` button
        - On-board :bbl:`BOOT` button
-       - On-board :bbl:`2 USER` button
+       - On-board :bbl:`2 USER` buttons
        - On-board :bbl:`1 Piezo` buzzer
        - On-board :bbl:`2 RGB LED` (strip)
        - On-board :bbl:`13 LED`
