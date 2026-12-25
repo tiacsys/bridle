@@ -1,0 +1,40 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Cytron Maker Nano RP2040 "socket,grove" nodes, one per maker port.
+ *
+ * They exist alongside the "seeed,grove-connector" nodes, which stay
+ * unchanged. Included at the end of cytron_maker_nano_rp2040.dts, after the
+ * board has configured &uart0 and &i2c1.
+ *
+ * Each socket also has a name for its bus, like the "grove_uart_header" and
+ * "grove_i2c_header" labels of the existing nodes.
+ *
+ * Only what the board routes by default is offered. GP26 and GP27 could be
+ * ADC channels 0 and 1, but their pin control selects I2C1. No PWM: rigc
+ * cannot select the pin control for it.
+ */
+
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	grove_d0: grove_uart_socket: connector_grove_d0 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 1 0>,	/* RX */
+			   <GROVE_SIG1 0 &gpio0 0 0>;	/* TX */
+		socket,uart = <&uart0>;
+	};
+	grove_d15: grove_i2c_socket: connector_grove_d15 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 27 0>,	/* SCL */
+			   <GROVE_SIG1 0 &gpio0 26 0>;	/* SDA */
+		socket,i2c = <&i2c1>;
+	};
+};

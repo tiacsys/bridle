@@ -90,6 +90,9 @@ class Solved:
     controllers: dict[str, str] = field(
         default_factory=dict
     )  # ctrl label -> function (timer/adc to enable)
+    group_paths: dict[str, str] = field(
+        default_factory=dict
+    )  # compatible -> the board's own node that collected devices join
     scopes: dict[str, tuple[str, int]] = field(
         default_factory=dict
     )  # scope bus path -> (mux output label, channel)
@@ -156,6 +159,7 @@ def analyze(
         jumpers_set=gpio_result.jumpers_set,
         channels=gpio_result.channels,
         controllers=gpio_result.controllers,
+        group_paths=board.group_paths,
         scopes=resolution.scopes,
         wires=wires,
     )
