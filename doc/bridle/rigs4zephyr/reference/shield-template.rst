@@ -228,7 +228,8 @@ pool-allocated".
    merged into a board-wide node of that ``compatible`` — so several
    shield instances contribute LEDs or buttons to one shared
    ``gpio-leds``/``gpio-keys`` parent instead of each fighting over its
-   own. The string is emitted verbatim as the collection's ``compatible``;
+   own. If the board has an enabled node of that ``compatible``, the entries
+   join it. The string is emitted verbatim as the collection's ``compatible``;
    nothing in the loader restricts it to a fixed set of known collection
    names.
 :Refuses: nothing at parse time — an unrecognized collection compatible

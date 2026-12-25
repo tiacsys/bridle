@@ -408,11 +408,15 @@ class Board:
     label a socket node declares (e.g. "arduino_r3" alongside a
     board-prefixed "nucleo_ard"), mapped to that socket's defining label --
     resolve() is the only thing that should widen with it; iteration over
-    sockets itself must not."""
+    sockets itself must not.
+
+    group_paths names the board's own node for a compatible, such as
+    "gpio-leds", so that collected devices can join it."""
 
     name: str
     sockets: dict[str, BoardSocket] = field(default_factory=dict)  # by defining label
     aliases: dict[str, str] = field(default_factory=dict)  # additional label -> defining label
+    group_paths: dict[str, str] = field(default_factory=dict)  # compatible -> enabled node's path
 
     def resolve(self, ref: str) -> BoardSocket | None:
         """The board socket ref names, through the alias index if ref is
