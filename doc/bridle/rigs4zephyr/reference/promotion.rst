@@ -121,7 +121,9 @@ a duplicate ``socket.<slot>=``, ``config.<label>=`` or
 ``<device>.<prop>=`` is refused, naming which. An empty value
 (``key=``) is refused. A malformed assignment (no ``=`` at all, or a
 dotted key missing either half) is refused naming the whole malformed
-fragment.
+fragment. A value must be one plain name or number: a list, ``null``,
+unbalanced quotes or a ``#`` comment is refused, naming the value as it was
+typed.
 
 
 What a promoted shield becomes
