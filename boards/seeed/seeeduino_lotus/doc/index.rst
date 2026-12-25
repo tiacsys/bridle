@@ -258,7 +258,7 @@ Grove Sockets
      - A2
      - PB9 (A2)
      - PA4 (A3)
-     - GPIO
+     - GPIO, ADC
    * - ``grove_i2c_socket_1``
      - I2C
      - PA23 (SCL)
@@ -320,7 +320,8 @@ ADC/DAC Ports
 
 The SAMD21 MCU has 1 DAC and 1 ADC. On the Lotus Cortex-M0+, the DAC voltage
 output (VOUT) is available on A0 of the |Arduino UNO R3| header. The ADC
-channels 2-5 and 10 are available on A1-A5 of the |Arduino UNO R3| header.
+channels 0, 2-5 and 10 are available on A0-A5 of the |Arduino UNO R3| header.
+A0 can be either the DAC output or an ADC input.
 
 The external voltage reference VREFA can optionally be used for the DAC and
 ADC at the same time and is available on AREF of the |Arduino UNO R3| header.

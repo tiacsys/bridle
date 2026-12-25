@@ -222,7 +222,7 @@ Example — ``boards/extend/seeed/seeeduino_lotus/grove_sockets.dtsi``:
    #io-channel-cells = <1>;
    io-channel-map-mask = <0xffffffff>;
    io-channel-map-pass-thru = <0x00000000>;
-   io-channel-map = <GROVE_SIG0 &adc0 0>, <GROVE_SIG1 &adc0 1>;
+   io-channel-map = <GROVE_SIG0 &adc0 0>, <GROVE_SIG1 &adc0 2>;
 
 Bus proxies
 -------------
