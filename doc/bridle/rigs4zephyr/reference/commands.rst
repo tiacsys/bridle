@@ -116,36 +116,44 @@ shield that plugs a connector type the module defines.
 
 ``--boards-for TARGET``
    Instead of listing, print every board whose typed sockets satisfy
-   ``TARGET`` — mating, bus-subset exposure, alias-aware reference
-   resolution and stackability, censused from board sources with no cmake
+   ``TARGET`` — mating, bus-subset exposure, PWM and ADC positions,
+   alias-aware reference resolution and stackability, censused from board sources with no cmake
    configure. ``TARGET`` resolves against both namespaces (a rig, or a
    :term:`promoted shield`), so *"which boards can host this module?"* is askable
    before any rig exists for it:
 
    .. code-block:: console
 
-      $ west rigs --boards-for adafruit_data_logger
-      frdm_k64f/mk64f12/rig
-      nucleo_f401re/stm32f401xe/rig
+      $ west rigs --boards-for grove_led
+      These boards have several matching sockets, so the rig has to name one:
+        seeeduino_cm0/samd21g18a: grove_i2c_socket_1, grove_i2c_socket_2, grove_uart_socket
+        seeeduino_lotus/samd21g18a: grove_d2, grove_d3, ..., grove_uart_socket
+      For example:
+        west build -b seeeduino_cm0/samd21g18a <app> -- -DRIG=grove_led:socket=grove_i2c_socket_1
 
-   .. note::
+   The answer proper is the list of boards the target fits as it stands, one
+   per line on standard output. A bare ``grove_led`` fits neither board,
+   because a build could not choose between their sockets. Such boards are
+   named on standard error, with the sockets that have the right connector
+   type, buses, and PWM or ADC positions. Once the target names a socket, they are listed:
 
-      This worked example comes from btr-shields, the harness repository
-      the rig model comes from — see the note on
-      :ref:`rigs4zephyr_tutorials_build-a-rig-that-exists`. It will not reproduce
-      in bridle's own corpus: bridle already carries an unrelated,
-      non-rig ``adafruit_data_logger`` shield (real hardware, no
-      ``template: true``), and none of bridle's own boards declare their
-      sockets through a ``board.yml`` ``extend:``/``variants`` board
-      rig-extension — the shape this census reads — so ``--boards-for``
-      currently answers empty for any target here. Bridle's own two rigs
-      (``lotus_buttons``, ``lotus_pwm_led``) are demonstrated end to end
-      in :ref:`rigs4zephyr_tutorials_build-a-rig-that-exists` instead.
+   .. code-block:: console
+
+      $ west rigs --boards-for grove_led:socket=grove_uart_socket
+      seeeduino_cm0/samd21g18a
+      seeeduino_lotus/samd21g18a
+
+   Boards with sockets in their own devicetree are found, and so are
+   :term:`board extension`\ s that add them. The socket nodes have to be in a
+   :file:`.dts` or :file:`.dtsi` file in the same directory as the
+   :file:`board.yml`. :ref:`rigs4zephyr_reference_boards` lists the boards in
+   bridle.
 
    **This is not a promise that the rig builds on a listed board.** GPIO
-   position routing, chip-select allocation, address domains and net
-   analysis all need the board's real devicetree, which this census does
-   not read. It answers *cannot possibly work* with certainty, and *might
+   position routing, chip-select allocation, address domains and net analysis
+   all need the board's real devicetree, which this census does not read. For
+   example, it does not notice two modules that share a pin or a PWM channel.
+   The census answers *cannot possibly work* with certainty, and *might
    work* otherwise.
 
 ``--explain TARGET``

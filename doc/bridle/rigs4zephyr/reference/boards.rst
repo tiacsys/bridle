@@ -1,0 +1,31 @@
+.. _rigs4zephyr_reference_boards:
+
+Boards with typed sockets
+=========================
+
+These boards in bridle describe their connectors as typed :term:`socket`\ s, so
+a :ref:`rig <rigs4zephyr>` can place modules on them by socket name. The link in
+the last column leads to the socket names, their pins and their functions.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Board
+     - Build target
+     - Sockets
+   * - :ref:`seeeduino_cm0`
+     - ``seeeduino_cm0/samd21g18a``
+     - :ref:`3 Grove <seeeduino_cm0_grove_sockets>`
+   * - :ref:`seeeduino_lotus`
+     - ``seeeduino_lotus/samd21g18a``
+     - :ref:`12 Grove <seeeduino_lotus_grove_sockets>`
+
+A board that is not listed here still builds as usual, and classic shields work
+on it. It just cannot take a rig.
+
+To find out which boards have the socket that a certain module needs, use
+``west rigs --boards-for``. It also covers boards from other modules in the
+workspace. See :ref:`rigs4zephyr_reference_commands`.
+
+To add typed sockets to a board of your own, see
+:ref:`rigs4zephyr_tutorials_give-a-board-a-socket`.

@@ -26,6 +26,8 @@ computes the overlay. One shield definition plus one line per placement
 replaces the 64 overlays — and an assembly that cannot physically work is
 rejected at configure time, with a diagnostic that names the pin.
 
+:ref:`rigs4zephyr_reference_boards` lists the boards you can use with rigs today.
+
 .. warning::
 
    **Under active development.** The rig model is real and builds real

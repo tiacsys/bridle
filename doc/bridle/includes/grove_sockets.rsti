@@ -1,0 +1,3 @@
+Each Grove connector is also described as a typed :term:`socket`, so that a
+:ref:`rig <rigs4zephyr>` can place a Grove module on it by name. A socket takes
+one module. SIG0 and SIG1 are pin 1 and pin 2 of the connector.
