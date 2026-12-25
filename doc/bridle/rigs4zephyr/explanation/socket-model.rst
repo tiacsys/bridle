@@ -205,10 +205,10 @@ route. How ``rigc`` handles that depends on the signal type:
 
 The same rule applies on a board socket. A shield that uses a position as
 PWM or ADC where the socket has no matching map entry is refused with
-``phys-function``. On the Lotus, only ``grove_d2``, ``grove_d3`` and
-``grove_d4`` carry a ``pwm-map``, and only ``grove_a0``, ``grove_a1``
-and ``grove_a2`` carry an ``io-channel-map``. So ``grove_pwm_led`` is accepted on
-``grove_d2`` and refused on ``grove_d5``.
+``phys-function``. On the Lotus, only ``grove_d2`` to ``grove_d7`` carry
+a ``pwm-map``, and only ``grove_a0`` to ``grove_a2`` carry an
+``io-channel-map``. So ``grove_pwm_led`` is accepted on ``grove_d2`` and
+refused on ``grove_a0``.
 
 Cell counts follow upstream bindings
 --------------------------------------
