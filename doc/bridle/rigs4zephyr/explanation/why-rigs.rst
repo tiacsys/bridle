@@ -112,7 +112,7 @@ A rig turns the convention into data. A :term:`connector type`
 (``dts/bindings/connectors/grove.yaml`` and its header of position
 indices) states once what a Grove socket offers. A board declares each of
 its connectors as a real :term:`socket` node with a ``socket,grove``
-compatible; the Seeeduino Lotus declares nine in
+compatible; the Seeeduino Lotus declares twelve in
 ``boards/seeed/seeeduino_lotus/grove_sockets.dtsi``, next to its existing
 nexus nodes, which it leaves in place. Each socket keeps the standard
 ``gpio-map`` mechanism, and adds ``pwm-map`` and ``io-channel-map`` on the
@@ -256,7 +256,7 @@ Two identity cases pin down where rigs meet plain Zephyr:
   instance of that shield. ``west rigs --explain`` prints the two files it
   stands for, and a checked-in rig with that content builds the same
   thing. This is the rig counterpart of ``--shield``. The ``socket=`` is
-  needed here because the Lotus has nine Grove sockets; ``rigc`` infers a
+  needed here because the Lotus has twelve Grove sockets; ``rigc`` infers a
   socket only when exactly one on the board fits. See
   :term:`promoted shield` and :ref:`rigs4zephyr_reference_promotion`.
 
