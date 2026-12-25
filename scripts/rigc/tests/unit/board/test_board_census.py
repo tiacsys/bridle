@@ -18,13 +18,15 @@ from pathlib import Path
 from rigc.board.census import (
     BoardVerdict,
     CensusBoard,
+    SocketChoice,
     board_targets,
     boards_for,
     census_board,
     census_boards,
     scan_socket_nodes,
+    socket_choices,
 )
-from rigc.model import Board, BoardSocket, Device, Rig, Shield
+from rigc.model import Board, BoardSocket, BusRef, Device, Instance, Rig, Shield
 from rigc.tests.unit.analyzer.test_sockets import _ctype, _inst, _parent, _shield
 
 # ---------------------------------------------------------------- census_board fixtures
@@ -445,3 +447,57 @@ def test_boards_for_two_instances_on_a_non_stackable_socket_does_not_conform() -
     verdicts = boards_for(rig, {"arduino-r3": _ctype(stackable=False)}, [_census("t1", board)])
 
     assert verdicts[0].conforms is False
+
+
+# ---------------------------------------------------------------- socket_choices
+
+
+def _three_sockets() -> CensusBoard:
+    """Two sockets with I2C, one without."""
+    i2c = {"i2c": BusRef(label="", path="")}
+    sockets = {
+        label: BoardSocket(
+            label=label, path=f"/{label}", type_name="arduino-r3", gpio_map={}, buses=buses
+        )
+        for label, buses in (("a", i2c), ("b", i2c), ("c", {}))
+    }
+    return _census("t1", Board(name="b", sockets=sockets))
+
+
+def _choices(*instances: Instance) -> list[SocketChoice]:
+    types = {"arduino-r3": _ctype(stackable=False)}
+    return socket_choices(Rig(name="r", instances=list(instances)), types, _three_sockets())
+
+
+def test_socket_choices_names_every_mating_socket() -> None:
+    assert _choices(_inst("i1", None, _shield())) == [SocketChoice("i1", "socket", ["a", "b", "c"])]
+
+
+def test_socket_choices_leaves_out_a_socket_without_the_bus_the_shield_needs() -> None:
+    shield = Shield(
+        name="sh", label="sh", plugs={"plug": "arduino-r3"}, devices=[_device_needing("i2c")]
+    )
+    assert _choices(_inst("i1", None, shield)) == [SocketChoice("i1", "socket", ["a", "b"])]
+
+
+def test_socket_choices_leaves_out_a_socket_another_module_occupies() -> None:
+    found = _choices(_inst("i1", "a", _shield()), _inst("i2", None, _shield()))
+    assert found == [SocketChoice("i2", "socket", ["b", "c"])]
+
+
+def test_socket_choices_names_the_slot_of_a_shield_with_several_plugs() -> None:
+    shield = Shield(name="sh", label="sh", plugs={"left": "arduino-r3", "right": "arduino-r3"})
+    inst = Instance(name="i1", shield=shield, sockets={"left": "a", "right": None})
+    assert _choices(inst) == [SocketChoice("i1", "socket.right", ["b", "c"])]
+
+
+def test_socket_choices_is_empty_when_naming_a_socket_would_not_help() -> None:
+    # Nothing is ambiguous.
+    assert _choices(_inst("i1", "a", _shield())) == []
+    # No socket has the bus.
+    uart = Shield(
+        name="sh", label="sh", plugs={"plug": "arduino-r3"}, devices=[_device_needing("uart")]
+    )
+    assert _choices(_inst("i1", None, uart)) == []
+    # Another module does not fit this board at all.
+    assert _choices(_inst("i1", None, _shield()), _inst("i2", "elsewhere", _shield())) == []

@@ -124,13 +124,24 @@ shield that plugs a connector type the module defines.
 
    .. code-block:: console
 
+      $ west rigs --boards-for grove_led
+      These boards have several matching sockets, so the rig has to name one:
+        seeeduino_cm0/samd21g18a: grove_i2c_socket_1, grove_i2c_socket_2, grove_uart_socket
+        seeeduino_lotus/samd21g18a: grove_d2, grove_d3, ..., grove_uart_socket
+      For example:
+        west build -b seeeduino_cm0/samd21g18a <app> -- -DRIG=grove_led:socket=grove_i2c_socket_1
+
+   The answer proper is the list of boards the target fits as it stands, one
+   per line on standard output. A bare ``grove_led`` fits neither board,
+   because a build could not choose between their sockets. Such boards are
+   named on standard error, with the sockets that have the right connector
+   type and buses. Once the target names a socket, they are listed:
+
+   .. code-block:: console
+
       $ west rigs --boards-for grove_led:socket=grove_uart_socket
       seeeduino_cm0/samd21g18a
       seeeduino_lotus/samd21g18a
-
-   Without ``:socket=``, a board is listed only if it has exactly one
-   matching socket, because a build could not choose between several. A bare
-   ``grove_led`` therefore lists neither of these two boards.
 
    Boards with sockets in their own devicetree are found, and so are
    :term:`board extension`\ s that add them. The socket nodes have to be in a

@@ -19,7 +19,7 @@ its edtlib-side counterpart, callable directly against an already-built
 EDT (the unit tests' path, no cpp). `census.census_boards`/`boards_for`
 serve the `--boards-for` query and never touch a real devicetree."""
 
-from .census import boards_for, census_boards
+from .census import boards_for, census_boards, socket_choices
 from .edt_build import BuildRecipe, EdtBuildError, recipe_from_build_info
 from .project import project_edt
 from .resolve import load_board
@@ -29,6 +29,7 @@ __all__ = [
     "EdtBuildError",
     "boards_for",
     "census_boards",
+    "socket_choices",
     "load_board",
     "project_edt",
     "recipe_from_build_info",
