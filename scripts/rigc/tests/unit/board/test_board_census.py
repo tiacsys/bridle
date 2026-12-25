@@ -13,11 +13,13 @@ slice, pure and millisecond-fast."""
 from __future__ import annotations
 
 import textwrap
+from dataclasses import replace
 from pathlib import Path
 
 from rigc.board.census import (
     BoardVerdict,
     CensusBoard,
+    ChannelMap,
     SocketChoice,
     board_targets,
     boards_for,
@@ -25,8 +27,20 @@ from rigc.board.census import (
     census_boards,
     scan_socket_nodes,
     socket_choices,
+    with_channels,
 )
-from rigc.model import Board, BoardSocket, BusRef, Device, Instance, Rig, Shield
+from rigc.diag import SourceRef
+from rigc.model import (
+    Board,
+    BoardSocket,
+    BusRef,
+    ConnectorType,
+    Device,
+    FunctionRef,
+    Instance,
+    Rig,
+    Shield,
+)
 from rigc.tests.unit.analyzer.test_sockets import _ctype, _inst, _parent, _shield
 
 # ---------------------------------------------------------------- census_board fixtures
@@ -501,3 +515,90 @@ def test_socket_choices_is_empty_when_naming_a_socket_would_not_help() -> None:
     assert _choices(_inst("i1", None, uart)) == []
     # Another module does not fit this board at all.
     assert _choices(_inst("i1", None, _shield()), _inst("i2", "elsewhere", _shield())) == []
+
+
+# ---------------------------------------------------------------- PWM and ADC
+
+_CHANNEL_FRAGMENT = textwrap.dedent("""\
+    / {
+        both: connector_both {
+            compatible = "socket,grove";
+            #pwm-cells = <2>;
+            pwm-map-mask = <0xffffffff 0x0>;
+            pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, /* <GROVE_VCC 0 &tcc9 9 0>, */
+                      <GROVE_SIG1 0 &tcc1 0 0>;
+            #io-channel-cells = <1>;
+            io-channel-map = <GROVE_SIG0 &adc0 4>;
+        };
+        first: connector_first {
+            compatible = "socket,grove";
+            #pwm-cells = <3>;
+            pwm-map = <0 0 0 &pwm1 3 0 0>;
+        };
+        plain: connector_plain {
+            compatible = "socket,grove";
+        };
+    };
+    """)
+
+
+def _grove() -> ConnectorType:
+    return replace(_ctype(name="grove", stackable=False), index2name={0: "SIG0", 1: "SIG1"})
+
+
+def _using(function: str, position: int) -> Instance:
+    """A module with one device that uses `position` as `function`."""
+    ref = FunctionRef(
+        prop=f"{function}s", position=position, flags=0, src=SourceRef("s", 1), function=function
+    )
+    device = replace(_device_needing("i2c"), bus=None, function_refs=[ref])
+    shield = Shield(name="sh", label="sh", plugs={"plug": "grove"}, devices=[device])
+    return Instance(name="i1", shield=shield, sockets={"plug": None})
+
+
+def test_scan_socket_nodes_reads_the_channel_maps() -> None:
+    found = {n.labels[0]: n.channels for n in scan_socket_nodes("f.dtsi", _CHANNEL_FRAGMENT)}
+    assert found == {
+        "both": {
+            "pwm": ChannelMap(2, [("GROVE_SIG0", "tcc0"), ("GROVE_SIG1", "tcc1")]),
+            "adc": ChannelMap(1, [("GROVE_SIG0", "adc0")]),
+        },
+        "first": {"pwm": ChannelMap(3, [("0", "pwm1")])},
+        "plain": {},
+    }
+
+
+def test_channel_map_rows_may_share_one_pair_of_brackets() -> None:
+    one = _CHANNEL_FRAGMENT.replace("1 0>, /*", "1 0 /*").replace("<GROVE_SIG1", "GROVE_SIG1")
+    assert one != _CHANNEL_FRAGMENT
+    both = next(scan_socket_nodes("f.dtsi", one))
+    assert both.channels["pwm"].rows == [("GROVE_SIG0", "tcc0"), ("GROVE_SIG1", "tcc1")]
+
+
+def test_only_sockets_that_route_the_position_are_offered_for_pwm_and_adc() -> None:
+    board = census_board(_native("b", "soc"), [("f.dtsi", _CHANNEL_FRAGMENT)])[0]
+    types = {"grove": _grove()}
+
+    def offered(function: str, position: int) -> list[str]:
+        rig = Rig(name="r", instances=[_using(function, position)])
+        return [label for c in socket_choices(rig, types, board) for label in c.sockets]
+
+    assert offered("gpio", 0) == ["both", "first", "plain"]
+    assert offered("pwm", 0) == ["both", "first"]
+    assert offered("pwm", 1) == ["both"]
+    assert offered("adc", 0) == ["both"]
+    assert offered("adc", 1) == []
+
+
+def test_boards_for_refuses_a_named_socket_without_the_function() -> None:
+    boards = census_board(_native("b", "soc"), [("f.dtsi", _CHANNEL_FRAGMENT)])
+    for label, conforms in (("first", True), ("plain", False)):
+        rig = Rig(name="r", instances=[replace(_using("pwm", 0), sockets={"plug": label})])
+        verdict = boards_for(rig, {"grove": _grove()}, boards)[0]
+        assert verdict.conforms is conforms, label
+
+
+def test_a_channel_map_row_that_cannot_be_read_rules_nothing_out() -> None:
+    text = _CHANNEL_FRAGMENT.replace("GROVE_SIG1 0 &tcc1", "OTHER_NAME 0 &tcc1")
+    board = census_board(_native("b", "soc"), [("f.dtsi", text)])[0]
+    assert set(with_channels(board, {"grove": _grove()}).sockets["both"].pwm_map) == {0, 1}
