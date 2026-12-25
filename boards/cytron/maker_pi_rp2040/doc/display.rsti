@@ -1,8 +1,8 @@
-This samples and test applications are only applicable together with the
-|Waveshare 2.4 LCD| shield. This LCD module have to connected by free wiring.
+These samples and test applications are only applicable together with the
+|Waveshare 2.4 LCD| shield. This LCD module has to be connected by free wiring.
 
 Connect the |Waveshare 2.4 LCD| module by free wiring to the |Grove connectors|.
-Following module's pin assignments for *Grove System*.
+The module's pin assignments for *Grove System* are as follows.
 
 .. list-table::
    :align: center
