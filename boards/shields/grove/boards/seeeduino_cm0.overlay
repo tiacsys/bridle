@@ -7,6 +7,7 @@
 
 /delete-node/ &grove_laced_if_cm0;
 /delete-node/ &grove_uart_header;
+/delete-node/ &grove_uart_socket;
 
 /* remove Grove serial from board level, not usable anymore */
 
