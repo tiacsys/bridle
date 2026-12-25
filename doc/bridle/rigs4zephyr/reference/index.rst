@@ -14,5 +14,6 @@ Facts to look up.
    promotion
    shield-template
    board-socket
+   boards
    glossary
    api/index

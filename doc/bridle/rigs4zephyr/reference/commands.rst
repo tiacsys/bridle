@@ -135,7 +135,8 @@ shield that plugs a connector type the module defines.
    Boards with sockets in their own devicetree are found, and so are
    :term:`board extension`\ s that add them. The socket nodes have to be in a
    :file:`.dts` or :file:`.dtsi` file in the same directory as the
-   :file:`board.yml`.
+   :file:`board.yml`. :ref:`rigs4zephyr_reference_boards` lists the boards in
+   bridle.
 
    **This is not a promise that the rig builds on a listed board.** GPIO
    position routing, PWM and ADC channels, chip-select allocation, address
