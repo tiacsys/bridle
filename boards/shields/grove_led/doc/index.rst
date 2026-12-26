@@ -6,11 +6,10 @@
 Grove LED Shields
 #################
 
-Bridle supports a couple of different LED shields carrying Seeed Studio
-`Grove System`_ connectors. Please download and read through the
-`Preface - Getting Started`_ and `Introduction to Grove`_ before
-use the product. Also have a look on the SiPEED Wiki page about the
-`Grove standard interfaces`_.
+Bridle supports several LED modules by Seeed Studio with a `Grove System`_
+connector. Please read through the `Preface - Getting Started`_ and the
+`Introduction to Grove`_ before you use them. Also have a look at the SiPEED
+Wiki page about the `Grove standard interfaces`_.
 
 Seeed Studio LED Shields
 ************************
@@ -18,8 +17,7 @@ Seeed Studio LED Shields
 Variants and Versions
 =====================
 
-Here find the comparison between various variants and versions of Seeed Studio
-LED Shields:
+This table compares the variants and versions of the Seeed Studio LED Shields:
 
 +-----------------------+-----------------+----------------------------+------------+--------------------------------+
 | Parameter             | LED Button V1.0 | LED Socket Kit V1.3 / V1.0 | LED V1.1   | Variable Color LED V1.1 / V1.0 |

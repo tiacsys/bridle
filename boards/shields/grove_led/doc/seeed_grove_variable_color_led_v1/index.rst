@@ -6,14 +6,16 @@
 Grove Variable Color LED V1.1 and V1.0
 ######################################
 
+Overview
+********
+
 **Model:** 101020472, 104020001
 
 The `Grove Variable Color LED V1.1`_ or `Grove Variable Color LED V1.0`_ is an
-RGB LED module in Grove form factor, the LED size is 8mm. It operates at 5V DC
-only. The three resistances RED, GREEN and BLUE on the module control the R, G
-and B channels respectively. By adjusting the three adjustable resistances, it
-can turn out the variable color. With V1.1 a logic IC was add to avoid power
-supply issues.
+RGB LED module in Grove form factor. The LED has a size of 8 mm. The module
+operates at 5V DC only. Its three adjustable resistors RED, GREEN and BLUE
+control the color channels and so set the color. V1.1 adds a logic IC to avoid
+power supply issues.
 
 .. figure:: seeed_grove_variable_color_led_v1.jpg
    :align: center
@@ -22,7 +24,7 @@ supply issues.
 Pinout Diagram
 ==============
 
-The pinout of Grove Variable Color LED following the `Grove Digital Layout`_.
+The pinout of the Grove Variable Color LED follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |
@@ -39,7 +41,7 @@ The pinout of Grove Variable Color LED following the `Grove Digital Layout`_.
 Hardware
 ========
 
-When input pin is logic HIGH, the RGB LED will light up.
+The LED lights up when the input signal is HIGH.
 
 - `Grove Variable Color LED V1.1 Eagle Files and Schematic`_
 - `Grove Variable Color LED V1.0 Eagle Files`_
