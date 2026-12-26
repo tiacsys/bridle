@@ -232,6 +232,7 @@ emits it for ``seeeduino_lotus``:
            };
            leds {
                    compatible = "gpio-leds";
+                   status = "okay";
                    led_status_gl_led: led_status_gl_led {
                            label = "led_status_gl_led";
                            gpios = <&grove_a0 0 0x0>;      /* SIG0 */
@@ -248,7 +249,9 @@ also makes its own node if the board's is disabled, because Zephyr would
 ignore entries in it.
 
 Entries that join a node of the board also get its settings, such as the
-``debounce-interval-ms`` of a ``gpio-keys`` node.
+``debounce-interval-ms`` of a ``gpio-keys`` node. ``rigc`` enables the node,
+because the overlay of an application may have disabled it. The board's own
+entries in it are then enabled, too.
 
 The merging happens only at emission. Each entry is still its own device
 in the model, so net and conflict analysis are unaffected. There is one

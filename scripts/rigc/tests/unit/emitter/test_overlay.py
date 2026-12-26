@@ -175,7 +175,8 @@ def test_a_collection_does_not_clash_with_one_of_the_board() -> None:
 
 
 def test_a_collection_joins_the_boards_own_node() -> None:
-    """Reopened by path, at any depth. A compatible the board has no node for
+    """Reopened by path, at any depth, and enabled: the overlay of an
+    application may have disabled it. A compatible the board has no node for
     still gets one from rigc."""
     ref = FunctionRef(prop="gpios", position=0, flags=0, src=_SRC, function="gpio")
     devs = [
@@ -190,12 +191,17 @@ def test_a_collection_joins_the_boards_own_node() -> None:
         return render_overlay(rig, s, {"t": _ctype()})
 
     text = render("/leds")
-    assert '\n\tleds {\n\t\tcompatible = "gpio-leds";\n\t\ti1_led: i1_led {\n' in text
+    assert (
+        '\n\tleds {\n\t\tcompatible = "gpio-leds";\n\t\tstatus = "okay";\n\t\ti1_led: i1_led {\n'
+        in text
+    )
     assert "rig_gpio_leds" not in text
     assert "\trig_gpio_keys: rig_gpio_keys {" in text
 
     text = render("/panel/leds")
-    assert '\n\tpanel {\n\t\tleds {\n\t\t\tcompatible = "gpio-leds";\n' in text
+    assert (
+        '\n\tpanel {\n\t\tleds {\n\t\t\tcompatible = "gpio-leds";\n\t\t\tstatus = "okay";\n' in text
+    )
     assert text.count("{") == text.count("}")
 
 
