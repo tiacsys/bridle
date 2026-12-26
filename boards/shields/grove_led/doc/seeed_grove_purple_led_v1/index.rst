@@ -12,7 +12,8 @@ Overview
 **Model:** 104020002
 
 The `Grove LED`_ is the simplest standard LED module in Grove form factor with
-adjustable LED orientation. In V1.1 the LED size is 3mm and was 5mm in V1.0.
+adjustable LED orientation. The LED has a size of 3 mm in V1.1, and of 5 mm in
+V1.0.
 
 .. figure:: seeed_grove_purple_led_v1.jpg
    :align: center
@@ -21,7 +22,7 @@ adjustable LED orientation. In V1.1 the LED size is 3mm and was 5mm in V1.0.
 Pinout Diagram
 ==============
 
-The pinout of Grove LED following the `Grove Digital Layout`_.
+The pinout of the Grove LED follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |
@@ -38,7 +39,7 @@ The pinout of Grove LED following the `Grove Digital Layout`_.
 Hardware
 ========
 
-When input pin is logic HIGH, the LED will light up.
+The LED lights up when the input signal is HIGH.
 
 - `Grove LED V1.0 Eagle Files, Schematic and Layout`_
 

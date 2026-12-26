@@ -36,7 +36,6 @@ KNOWN = [
     "boards/tiac/coffeecaller/doc",
     "doc/bridle/app_boards.rst",
     "doc/bridle/rigs4zephyr/explanation/why-rigs.rst",
-    "tests/shields/grove_led",
     "tests/shields/x_grove_testbed",
 ]
 

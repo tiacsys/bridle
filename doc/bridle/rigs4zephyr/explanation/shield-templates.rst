@@ -227,7 +227,7 @@ emits it for ``seeeduino_lotus``:
                    btn_stop_gb_key: btn_stop_gb_key {
                            label = "btn_stop_gb_key";
                            zephyr,code = <INPUT_KEY_1>;
-                           gpios = <&grove_d6 0 0x21>;     /* SIG0 inverted */
+                           gpios = <&grove_d6 0 0x20>;     /* SIG0 */
                    };
            };
            leds {

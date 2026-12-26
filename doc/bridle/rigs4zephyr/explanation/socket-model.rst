@@ -225,7 +225,7 @@ A plug declares no cell counts at all (``lang-shield-plug-cells``). A
 position reference through a plug always uses the generic count for its
 function: two cells for GPIO, three for PWM, one for ADC.
 ``grove_pwm_led`` writes
-``pwms = <&gpl_plug GROVE_SIG0 20000000 PWM_POLARITY_NORMAL>``, and
+``pwms = <&gpwm_plug GROVE_SIG0 20000000 PWM_POLARITY_NORMAL>``, and
 ``rigc`` translates the reference into the socket's form. That translation
 is how the three cells in the shield became the two cells shown above: the
 Lotus socket has no flags cell. If a shield puts a nonzero flags value on
