@@ -12,8 +12,8 @@ Overview
 **Model:** 101020003, 111020000
 
 The `Grove Button V1.2`_ or `Grove Button V1.0`_ is a momentary push button
-module in Grove form factor. With V1.2 an additional series resistance in the
-signal line was added and also the pull down resistance was reduced.
+module in Grove form factor. V1.2 adds a series resistor in the signal
+line and has a smaller pull-down resistor.
 
 .. figure:: seeed_grove_button_v1.jpg
    :align: center
@@ -22,7 +22,7 @@ signal line was added and also the pull down resistance was reduced.
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove Digital Layout`_.
+The pinout of the Grove Button follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |

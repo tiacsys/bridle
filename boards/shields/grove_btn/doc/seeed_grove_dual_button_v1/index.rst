@@ -11,9 +11,9 @@ Overview
 
 **Model:** 111020103 (r/g/b/w)
 
-The `Grove Dual Button V1.0`_ includes 2 buttons, controls two signal channel
-with one module. Both buttons are low active and drives high in dormant state
-by an pull up resistance.
+The `Grove Dual Button V1.0`_ has two buttons, each with its own signal line.
+Both buttons are active low, and a pull-up resistor keeps the signals HIGH
+while the buttons are released.
 
 .. figure:: seeed_grove_dual_button_v1.jpg
    :align: center
@@ -22,7 +22,7 @@ by an pull up resistance.
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove Digital Layout`_.
+The pinout of the Grove Dual Button follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |
@@ -39,7 +39,7 @@ The pinout of Grove Button following the `Grove Digital Layout`_.
 Hardware
 ========
 
-The button outputs (Dn or Dn+1) a LOW signal when pressed,
+Each button outputs a LOW signal (Dn or Dn+1) when pressed,
 and HIGH when released.
 
 - `Grove Dual Button V1.0 Eagle Files, Schematic and Layout`_

@@ -11,11 +11,11 @@ Overview
 
 **Model:** 111020044 (r), 111020045 (y), 111020046 (b)
 
-The `Grove LED Button V1.0`_ is a combined module of either yellow, blue
-or red LED with a momentary and tactile push button in Grove form factor.
-It uses a N-Channel MOSFET to control the LED to ensure the high switching
-speed and a low current consumption. The button is low active and drives
-high in dormant state by an pull up resistance.
+The `Grove LED Button V1.0`_ combines a yellow, blue or red LED with a
+momentary tactile push button in Grove form factor. An N-channel MOSFET
+controls the LED, for a high switching speed and a low current consumption.
+The button is active low, and a pull-up resistor keeps the signal HIGH while
+the button is released.
 
 .. figure:: seeed_grove_led_button_v1.jpg
    :align: center
@@ -24,7 +24,7 @@ high in dormant state by an pull up resistance.
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove Digital Layout`_.
+The pinout of the Grove LED Button follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |
@@ -41,7 +41,7 @@ The pinout of Grove Button following the `Grove Digital Layout`_.
 Hardware
 ========
 
-The button outputs (Dn+1) a LOW signal when pressed, and HIGH when released.
+The button outputs a LOW signal (Dn+1) when pressed, and HIGH when released.
 
 - `Grove LED Button V1.0 Eagle Files, Schematic and Layout`_
 
