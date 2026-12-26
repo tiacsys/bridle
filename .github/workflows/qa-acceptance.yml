@@ -158,16 +158,6 @@ jobs:
       - name: Build integration tests for shields and snippets
         working-directory: workspace
         run: |
-          #
-          # Disabled in the meantime because the execution time is still
-          # too high (up to about 45 min):
-          #
-          # --> Grove Button Shields, ~640% more time (~550 more tests)
-          # --testsuite-root bridle/tests/shields/grove_btn_legacy/dts_bindings \
-          #
-          # --> Grove LED Shields, ~880% more time (~890 more tests)
-          # --testsuite-root bridle/tests/shields/grove_led_legacy/dts_bindings \
-          #
           west twister --verbose --jobs 4 \
             --outdir twister-out --no-clean --inline-logs \
             --integration --cmake-only \
