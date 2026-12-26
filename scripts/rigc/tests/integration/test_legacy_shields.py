@@ -33,7 +33,6 @@ KNOWN = [
     "boards/nologo/mini_usb_rp2350/doc",
     "boards/shields/tcs_604_ard",
     "boards/shields/x_grove_testbed",
-    "boards/tiac/coffeecaller/doc",
     "doc/bridle/app_boards.rst",
     "doc/bridle/rigs4zephyr/explanation/why-rigs.rst",
     "tests/shields/x_grove_testbed",
