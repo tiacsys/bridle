@@ -54,6 +54,52 @@
 		};
 	};
 
+	/*
+	 * One setting per PWM pin of the Grove sockets. No driver uses them: rigc
+	 * copies the ones that a rig needs into the states above.
+	 */
+	grove_pwm_pa14: grove_pwm_pa14 {
+		group1 {
+			pinmux = <PA14F_TCC0_WO4>;	/* D2 */
+		};
+	};
+
+	grove_pwm_pa9: grove_pwm_pa9 {
+		group1 {
+			pinmux = <PA9E_TCC0_WO1>;	/* D3 */
+		};
+	};
+
+	grove_pwm_pa8: grove_pwm_pa8 {
+		group1 {
+			pinmux = <PA8E_TCC0_WO0>;	/* D4 */
+		};
+	};
+
+	grove_pwm_pa15: grove_pwm_pa15 {
+		group1 {
+			pinmux = <PA15F_TCC0_WO5>;	/* D5 */
+		};
+	};
+
+	grove_pwm_pa20: grove_pwm_pa20 {
+		group1 {
+			pinmux = <PA20F_TCC0_WO6>;	/* D6 */
+		};
+	};
+
+	grove_pwm_pa21: grove_pwm_pa21 {
+		group1 {
+			pinmux = <PA21F_TCC0_WO7>;	/* D7 */
+		};
+	};
+
+	grove_pwm_pa6: grove_pwm_pa6 {
+		group1 {
+			pinmux = <PA6E_TCC1_WO0>;	/* D8 */
+		};
+	};
+
 	dac_default: dac_default {
 		group1 {
 			pinmux = <PA3B_ADC_DAC_VRFEA>,

@@ -82,21 +82,15 @@ Pin Control
 ===========
 
 A PWM signal reaches a pin only if the pin control settings connect the two. The
-Seeeduino Lotus leaves these settings empty for TCC0, because they depend on the
-sockets in use. So the rig has a file of its own for them,
-:bridle_file:`lotus_pwm_led.overlay <boards/rigs/lotus_pwm_led/lotus_pwm_led.overlay>`:
-
-.. literalinclude:: ../lotus_pwm_led.overlay
-   :language: devicetree
-   :start-at: #include
-
-The build adds the overlay by itself, because it has the name of the rig.
+rig does not have to do this: the Seeeduino Lotus has a setting for each PWM pin of
+its sockets, and the build applies the ones for ``grove_d2`` and ``grove_d3``. You
+find the result in :file:`rig/rig-gen.overlay` in the build folder.
 
 Using Other Sockets
 ===================
 
-If you move an LED to another socket, change two files: the socket in
-:file:`lotus_pwm_led.yml`, and the pin in :file:`lotus_pwm_led.overlay`.
+If you move an LED to another socket, change the socket in
+:file:`lotus_pwm_led.yml`.
 
 Each LED needs a PWM channel of its own. Two sockets can share a channel: the
 sockets ``grove_d2`` and ``grove_d4`` both use channel 0 of TCC0, so they cannot

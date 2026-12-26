@@ -29,7 +29,6 @@ from harness import REPO_ROOT
 KNOWN = [
     ".github/workflows/qa-acceptance.yml",
     "boards/jsed/picoboy_color_plus/doc",
-    "boards/nologo/mini_usb_rp2040/doc",
     "boards/nologo/mini_usb_rp2350/doc",
     "boards/shields/tcs_604_ard",
     "boards/shields/x_grove_testbed",

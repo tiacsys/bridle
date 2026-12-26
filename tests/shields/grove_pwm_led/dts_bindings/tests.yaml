@@ -13,3 +13,12 @@ tests:
     integration_platforms:
       - seeeduino_lotus/samd21g18a
     extra_args: RIG=lotus_pwm_led
+  # A rig without files of its own, on a board with another pin control layout
+  shields.grove_pwm_led.d17:
+    platform_allow: mini_usb_rp2040
+    integration_platforms:
+      - mini_usb_rp2040
+    extra_args: RIG=grove_pwm_led
+    extra_configs:
+      - CONFIG_PWM=y
+      - CONFIG_LED=y
