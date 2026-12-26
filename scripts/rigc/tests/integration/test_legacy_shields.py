@@ -28,8 +28,6 @@ from harness import REPO_ROOT
 #: removing the shield gets harder: change the reference instead.
 KNOWN = [
     ".github/workflows/qa-acceptance.yml",
-    "boards/jsed/picoboy_color_plus/doc",
-    "boards/nologo/mini_usb_rp2350/doc",
     "boards/shields/tcs_604_ard",
     "boards/shields/x_grove_testbed",
     "doc/bridle/app_boards.rst",

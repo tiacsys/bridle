@@ -69,8 +69,7 @@ typed Grove :term:`socket`. :ref:`rigs4zephyr_reference_boards` lists them.
      - all Grove sockets
    * - ``grove_pwm_led``
      - dimmable
-     - Grove sockets with PWM, on the :ref:`seeeduino_lotus` ``grove_d2`` to
-       ``grove_d7``, on the :ref:`mini_usb_rp2040` ``grove_d17``
+     - all Grove sockets with PWM, see the page of your board
 
 Both shields use the signal SIG0, which is pin 1 of the connector. They work with
 :ref:`grove_led_socket_kit_v1`, :ref:`grove_purple_led_v1` and

@@ -13,8 +13,7 @@
  *
  * Only what the board routes by default is offered. GP26 and GP27 could be
  * I2C1, but that is disabled and their pin control selects the ADC. GP28 and
- * GP29 could be ADC channels 2 and 3, but they are routed to UART0. No PWM:
- * rigc cannot select the pin control for it.
+ * GP29 could be ADC channels 2 and 3, but they are routed to UART0.
  */
 
 #include <dt-bindings/connector/grove.h>
@@ -27,6 +26,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 17 0>,	/* SCL */
 			   <GROVE_SIG1 0 &gpio0 16 0>;	/* SDA */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 1 0 0>,	/* PWM0 channel B */
+			  <GROVE_SIG1 0 0 &pwm 0 0 0>;	/* PWM0 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp17>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp16>;
+
 		socket,i2c = <&i2c0>;
 	};
 	grove_d27: connector_grove_d27 {
@@ -36,6 +44,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 27 0>,	/* A1 */
 			   <GROVE_SIG1 0 &gpio0 26 0>;	/* A0 */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 11 0 0>,	/* PWM5 channel B */
+			  <GROVE_SIG1 0 0 &pwm 10 0 0>;	/* PWM5 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp27>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp26>;
+
 		#io-channel-cells = <1>;
 		io-channel-map-mask = <0xffffffff>;
 		io-channel-map-pass-thru = <0>;
@@ -49,6 +66,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 29 0>,	/* RX */
 			   <GROVE_SIG1 0 &gpio0 28 0>;	/* TX */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 13 0 0>,	/* PWM6 channel B */
+			  <GROVE_SIG1 0 0 &pwm 12 0 0>;	/* PWM6 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp29>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp28>;
+
 		socket,uart = <&uart0>;
 	};
 };

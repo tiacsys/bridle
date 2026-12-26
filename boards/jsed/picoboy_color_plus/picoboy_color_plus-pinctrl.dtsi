@@ -81,6 +81,22 @@
 		};
 	};
 
+	/*
+	 * One setting per PWM pin of the Grove sockets. No driver uses them: rigc
+	 * copies the ones that a rig needs into pwm_default.
+	 */
+	grove_pwm_gp20: grove_pwm_gp20 {
+		group20_pwm {
+			pinmux = <PWM_2A_P20>;	/* GP20: PWM2CHA (4) */
+		};
+	};
+
+	grove_pwm_gp21: grove_pwm_gp21 {
+		group21_pwm {
+			pinmux = <PWM_2B_P21>;	/* GP21: PWM2CHB (5) */
+		};
+	};
+
 	adc_default: adc_default {
 		group29_adc {
 			pinmux = <ADC_CH3_P29>;

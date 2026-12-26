@@ -263,12 +263,12 @@ Grove Sockets
      - I2C
      - PA23 (SCL)
      - PA22 (SDA)
-     - GPIO, I2C (SERCOM3)
+     - GPIO, PWM (TCC0), I2C (SERCOM3)
    * - ``grove_i2c_socket_2``
      - I2C
      - PA23 (SCL)
      - PA22 (SDA)
-     - GPIO, I2C (SERCOM3)
+     - GPIO, PWM (TCC0), I2C (SERCOM3)
    * - ``grove_uart_socket``
      - UART
      - PB23 (RX)
@@ -279,8 +279,8 @@ Neighboring digital and analog connectors share a pin, for example D2 and D3 sha
 PA9. The two I2C connectors share their pins, so modules on both of them need
 different I2C addresses.
 
-D2 and D4 share a PWM channel, and so do D3 and D5. A rig cannot use both pins of
-such a pair for PWM.
+The pins D2, D4 and PA22 (SDA) share a PWM channel, and so do D3, D5 and PA23 (SCL). A
+rig can use only one pin of each group for PWM.
 
 UART modules are accepted with a warning, but their devicetree nodes are not
 generated yet.

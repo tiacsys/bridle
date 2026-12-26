@@ -12,8 +12,7 @@
  * "grove_uart_header" and "grove_i2c_header" labels of the existing nodes.
  *
  * Only what the board routes by default is offered. GP26 and GP27 could be
- * I2C1, but that is disabled and their pin control selects the ADC. No PWM:
- * rigc cannot select the pin control for it.
+ * I2C1, but that is disabled and their pin control selects the ADC.
  */
 
 #include <dt-bindings/connector/grove.h>
@@ -26,6 +25,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 1 0>,	/* RX */
 			   <GROVE_SIG1 0 &gpio0 0 0>;	/* TX */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 1 0 0>,	/* PWM0 channel B */
+			  <GROVE_SIG1 0 0 &pwm 0 0 0>;	/* PWM0 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp1>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp0>;
+
 		socket,uart = <&uart0>;
 	};
 	grove_d3: connector_grove_d3 {
@@ -35,6 +43,14 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 3 0>,	/* SPI0 TX */
 			   <GROVE_SIG1 0 &gpio0 2 0>;	/* SPI0 SCK */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 3 0 0>,	/* PWM1 channel B */
+			  <GROVE_SIG1 0 0 &pwm 2 0 0>;	/* PWM1 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp3>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp2>;
 	};
 	grove_d5: connector_grove_d5 {
 		compatible = "socket,grove";
@@ -43,6 +59,14 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 5 0>,	/* SPI0 CSn */
 			   <GROVE_SIG1 0 &gpio0 4 0>;	/* SPI0 RX */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 5 0 0>,	/* PWM2 channel B */
+			  <GROVE_SIG1 0 0 &pwm 4 0 0>;	/* PWM2 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp5>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp4>;
 	};
 	grove_d17: grove_i2c_socket: connector_grove_d17 {
 		compatible = "socket,grove";
@@ -51,6 +75,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 17 0>,	/* SCL */
 			   <GROVE_SIG1 0 &gpio0 16 0>;	/* SDA */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 1 0 0>,	/* PWM0 channel B */
+			  <GROVE_SIG1 0 0 &pwm 0 0 0>;	/* PWM0 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp17>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp16>;
+
 		socket,i2c = <&i2c0>;
 	};
 	grove_d26: connector_grove_d26 {
@@ -60,6 +93,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 26 0>,	/* A0 */
 			   <GROVE_SIG1 0 &gpio0 6 0>;	/* D6 */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 10 0 0>,	/* PWM5 channel A */
+			  <GROVE_SIG1 0 0 &pwm 6 0 0>;	/* PWM3 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp26>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp6>;
+
 		#io-channel-cells = <1>;
 		io-channel-map-mask = <0xffffffff>;
 		io-channel-map-pass-thru = <0>;
@@ -72,6 +114,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 27 0>,	/* A1 */
 			   <GROVE_SIG1 0 &gpio0 26 0>;	/* A0 */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 11 0 0>,	/* PWM5 channel B */
+			  <GROVE_SIG1 0 0 &pwm 10 0 0>;	/* PWM5 channel A */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp27>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp26>;
+
 		#io-channel-cells = <1>;
 		io-channel-map-mask = <0xffffffff>;
 		io-channel-map-pass-thru = <0>;
@@ -85,6 +136,15 @@
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &gpio0 28 0>,	/* A2 */
 			   <GROVE_SIG1 0 &gpio0 7 0>;	/* D7, on-board LED */
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 0 &pwm 12 0 0>,	/* PWM6 channel A */
+			  <GROVE_SIG1 0 0 &pwm 7 0 0>;	/* PWM3 channel B */
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_gp28>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_gp7>;
+
 		#io-channel-cells = <1>;
 		io-channel-map-mask = <0xffffffff>;
 		io-channel-map-pass-thru = <0>;

@@ -243,37 +243,37 @@ Grove Sockets
      - Grove 1
      - GP1 (RX)
      - GP0 (TX)
-     - GPIO, UART (UART0)
+     - GPIO, PWM (PWM0), UART (UART0)
    * - ``grove_d3``
      - Grove 2
      - GP3
      - GP2
-     - GPIO
+     - GPIO, PWM (PWM1)
    * - ``grove_d5``
      - Grove 3
      - GP5
      - GP4
-     - GPIO
+     - GPIO, PWM (PWM2)
    * - ``grove_d17``
      - Grove 4
      - GP17 (SCL)
      - GP16 (SDA)
-     - GPIO, I2C (I2C0)
+     - GPIO, PWM (PWM0), I2C (I2C0)
    * - ``grove_d26``
      - Grove 5
      - GP26 (A0)
      - GP6
-     - GPIO, ADC on SIG0
+     - GPIO, PWM (PWM5 and PWM3), ADC on SIG0
    * - ``grove_d27``
      - Grove 6
      - GP27 (A1)
      - GP26 (A0)
-     - GPIO, ADC
+     - GPIO, PWM (PWM5), ADC
    * - ``grove_d28``
      - Grove 7
      - GP28 (A2)
      - GP7
-     - GPIO, ADC on SIG0
+     - GPIO, PWM (PWM6 and PWM3), ADC on SIG0
 
 Two of the sockets can also be addressed by their bus: ``grove_d1`` as
 ``grove_uart_socket`` and ``grove_d17`` as ``grove_i2c_socket``.
@@ -288,7 +288,12 @@ Some pins have a second use:
 - GP7 on ``grove_d28`` also drives the on-board LED.
 
 UART modules are accepted with a warning, but their devicetree nodes are not
-generated yet. PWM is not available on the sockets yet.
+generated yet.
+
+Some PWM signals share a channel, so only one of them can be used: ``grove_d1`` with
+``grove_d17``, ``grove_d26`` and ``grove_d27`` with the motors, and SIG0 of
+``grove_d28`` with a servo. Signals from the same PWM slice, like PWM0, have the same
+period.
 
 For example, to build for a Grove LED on ``grove_d17``:
 
