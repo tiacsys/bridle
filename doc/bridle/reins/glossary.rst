@@ -16,6 +16,14 @@ These terms have a fixed meaning in Reins.
       Memory of an app that all its pages share.
       It exists all the time and survives page changes.
 
+   back stack
+      The pages to which the user can go back.
+      It contains only names and arguments, the pages themselves are closed.
+
+   backend
+      The connection between Reins and a graphics library.
+      Every image has exactly one, selected in Kconfig.
+
    default page
       The page that opens when only the app is named, for example ``bake`` instead of ``bake/main``.
 
@@ -32,3 +40,7 @@ These terms have a fixed meaning in Reins.
 
    startup handler
       A function of the product that runs before the home page opens.
+
+   UI thread
+      The only thread that runs the callbacks of pages.
+      The backend provides it.
