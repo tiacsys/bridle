@@ -62,46 +62,6 @@ Sensor Shields:
 
    **/index
 
-Utilization
-***********
-
-Requirements
-============
-
-This shield can only be used with a development board or shield that provides
-a configuration for `Grove System`_ connectors with `Grove I2C Layout`_
-and defines a device tree phandle ``grove_i2c``.
-
-Programming
-===========
-
-Set ``-DSHIELD=grove_sens_X`` when you invoke ``west build``, wherein ``X``
-corresponds to the exact sensor type. For example:
-
-#. :ref:`grove_base_shield_v2` on |zephyr:board:mimxrt1060_evk|
-   for **Grove BME280 Sensor**:
-
-   .. zephyr-app-commands::
-      :app: bridle/samples/helloshell
-      :build-dir: helloshell-seeed_grove_base_v2-grove_sens_bme280
-      :board: mimxrt1060_evk@B/mimxrt1062/qspi
-      :shield: "seeed_grove_base_v2 grove_sens_bme280"
-      :goals: flash
-      :west-args: -p
-      :host-os: unix
-
-#. :ref:`grove_base_shield_v13` or :ref:`grove_base_shield_v12` on
-   |zephyr:board:mimxrt1060_evk| for **Grove BMP280 Sensor**:
-
-   .. zephyr-app-commands::
-      :app: bridle/samples/helloshell
-      :build-dir: helloshell-seeed_grove_base_v1-grove_sens_bmp280
-      :board: mimxrt1060_evk@B/mimxrt1062/qspi
-      :shield: "seeed_grove_base_v1 grove_sens_bmp280"
-      :goals: flash
-      :west-args: -p
-      :host-os: unix
-
 References
 **********
 
