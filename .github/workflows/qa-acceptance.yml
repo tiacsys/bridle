@@ -166,7 +166,7 @@ jobs:
           # --testsuite-root bridle/tests/shields/grove_btn_legacy/dts_bindings \
           #
           # --> Grove LED Shields, ~880% more time (~890 more tests)
-          # --testsuite-root bridle/tests/shields/grove_led/dts_bindings \
+          # --testsuite-root bridle/tests/shields/grove_led_legacy/dts_bindings \
           #
           west twister --verbose --jobs 4 \
             --outdir twister-out --no-clean --inline-logs \
