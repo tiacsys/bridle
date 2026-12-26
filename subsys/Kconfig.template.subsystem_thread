@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Usage:
+# This template defines the options for the thread of a subsystem. Include it
+# in addition to Kconfig.template.subsystem, and only when the subsystem has a
+# thread of its own.
+#
+# The arguments "subsys" and "subsys-str" are the same as there, and are still
+# set when this template directly follows it.
+#
+# The following options are defined:
+#	- $(subsys)_THREAD_STACK_SIZE
+#	- $(subsys)_THREAD_PRIORITY
+#
+# To use another default, define the option with only a "default" line before
+# the template is included. Put it inside "if $(subsys)", otherwise the option
+# also exists when the subsystem is disabled.
+
+if $(subsys)
+
+config $(subsys)_THREAD_STACK_SIZE
+	int "$(subsys-str) thread stack size"
+	default 1024
+	help
+	  Stack size of the thread of this subsystem, in bytes.
+
+config $(subsys)_THREAD_PRIORITY
+	int "$(subsys-str) thread priority"
+	default 10
+	help
+	  Priority of the thread of this subsystem. A lower number is more
+	  important. Threads with a negative priority are cooperative.
+
+endif # $(subsys)
