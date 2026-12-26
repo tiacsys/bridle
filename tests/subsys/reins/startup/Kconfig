@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Bridle Reins startup test"
+
+config TEST_BROKEN_DEFAULT_PAGE
+	bool "Add an app whose default page does not exist"
+
+config TEST_BROKEN_OPEN
+	bool "Add a page without an open callback"
+
+config TEST_APP_WITHOUT_TITLE
+	bool "Add an app without a title"
+
+config TEST_PAGE_WITHOUT_TITLE
+	bool "Add a page without a title"
+
+source "Kconfig.zephyr"
