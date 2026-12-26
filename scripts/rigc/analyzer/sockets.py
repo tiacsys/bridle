@@ -28,12 +28,24 @@ later pass already skips a missing entry rather than aborting.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from ..buskind import bus_kind_of, is_bus_kind
 from ..diag import Diagnostic, SourceRef, error
-from ..model import Board, BoardSocket, BusRef, ConnectorType, ExposedSocket, Instance, Rig
+from ..model import (
+    RIG_BOARDS_DIR,
+    Board,
+    BoardSocket,
+    BusRef,
+    ConnectorType,
+    ExposedSocket,
+    Instance,
+    Rig,
+    RigSocket,
+    SocketAssignment,
+)
 
 log = logging.getLogger(__name__)
 
@@ -388,17 +400,81 @@ def _subject(inst: Instance, slot: str) -> str:
     return f"instance '{inst.name}'"
 
 
+def plain_board_name(board: str) -> str:
+    """A board name or target without revision and qualifiers, which is how
+    a rig names its files per board."""
+    return re.split("[@/]", board, maxsplit=1)[0]
+
+
+def declared_socket_candidates(rig: Rig, board: Board, decl: RigSocket) -> list[str]:
+    """The sockets of `board` that `decl` could be, in the board's order:
+    the assigned one alone if there is an assignment, else the one with
+    the same name, else all of the same type. Exactly one candidate means
+    `decl` is resolved. An assignment is returned as written, even if the
+    board has no such socket. Pure over its arguments."""
+    assigned = _assignment(rig, board, decl)
+    if assigned is not None:
+        return [assigned.label]
+    if board.resolve(decl.name) is not None:
+        return [decl.name]
+    return [s.label for s in board.sockets.values() if mating_ok(decl.type_name, s.type_name)]
+
+
+def _assignment(rig: Rig, board: Board, decl: RigSocket) -> SocketAssignment | None:
+    per_board = rig.board_sockets.get(plain_board_name(board.name), {})
+    return rig.socket_options.get(decl.name) or per_board.get(decl.name)
+
+
+def _resolve_declared_socket(
+    state: _ResolveState, inst: Instance, subject: str, decl: RigSocket
+) -> BoardSocket | None:
+    """The socket of the board that `decl` stands for, or None with a
+    diagnostic: never a guess, as in `_infer_socket`."""
+    rig, board = state.rig, state.board
+    board_name = plain_board_name(board.name)
+    assigned = _assignment(rig, board, decl)
+    candidates = declared_socket_candidates(rig, board, decl)
+    refs = [src for src in (inst.src, decl.src) if src]
+    sockets = f"sockets of {board.name}: " + ", ".join(
+        f"{s.label} ({s.type_name})" for s in board.sockets.values()
+    )
+    needs = f"{subject}: needs the {decl.type_name} socket '{decl.name}' of the rig"
+    if len(candidates) == 1:
+        socket = board.resolve(candidates[0])
+        if socket is None:
+            problem = f"which is '{candidates[0]}', but board '{board.name}' has no such socket"
+        elif not mating_ok(decl.type_name, socket.type_name):
+            problem = f"but '{socket.label}' of board '{board.name}' is of type {socket.type_name}"
+        else:
+            return socket
+        if assigned is not None and assigned.src is not None:
+            refs.append(assigned.src)
+        message = f"{needs}, {problem}\n{sockets}"
+    elif not candidates:
+        message = f"{needs}, but board '{board.name}' has no socket of this type\n{sockets}"
+    else:
+        message = (
+            f"{needs}, but board '{board.name}' has more than one\n"
+            f"candidates: {', '.join(candidates)}\n"
+            f"assign one in {RIG_BOARDS_DIR}/{board_name}.yml of the rig, or with "
+            f"-DRIG={rig.name}:{decl.name}=<socket>"
+        )
+    state.diags.append(error("phys-socket", message, tuple(refs)))
+    return None
+
+
 @dataclass
 class _ResolveState:
     """The mutable working state one `resolve_sockets` call threads
-    through its recursion: the board and instance-by-name lookup every
-    call needs, the diagnostics collected so far, and the socket/scope
+    through its recursion: the rig, the board and instance-by-name lookup
+    every call needs, the diagnostics collected so far, and the socket/scope
     maps being built (memoized as resolution proceeds, so a socket
     resolved once is never resolved twice). NOT this pass's own
     returned value -- `resolve_sockets` assembles a fresh
     `SocketResolution` from `sockets`/`scopes` once resolution is
     complete, so no caller ever sees this state directly."""
 
+    rig: Rig
     board: Board
     by_name: dict[str, Instance]
     diags: list[Diagnostic] = field(default_factory=list)
@@ -532,16 +608,21 @@ def _resolve_one(
     plug_type = inst.shield.plugs[slot]
     if ref is None:  # inferred board socket
         socket = _infer_socket(state, inst, slot, plug_type)
+    elif ref in state.rig.sockets:
+        socket = _resolve_declared_socket(state, inst, subject, state.rig.sockets[ref])
     elif "." not in ref:  # board socket
         socket = board.resolve(ref)
         if socket is None:
+            names = ", ".join(state.rig.sockets)
+            declared = f"\nsockets of the rig: {names}" if names else ""
             state.diags.append(
                 error(
                     "phys-socket",
                     f"{subject}: board '{board.name}' has no socket "
                     f"'{ref}'\n"
                     f"sockets of {board.name}: "
-                    + ", ".join(f"{s.label} ({s.type_name})" for s in board.sockets.values()),
+                    + ", ".join(f"{s.label} ({s.type_name})" for s in board.sockets.values())
+                    + declared,
                     (inst.src,) if inst.src else (),
                 )
             )
@@ -665,7 +746,7 @@ def resolve_sockets(
     exactly one slot -- its name is read from `shield.plugs`, never
     assumed to be "plug" -- so it iterates exactly once and this order
     is trivially stable for it."""
-    state = _ResolveState(board=board, by_name={i.name: i for i in rig.instances})
+    state = _ResolveState(rig=rig, board=board, by_name={i.name: i for i in rig.instances})
     diags = state.diags
     sockets = state.sockets
     # keyed by the RESOLVED socket's own label, never the reference string

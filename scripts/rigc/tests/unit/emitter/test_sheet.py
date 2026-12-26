@@ -22,6 +22,7 @@ from rigc.model import (
     Instance,
     Jumper,
     Rig,
+    RigSocket,
     Shield,
     Strap,
     Wire,
@@ -131,6 +132,20 @@ def test_socket_assignment_row_shows_the_declared_string_when_one_was_given() ->
     text = render_sheet(rig, s, {}, workdir="/does-not-matter")
 
     assert "| i1 | sh | arduino_r3 |" in text
+
+
+def test_socket_assignment_row_resolves_a_socket_the_rig_declares() -> None:
+    shield = Shield(name="sh", label="sh", plugs={"plug": "t"})
+    inst = Instance(name="i1", shield=shield, sockets={"plug": "button_socket"})
+    rig = Rig(
+        name="r", instances=[inst], sockets={"button_socket": RigSocket("button_socket", "t")}
+    )
+    socket = BoardSocket(label="grove_d3", path="/d3", type_name="t", gpio_map={}, buses={})
+    s = Solved(sockets={"i1": {"plug": socket}})
+
+    text = render_sheet(rig, s, {}, workdir="/does-not-matter")
+
+    assert "| i1 | sh | grove_d3 |" in text
 
 
 def test_strap_line_shows_the_owning_devices_own_slot_on_a_plural_shield() -> None:

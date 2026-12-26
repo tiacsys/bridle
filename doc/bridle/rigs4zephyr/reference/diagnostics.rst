@@ -254,6 +254,13 @@ already settled.
      - **Warning.** A ``.shield`` file has content outside
        ``/shield-templates``, ``/aliases`` or ``/chosen`` for example.
        ``rigc`` ignores it. Move it to the rig's own overlay.
+   * - ``lang-sockets``
+     - :ref:`rigs4zephyr_reference_api_loader`
+     - The sockets a rig declares are malformed: a missing key, a repeated
+       or illegal name, an unknown connector type, or a ``sockets:`` key in
+       the file of a variant or a revision. Or an assignment, in
+       ``boards/<board>.yml`` or on the command line, is malformed or names
+       a socket that the rig does not declare.
    * - ``lang-unit-addr``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A node's ``@<unit-address>`` does not match its authored ``reg``
@@ -377,7 +384,9 @@ already settled.
        unambiguous) mates the shield's plug type, an explicitly-named
        ``socket:``/carrier-exported socket does not exist, socket nesting
        is cyclic, or two distinct plug slots of one instance resolved to
-       the same physical socket. Check the board's own socket list
+       the same physical socket. For a socket that the rig declares,
+       it is assigned to none, or to one that the board does not have or
+       that has another type. Check the board's own socket list
        (printed) and the instance's ``socket:``/``sockets:`` value.
    * - ``phys-subset``
      - :ref:`rigs4zephyr_reference_api_analyzer`

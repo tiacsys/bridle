@@ -124,8 +124,8 @@ level, not per variant.** A rig describes a topology; the
 :term:`invocation coordinate` (``-b``/``-DBOARD=``, see
 :ref:`rigs4zephyr_reference_commands`) is the *only* source of the board, for every rig, with
 no exception — including a rig built against more than one real board
-(the same content file resolves on either, provided both boards expose
-the sockets it names; see :ref:`rigs4zephyr_tutorials_make-the-rig-permanent`
+(the same content file resolves on either, provided both boards have
+the sockets it needs, see `Sockets of a rig`_; also see :ref:`rigs4zephyr_tutorials_make-the-rig-permanent`
 and the ``arduino_r3`` alias convention it describes). A rig build with
 no board given is a configure-time error, not a fallback.
 
@@ -139,6 +139,10 @@ a per-variant board or socket table.
 ---------------------------
 
 .. code-block:: yaml
+
+   sockets:                                # optional
+     - name: <string>
+       type: <connector type>
 
    instances:
      - name: <string>                      # required
@@ -157,6 +161,9 @@ a per-variant board or socket table.
      - from: <instance>.<node>
        to: <instance>.<node>
        route: adhoc                        # or: {via: <position-name>}
+
+``sockets:``
+   The sockets the rig needs, see `Sockets of a rig`_.
 
 ``instances:``
    Required, a list — an empty list is legal (a rig with no modules
@@ -178,7 +185,8 @@ a per-variant board or socket table.
       omitted socket (a whole omitted slot, in the plural case) is left
       to the analyzer's own *unique-by-type* inference, which succeeds
       only when exactly one board socket of the needed type exists.
-      ``<label>`` may name a :term:`carrier`'s own exposed socket as
+      ``<label>`` is the name of a socket that the rig declares, or else a
+      socket of the board. It may also name a :term:`carrier`'s own exposed socket as
       ``<carrier instance>.<socket>`` instead of a board socket directly
       (see :term:`carrier`).
 
@@ -227,6 +235,60 @@ a per-variant board or socket table.
       further claim) or a mapping naming ``via:`` — a connector position
       the wire is routed through. A mapping with no ``via:`` key is
       refused (``lang-schema``).
+
+
+.. _rigs4zephyr_reference_rig-file_sockets:
+
+Sockets of a rig
+------------------
+
+Boards name their sockets as they like, often after their own pins. A rig
+that is meant for several boards declares the sockets it needs under names of
+its own:
+
+.. code-block:: yaml
+
+   sockets:
+     - name: button_socket
+       type: grove
+   instances:
+     - name: button
+       shield: grove_btn
+       socket: button_socket
+
+``name:``
+   Required. Letters, digits, ``_`` and ``-``, not starting with a digit.
+
+``type:``
+   Required, the :term:`connector type`, such as ``grove`` or ``arduino-r3``.
+   Buses, PWM and ADC do not have to be declared, they follow from the shields.
+
+Which socket of the board this is, is the first of these that applies:
+
+#. the command line, ``-DRIG=<rig>:button_socket=grove_d5``
+#. the file of the rig for this board, ``boards/<board>.yml``
+#. the socket of the board that has the same name
+#. the only socket of this type on the board
+
+Otherwise the rig is refused (``phys-socket``), with a list of the sockets it
+could be. ``rigc`` never picks one of several.
+
+The file for a board is in the folder of the rig and has one key:
+
+.. code-block:: yaml
+
+   # boards/seeeduino_lotus.yml
+   sockets:
+     button_socket: grove_d3
+
+Its name is the plain name of the board, so it is valid for all revisions and
+build targets of that board. The files of all boards are checked in every
+build. A name that the rig does not declare is refused (``lang-sockets``).
+
+A rig does not have to declare sockets. An instance can also name a socket of
+the board directly. That is fine for a rig that belongs to one board, or for a
+name that all boards share, like ``arduino_r3``. The files of variants and
+revisions cannot declare sockets, only use them.
 
 
 Qualifier delta fragments

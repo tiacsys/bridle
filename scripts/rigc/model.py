@@ -455,6 +455,29 @@ class AxisDecl:
     exact: bool = False
 
 
+#: The folder with one file per board, inside the folder of a rig.
+RIG_BOARDS_DIR = "boards"
+
+
+@dataclass(frozen=True)
+class RigSocket:
+    """A socket the rig needs, under the rig's own name for it. `type_name`
+    is the connector type as in a socket's compatible ("arduino-r3")."""
+
+    name: str
+    type_name: str
+    src: SourceRef | None = None
+
+
+@dataclass(frozen=True)
+class SocketAssignment:
+    """The socket of a board that a RigSocket stands for. `src` is None if
+    it comes from the command line."""
+
+    label: str
+    src: SourceRef | None = None
+
+
 @dataclass
 class Rig:
     name: str
@@ -473,3 +496,9 @@ class Rig:
     revision_requested: str | None = None
     variant: str | None = None
     src: SourceRef | None = None
+    # An instance names one of `sockets`, or a socket of the board directly.
+    # board_sockets is keyed by the plain board name, then by the name in
+    # `sockets`; socket_options (the command line) takes precedence.
+    sockets: dict[str, RigSocket] = field(default_factory=dict)
+    board_sockets: dict[str, dict[str, SocketAssignment]] = field(default_factory=dict)
+    socket_options: dict[str, SocketAssignment] = field(default_factory=dict)

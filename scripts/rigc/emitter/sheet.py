@@ -27,15 +27,17 @@ from ..model import BoardSocket, ConnectorType, Device, Instance, Rig, Strap, Wi
 from .banner import GEN
 
 
-def _socket_display(inst: Instance, s: Solved, slot: str) -> str:
+def _socket_display(rig: Rig, inst: Instance, s: Solved, slot: str) -> str:
     """The socket name a bench instruction shows for one slot: the
     instance's own declared reference wherever it authored one for that
-    slot, else the label inference resolved to -- `for_slot` always
+    slot, else the label inference resolved to. The name of a socket that
+    the RIG declares helps nobody at the bench, so it is resolved, too --
+    `for_slot` always
     finds an entry here, since the emitter only ever runs on an accepted
     rig where every slot's socket already resolved. Read-only over its
     arguments; returns a plain str the caller owns."""
     ref = inst.sockets.get(slot)
-    if ref is not None:
+    if ref is not None and ref not in rig.sockets:
         return ref
     socket = for_slot(s.sockets, inst, slot)
     return socket.label if socket is not None else "?"
@@ -108,12 +110,14 @@ def _socket_table(rig: Rig, s: Solved) -> list[str]:
     for inst in sorted(rig.instances, key=lambda i: i.name):
         if len(inst.shield.plugs) <= 1:
             slot = next(iter(inst.shield.plugs), "plug")
-            out.append(f"| {inst.name} | {inst.shield.name} | {_socket_display(inst, s, slot)} |")
+            out.append(
+                f"| {inst.name} | {inst.shield.name} | {_socket_display(rig, inst, s, slot)} |"
+            )
         else:
             for slot in inst.shield.plugs:
                 out.append(
                     f"| {inst.name} | {inst.shield.name} | "
-                    f"{slot}: {_socket_display(inst, s, slot)} |"
+                    f"{slot}: {_socket_display(rig, inst, s, slot)} |"
                 )
     return out
 
@@ -129,7 +133,7 @@ def _straps_section(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> lis
         sheet = strap.sheet_label or strap.name
         slot = _strap_owner_slot(inst, strap)
         out.append(
-            f"- **{inst.name}** ({_socket_display(inst, s, slot)}): set **{sheet}** to state "
+            f"- **{inst.name}** ({_socket_display(rig, inst, s, slot)}): set **{sheet}** to state "
             f"{state} → device address {addr:#04x}"
         )
     for inst, jmp, jmp_state, pos in sorted(s.jumpers_set, key=lambda t: (t[0].name, t[1].name)):
@@ -142,7 +146,7 @@ def _straps_section(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> lis
         assert socket is not None
         posname = types[socket.type_name].posname(pos)
         out.append(
-            f"- **{inst.name}** ({_socket_display(inst, s, slot)}): set **{sheet}** to state "
+            f"- **{inst.name}** ({_socket_display(rig, inst, s, slot)}): set **{sheet}** to state "
             f"{jmp_state} → routed to pin {posname}"
         )
     return out

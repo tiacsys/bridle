@@ -82,21 +82,54 @@ files are, **before** it can read any hardware description — that is how
 ``-DRIG=acme_bench`` turns into a directory. Content that cannot be read
 that early has no business being in the file that is.
 
-Neither file names a board, and that is the second half of the split.
-Look at what the content file says: one LED module, in a Grove socket.
-Nothing in that sentence is about a NUCLEO. The same two files describe
-the same assembly on any board with a Grove socket, and which board it is
-today is the invocation's answer — the same ``-b`` you already passed
-above, and the only place a board is ever named:
+Neither file names a board, and that is the second half of the split. Which
+board it is today is the invocation's answer — the same ``-b`` you already
+passed above:
 
 .. code-block:: console
 
    $ west build -b nucleo_f411re/stm32f411xe/rig \
        btr-shields/samples/rigs/scenario-1 -- -DRIG=acme_bench
 
-Point ``-b`` at another board carrying a Grove socket and the same two
-files build there, with no edit in between — because the board was never
-in the rig to begin with.
+One detail of the board is left in the content file, though: ``grove_d2`` is
+the name this board gave to its socket. Another board may call it something
+else.
+
+Make it fit other boards
+--------------------------
+
+What you mean is *a Grove socket*. Say so, and give it a name of your own:
+
+.. code-block:: yaml
+
+   # acme-rigs/boards/rigs/acme_bench/acme_bench.yml
+   sockets:
+     - name: status_socket
+       type: grove
+   instances:
+     - name: status
+       shield: acme_grove_led
+       socket: status_socket
+
+On a board with a single Grove socket, this is all. For a board with several,
+add a small file that says which one it is:
+
+.. code-block:: yaml
+
+   # acme-rigs/boards/rigs/acme_bench/boards/seeeduino_lotus.yml
+   sockets:
+     status_socket: grove_d2
+
+Now the rig builds on both kinds of boards, and the list of modules does not
+have to change for either. To try another socket without editing a file, name it
+in the command:
+
+.. code-block:: console
+
+   $ west build -b seeeduino_lotus \
+       btr-shields/samples/rigs/scenario-1 -- -DRIG=acme_bench:status_socket=grove_d4
+
+:ref:`rigs4zephyr_reference_rig-file_sockets` has all the rules.
 
 Three things you could not have before
 ----------------------------------------

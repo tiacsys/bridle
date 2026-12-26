@@ -39,7 +39,9 @@ from rigc.model import (
     FunctionRef,
     Instance,
     Rig,
+    RigSocket,
     Shield,
+    SocketAssignment,
 )
 from rigc.tests.unit.analyzer.test_sockets import _ctype, _inst, _parent, _shield
 
@@ -503,6 +505,29 @@ def test_socket_choices_names_the_slot_of_a_shield_with_several_plugs() -> None:
     shield = Shield(name="sh", label="sh", plugs={"left": "arduino-r3", "right": "arduino-r3"})
     inst = Instance(name="i1", shield=shield, sockets={"left": "a", "right": None})
     assert _choices(inst) == [SocketChoice("i1", "socket.right", ["b", "c"])]
+
+
+def _declaring_rig(**files: str) -> Rig:
+    """A rig that declares the socket `mine`, with its file per board."""
+    return Rig(
+        name="r",
+        instances=[_inst("i1", "mine", _shield())],
+        sockets={"mine": RigSocket("mine", "arduino-r3")},
+        board_sockets={board: {"mine": SocketAssignment(s)} for board, s in files.items()},
+    )
+
+
+def test_socket_choices_names_a_socket_the_rig_declares() -> None:
+    types = {"arduino-r3": _ctype(stackable=False)}
+    found = socket_choices(_declaring_rig(), types, _three_sockets())
+    assert found == [SocketChoice("", "mine", ["a", "b", "c"])]
+
+
+def test_boards_for_uses_the_file_of_each_board() -> None:
+    types = {"arduino-r3": _ctype(stackable=False)}
+    rig = _declaring_rig(b="a", other="x")
+    assert [v.conforms for v in boards_for(rig, types, [_three_sockets()])] == [True]
+    assert socket_choices(rig, types, _three_sockets()) == []
 
 
 def test_socket_choices_is_empty_when_naming_a_socket_would_not_help() -> None:

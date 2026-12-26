@@ -54,13 +54,12 @@ RIG_YML = 'rig.yml'
 # for a rig's identity string: a rig target is symmetric with a board
 # target, so its grammar and its parser are too.
 #
-# `[:opts]` extends it for PROMOTED SHIELDS ONLY: a
-# promoted shield desugars to exactly ONE instance, so a target can name
-# that instance's own fields — `flash_click:socket=quail_sock1`. A
-# persisted rig has N instances, so `socket=` would not say WHICH, and
-# `resolve_target` refuses opts on one; this parser only SPLITS them off,
-# it never decides whether they are allowed (rigc.promote owns their
-# content, the resolvers own the namespace rule).
+# `[:opts]` extends it. A promoted shield desugars to exactly ONE
+# instance, so a target can name that instance's own fields —
+# `flash_click:socket=quail_sock1`. For a rig, the options assign the
+# sockets that it declares — `grove_starter:button_socket=grove_d5`. This
+# parser only SPLITS them off (rigc.promote and rigc.loader.sockets own
+# their content, the resolvers own the namespace rule).
 #
 # `:` and not `,` as the separator is forced, not chosen: devicetree
 # property names contain commas (`zephyr,code`), and this grammar is
@@ -84,6 +83,9 @@ class Rig:
     # find_rigs_in, which just enumerates declarations) -- None until then.
     revision: str | None = None
     variant: str | None = None
+    # The sockets assigned in the target, as written
+    # (`button_socket=grove_d5`). rigc knows the rig's sockets and checks it.
+    sockets: str | None = None
 
 
 def rig_key(rig):
@@ -299,25 +301,11 @@ def resolve_rig_target(target, args):
     rigs = find_rigs(args)
     for rig in rigs:
         if rig.name == name:
-            # Promotion options are PROMOTION-only. A persisted rig has N
-            # instances, so `socket=` could not say which one it means --
-            # refused here rather than silently dropped, which would
-            # build something the target did not ask for. Refused at the
-            # point the name is KNOWN to be a rig, so the message can say
-            # so.
-            if opts is not None:
-                sys.exit(
-                    f"ERROR: -DRIG={target}: '{name}' is a persisted rig, "
-                    f"and promotion options ({opts!r}) apply only to a "
-                    f"promoted shield -- a rig has its own instances, "
-                    f"each already naming its own socket in the rig's "
-                    f"content file."
-                )
             resolved_revision = _resolve_axis(
                 rig.name, 'revision', 'revision', rig.revisions, revision
             )
             resolved_variant = _resolve_axis(rig.name, 'variant', 'variants', rig.variants, variant)
-            return replace(rig, revision=resolved_revision, variant=resolved_variant)
+            return replace(rig, revision=resolved_revision, variant=resolved_variant, sockets=opts)
     available = ', '.join(r.name for r in rigs) or '(none)'
     sys.exit(f"ERROR: -DRIG={target} does not resolve to a rig.\n  available rigs: {available}")
 
@@ -735,6 +723,7 @@ def dump_rig_target(resolved, args):
                 REVISION='REVISION;NOTFOUND',
                 VARIANT='VARIANT;NOTFOUND',
                 PROMOTED='PROMOTED;' + _cmake_list_escape(resolved.promotion_target),
+                SOCKETS='SOCKETS;NOTFOUND',
             )
         elif isinstance(resolved, PromotedTarget):
             info = args.cmakeformat.format(
@@ -744,6 +733,7 @@ def dump_rig_target(resolved, args):
                 REVISION='REVISION;' + notfound(resolved.revision),
                 VARIANT='VARIANT;NOTFOUND',
                 PROMOTED='PROMOTED;' + resolved.promotion_target,
+                SOCKETS='SOCKETS;NOTFOUND',
             )
         else:
             info = args.cmakeformat.format(
@@ -753,6 +743,7 @@ def dump_rig_target(resolved, args):
                 REVISION='REVISION;' + notfound(resolved.revision),
                 VARIANT='VARIANT;' + notfound(resolved.variant),
                 PROMOTED='PROMOTED;NOTFOUND',
+                SOCKETS='SOCKETS;' + notfound(resolved.sockets),
             )
         print(info)
     else:

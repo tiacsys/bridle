@@ -274,6 +274,28 @@ only one module, are keyed by the *resolved* socket and not by the name
 that was written. Otherwise two names for one connector could get past
 the check.
 
+A rig names its own sockets
+-----------------------------
+
+A :term:`rig` says which modules there are and how they are connected. It does
+not say which board it is for. The names of sockets are where this gets
+difficult, because they belong to the board. For ``arduino_r3`` a common name is
+enough, since a board has only one such connector. Grove boards have up to
+twelve sockets and name them after their pins, so ``grove_d3`` is a detail of
+one board, even if another board happens to use the same name.
+
+A rig can therefore declare the sockets it needs, with a name of its own and a
+:term:`connector type`. This is one half of a contract. The other half says
+which sockets of a certain board these are, in a small file per board or on the
+command line. The board itself does not know about the rig, and the list of
+modules does not know about the board. The rules are in
+:ref:`rigs4zephyr_reference_rig-file_sockets`.
+
+This is not a devicetree overlay, although an overlay could give a socket a
+second name. ``rigc`` reads the devicetree of the board before any overlay is
+applied, so an overlay cannot change the sockets it checks. And ``west rigs
+--boards-for`` answers without reading a devicetree at all.
+
 Socket inference is convenience only
 --------------------------------------
 

@@ -275,6 +275,7 @@ if(DEFINED _RIG_RESOLVED_NAME)
   set(_rig_revision "${_RIG_RESOLVED_REVISION}")
   set(_rig_variant "${_RIG_RESOLVED_VARIANT}")
   set(_rig_promoted "${_RIG_RESOLVED_PROMOTED}")
+  set(_rig_sockets "${_RIG_RESOLVED_SOCKETS}")
 else()
   message(VERBOSE
     "Rig: _RIG_RESOLVED_NAME is unset -- boards.cmake's fork did not run "
@@ -295,7 +296,7 @@ else()
   execute_process(
     COMMAND ${PYTHON_EXECUTABLE} ${_RIG_MODULE_ROOT}/scripts/list_rigs.py
       ${_rig_board_root_args} ${_rig_dts_root_args} "--rig=${RIG}"
-      --cmakeformat={NAME}\;{DIR}\;{BOARD}\;{REVISION}\;{VARIANT}\;{PROMOTED}
+      --cmakeformat={NAME}\;{DIR}\;{BOARD}\;{REVISION}\;{VARIANT}\;{PROMOTED}\;{SOCKETS}
     OUTPUT_VARIABLE _rig_fallback_out
     ERROR_VARIABLE _rig_fallback_err
     RESULT_VARIABLE _rig_fallback_rv)
@@ -303,13 +304,14 @@ else()
     message(FATAL_ERROR "Rig: -DRIG=${RIG} did not resolve:\n${_rig_fallback_err}")
   endif()
   string(STRIP "${_rig_fallback_out}" _rig_fallback_out)
-  cmake_parse_arguments(_RIG_FALLBACK "" "NAME;DIR;BOARD;REVISION;VARIANT;PROMOTED" "" ${_rig_fallback_out})
+  cmake_parse_arguments(_RIG_FALLBACK "" "NAME;DIR;BOARD;REVISION;VARIANT;PROMOTED;SOCKETS" "" ${_rig_fallback_out})
 
   set(_rig_dir "${_RIG_FALLBACK_DIR}")
   set(_rig_name "${_RIG_FALLBACK_NAME}")
   set(_rig_revision "${_RIG_FALLBACK_REVISION}")
   set(_rig_variant "${_RIG_FALLBACK_VARIANT}")
   set(_rig_promoted "${_RIG_FALLBACK_PROMOTED}")
+  set(_rig_sockets "${_RIG_FALLBACK_SOCKETS}")
 endif()
 if(_rig_revision STREQUAL "NOTFOUND")
   set(_rig_revision "")
@@ -319,6 +321,9 @@ if(_rig_variant STREQUAL "NOTFOUND")
 endif()
 if(_rig_promoted STREQUAL "NOTFOUND")
   set(_rig_promoted "")
+endif()
+if(_rig_sockets STREQUAL "NOTFOUND")
+  set(_rig_sockets "")
 endif()
 if(_rig_dir STREQUAL "NOTFOUND")
   set(_rig_dir "")
@@ -547,6 +552,10 @@ else()
   endif()
   if(_rig_variant)
     list(APPEND _rig_debug_argv --variant "${_rig_variant}")
+  endif()
+  # The sockets of the rig that the target itself assigns.
+  if(_rig_sockets)
+    list(APPEND _rig_debug_argv --sockets "${_rig_sockets}")
   endif()
   # -DRIG_STRICT=ON: rigc's warnings reject the rig instead of only being shown.
   if(RIG_STRICT)

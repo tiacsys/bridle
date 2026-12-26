@@ -246,6 +246,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="treat every warning as an error, so a rig with one is rejected",
     )
+    p.add_argument(
+        "--sockets",
+        default=None,
+        metavar="NAME=SOCKET[:...]",
+        help="assign the sockets that the rig declares to sockets of the "
+        "board; takes precedence over the rig's boards/<board>.yml",
+    )
     p.add_argument("--out-dir", required=True, help="directory to write the emitted artifacts into")
     p.add_argument(
         "-v",
@@ -417,6 +424,7 @@ def _expand(args: argparse.Namespace) -> int:
             board=args.board,
             types=types,
             include_dirs=header_dirs,
+            socket_options=args.sockets,
         )
     except LoadError as e:
         # The registry load above, or loader.load() itself -- the latter

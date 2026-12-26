@@ -22,7 +22,9 @@ from rigc.model import (
     ExposedSocket,
     Instance,
     Rig,
+    RigSocket,
     Shield,
+    SocketAssignment,
 )
 
 # ---------------------------------------------------------------- mating_ok / subset_gaps
@@ -1363,3 +1365,93 @@ def test_resolve_sockets_single_slot_shield_diagnostics_stay_unqualified() -> No
     assert len(diags) == 1
     assert diags[0].message.startswith("instance 'i1': shield 'sh'")
     assert "slot" not in diags[0].message
+
+
+# ---------------------------------------------------------------- sockets a rig declares
+
+
+def _board_with(**types: str) -> Board:
+    sockets = {
+        label: BoardSocket(
+            label=label, path=f"/{label}", type_name=type_name, gpio_map={}, buses={}
+        )
+        for label, type_name in types.items()
+    }
+    return Board(name="lotus@1/samd21", sockets=sockets)
+
+
+def _resolve(
+    board: Board, *, file: dict[str, str] | None = None, option: str | None = None
+) -> tuple[str | None, list[str]]:
+    """The label that the declared socket `button` resolves to, with the
+    messages of all diagnostics. `file` is the rig's file for a board."""
+    rig = Rig(
+        name="r",
+        instances=[_inst("i1", "button", _shield("grove"))],
+        sockets={"button": RigSocket("button", "grove")},
+        board_sockets={b: {"button": SocketAssignment(s)} for b, s in (file or {}).items()},
+        socket_options={"button": SocketAssignment(option)} if option else {},
+    )
+    grove = ConnectorType(
+        name="grove", positions={}, index2name={}, bus_proxies=[], stackable=False, cs_pool={}
+    )
+    resolution, diags = resolve_sockets(rig, board, {"grove": grove})
+    assert all(d.code == "phys-socket" for d in diags)
+    socket = resolution.sockets.get("i1", {}).get("plug")
+    return socket.label if socket else None, [d.message for d in diags]
+
+
+def test_declared_socket_is_the_one_in_the_file_of_the_board() -> None:
+    """The file has the plain board name, without revision and qualifiers."""
+    board = _board_with(d2="grove", d3="grove")
+    assert _resolve(board, file={"lotus": "d3", "nano": "d2"}) == ("d3", [])
+
+
+def test_declared_socket_on_the_command_line_wins_over_the_file() -> None:
+    board = _board_with(d2="grove", d3="grove")
+    assert _resolve(board, file={"lotus": "d3"}, option="d2") == ("d2", [])
+
+
+def test_declared_socket_falls_back_to_the_same_name() -> None:
+    assert _resolve(_board_with(d2="grove", button="grove")) == ("button", [])
+
+
+def test_declared_socket_falls_back_to_the_only_one_of_its_type() -> None:
+    assert _resolve(_board_with(ard="arduino-r3", d2="grove")) == ("d2", [])
+
+
+def test_declared_socket_is_never_guessed() -> None:
+    label, messages = _resolve(_board_with(d2="grove", d3="grove"), file={"nano": "d2"})
+    assert label is None
+    assert "candidates: d2, d3" in messages[0]
+    assert "boards/lotus.yml" in messages[0]
+    assert "-DRIG=r:button=<socket>" in messages[0]
+
+
+def test_declared_socket_needs_a_socket_of_its_type() -> None:
+    label, messages = _resolve(_board_with(ard="arduino-r3"))
+    assert label is None
+    assert "has no socket of this type" in messages[0]
+
+
+def test_an_assignment_to_a_missing_socket_is_refused() -> None:
+    label, messages = _resolve(_board_with(d2="grove"), file={"lotus": "d9"})
+    assert label is None
+    assert "which is 'd9', but board 'lotus@1/samd21' has no such socket" in messages[0]
+
+
+def test_an_assignment_to_a_socket_of_another_type_is_refused() -> None:
+    label, messages = _resolve(_board_with(ard="arduino-r3", d2="grove"), option="ard")
+    assert label is None
+    assert "is of type arduino-r3" in messages[0]
+
+
+def test_an_unknown_socket_names_those_of_the_rig() -> None:
+    rig = Rig(
+        name="r",
+        instances=[_inst("i1", "buton", _shield("grove"))],
+        sockets={"button": RigSocket("button", "grove")},
+    )
+    _resolution, diags = resolve_sockets(rig, _board_with(d2="grove"), {})
+    assert "has no socket 'buton'" in diags[0].message
+    assert "sockets of the rig: button" in diags[0].message
