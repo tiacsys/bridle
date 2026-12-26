@@ -15,6 +15,7 @@ from __future__ import annotations
 import pytest
 
 from rigc.analyzer import ChannelResolution, Solved
+from rigc.analyzer.gpio import PinSetting
 from rigc.diag import SourceRef
 from rigc.emitter.overlay import render_overlay
 from rigc.model import (
@@ -471,25 +472,51 @@ def test_render_overlay_is_deterministic_under_a_shuffled_scope_order() -> None:
     assert text.index("channel@0") < text.index("channel@1") < text.index("channel@2")
 
 
-def test_resolved_controllers_are_enabled_under_the_pinctrl_note() -> None:
-    """The PWM/ADC controller section, verbatim. Its three comment lines are
-    frozen output text, not prose: the em dash in the second one is a
-    literal byte of every overlay a PWM/ADC rig emits, and writing it as
-    `--` renders a golden mismatch that only one corpus rig (lotus_pwm)
-    can catch. Asserted character-for-character here so a fast unit run
-    catches it instead of a 200-second differential."""
-    rig = Rig(name="r", instances=[])
-    s = Solved(controllers={"tcc0": "pwm", "adc0": "adc"})
+def _channel_overlay(pins: PinSetting | None) -> str:
+    solved = Solved(
+        controllers={"tcc0": "pwm", "adc0": "adc"},
+        channels={("i1", "led", "pwms"): ChannelResolution("pwm", "tcc0", 1, 1000, 0, 0, pins)},
+    )
+    return render_overlay(Rig(name="r", instances=[]), solved, {"t": _ctype()})
 
-    text = render_overlay(rig, s, {"t": _ctype()})
 
+_CONTROLLERS = (
+    "/* PWM/ADC: enable the resolved controllers */\n"
+    '&adc0 { status = "okay"; };\n'  # sorted, not insertion order
+    '&tcc0 { status = "okay"; };\n'
+)
+
+
+def test_controllers_without_a_pin_setting_are_enabled_with_a_note() -> None:
+    """Verbatim: tests/compare.py looks for the same comment."""
     assert (
-        "/* PWM/ADC: enable the resolved controllers; the pin-mux (pinctrl)\n"
-        " * for each muxed pin is board-provided and must be applied —\n"
-        " * stubbed here, see the config sheet. */\n"
-        '&adc0 { status = "okay"; };\n'  # sorted, not insertion order
-        '&tcc0 { status = "okay"; };'
+        _CONTROLLERS + "\n"
+        "/* PWM/ADC pins without a pin setting: their pin-mux is up to the board\n"
+        " * or an overlay, see the config sheet. */\n"
+    ) in _channel_overlay(None)
+
+
+def test_a_pin_setting_is_copied_into_the_state_of_the_controller() -> None:
+    groups = (("group1", ("pinmux = < 0x1 >;", "bias-pull-up;")),)
+    text = _channel_overlay(PinSetting("rig_sock_sig0", "tcc0_default", groups))
+    assert (
+        _CONTROLLERS + "\n"
+        "/* PWM: the pin settings of the board, copied for the pins in use */\n"
+        "&tcc0_default {\n"
+        "\trig_sock_sig0 {\n"
+        "\t\tpinmux = < 0x1 >;\n"
+        "\t\tbias-pull-up;\n"
+        "\t};\n"
+        "};\n"
     ) in text
+    assert "without a pin setting" not in text
+
+
+def test_several_pin_groups_keep_names_of_their_own() -> None:
+    groups = (("a", ("pinmux = < 0x1 >;",)), ("b", ("pinmux = < 0x2 >;",)))
+    text = _channel_overlay(PinSetting("rig_sock_sig0", "tcc0_default", groups))
+    assert "\trig_sock_sig0_a {\n" in text
+    assert "\trig_sock_sig0_b {\n" in text
 
 
 def test_no_controllers_means_no_controller_section_at_all() -> None:

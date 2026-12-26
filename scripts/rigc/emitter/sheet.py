@@ -160,10 +160,11 @@ def _channels_section(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> l
         return []
     out = [
         "",
-        "## PWM / analog pin-mux (board-provided pinctrl)",
+        "## PWM / analog pin-mux",
         "",
-        "rigc enables these controllers; the SoC pin-mux for "
-        "each pin is board-provided and must be applied (stubbed):",
+        "rigc enables these controllers. Where the board has a pin setting for "
+        "the socket, rigc applies it. Otherwise the board or an overlay has to "
+        "switch the pin to the controller:",
         "",
     ]
     # keys are (instance NAME, device NAME, prop) strings, unlike the
@@ -176,7 +177,8 @@ def _channels_section(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> l
         posname = types[socket.type_name].posname(res.position)
         out.append(
             f"- {inst_name}/{dev_name} ({socket.label} {posname}) → "
-            f"{res.fn.upper()} {res.ctrl} ch{res.channel}: mux the pin to the controller"
+            f"{res.fn.upper()} {res.ctrl} ch{res.channel}: "
+            + ("pin setting applied" if res.pins else "not applied by rigc, check the pin-mux")
         )
     return out
 

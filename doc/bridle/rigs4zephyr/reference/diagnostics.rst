@@ -360,6 +360,13 @@ already settled.
        a bus in use runs on it, on this socket or another. Move the claim
        to a free position. If the board really routes the bus elsewhere,
        the warning can be ignored; ``--strict`` makes it an error.
+   * - ``phys-pinctrl``
+     - :ref:`rigs4zephyr_reference_api_analyzer`
+     - **Warning.** A device uses PWM on a position, but the board has no
+       ``socket,pwm-pinctrl-<position>`` for it. The build works, but the
+       signal does not reach the pin, unless the board or an overlay
+       switches the pin to the controller. ``rigc`` does not read overlays,
+       so it warns in that case, too.
    * - ``phys-net``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A resolved net (a shared SoC pin or controller channel) has more

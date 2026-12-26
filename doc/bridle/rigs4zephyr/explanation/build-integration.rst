@@ -146,7 +146,7 @@ earlier one. The fork *prepends* the rig's overlays to
 ``EXTRA_DTC_OVERLAY_FILE`` rather than appending or overwriting them.
 Anything the user passed, and anything a snippet added, stays at the end
 of the list and wins. Here is the real order for
-``-b seeeduino_lotus samples/helloshell -- -DRIG=lotus_pwm_led
+``-b seeeduino_lotus samples/helloshell -- -DRIG=grove_starter
 -DEXTRA_DTC_OVERLAY_FILE=u.overlay``:
 
 .. code-block:: text
@@ -154,7 +154,7 @@ of the list and wins. Here is the real order for
    -- Found BOARD.dts: .../boards/seeed/seeeduino_lotus/seeeduino_lotus.dts
    -- Found devicetree overlay: .../samples/helloshell/boards/seeeduino_lotus.overlay
    -- Found devicetree overlay: .../build/rig/rig-gen.overlay
-   -- Found devicetree overlay: .../boards/rigs/lotus_pwm_led/lotus_pwm_led.overlay
+   -- Found devicetree overlay: .../boards/rigs/grove_starter/grove_starter.overlay
    -- Found devicetree overlay: .../u.overlay
 
 So the order is: board, then the application's own overlay, then the
@@ -183,11 +183,10 @@ The hand-authored overlay is an escape hatch
 models it and never checks it. It is applied after ``rig-gen.overlay``, so
 it can reference the node labels that ``rigc`` generated, and ``dtc``
 resolves them like any other labels. It exists for devicetree that the rig
-model does not express. ``lotus_pwm_led`` shows the typical case:
-``rig-gen.overlay`` enables ``&tcc0`` and routes each LED to its socket,
-but SoC pinmux is board knowledge, and the Lotus's ``tcc0_pwm_default``
-pinctrl state ships empty. So the rig's own overlay supplies the two
-``pinmux`` groups.
+model does not express. ``grove_starter`` shows a typical case:
+``rig-gen.overlay`` contains the LED and the button of the module, and the
+rig's own overlay points the aliases ``led0`` and ``sw0`` to them, because
+many samples look for these names.
 
 Because nothing checks it, the escape hatch is also a way around every
 guarantee a rig makes. ``rigc`` is the only author of bus children,
@@ -342,11 +341,11 @@ into one ``", "``-separated string before recording it:
    vendor-specific:
      rig:
        board: 'seeeduino_lotus/samd21g18a'
-       name: 'lotus_pwm_led'
-       overlay: '.../boards/rigs/lotus_pwm_led/lotus_pwm_led.overlay'
+       name: 'grove_starter'
+       overlay: '.../boards/rigs/grove_starter/grove_starter.overlay'
        overlay-gen: '.../build/rig/rig-gen.overlay'
-       shield-dirs: '.../boards/shields/grove_led'
-       shields: 'grove_pwm_led'
+       shield-dirs: '.../boards/shields/grove_btn'
+       shields: 'grove_led_button'
 
 A promoted target can itself contain ``;``. The fork escapes it five levels
 deep so that it survives the macro chain inside ``build_info()``. That

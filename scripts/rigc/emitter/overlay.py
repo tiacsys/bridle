@@ -177,20 +177,38 @@ def render_overlay(
 
 
 def _controllers(s: Solved) -> list[str]:
-    """Enable the timer/adc controllers a PWM/ADC claim resolved to, and NOTE
-    the board-provided pin-mux each needs (rigc names the pinctrl
-    requirement; applying the SoC-specific fragment is the board's job,
-    stubbed here)."""
+    """Enable the timer/adc controllers a PWM/ADC claim resolved to, and copy
+    the board's pin settings into their pin control states. rigc knows no SoC
+    values: where the board offers no setting (never for ADC), the pin-mux
+    stays with the board or an overlay, and a comment says so."""
     if not s.controllers:
         return []
-    out = [
-        "/* PWM/ADC: enable the resolved controllers; the pin-mux (pinctrl)",
-        " * for each muxed pin is board-provided and must be applied —",
-        " * stubbed here, see the config sheet. */",
-    ]
+    out = ["/* PWM/ADC: enable the resolved controllers */"]
     for ctrl in sorted(s.controllers):
         out.append(f"&{ctrl} {{ status = \"okay\"; }};")
     out.append("")
+
+    # Keyed by name: each pin once, in a stable order.
+    settings = {res.pins.name: res.pins for res in s.channels.values() if res.pins is not None}
+    if settings:
+        out.append("/* PWM: the pin settings of the board, copied for the pins in use */")
+    for name in sorted(settings):
+        state, groups = settings[name].state, settings[name].groups
+        out.append(f"&{state} {{")
+        for group, props in groups:
+            out.append(f"\t{name if len(groups) == 1 else f'{name}_{group}'} {{")
+            out += [f"\t\t{prop}" for prop in props]
+            out.append("\t};")
+        out.append("};")
+    if settings:
+        out.append("")
+
+    if any(res.pins is None for res in s.channels.values()):
+        out += [
+            "/* PWM/ADC pins without a pin setting: their pin-mux is up to the board",
+            " * or an overlay, see the config sheet. */",
+            "",
+        ]
     return out
 
 

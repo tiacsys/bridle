@@ -236,16 +236,22 @@ Pinctrl: select, never author
 -------------------------------
 
 Pin multiplexing is SoC knowledge, and it belongs to the board. For a PWM
-or ADC use, ``rigc`` does two things: it enables the controller the
-position resolved to (``&tcc0 { status = "okay"; };``), and it lists the
-pin-mux requirement in the :term:`config sheet`, for example
-"grove_d2 SIG0 → PWM tcc0 ch0: mux the pin to the controller". It never
-writes a ``pinctrl-*`` property or a SoC pinmux value. A rig chooses and
-names pinmux the board already provides. The Lotus board devicetree routes
-its ADC pins, but leaves the TCC0 and TCC1 pins to the rig's own overlay (see
-:ref:`rigs4zephyr_explanation_build-integration`). A rig that authored SoC pinmux
-would tie itself to one SoC and undo the separation between board and
-rig.
+or ADC use, ``rigc`` enables the controller the position resolved to
+(``&tcc0 { status = "okay"; };``). For PWM, the pin also has to be switched to
+that controller. The board cannot do this in advance: every pin in the list
+would become a PWM output as soon as the controller is on, even a pin with a
+button on it.
+
+So the board has one pin setting for each PWM position, and the socket refers to
+it, for example with ``socket,pwm-pinctrl-sig0``. ``rigc`` selects the settings
+of the positions in use and copies them into the pin control state of the
+controller. It copies them without reading them, and never writes a pinmux value
+of its own. A rig that did so would tie itself to one SoC and undo the
+separation between board and rig.
+
+If the board has no setting for a position, ``rigc`` warns. For ADC there is no
+such setting: the board has to list the pins itself. The :term:`config sheet`
+says for each pin whether ``rigc`` has applied a setting.
 
 Labels: the defining one, and the others
 ------------------------------------------

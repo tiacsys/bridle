@@ -281,7 +281,8 @@ does cover, and nothing more:
   claims made through sockets.
 - **Power, ground, and pin-mux.** Voltage domains, current budgets and
   whether the board's pinctrl can actually select the requested function
-  on a pin are not checked. The board supplies the pinctrl fragments; the
+  on a pin are not checked. The board supplies the pin settings, and ``rigc``
+  warns if a PWM position has none (``phys-pinctrl``); the
   config sheet lists the PWM/ADC controllers a rig relies on so a person
   can confirm them.
 

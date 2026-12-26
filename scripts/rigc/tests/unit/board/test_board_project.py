@@ -995,16 +995,21 @@ _PLAIN_DTS = """\
 """
 
 
-def _plain_edt(tmp_path: Path, *replacements: tuple[str, str]):
-    """_PLAIN_DTS as an EDT, with each (old, new) applied -- one edit away
+def _plain_edt(
+    tmp_path: Path,
+    *replacements: tuple[str, str],
+    dts: str = _PLAIN_DTS,
+    bindings: dict[str, str] = _PLAIN_BINDINGS,
+):
+    """`dts` as an EDT, with each (old, new) applied -- one edit away
     from a board that projects."""
-    text = _PLAIN_DTS
+    text = dts
     for old, new in replacements:
         assert old in text, old
         text = text.replace(old, new)
     binding_dir = tmp_path / "bindings"
     binding_dir.mkdir(exist_ok=True)
-    for name, binding in _PLAIN_BINDINGS.items():
+    for name, binding in bindings.items():
         (binding_dir / name).write_text(textwrap.dedent(binding))
     dts_path = tmp_path / "plain.dts"
     dts_path.write_text(text)
@@ -1019,6 +1024,113 @@ def test_the_plain_fixture_board_projects(tmp_path: Path) -> None:
     socket = project.project_edt(_plain_edt(tmp_path), "plain").sockets["plain"]
     assert socket.gpio_map == {0: ("gpio0", 3, 0)}
     assert socket.buses["spi"].existing_cs_gpios == (("gpio1", 5, 0),)
+
+
+# ------------------------------------------- pin settings for PWM
+
+_PWM_BINDINGS = {
+    "socket.yaml": """\
+        description: socket
+        compatible: "socket,fixture-pwm"
+        properties:
+          "#pwm-cells": {type: int}
+          pwm-map: {type: compound}
+          pwm-map-mask: {type: compound}
+          pwm-map-pass-thru: {type: compound}
+          socket,pwm-pinctrl-sig0: {type: phandle}
+          socket,pwm-pinctrl-sig1: {type: phandle}
+        """,
+    "pwm.yaml": """\
+        description: pwm controller
+        compatible: "fixturetest,pinctrl-pwm"
+        properties:
+          "#pwm-cells": {type: int}
+          pinctrl-0: {type: phandles}
+          pinctrl-1: {type: phandles}
+          pinctrl-names: {type: string-array}
+        pwm-cells: [channel, period]
+        """,
+}
+
+_PWM_DTS = """\
+/dts-v1/;
+/ {
+    pinctrl {
+        first: also_first: first { };
+        second: second { };
+        sleep: sleep { };
+        pin_a: pin-a { group1 { pinmux = <1>, <2>; bias-pull-up; }; };
+        empty: empty { };
+    };
+    pwm0: pwm {
+        compatible = "fixturetest,pinctrl-pwm";
+        #pwm-cells = <2>;
+        pinctrl-0 = <&first &second>;
+        pinctrl-1 = <&sleep>;
+        pinctrl-names = "default", "sleep";
+    };
+    plain: connector {
+        compatible = "socket,fixture-pwm";
+        #pwm-cells = <2>;
+        pwm-map-mask = <0xffffffff 0>;
+        pwm-map-pass-thru = <0 0xffffffff>;
+        pwm-map = <0 0 &pwm0 3 0>, <1 0 &pwm0 4 0>;
+        socket,pwm-pinctrl-sig0 = <&pin_a>;
+    };
+};
+"""
+
+
+def _pwm_edt(tmp_path: Path, *replacements: tuple[str, str]):
+    return _plain_edt(tmp_path, *replacements, dts=_PWM_DTS, bindings=_PWM_BINDINGS)
+
+
+def test_a_pin_setting_is_read_with_the_state_of_its_controller(tmp_path: Path) -> None:
+    """One line per property, and the first node of pinctrl-0 only."""
+    socket = project.project_edt(_pwm_edt(tmp_path), "b").sockets["plain"]
+    assert socket.pwm_pins == {
+        "sig0": (("group1", ("pinmux = < 0x1 >, < 0x2 >;", "bias-pull-up;")),)
+    }
+    assert socket.pwm_states == {"pwm0": "first"}
+
+
+def test_a_socket_without_pin_settings_needs_no_pin_control(tmp_path: Path) -> None:
+    without = ("socket,pwm-pinctrl-sig0 = <&pin_a>;", "")
+    no_state = ("pinctrl-0 = <&first &second>;", "")
+    no_sleep = ("pinctrl-1 = <&sleep>;", "")
+    no_names = ('pinctrl-names = "default", "sleep";', "")
+    edt = _pwm_edt(tmp_path, without, no_state, no_sleep, no_names)
+    socket = project.project_edt(edt, "b").sockets["plain"]
+    assert (socket.pwm_pins, socket.pwm_states) == ({}, {})
+
+
+def _refusal(tmp_path: Path, *replacements: tuple[str, str]) -> str:
+    with pytest.raises(LoadError) as raised:
+        project.project_edt(_pwm_edt(tmp_path, *replacements), "b")
+    (diag,) = raised.value.diags
+    assert diag.code == "phys-board"
+    return diag.message
+
+
+def test_a_pin_setting_without_groups_is_refused(tmp_path: Path) -> None:
+    message = _refusal(tmp_path, ("<&pin_a>", "<&empty>"))
+    assert "names a node without pin groups" in message
+
+
+def test_a_pin_setting_needs_a_labeled_state(tmp_path: Path) -> None:
+    by_path = ("<&first &second>", "<&{/pinctrl/first}>")
+    message = _refusal(tmp_path, by_path, ("first: also_first: ", ""))
+    assert "no label" in message
+
+
+def test_a_pin_setting_needs_a_controller_with_pin_control(tmp_path: Path) -> None:
+    message = _refusal(
+        tmp_path,
+        ("pinctrl-0 = <&first &second>;", ""),
+        ("pinctrl-1 = <&sleep>;", ""),
+        ('pinctrl-names = "default", "sleep";', ""),
+    )
+    assert "has no pinctrl-0" in message
 
 
 def test_group_paths_name_the_first_enabled_node_of_a_compatible(tmp_path: Path) -> None:

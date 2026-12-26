@@ -351,6 +351,13 @@ class BusRef:
     existing_child_regs: frozenset[int] = field(default_factory=frozenset)
 
 
+#: How a board switches one pin to its PWM controller: the pin groups to copy
+#: into the pin control state of that controller, each as (name, property
+#: lines). They are devicetree text and copied as they are, because only the
+#: board knows what they mean to the SoC.
+PinGroups = tuple[tuple[str, tuple[str, ...]], ...]
+
+
 @dataclass
 class BoardSocket:
     label: str  # "nucleo_ard" -- what rig socket: names
@@ -372,6 +379,12 @@ class BoardSocket:
     # the board it lands on declares.
     pwm_cells: int | None = None
     adc_cells: int | None = None
+    # Pin settings by position name, spelled as in socket,pwm-pinctrl-<name>,
+    # and the pin control state of each PWM controller, by label. Only a real
+    # board socket has these; analyzer/gpio.py's pin_setting looks through a
+    # carrier's socket to the board's.
+    pwm_pins: dict[str, PinGroups] = field(default_factory=dict)
+    pwm_states: dict[str, str] = field(default_factory=dict)
     # Every socket is referenced through a nexus. Board sockets are real
     # DT nodes (nexus_label=None -> use label, nothing to synthesize); a
     # carrier's re-exported socket has no DT node of its own, so the

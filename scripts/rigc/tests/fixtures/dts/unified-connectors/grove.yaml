@@ -39,6 +39,15 @@ properties:
     type: array
   "#pwm-cells":
     type: int
+  socket,pwm-pinctrl-sig0:
+    type: phandle
+    description: |
+      Node whose pin groups switch SIG0 to its PWM controller. When a rig uses
+      SIG0 for PWM, rigc copies the groups into the first node that pinctrl-0
+      of the controller refers to.
+  socket,pwm-pinctrl-sig1:
+    type: phandle
+    description: The same for SIG1.
   io-channel-map:
     type: compound
   io-channel-map-mask:
