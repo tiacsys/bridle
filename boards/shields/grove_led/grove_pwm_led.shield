@@ -39,15 +39,15 @@
 / {
 	shield-templates {
 		grove_pwm_led: grove_pwm_led {
-			gpl_plug: plug {
+			gpwm_plug: plug {
 				compatible = "shield,plug";
 				shield,plugs = "grove";
 			};
 
 			pwm {
-				gpl_led: led {
+				gpwm_led: led {
 					shield,collect = "pwm-leds";	/* an entry in the shared pwm-leds collection */
-					pwms = <&gpl_plug GROVE_SIG0 20000000 PWM_POLARITY_NORMAL>;	/* 20 ms */
+					pwms = <&gpwm_plug GROVE_SIG0 20000000 PWM_POLARITY_NORMAL>;	/* 20 ms */
 				};
 			};
 		};
