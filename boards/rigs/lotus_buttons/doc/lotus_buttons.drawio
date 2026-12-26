@@ -1,0 +1,76 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="lotus_buttons" name="lotus_buttons">
+    <mxGraphModel dx="800" dy="400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="board" value="Seeeduino Lotus" style="rounded=1;arcSize=6;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="200" height="430" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start_socket" value="grove_d2" style="rounded=0;html=0;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="110" y="70" width="110" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start" value="btn_start" style="rounded=1;arcSize=6;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="360" y="20" width="270" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start_shield" value="shield grove_btn" style="text;html=0;fillColor=none;strokeColor=none;fontColor=#000000;align=center;verticalAlign=middle;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="420" y="42" width="150" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start_plug" value="Grove plug" style="rounded=0;html=0;fillColor=#ffffff;strokeColor=#82b366;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="70" width="90" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start_dev" value="gb_key&#xa;INPUT_KEY_0" style="ellipse;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="500" y="64" width="116" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start_cable" value="Grove cable" style="endArrow=none;html=0;strokeWidth=4;strokeColor=#666666;fontColor=#000000;fontSize=12;verticalAlign=bottom;labelBackgroundColor=none;spacingBottom=4;" edge="1" parent="1" source="btn_start_socket" target="btn_start_plug">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_start_signal" value="" style="endArrow=none;html=0;strokeWidth=1;strokeColor=#666666;" edge="1" parent="1" source="btn_start_plug" target="btn_start_dev">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop_socket" value="grove_d6" style="rounded=0;html=0;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="110" y="220" width="110" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop" value="btn_stop" style="rounded=1;arcSize=6;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="360" y="170" width="270" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop_shield" value="shield grove_btn" style="text;html=0;fillColor=none;strokeColor=none;fontColor=#000000;align=center;verticalAlign=middle;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="420" y="192" width="150" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop_plug" value="Grove plug" style="rounded=0;html=0;fillColor=#ffffff;strokeColor=#82b366;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="220" width="90" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop_dev" value="gb_key&#xa;INPUT_KEY_1" style="ellipse;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="500" y="214" width="116" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop_cable" value="Grove cable" style="endArrow=none;html=0;strokeWidth=4;strokeColor=#666666;fontColor=#000000;fontSize=12;verticalAlign=bottom;labelBackgroundColor=none;spacingBottom=4;" edge="1" parent="1" source="btn_stop_socket" target="btn_stop_plug">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="btn_stop_signal" value="" style="endArrow=none;html=0;strokeWidth=1;strokeColor=#666666;" edge="1" parent="1" source="btn_stop_plug" target="btn_stop_dev">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status_socket" value="grove_a0" style="rounded=0;html=0;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="110" y="370" width="110" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status" value="led_status" style="rounded=1;arcSize=6;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="360" y="320" width="270" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status_shield" value="shield grove_led" style="text;html=0;fillColor=none;strokeColor=none;fontColor=#000000;align=center;verticalAlign=middle;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="420" y="342" width="150" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status_plug" value="Grove plug" style="rounded=0;html=0;fillColor=#ffffff;strokeColor=#82b366;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="360" y="370" width="90" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status_dev" value="gl_led" style="ellipse;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="500" y="364" width="116" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status_cable" value="Grove cable" style="endArrow=none;html=0;strokeWidth=4;strokeColor=#666666;fontColor=#000000;fontSize=12;verticalAlign=bottom;labelBackgroundColor=none;spacingBottom=4;" edge="1" parent="1" source="led_status_socket" target="led_status_plug">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="led_status_signal" value="" style="endArrow=none;html=0;strokeWidth=1;strokeColor=#666666;" edge="1" parent="1" source="led_status_plug" target="led_status_dev">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

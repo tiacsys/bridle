@@ -103,9 +103,9 @@ does not apply to ``grove_pwm_led``.
 .. rubric:: Dimmable LEDs, with a rig file
 
 A PWM signal has to be connected to the pin of the socket, in the pin control
-settings of the board. The :ref:`seeeduino_lotus` leaves this to the rig. The rig
-``lotus_pwm_led`` is an example with two LEDs, on ``grove_d2`` and ``grove_d3``.
-Its file ``lotus_pwm_led.overlay`` has the pin control settings:
+settings of the board. The :ref:`seeeduino_lotus` leaves this to the rig. The
+:ref:`lotus_pwm_led_rig` rig is an example with two LEDs, on ``grove_d2`` and
+``grove_d3``. Its page explains the pin control settings:
 
 .. zephyr-app-commands::
    :app: zephyr/samples/drivers/led/pwm

@@ -168,7 +168,7 @@ and key code. If a module needs it, add ``invert: true`` below its ``socket:``:
          gb_key:
            zephyr,code: INPUT_KEY_1
 
-These are the buttons of the rig ``lotus_buttons``, which also has an LED:
+These are the buttons of the :ref:`lotus_buttons_rig` rig, which also has an LED:
 
 .. zephyr-app-commands::
    :app: zephyr/samples/subsys/input/input_dump
