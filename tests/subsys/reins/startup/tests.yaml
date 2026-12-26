@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - qemu_cortex_m3
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+tests:
+  bridle.reins.startup: {}
+  bridle.reins.startup.home_missing:
+    extra_configs:
+      - CONFIG_REINS_HOME="cellar"
+  bridle.reins.startup.home_not_set:
+    extra_configs:
+      - CONFIG_REINS_HOME=""
+  bridle.reins.startup.default_page_missing:
+    extra_configs:
+      - CONFIG_TEST_BROKEN_DEFAULT_PAGE=y
+  bridle.reins.startup.open_missing:
+    extra_configs:
+      - CONFIG_TEST_BROKEN_OPEN=y
+  bridle.reins.startup.app_title_missing:
+    extra_configs:
+      - CONFIG_TEST_APP_WITHOUT_TITLE=y
+  bridle.reins.startup.page_title_missing:
+    extra_configs:
+      - CONFIG_TEST_PAGE_WITHOUT_TITLE=y

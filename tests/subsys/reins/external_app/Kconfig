@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+if GARAGE
+
+config GARAGE_ORDER
+	default 5
+
+endif # GARAGE
+
+app := GARAGE
+app-str := Garage
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
