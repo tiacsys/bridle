@@ -6,8 +6,6 @@
 #ifndef BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_
 #define BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_
 
-#include <stdbool.h>
-
 /**
  * @brief Check the configuration of the image
  *
@@ -18,8 +16,5 @@
  * @retval -EINVAL A page has no open callback
  */
 int reins_registry_check(void);
-
-/** @brief Whether Reins has started, false if the configuration has an error */
-bool reins_is_running(void);
 
 #endif /* BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_ */

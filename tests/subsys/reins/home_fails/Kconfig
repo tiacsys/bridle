@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Bridle Reins home page failure test"
+
+config TEST_HOME_OPENS_ONCE
+	bool "Let the home page open at boot, but not again"
+
+source "Kconfig.zephyr"
