@@ -43,6 +43,11 @@ never reads a board.
 
 .. automodule:: rigc.loader.binding
 
+``rigc.loader.sockets``
+-------------------------
+
+.. automodule:: rigc.loader.sockets
+
 ``rigc.loader.params``
 ------------------------
 

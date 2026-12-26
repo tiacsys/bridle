@@ -22,10 +22,9 @@ class SocketBinding:
     the map does not cover it -- an unmapped name is a BOARD-side
     question, never a loader-level error. Nothing in rig.yml's own
     grammar populates `_map` today, so every rig resolves through an
-    empty instance; the map stays a constructor argument rather than a
-    bare identity function so a later mechanism (a board-side alias
-    table, say) has a seam to populate without every call site changing
-    shape."""
+    empty instance. The sockets a rig declares do not use it: which
+    socket of a board they are depends on the board, so the analyzer
+    looks them up (`loader/sockets.py`, `analyzer/sockets.py`)."""
 
     _map: dict[str, str] = field(default_factory=dict)
 

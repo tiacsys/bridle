@@ -179,9 +179,8 @@ class Rigs(WestCommand):
                  (the shield's own revision) -- "/variant" on one is
                  refused, since a promoted shield has no variant axis --
                  plus ":<key>=<value>" promotion assignments (socket=,
-                 socket.<slot>=, config.<label>=, <device>.<prop>=), which
-                 apply to a promoted shield only and are refused on a
-                 persisted rig. Short-circuits the listing like
+                 socket.<slot>=, config.<label>=, <device>.<prop>=). On a
+                 persisted rig, assignments are refused. Short-circuits the listing like
                  --boards-for: -f/-n do not apply.''',
         )
         list_rigs.add_args(parser)
@@ -478,6 +477,7 @@ class Rigs(WestCommand):
                 revision = None
         variant = None
 
+        sockets = None
         types = self._types(args)
         workdir = tempfile.mkdtemp(prefix='rigs-boards-for-')
         try:
@@ -495,6 +495,7 @@ class Rigs(WestCommand):
                 rig_target = list_rigs.resolve_rig_target(args.boards_for, args)
                 rig_yml = str(rig_target.dir / list_rigs.RIG_YML)
                 revision, variant = rig_target.revision, rig_target.variant
+                sockets = rig_target.sockets
 
             rig, diags, _rig_deps = loader.load(
                 rig_yml,
@@ -504,6 +505,7 @@ class Rigs(WestCommand):
                 revision=revision,
                 variant=variant,
                 include_dirs=self._include_dirs(args),
+                socket_options=sockets,
             )
         finally:
             # D10's rule: this command never leaves a workdir behind,
@@ -531,21 +533,23 @@ class Rigs(WestCommand):
         which of their sockets to use, with the sockets to choose from.
         `choices` is [(board target, [SocketChoice, ...]), ...]. Goes to
         stderr: stdout holds the answer alone, one board per line."""
-        lines = ['These boards have several matching sockets, so the rig has to name one:']
+        lines = ['These boards have several matching sockets, so you have to choose one:']
         for target, found in choices:
             if len(found) == 1:
                 lines.append(f'  {target}: {", ".join(found[0].sockets)}')
                 continue
             lines.append(f'  {target}')
             for choice in found:
-                lines.append(f'    {choice.instance}, {choice.option}: {", ".join(choice.sockets)}')
+                plug = f'{choice.instance}, ' if choice.instance else ''
+                lines.append(f'    {plug}{choice.option}: {", ".join(choice.sockets)}')
         target, found = choices[0]
-        if promoted is not None and len(found) == 1 and ';' not in rig_target:
+        # A plug can only be named in the target of a shield, the sockets a
+        # rig declares only in the target of the rig.
+        nameable = promoted is not None or not any(choice.instance for choice in found)
+        if nameable and (promoted is None or len(found) == 1) and ';' not in rig_target:
+            options = ''.join(f':{c.option}={c.sockets[0]}' for c in found)
             lines.append('For example:')
-            lines.append(
-                f'  west build -b {target} <app> -- '
-                f'-DRIG={rig_target}:{found[0].option}={found[0].sockets[0]}'
-            )
+            lines.append(f'  west build -b {target} <app> -- -DRIG={rig_target}{options}')
         return '\n'.join(lines)
 
     def _explain(self, args):
@@ -601,6 +605,12 @@ class Rigs(WestCommand):
         # --explain prints the base rig.yml/content file AS AUTHORED,
         # regardless of which axis value was resolved.
         rig_target = list_rigs.resolve_rig_target(args.explain, args)
+        if rig_target.sockets is not None:
+            sys.exit(
+                f"ERROR: {args.explain}: '{rig_target.name}' is a persisted rig, and "
+                '--explain prints its files as they are. Leave out '
+                f"':{rig_target.sockets}'."
+            )
         rig_yml_path = rig_target.dir / list_rigs.RIG_YML
         content_path = rig_target.dir / content_file_name(rig_target.name)
         self._print_pair(

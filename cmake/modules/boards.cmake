@@ -54,7 +54,7 @@ if(DEFINED RIG)
   execute_process(
     COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/../../scripts/list_rigs.py
       ${_rig_broot_args} ${_rig_droot_args} "--rig=${RIG}"
-      --cmakeformat={NAME}\;{DIR}\;{BOARD}\;{REVISION}\;{VARIANT}\;{PROMOTED}
+      --cmakeformat={NAME}\;{DIR}\;{BOARD}\;{REVISION}\;{VARIANT}\;{PROMOTED}\;{SOCKETS}
     OUTPUT_VARIABLE _rig_resolve_out
     ERROR_VARIABLE _rig_resolve_err
     RESULT_VARIABLE _rig_resolve_rv)
@@ -68,7 +68,7 @@ if(DEFINED RIG)
   # defaults for a bare target, so what comes back here is either
   # NOTFOUND (axis undeclared / not selected) or the concrete string every
   # fragment filename downstream is built from.
-  cmake_parse_arguments(_RIG_RESOLVED "" "NAME;DIR;BOARD;REVISION;VARIANT;PROMOTED" "" ${_rig_resolve_out})
+  cmake_parse_arguments(_RIG_RESOLVED "" "NAME;DIR;BOARD;REVISION;VARIANT;PROMOTED;SOCKETS" "" ${_rig_resolve_out})
   if(_RIG_RESOLVED_REVISION STREQUAL "NOTFOUND")
     set(_RIG_RESOLVED_REVISION "")
   endif()
@@ -81,6 +81,10 @@ if(DEFINED RIG)
   # empty for either a promoted shield OR (DIR excepted) a boardless rig.
   if(_RIG_RESOLVED_PROMOTED STREQUAL "NOTFOUND")
     set(_RIG_RESOLVED_PROMOTED "")
+  endif()
+  # SOCKETS is what follows the name of a rig, `button_socket=grove_d5`.
+  if(_RIG_RESOLVED_SOCKETS STREQUAL "NOTFOUND")
+    set(_RIG_RESOLVED_SOCKETS "")
   endif()
   # DIR is NOTFOUND for a promoted shield (no rig folder exists at all) --
   # normalized to empty the same way BOARD/REVISION/VARIANT already are,

@@ -16,6 +16,8 @@ loader's own submodules::
                    non-default axis value
   library.py    -- the shield library: scan, axes, lazy revision
                    resolution
+  sockets.py    -- the sockets a rig declares, and their assignment
+                   per board and on the command line
   params.py     -- params:/config: machinery; the per-instance-
                    parameter vocabulary is the owning DEVICE's own
                    declared_param_includes, never a rig.yml declaration
@@ -75,6 +77,7 @@ from .documents import (
 )
 from .library import ShieldLibrary, load_shield_library
 from .params import check_param_invariant
+from .sockets import load_board_files, parse_socket_decls, parse_socket_options
 
 __all__ = ["load"]
 
@@ -400,6 +403,7 @@ def load(
     board: str | None = None,
     types: dict[str, ConnectorType] | None = None,
     include_dirs: list[str] | None = None,
+    socket_options: str | None = None,
 ) -> tuple[Rig | None, list[Diagnostic], Deps]:
     """Load rig_path (absolute) as far as rigc's loader reaches, returning
     the built Rig (best-effort; None only when nothing further could be
@@ -419,6 +423,9 @@ def load(
     --boards-for`'s own census call), `rig.board` is simply "" -- legal
     here; nothing in this loader needs a real board to assemble a
     topology.
+
+    `socket_options` is the text after the name of a rig in `-DRIG=`
+    (`button_socket=grove_d5`), see `loader/sockets.py`.
 
     Returns (rig, diagnostics, deps): deps is the UNION of every real
     source-tree file this load touched -- rig_path itself, the shield
@@ -461,6 +468,24 @@ def load(
         deps = union(deps, cdeps)
         if content is None:
             return None, diags, deps
+
+        log.info("load(): reading the sockets of the rig")
+        rig.sockets, d = parse_socket_decls(content.content_v, types)
+        diags += d
+        for delta_v in (content.deltas.variant_v, content.deltas.revision_v):
+            declared = as_mapping(delta_v, "delta").get("sockets") if delta_v is not None else None
+            if declared is not None:
+                message = (
+                    "sockets: is not allowed in the file of a variant or a revision -- "
+                    f"declare all sockets in {content_file_name(rig.name)}"
+                )
+                diags.append(error("lang-sockets", message, (declared.src,)))
+        rig.board_sockets, d, sdeps = load_board_files(rig_dir, rig.sockets)
+        diags += d
+        deps = union(deps, sdeps)
+        if socket_options:
+            rig.socket_options, d = parse_socket_options(socket_options, rig.name, rig.sockets)
+            diags += d
 
         log.info("load(): building topology")
         topology, d, tdeps = _build_topology(rig, sock_binding, lib, content, workdir, include_dirs)

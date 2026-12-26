@@ -25,7 +25,7 @@ Building a rig is not a command of its own — it is an ordinary
 ``west build`` (or a bare ``cmake -S ... -B ...``) invocation, one flag
 added. ``-DRIG=<target>`` resolves ``<target>`` — either a persisted rig,
 named by its ``rig.yml`` ``rig.name`` field, or a :term:`shield template`
-promoted to a rig of one instance (see `Promotion targets`_ for the
+promoted to a rig of one instance (see `Targets`_ for the
 grammar) — into a devicetree overlay during configure. Every other
 ``west build``/cmake option works unchanged alongside it.
 
@@ -125,7 +125,7 @@ shield that plugs a connector type the module defines.
    .. code-block:: console
 
       $ west rigs --boards-for grove_led
-      These boards have several matching sockets, so the rig has to name one:
+      These boards have several matching sockets, so you have to choose one:
         ...
         seeeduino_cm0/samd21g18a: grove_i2c_socket_1, grove_i2c_socket_2, grove_uart_socket
         seeeduino_lotus/samd21g18a: grove_d2, grove_d3, ..., grove_uart_socket
@@ -185,12 +185,22 @@ shield that plugs a connector type the module defines.
 diagnostic on stderr, on a target that does not resolve.
 
 
-Promotion targets
--------------------
+Targets
+---------
 
 A ``TARGET`` — the value of ``-DRIG``, ``--boards-for`` and
 ``--explain`` alike — is either the name of a persisted rig, or a
-**promoted shield**: a shield name (optionally a ``;``-separated list of
+**promoted shield**.
+
+The name of a rig can be followed by assignments for the sockets that the rig
+declares, ``:<socket of the rig>=<socket of the board>``. They take precedence
+over the files of the rig, see :ref:`rigs4zephyr_reference_rig-file_sockets`:
+
+.. code-block:: console
+
+   $ west build -b seeeduino_lotus <app> -- -DRIG=my_rig:button_socket=grove_d5
+
+A promoted shield is a shield name (optionally a ``;``-separated list of
 them), each with its own optional revision and ``:``-separated
 assignments (``socket=``, ``socket.<slot>=``, ``config.<label>=``,
 ``<device>.<prop>=``). See :ref:`rigs4zephyr_reference_promotion` for what a promotion target
@@ -273,6 +283,9 @@ required, and ``--out-dir`` always is.
      - The selected revision axis value.
    * - ``--variant NAME``
      - The selected variant axis value.
+   * - ``--sockets NAME=SOCKET[:...]``
+     - Assign the sockets that the rig declares. A build passes what follows
+       the name of the rig in ``-DRIG=``.
    * - ``--strict``
      - Treat every warning as an error: a rig that would be accepted with
        warnings is rejected. A build passes it for ``-DRIG_STRICT=ON``.
