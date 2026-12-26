@@ -55,23 +55,34 @@ Utilization
 Requirements
 ============
 
-The ``grove_btn`` shield is used in a :ref:`rig <rigs4zephyr>`. It needs a board
-with a typed Grove :term:`socket`. :ref:`rigs4zephyr_reference_boards` lists
-them. The button uses the signal SIG0, which is pin 1 of the connector, so it
-works on every Grove socket.
+The shields are used in a :ref:`rig <rigs4zephyr>`. They need a board with a
+typed Grove :term:`socket`. :ref:`rigs4zephyr_reference_boards` lists them. SIG0
+is pin 1 of the connector, and SIG1 is pin 2.
 
 .. list-table::
    :align: center
    :header-rows: 1
 
    * - Module
-     - Use in a rig
+     - Shield
+     - SIG0
+     - SIG1
+     - Key codes to assign
    * - :ref:`grove_button_v1`
      - ``grove_btn``
+     - button
+     - –
+     - ``gb_key``
    * - :ref:`grove_dual_button_v1`
-     - ``grove_btn`` with ``invert``, only the button on pin 1
+     - ``grove_dual_button``
+     - first button
+     - second button
+     - ``gdb_key1``, ``gdb_key2``
    * - :ref:`grove_button_led_v1`
-     - not supported yet, the button is on pin 2
+     - ``grove_led_button``
+     - LED
+     - button
+     - ``glb_key``
 
 Programming
 ===========
@@ -94,13 +105,39 @@ For example, on the socket ``grove_d2`` of the :ref:`seeeduino_lotus`:
    :goals: flash
    :compact:
 
-Add ``invert=true`` for a module whose signal is LOW when the button is pressed:
+Add ``invert=true`` for another module with one button, if its signal is LOW when
+the button is pressed:
 
 .. zephyr-app-commands::
    :app: zephyr/samples/subsys/input/input_dump
    :build-dir: input_dump-grove_btn
    :board: seeeduino_lotus
    :gen-args: -DRIG=grove_btn:socket=grove_d2:invert=true:gb_key.zephyr,code=INPUT_KEY_0
+   :west-args: -p
+   :goals: flash
+   :compact:
+
+.. rubric:: Dual Button and LED Button
+
+These shields know that their buttons are active low, so they need no
+``invert``. Each button of the Dual Button needs a key code:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/subsys/input/input_dump
+   :build-dir: input_dump-grove_dual_button
+   :board: seeeduino_lotus
+   :gen-args: -DRIG=grove_dual_button:socket=grove_d2:gdb_key1.zephyr,code=INPUT_KEY_0:gdb_key2.zephyr,code=INPUT_KEY_1
+   :west-args: -p
+   :goals: flash
+   :compact:
+
+The LED Button adds a button and an LED:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/subsys/input/input_dump
+   :build-dir: input_dump-grove_led_button
+   :board: seeeduino_lotus
+   :gen-args: -DRIG=grove_led_button:socket=grove_d2:glb_key.zephyr,code=INPUT_KEY_0
    :west-args: -p
    :goals: flash
    :compact:

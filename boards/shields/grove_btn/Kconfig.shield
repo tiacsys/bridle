@@ -3,3 +3,9 @@
 
 config SHIELD_GROVE_BTN_RIG
 	def_bool $(shields_list_contains,grove_btn)
+
+config SHIELD_GROVE_DUAL_BUTTON
+	def_bool $(shields_list_contains,grove_dual_button)
+
+config SHIELD_GROVE_LED_BUTTON
+	def_bool $(shields_list_contains,grove_led_button)

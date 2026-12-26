@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - shields
+    - grove
+    - rigs
+  build_only: true
+tests:
+  shields.grove_dual_button.d3:
+    platform_allow: seeeduino_lotus/samd21g18a
+    integration_platforms:
+      - seeeduino_lotus/samd21g18a
+    extra_args: >-
+      RIG=grove_dual_button:socket=grove_d3:gdb_key1.zephyr,code=INPUT_KEY_0:gdb_key2.zephyr,code=INPUT_KEY_1
+  # A board with buttons and LEDs of its own
+  shields.grove_dual_button.d15:
+    platform_allow: cytron_maker_nano_rp2040
+    integration_platforms:
+      - cytron_maker_nano_rp2040
+    extra_args: >-
+      RIG=grove_dual_button:socket=grove_d15:gdb_key1.zephyr,code=INPUT_KEY_0:gdb_key2.zephyr,code=INPUT_KEY_1

@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		expected-gpios = <&porta 9 0>, <&porta 8 0>; /* PA9, PA8 on grove_d3 */
+	};
+};

@@ -11,12 +11,13 @@ on:
       - 'scripts/rigc/**'
       # the tests compare these with what rigc accepts
       - 'boards/**'
-      - 'doc/bridle/rigs4zephyr/**'
+      - 'doc/bridle/**'
       - 'dts/bindings/**'
       - 'include/**'
       - 'scripts/list_rigs.py'
       - 'scripts/west_commands/**'
       - 'scripts/west-commands.yml'
+      - 'tests/shields/**'
       # detect changes in manifest
       - 'submanifests/*.yml'
       - 'west.yml'

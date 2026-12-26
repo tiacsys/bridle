@@ -184,7 +184,9 @@ jobs:
             --outdir twister-out-rigs --no-clean --inline-logs \
             --integration \
             --testsuite-root bridle/tests/boards/grove_sockets \
-            --testsuite-root bridle/tests/shields/grove_btn/dts_bindings
+            --testsuite-root bridle/tests/shields/grove_btn/dts_bindings \
+            --testsuite-root bridle/tests/shields/grove_dual_button/dts_bindings \
+            --testsuite-root bridle/tests/shields/grove_led_button/dts_bindings
 
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7
