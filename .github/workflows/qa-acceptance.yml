@@ -183,7 +183,8 @@ jobs:
           west twister --verbose --jobs 4 \
             --outdir twister-out-rigs --no-clean --inline-logs \
             --integration \
-            --testsuite-root bridle/tests/boards/grove_sockets
+            --testsuite-root bridle/tests/boards/grove_sockets \
+            --testsuite-root bridle/tests/shields/grove_btn/dts_bindings
 
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7

@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_BUTTON_IN_RIG_FILE
+	bool "The button comes from the rig grove_starter"
+	help
+	  The rig names its button itself. Otherwise the shield is used as a
+	  rig, and the button is named after the shield.
+
+config TEST_BUTTON_INVERTED
+	bool "The button is active low"
+
+source "Kconfig.zephyr"
