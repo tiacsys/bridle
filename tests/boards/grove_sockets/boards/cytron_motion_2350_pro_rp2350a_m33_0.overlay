@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		socket-gpios = <&grove_d17 0 0>, <&grove_d17 1 0>,
+			       <&grove_d27 0 0>, <&grove_d27 1 0>,
+			       <&grove_d29 0 0>, <&grove_d29 1 0>;
+		connector-gpios = <&grove_d17_header 0 0>, <&grove_d17_header 1 0>,
+				  <&grove_d27_header 0 0>, <&grove_d27_header 1 0>,
+				  <&grove_d29_header 0 0>, <&grove_d29_header 1 0>;
+	};
+};

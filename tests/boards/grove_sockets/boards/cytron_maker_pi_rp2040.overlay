@@ -1,0 +1,23 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		socket-gpios = <&grove_d1 0 0>, <&grove_d1 1 0>,
+			       <&grove_d3 0 0>, <&grove_d3 1 0>,
+			       <&grove_d5 0 0>, <&grove_d5 1 0>,
+			       <&grove_d17 0 0>, <&grove_d17 1 0>,
+			       <&grove_d26 0 0>, <&grove_d26 1 0>,
+			       <&grove_d27 0 0>, <&grove_d27 1 0>,
+			       <&grove_d28 0 0>, <&grove_d28 1 0>;
+		connector-gpios = <&grove_d1_header 0 0>, <&grove_d1_header 1 0>,
+				  <&grove_d3_header 0 0>, <&grove_d3_header 1 0>,
+				  <&grove_d5_header 0 0>, <&grove_d5_header 1 0>,
+				  <&grove_d17_header 0 0>, <&grove_d17_header 1 0>,
+				  <&grove_d26_header 0 0>, <&grove_d26_header 1 0>,
+				  <&grove_d27_header 0 0>, <&grove_d27_header 1 0>,
+				  <&grove_d28_header 0 0>, <&grove_d28_header 1 0>;
+	};
+};
