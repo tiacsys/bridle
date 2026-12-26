@@ -188,7 +188,8 @@ jobs:
             --testsuite-root bridle/tests/shields/grove_dual_button/dts_bindings \
             --testsuite-root bridle/tests/shields/grove_led/dts_bindings \
             --testsuite-root bridle/tests/shields/grove_led_button/dts_bindings \
-            --testsuite-root bridle/tests/shields/grove_pwm_led/dts_bindings
+            --testsuite-root bridle/tests/shields/grove_pwm_led/dts_bindings \
+            --testsuite-root bridle/tests/shields/grove_sens/dts_bindings
 
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7

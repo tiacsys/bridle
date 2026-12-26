@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_BME280_ADDRESS
+	hex "The I2C address that the BME280 has to get"
+	default 0x76
+
+config TEST_BMP280_ADDRESS
+	hex "The I2C address that the BMP280 has to get"
+	default 0x77
+
+config TEST_DPS310_ADDRESS
+	hex "The I2C address that the DPS310 has to get"
+	default 0x77
+
+source "Kconfig.zephyr"
