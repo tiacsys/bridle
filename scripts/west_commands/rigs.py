@@ -179,9 +179,10 @@ class Rigs(WestCommand):
                  (the shield's own revision) -- "/variant" on one is
                  refused, since a promoted shield has no variant axis --
                  plus ":<key>=<value>" promotion assignments (socket=,
-                 socket.<slot>=, config.<label>=, <device>.<prop>=). On a
-                 persisted rig, assignments are refused. Short-circuits the listing like
-                 --boards-for: -f/-n do not apply.''',
+                 socket.<slot>=, invert=, config.<label>=,
+                 <device>.<prop>=). On a persisted rig, assignments are
+                 refused. Short-circuits the listing like --boards-for:
+                 -f/-n do not apply.''',
         )
         list_rigs.add_args(parser)
 
@@ -473,6 +474,7 @@ class Rigs(WestCommand):
                     sockets=opts.sockets or None,
                     config=opts.config or None,
                     params=opts.params or None,
+                    invert=opts.invert,
                 )
                 revision = None
         variant = None
@@ -591,6 +593,7 @@ class Rigs(WestCommand):
                 sockets=opts.sockets or None,
                 config=opts.config or None,
                 params=opts.params or None,
+                invert=opts.invert,
             )
             self._print_pair(
                 ('rig.yml', promoted.rig_yml), (promoted.content_name, promoted.content)

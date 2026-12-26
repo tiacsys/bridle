@@ -1068,3 +1068,85 @@ def test_promote_shield_list_of_one_with_config_is_byte_identical_to_promote_shi
     assert listed.rig_yml == single.rig_yml
     assert listed.content_name == single.content_name
     assert listed.content == single.content
+
+
+# ------------------------------------------------ invert= promotion grammar
+
+
+def test_invert_parses_as_a_boolean() -> None:
+    for text, value in (("true", True), ("false", False)):
+        opts = parse_promotion_opts(f"socket=grove_d2:invert={text}", "t")
+        assert isinstance(opts, ParsedPromotionOpts)
+        assert opts.invert is value
+        assert opts.fixed["socket"] == "grove_d2"
+
+
+def test_invert_is_none_when_not_given() -> None:
+    opts = parse_promotion_opts("socket=grove_d2", "t")
+    assert isinstance(opts, ParsedPromotionOpts)
+    assert opts.invert is None
+
+
+def test_an_invert_value_that_is_not_a_boolean_is_refused() -> None:
+    """YAML has more spellings of a boolean, and the loader reads any
+    text as true: only the two spellings the documentation names pass."""
+    for value in ("yes", "1", "True", "0", "no", "'true'", "gb_key"):
+        err = parse_promotion_opts(f"invert={value}", "t")
+        assert isinstance(err, str), value
+        assert "invert=true or invert=false" in err
+
+
+def test_a_repeated_invert_is_refused() -> None:
+    err = parse_promotion_opts("invert=true:invert=false", "t")
+    assert isinstance(err, str)
+    assert "given more than once" in err
+
+
+def test_promote_shield_with_invert_prints_it_between_socket_and_config() -> None:
+    promoted = promote_shield(
+        "fixture_shield", socket="grove_d2", config={"w_irq_jmp": "D2"}, invert=True
+    )
+    assert promoted.content == (
+        "instances:\n"
+        "  - name: fixture_shield\n"
+        "    shield: fixture_shield\n"
+        "    socket: grove_d2\n"
+        "    invert: true\n"
+        "    config:\n"
+        "      w_irq_jmp: D2\n"
+    )
+
+
+def test_promote_shield_without_invert_omits_the_key() -> None:
+    assert "invert" not in promote_shield("fixture_shield").content
+
+
+def test_promote_shield_list_threads_invert_per_element() -> None:
+    first = parse_promotion_opts("invert=true", "t")
+    second = parse_promotion_opts(None, "t")
+    assert isinstance(first, ParsedPromotionOpts)
+    assert isinstance(second, ParsedPromotionOpts)
+    content = promote_shield_list([("a", None, first), ("b", None, second)]).content
+    assert content.count("invert: true") == 1
+    assert content.index("invert: true") < content.index("- name: b")
+
+
+def test_an_inverted_promoted_shield_round_trips_through_the_loader(tmp_path: Path) -> None:
+    promoted = promote_shield("flash_click", invert=True)
+    rig_dir = tmp_path / "rig"
+    rig_dir.mkdir()
+    (rig_dir / "rig.yml").write_text(promoted.rig_yml)
+    (rig_dir / promoted.content_name).write_text(promoted.content)
+
+    rig, diags, _load_deps = loader.load(
+        str(rig_dir / "rig.yml"),
+        str(tmp_path / "workdir"),
+        shield_dirs=shield_dirs(),
+        include_dirs=include_dirs(),
+        types=fixture_types(),
+        board="some_board",
+    )
+
+    assert diags == []
+    assert rig is not None
+    assert rig.instances[0].invert is True

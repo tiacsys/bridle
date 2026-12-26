@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+#
+# The drivers that the modules need. A rig does not enable them by itself.
+
+# grove_btn
+CONFIG_INPUT=y

@@ -163,7 +163,7 @@ jobs:
           # too high (up to about 45 min):
           #
           # --> Grove Button Shields, ~640% more time (~550 more tests)
-          # --testsuite-root bridle/tests/shields/grove_btn/dts_bindings \
+          # --testsuite-root bridle/tests/shields/grove_btn_legacy/dts_bindings \
           #
           # --> Grove LED Shields, ~880% more time (~890 more tests)
           # --testsuite-root bridle/tests/shields/grove_led/dts_bindings \
@@ -183,7 +183,8 @@ jobs:
           west twister --verbose --jobs 4 \
             --outdir twister-out-rigs --no-clean --inline-logs \
             --integration \
-            --testsuite-root bridle/tests/boards/grove_sockets
+            --testsuite-root bridle/tests/boards/grove_sockets \
+            --testsuite-root bridle/tests/shields/grove_btn/dts_bindings
 
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7

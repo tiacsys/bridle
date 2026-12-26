@@ -1,35 +1,35 @@
 .. image:: /images/seeed_grove.png
    :align: right
 
-.. _grove_dual_button_v1:
+.. _grove_button_v1:
 
-Grove Dual Button V1.0
-######################
+Grove Button V1.2 and V1.0
+##########################
 
 Overview
 ********
 
-**Model:** 111020103 (r/g/b/w)
+**Model:** 101020003, 111020000
 
-The `Grove Dual Button V1.0`_ includes 2 buttons, controls two signal channel
-with one module. Both buttons are low active and drives high in dormant state
-by an pull up resistance.
+The `Grove Button V1.2`_ or `Grove Button V1.0`_ is a momentary push button
+module in Grove form factor. V1.2 adds a series resistor in the signal
+line and has a smaller pull-down resistor.
 
-.. figure:: seeed_grove_dual_button_v1.jpg
+.. figure:: seeed_grove_button_v1.jpg
    :align: center
-   :alt: SEEED_GROVE_DUAL_BUTTON
+   :alt: SEEED_GROVE_BUTTON
 
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove Digital Layout`_.
+The pinout of the Grove Button follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |
 +=====+==========+================+========+========+
 |  1  | Dn       | Digital Signal | Output | Input  |
 +-----+----------+----------------+--------+--------+
-|  2  | Dn+1     | Digital Signal | Output | Input  |
+|  2  | –        |                |        |        |
 +-----+----------+----------------+--------+--------+
 |  3  | VCC      | 3.3V or 5V     | Input  | Output |
 +-----+----------+----------------+--------+--------+
@@ -39,11 +39,10 @@ The pinout of Grove Button following the `Grove Digital Layout`_.
 Hardware
 ========
 
-The button outputs (Dn or Dn+1) a LOW signal when pressed,
-and HIGH when released.
+The button outputs a HIGH signal when pressed, and LOW when released.
 
-- `Grove Dual Button V1.0 Eagle Files, Schematic and Layout`_
-- `Grove Dual Button V1.0 Schematic`_
+- `Grove Button V1.2 OHSW Lab Project`_
+- `Grove Button V1.0 Eagle Files, Schematic and Layout`_
 
 References
 **********

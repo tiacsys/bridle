@@ -293,8 +293,9 @@ A shield as a rig
 -------------------
 
 A :term:`promoted shield` builds a template as a rig of one instance, with
-no rig files written. Its assignments reuse the rig's own keys, spelled
-as dotted ``<first>.<second>=<value>`` pairs, and two first halves are
+no rig files written. Its assignments reuse the rig's own keys.
+``socket=`` and ``invert=`` set the instance key of that name. All others are
+spelled as dotted ``<first>.<second>=<value>`` pairs, and two first halves are
 **reserved**: ``socket.<slot>=`` routes to the instance's ``sockets:``,
 and ``config.<label>=`` routes to its ``config:``. Every other first half
 is a device label, routed to ``params:``. The rule behind this is that

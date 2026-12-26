@@ -46,3 +46,18 @@ Supported Shields
    :glob:
 
    shields/**/doc/index
+
+.. _boards-rigs:
+
+Supported Rigs
+##############
+
+A :ref:`rig <rigs4zephyr>` describes a board together with the modules that are
+plugged into it.
+
+.. toctree::
+   :maxdepth: 2
+   :titlesonly:
+   :glob:
+
+   rigs/**/doc/index

@@ -1,35 +1,35 @@
 .. image:: /images/seeed_grove.png
    :align: right
 
-.. _grove_button_v1:
+.. _grove_dual_button_v1:
 
-Grove Button V1.2 and V1.0
-##########################
+Grove Dual Button V1.0
+######################
 
 Overview
 ********
 
-**Model:** 101020003, 111020000
+**Model:** 111020103 (r/g/b/w)
 
-The `Grove Button V1.2`_ or `Grove Button V1.0`_ is a momentary push button
-module in Grove form factor. With V1.2 an additional series resistance in the
-signal line was added and also the pull down resistance was reduced.
+The `Grove Dual Button V1.0`_ has two buttons, each with its own signal line.
+Both buttons are active low, and a pull-up resistor keeps the signals HIGH
+while the buttons are released.
 
-.. figure:: seeed_grove_button_v1.jpg
+.. figure:: seeed_grove_dual_button_v1.jpg
    :align: center
-   :alt: SEEED_GROVE_BUTTON
+   :alt: SEEED_GROVE_DUAL_BUTTON
 
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove Digital Layout`_.
+The pinout of the Grove Dual Button follows the `Grove Digital Layout`_.
 
 +-----+----------+----------------+--------+--------+
 | Pin | Function | Meaning        | Shield | Board  |
 +=====+==========+================+========+========+
 |  1  | Dn       | Digital Signal | Output | Input  |
 +-----+----------+----------------+--------+--------+
-|  2  | –        |                |        |        |
+|  2  | Dn+1     | Digital Signal | Output | Input  |
 +-----+----------+----------------+--------+--------+
 |  3  | VCC      | 3.3V or 5V     | Input  | Output |
 +-----+----------+----------------+--------+--------+
@@ -39,10 +39,11 @@ The pinout of Grove Button following the `Grove Digital Layout`_.
 Hardware
 ========
 
-The button outputs a HIGH signal when pressed, and LOW when released.
+Each button outputs a LOW signal (Dn or Dn+1) when pressed,
+and HIGH when released.
 
-- `Grove Button V1.2 OHSW Lab Project`_
-- `Grove Button V1.0 Eagle Files, Schematic and Layout`_
+- `Grove Dual Button V1.0 Eagle Files, Schematic and Layout`_
+- `Grove Dual Button V1.0 Schematic`_
 
 References
 **********

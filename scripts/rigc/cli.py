@@ -349,6 +349,7 @@ def _materialize_promotion(
             sockets=opts.sockets or None,
             config=opts.config or None,
             params=opts.params or None,
+            invert=opts.invert,
         )
     rig_path = os.path.join(workdir, "rig.yml")
     with open(rig_path, "w") as f:
