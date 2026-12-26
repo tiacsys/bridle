@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+tests:
+  boards.grove_sockets:
+    tags:
+      - boards
+      - grove
+      - rigs
+    build_only: true
+    platform_allow:
+      - coffeecaller_nrf52/nrf52840
+      - cytron_maker_nano_rp2040
+      - cytron_maker_pi_rp2040
+      - cytron_motion_2350_pro/rp2350a/hazard3_0
+      - cytron_motion_2350_pro/rp2350a/m33_0
+      - mini_usb_rp2040
+      - mini_usb_rp2350/rp2350a/hazard3_0
+      - mini_usb_rp2350/rp2350a/m33_0
+      - picoboy_color_plus/rp2350a/hazard3_0
+      - picoboy_color_plus/rp2350a/m33_0
+      - seeeduino_cm0
+      - seeeduino_lotus/samd21g18a
+    integration_platforms:
+      - coffeecaller_nrf52/nrf52840
+      - cytron_maker_nano_rp2040
+      - cytron_maker_pi_rp2040
+      - cytron_motion_2350_pro/rp2350a/hazard3_0
+      - cytron_motion_2350_pro/rp2350a/m33_0
+      - mini_usb_rp2040
+      - mini_usb_rp2350/rp2350a/hazard3_0
+      - mini_usb_rp2350/rp2350a/m33_0
+      - picoboy_color_plus/rp2350a/hazard3_0
+      - picoboy_color_plus/rp2350a/m33_0
+      - seeeduino_cm0
+      - seeeduino_lotus/samd21g18a
