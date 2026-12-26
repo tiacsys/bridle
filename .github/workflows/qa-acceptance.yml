@@ -32,6 +32,8 @@ on:
       - 'dts/**'
       - '**/Kconfig*'
       - '**.yaml'
+      # detect changes in the rig compiler
+      - 'scripts/rigc/**'
       # detect changes in build system
       - 'cmake/**'
       - 'modules/**'
@@ -174,17 +176,30 @@ jobs:
             --testsuite-root bridle/tests/shields/x_grove_testbed/dts_bindings \
             --testsuite-root bridle/tests/snippets/usb-console/build_all
 
+      - name: Build tests for typed sockets and rigs
+        working-directory: workspace
+        run: |
+          # The compiler does the checks of these tests: never --cmake-only.
+          west twister --verbose --jobs 4 \
+            --outdir twister-out-rigs --no-clean --inline-logs \
+            --integration \
+            --testsuite-root bridle/tests/boards/grove_sockets
+
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7
         with:
           name: twister-acceptance.log
-          path: workspace/twister-out/twister.log
+          path: |
+            workspace/twister-out/twister.log
+            workspace/twister-out-rigs/twister.log
 
       - name: Upload integration test results
         uses: actions/upload-artifact@v7
         with:
           name: twister-acceptance.xml
-          path: workspace/twister-out/twister.xml
+          path: |
+            workspace/twister-out/twister.xml
+            workspace/twister-out-rigs/twister.xml
 
 #     - name: Convert integration test reports to annotations
 #       if: always()
