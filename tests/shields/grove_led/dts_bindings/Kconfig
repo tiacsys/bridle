@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_LED_INVERTED
+	bool "The LED is active low"
+
+source "Kconfig.zephyr"
