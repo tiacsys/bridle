@@ -1,54 +1,18 @@
 .. image:: /images/seeed_grove.png
    :align: right
 
-.. _grove_button_shield:
+.. _grove_button_shield_legacy:
 
-Grove Button Shields
-####################
+Grove Button Shields (deprecated)
+#################################
 
-Bridle supports a couple of different Button shields carrying Seeed Studio
-`Grove System`_ connectors. Please download and read through the
-`Preface - Getting Started`_ and `Introduction to Grove`_ before
-use the product. Also have a look on the SiPEED Wiki page about the
-`Grove standard interfaces`_.
+.. admonition:: Deprecated
+   :class: warning
 
-Seeed Studio Button Shields
-***************************
-
-Variants and Versions
-=====================
-
-Here find the comparison between various variants and versions of Seeed Studio
-Button Shields:
-
-+-----------------------+------------------+-----------------+--------------+--------------+
-| Parameter             | Dual Button V1.0 | LED Button V1.0 | Button V1.2  | Button V1.0  |
-+=======================+==================+=================+==============+==============+
-| Release Date          | Sep 2019         | Jun 2018        | Dec 2016     | Apr 2011     |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| Operation Voltage     | 3.3V or 5V       | 3.3V or 5V      | 3.3V or 5V   | 3.3V or 5V   |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| Operation Temperature |                  |                 | -25℃ to +70℃ | -25℃ to +70℃ |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| Grove Connectors      | 1                | 1               | 1            | 1            |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| Digital Ports         | 1                | 1               | 1            | 1            |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| Analog Ports          |                  |                 |              |              |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| UART Ports            |                  |                 |              |              |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| I2C Ports             |                  |                 |              |              |
-+-----------------------+------------------+-----------------+--------------+--------------+
-| SPI Ports             |                  |                 |              |              |
-+-----------------------+------------------+-----------------+--------------+--------------+
-
-.. toctree::
-   :caption: Supported Grove Button Shields
-   :maxdepth: 1
-   :glob:
-
-   **/index
+   The shields ``grove_btn_dX`` and ``grove_btn_dX_inv`` will be removed in a
+   future release. On a board with typed Grove sockets, use the shield
+   ``grove_btn`` in a rig instead. The page :ref:`grove_button_shield` describes
+   it, and also the supported modules.
 
 Utilization
 ***********
@@ -56,17 +20,18 @@ Utilization
 Requirements
 ============
 
-This shield can only be used with a development board or shield that provides
+These shields can only be used with a development board or shield that provides
 a configuration for `Grove System`_ connectors with `Grove Digital Layout`_
-and defines a device tree phandle ``grove_gpios`` as an
+and defines a devicetree phandle ``grove_gpios`` as an
 |Laced Grove Signal Interface|.
 
 Programming
 ===========
 
-Set ``-DSHIELD=grove_btn_dX`` when you invoke ``west build``, wherein ``X``
-corresponds to the ordinal number of a signal from the
-|Laced Grove Signal Interface|. For example:
+Set ``-DSHIELD=grove_btn_dX`` when you invoke ``west build``, where ``X``
+is the ordinal number of a signal from the |Laced Grove Signal Interface|. Use
+``grove_btn_dX_inv`` for a module whose signal is LOW when the button is pressed.
+For example:
 
 .. rubric:: Grove LED Button V1.0
 
