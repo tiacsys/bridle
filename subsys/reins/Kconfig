@@ -23,7 +23,48 @@ config REINS_PAGE_POOL_SIZE
 	default 2048
 	range 64 65536
 	help
-	  Memory for the state of the open pages, in bytes. A page whose state
-	  is larger does not compile.
+	  Memory for the state of the open pages, in bytes, a multiple of 8. A
+	  page whose state is larger does not compile. During a page change,
+	  the old and the new page share this memory. If both do not fit, the
+	  old page closes before the new one opens.
+
+config REINS_ARGS_SIZE
+	int "Maximum size of page arguments"
+	default 16
+	range 1 256
+	help
+	  Largest size of the arguments of a page, in bytes. Every entry of the
+	  back stack needs this memory.
+
+config REINS_BACK_STACK_SIZE
+	int "Size of the back stack"
+	default 8
+	range 1 64
+	help
+	  Number of pages to which the user can go back, not counting the home
+	  page. If there are more, the oldest one is forgotten.
+
+choice REINS_HOME_FAILURE
+	prompt "If not even the home page opens"
+	default REINS_HOME_FAILURE_OFF
+	help
+	  Reins returns to the home page if another page does not open. This
+	  option selects what happens if the home page does not open either.
+
+config REINS_HOME_FAILURE_OFF
+	bool "Switch off Reins"
+	help
+	  The display shows no page any more, and Reins refuses all requests
+	  until the device restarts. The rest of the firmware keeps running.
+
+config REINS_HOME_FAILURE_PANIC
+	bool "Stop with a fatal error"
+	help
+	  Call k_panic(). By default this halts the whole system. A product can
+	  restart the device instead, with its own k_sys_fatal_error_handler().
+
+endchoice
+
+rsource "backends/Kconfig"
 
 endif # REINS

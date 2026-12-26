@@ -61,7 +61,8 @@ struct reins_page_context {
 /**
  * @brief A page. Define it with REINS_PAGE_DEFINE().
  *
- * All callbacks run on the same thread and must not block.
+ * All callbacks run on the UI thread and must not block. During a page change,
+ * the new page usually opens before the old one closes.
  */
 struct reins_page {
 	/** App that the page belongs to */
@@ -79,7 +80,8 @@ struct reins_page {
 	 * @brief Create the content of the page, mandatory
 	 *
 	 * On an error, Reins deletes the container and does not call `close`.
-	 * It then opens the previous page, or else the home page.
+	 * The previous page stays open, or opens again. If that is not possible
+	 * either, the home page opens.
 	 *
 	 * @return 0 on success, or a negative error code
 	 */
