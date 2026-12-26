@@ -26,7 +26,6 @@ instances:
   - name: btn_stop
     shield: grove_btn
     socket: grove_d6
-    invert: true                   # active low
     params:
       gb_key:
         zephyr,code: INPUT_KEY_1

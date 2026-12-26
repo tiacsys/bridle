@@ -73,12 +73,12 @@ side by side:
    };
    btn_stop_gb_key: btn_stop_gb_key {
            zephyr,code = <INPUT_KEY_1>;
-           gpios = <&grove_d6 0 0x21>;     /* SIG0 inverted */
+           gpios = <&grove_d6 0 0x20>;     /* SIG0 */
    };
 
-The pin is chosen by the socket each instance is placed on, and
-inversion is the ``invert:`` field of that instance. Nobody writes either
-into a file name.
+The pin is chosen by the socket each instance is placed on. A module with
+an inverted signal gets ``invert: true`` in its instance. Nobody writes
+either into a file name.
 
 
 Connectors exist only by convention

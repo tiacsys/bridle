@@ -150,7 +150,7 @@ A rig file keeps the same settings in the repository. The rig
 .. rubric:: Several buttons
 
 Each button is one more entry in the list of instances, with its own name, socket
-and key code. ``invert: true`` flips the signal, as on the command line:
+and key code. If a module needs it, add ``invert: true`` below its ``socket:``:
 
 .. code-block:: yaml
 
@@ -164,7 +164,6 @@ and key code. ``invert: true`` flips the signal, as on the command line:
      - name: btn_stop
        shield: grove_btn
        socket: grove_d6
-       invert: true
        params:
          gb_key:
            zephyr,code: INPUT_KEY_1

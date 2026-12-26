@@ -58,7 +58,6 @@ Each of those names a directory under ``boards/rigs/``. Take
      - name: btn_stop
        shield: grove_btn
        socket: grove_d6
-       invert: true
        params:
          gb_key:
            zephyr,code: INPUT_KEY_1
@@ -68,8 +67,8 @@ Each of those names a directory under ``boards/rigs/``. Take
 
 That is the whole rig. Two files, and the second one is the interesting
 half: **two Grove Button modules and a Grove LED, each named and each
-plugged into its own socket** — ``grove_d2``, ``grove_d6`` (inverted: this
-one wires active-low) and ``grove_a0``. No pins, no overlay, no ``&porta``
+plugged into its own socket** — ``grove_d2``, ``grove_d6`` and
+``grove_a0``. No pins, no overlay, no ``&porta``
 anywhere — those are the board's business and the module's business
 respectively, and neither belongs in the sentence "this module is plugged
 in there". ``params:`` is the one thing a socket assignment cannot carry
