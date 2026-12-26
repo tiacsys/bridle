@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config SHIELD_GROVE_BME280
+	def_bool $(shields_list_contains,grove_bme280)
+
+config SHIELD_GROVE_BMP280
+	def_bool $(shields_list_contains,grove_bmp280)
+
+config SHIELD_GROVE_DPS310
+	def_bool $(shields_list_contains,grove_dps310)

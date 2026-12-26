@@ -1,0 +1,33 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Temperature, humidity and barometer sensor.
+ */
+
+/ {
+	shield-templates {
+		grove_bme280: grove_bme280 {
+			gbme_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "grove";
+
+				i2c {
+					gbme_sensor: sensor@addr_strap {
+						compatible = "bosch,bme280";
+						friendly-name = "Grove THP Sensor V1.0 (BME280)";
+						shield,addr-from = <&gbme_addr>;
+					};
+				};
+			};
+
+			config {
+				gbme_addr: addr-strap {
+					/* I2C address and state of the solder bridge, default first */
+					shield,domain = <0x76 0>, <0x77 1>;
+					shield,sheet-label = "I2C address solder bridge";
+				};
+			};
+		};
+	};
+};

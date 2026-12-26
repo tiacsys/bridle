@@ -1,0 +1,34 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Temperature and barometer sensor. The driver of the BME280 also supports the
+ * BMP280, which has no humidity sensor.
+ */
+
+/ {
+	shield-templates {
+		grove_bmp280: grove_bmp280 {
+			gbmp_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "grove";
+
+				i2c {
+					gbmp_sensor: sensor@addr_strap {
+						compatible = "bosch,bme280";
+						friendly-name = "Grove TP Sensor V1.0 (BMP280)";
+						shield,addr-from = <&gbmp_addr>;
+					};
+				};
+			};
+
+			config {
+				gbmp_addr: addr-strap {
+					/* I2C address and state of the solder bridge, default first */
+					shield,domain = <0x77 0>, <0x76 1>;
+					shield,sheet-label = "I2C address solder bridge";
+				};
+			};
+		};
+	};
+};
