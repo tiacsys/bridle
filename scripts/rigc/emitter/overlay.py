@@ -206,7 +206,9 @@ def _collections(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[s
     If the board has an enabled node of that compatible, the entries join it,
     behind the board's own. It is reopened by path, because not every board
     labels it. The compatible is restated, so that the node still works if
-    another overlay deleted the board's.
+    another overlay deleted the board's. The status is set, because the overlay
+    of an application may have disabled the node: rigc reads only the board, and
+    the entries would be dead without a word.
 
     Otherwise rigc makes a node. Its label and name have a `rig_` prefix: the
     board may use the plain ones for a node the entries cannot join, such as
@@ -231,6 +233,8 @@ def _collections(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[s
         depth = len(opening)
         out += ["\t" * (i + 1) + f"{node} {{" for i, node in enumerate(opening)]
         out.append("\t" * (depth + 1) + f'compatible = "{compat}";')
+        if compat in s.group_paths:
+            out.append("\t" * (depth + 1) + 'status = "okay";')
         for inst, dev in sorted(groups[compat], key=lambda m: m[0].name):
             out += ["\t" * depth + line for line in _collection_entry(s, types, inst, dev)]
         out += ["\t" * i + "};" for i in range(depth, 0, -1)]
