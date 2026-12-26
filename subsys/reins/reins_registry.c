@@ -1,0 +1,136 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <errno.h>
+#include <string.h>
+
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/iterable_sections.h>
+
+#include <bridle/reins/reins.h>
+
+#include "reins_internal.h"
+
+LOG_MODULE_DECLARE(reins, CONFIG_REINS_LOG_LEVEL);
+
+/* Order of two entries in a list. Names are unique, so 0 means the same entry. */
+static int compare(uint16_t order_a, const char *name_a, uint16_t order_b, const char *name_b)
+{
+	if (order_a != order_b) {
+		return order_a < order_b ? -1 : 1;
+	}
+
+	return strcmp(name_a, name_b);
+}
+
+const struct reins_app *reins_app_next(const struct reins_app *prev)
+{
+	const struct reins_app *next = NULL;
+
+	STRUCT_SECTION_FOREACH(reins_app, app) {
+		if (prev != NULL && compare(app->order, app->name, prev->order, prev->name) <= 0) {
+			continue;
+		}
+		if (next == NULL || compare(app->order, app->name, next->order, next->name) < 0) {
+			next = app;
+		}
+	}
+
+	return next;
+}
+
+const struct reins_page *reins_page_next(const struct reins_app *app, const struct reins_page *prev)
+{
+	const struct reins_page *next = NULL;
+
+	STRUCT_SECTION_FOREACH(reins_page, page) {
+		if (page->app != app) {
+			continue;
+		}
+		if (prev != NULL &&
+		    compare(page->order, page->name, prev->order, prev->name) <= 0) {
+			continue;
+		}
+		if (next == NULL || compare(page->order, page->name, next->order, next->name) < 0) {
+			next = page;
+		}
+	}
+
+	return next;
+}
+
+static const struct reins_page *find_in_app(const struct reins_app *app, const char *name)
+{
+	STRUCT_SECTION_FOREACH(reins_page, page) {
+		if (page->app == app && strcmp(page->name, name) == 0) {
+			return page;
+		}
+	}
+
+	return NULL;
+}
+
+const struct reins_page *reins_page_find(const char *name)
+{
+	const char *slash;
+	size_t app_len;
+
+	if (name == NULL) {
+		return NULL;
+	}
+
+	slash = strchr(name, '/');
+	app_len = slash != NULL ? (size_t)(slash - name) : strlen(name);
+
+	STRUCT_SECTION_FOREACH(reins_app, app) {
+		if (strlen(app->name) == app_len && memcmp(app->name, name, app_len) == 0) {
+			return find_in_app(app, slash != NULL ? slash + 1 : app->default_page);
+		}
+	}
+
+	return NULL;
+}
+
+const char *reins_text(const struct reins_text *text)
+{
+	return text->english;
+}
+
+int reins_registry_check(void)
+{
+	int ret = 0;
+
+	STRUCT_SECTION_FOREACH(reins_page, page) {
+		if (page->open == NULL) {
+			LOG_ERR("Page %s/%s has no open callback", page->app->name, page->name);
+			ret = -EINVAL;
+		}
+		if (page->title == NULL) {
+			LOG_ERR("Page %s/%s has no title", page->app->name, page->name);
+			ret = -EINVAL;
+		}
+	}
+
+	STRUCT_SECTION_FOREACH(reins_app, app) {
+		if (app->title == NULL) {
+			LOG_ERR("App %s has no title", app->name);
+			ret = -EINVAL;
+		}
+		if (find_in_app(app, app->default_page) == NULL) {
+			LOG_ERR("Default page %s/%s does not exist", app->name, app->default_page);
+			ret = -ENOENT;
+		}
+	}
+
+	if (CONFIG_REINS_HOME[0] == '\0') {
+		LOG_ERR("CONFIG_REINS_HOME is not set");
+		ret = -ENOENT;
+	} else if (reins_page_find(CONFIG_REINS_HOME) == NULL) {
+		LOG_ERR("Home page %s does not exist", CONFIG_REINS_HOME);
+		ret = -ENOENT;
+	}
+
+	return ret;
+}
