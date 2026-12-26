@@ -107,24 +107,8 @@ Add ``invert=true`` for a module whose signal is LOW when the button is pressed:
 
 .. rubric:: One button, with a rig file
 
-A rig file keeps the same settings in the repository. Bridle has a small rig to
-learn from, :bridle_file:`boards/rigs/grove_starter/grove_starter.yml`:
-
-.. literalinclude:: ../../../rigs/grove_starter/grove_starter.yml
-   :language: yaml
-   :start-at: instances:
-
-It works on every board with a socket ``grove_d3``, for example on the
-:ref:`cytron_maker_pi_rp2040`:
-
-.. zephyr-app-commands::
-   :app: zephyr/samples/subsys/input/input_dump
-   :build-dir: input_dump-grove_starter
-   :board: cytron_maker_pi_rp2040
-   :gen-args: -DRIG=grove_starter
-   :west-args: -p
-   :goals: flash
-   :compact:
+A rig file keeps the same settings in the repository. The rig
+:ref:`grove_starter_rig` has one button, and its page explains the files.
 
 .. rubric:: Several buttons
 
