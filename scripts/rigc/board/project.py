@@ -19,6 +19,7 @@ below are no-ops for sockets without one.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 # $ZEPHYR_BASE is what locates the devicetree package, so requiring it at
@@ -38,7 +39,7 @@ from ..buskind import BUS_PROP_RE as _BUS_PROP_RE
 from ..buskind import CS_POOL_PROP_RE as _CS_POOL_PROP_RE
 from ..buskind import is_bus_kind
 from ..diag import LoadError, SourceRef, error
-from ..model import Board, BoardSocket, BusRef
+from ..model import Board, BoardSocket, BusRef, PinGroups
 
 #: socket,<kind> or socket,<kind>-<role> -- a connector type names an
 #: additional bus of a kind by suffixing the kind with a role (multi-bus-
@@ -208,6 +209,7 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
 
     pwm_map, pwm_cells = _project_channel_map(node, label, "pwm", "pwm")
     adc_map, adc_cells = _project_channel_map(node, label, "io-channel", "adc")
+    pwm_pins, pwm_states = _project_pwm_pins(node, label)
 
     return BoardSocket(
         label=label,
@@ -219,8 +221,59 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
         pwm_cells=pwm_cells,
         adc_map=adc_map,
         adc_cells=adc_cells,
+        pwm_pins=pwm_pins,
+        pwm_states=pwm_states,
         src=SourceRef(node.filename, node.lineno, label),
     )
+
+
+_PWM_PINCTRL_PREFIX = "socket,pwm-pinctrl-"
+_LINE_BREAK_RE = re.compile(r"\n\s+")
+
+
+def _project_pwm_pins(node: edtlib.Node, label: str) -> tuple[dict[str, PinGroups], dict[str, str]]:
+    """The socket's socket,pwm-pinctrl-<position> properties by position
+    name, and the label of the pin control state of each controller in its
+    pwm-map. That state is the first node in pinctrl-0, because the SoC
+    macros of several vendors read no other. A socket without such a
+    property needs no states, so its controllers are not checked. `node` is
+    read-only; the caller owns both dicts."""
+    pins: dict[str, PinGroups] = {}
+    for name, prop in node.props.items():
+        if not name.startswith(_PWM_PINCTRL_PREFIX):
+            continue
+        # Raw properties: they are copied, so their types do not matter. An
+        # array with several entries is rendered on several lines.
+        pins[name.removeprefix(_PWM_PINCTRL_PREFIX)] = groups = tuple(
+            (
+                group.name,
+                tuple(
+                    _LINE_BREAK_RE.sub(" ", str(p))
+                    for p in group._node.props.values()
+                    if p.name != "phandle"
+                ),
+            )
+            for group in cast("edtlib.Node", prop.val).children.values()
+        )
+        if not groups:
+            raise _board_error(
+                node,
+                f"socket '{label}': {name} names a node without pin groups, so there is "
+                "nothing to copy to the PWM controller",
+            )
+    states: dict[str, str] = {}
+    for entry in node.maps.get("pwm", []) if pins else []:
+        controller = entry.parent
+        conf_nodes = controller.pinctrls[0].conf_nodes if controller.pinctrls else []
+        if not conf_nodes or not conf_nodes[0].labels:
+            raise _board_error(
+                node,
+                f"socket '{label}' has {_PWM_PINCTRL_PREFIX}* properties, but its PWM "
+                f"controller {controller.path} has no pinctrl-0, or the node in there has "
+                "no label, so the pin setting cannot be added",
+            )
+        states[_controller_label(controller)] = conf_nodes[0].labels[0]
+    return pins, states
 
 
 def _project_existing_spi(

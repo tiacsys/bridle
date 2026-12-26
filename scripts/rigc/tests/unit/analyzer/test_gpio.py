@@ -18,6 +18,7 @@ from rigc.analyzer.gpio import (
     check_nets,
     collect_gpio_nets,
     merge_nets,
+    pin_setting,
     role_of,
     soc_net,
 )
@@ -270,11 +271,45 @@ def test_collect_gpio_nets_channel_ref_registers_pin_and_channel_claims() -> Non
 
     result, diags = collect_gpio_nets(rig, {"servo_1": {"plug": socket}}, {"t": _ctype()})
 
-    assert diags == []
+    assert [d.code for d in diags] == ["phys-pinctrl"]
     assert ("soc", "gpioa", 3) in result.nets  # PIN net
     assert ("chan", "tcc0", 1) in result.nets  # CHANNEL net
     assert result.channels[("servo_1", "servo", "pwms")][:3] == ("pwm", "tcc0", 1)
     assert result.controllers["tcc0"] == "pwm"
+
+
+_GROUPS = (("group1", ("pinmux = < 0x1 >;",)),)
+
+
+def _named_types() -> dict[str, ConnectorType]:
+    ctype = _ctype()
+    ctype.index2name.update({0: "SIG0", 1: "SIG1"})
+    return {"t": ctype}
+
+
+def _pwm_socket() -> BoardSocket:
+    socket = _socket()
+    socket.pwm_map = {0: ("tcc0", 1), 1: ("tcc0", 0)}
+    socket.pwm_pins = {"sig0": _GROUPS}
+    socket.pwm_states = {"tcc0": "tcc0_default"}
+    return socket
+
+
+def test_pin_setting_is_looked_up_by_the_name_of_the_position() -> None:
+    types = _named_types()
+    assert pin_setting(_pwm_socket(), 0, "tcc0", types) == ("rig_s1_sig0", "tcc0_default", _GROUPS)
+    assert pin_setting(_pwm_socket(), 1, "tcc0", types) is None
+
+
+def test_pin_setting_of_a_carrier_socket_is_the_one_of_the_board() -> None:
+    """The carrier swaps the two positions, so its SIG1 is the board's SIG0."""
+    carrier = _socket(path="/s1/exposed", label="c.exposed")
+    carrier.nexus_label = "c_exposed"
+    carrier.parents = {"plug": _pwm_socket()}
+    carrier.pwm_nexus_rows = [(0, "s1", 1), (1, "s1", 0)]
+    types = _named_types()
+    assert pin_setting(carrier, 1, "tcc0", types) == ("rig_s1_sig0", "tcc0_default", _GROUPS)
+    assert pin_setting(carrier, 0, "tcc0", types) is None
 
 
 def test_collect_gpio_nets_channel_ref_missing_map_entry_is_phys_function() -> None:
@@ -363,5 +398,8 @@ def test_collect_gpio_nets_nonzero_pwm_flags_is_carried_on_a_3cell_socket() -> N
 
     result, diags = collect_gpio_nets(rig, {"servo_1": {"plug": socket}}, {"t": _ctype()})
 
-    assert diags == []
-    assert result.channels[("servo_1", "servo", "pwms")] == ("pwm", "tcc0", 0, 20000000, 1, 0)
+    assert [d.code for d in diags] == ["phys-pinctrl"]
+    assert result.channels[("servo_1", "servo", "pwms")] == (
+        *("pwm", "tcc0", 0, 20000000, 1, 0),
+        None,
+    )

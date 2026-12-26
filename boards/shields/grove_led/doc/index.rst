@@ -70,7 +70,7 @@ typed Grove :term:`socket`. :ref:`rigs4zephyr_reference_boards` lists them.
    * - ``grove_pwm_led``
      - dimmable
      - Grove sockets with PWM, on the :ref:`seeeduino_lotus` ``grove_d2`` to
-       ``grove_d7``
+       ``grove_d7``, on the :ref:`mini_usb_rp2040` ``grove_d17``
 
 Both shields use the signal SIG0, which is pin 1 of the connector. They work with
 :ref:`grove_led_socket_kit_v1`, :ref:`grove_purple_led_v1` and
@@ -102,10 +102,9 @@ does not apply to ``grove_pwm_led``.
 
 .. rubric:: Dimmable LEDs, with a rig file
 
-A PWM signal has to be connected to the pin of the socket, in the pin control
-settings of the board. The :ref:`seeeduino_lotus` leaves this to the rig. The
-:ref:`lotus_pwm_led_rig` rig is an example with two LEDs, on ``grove_d2`` and
-``grove_d3``. Its page explains the pin control settings:
+The socket has to support PWM; the page of your board lists the functions of each
+socket. The :ref:`lotus_pwm_led_rig` rig is an example with two LEDs, on
+``grove_d2`` and ``grove_d3``:
 
 .. zephyr-app-commands::
    :app: zephyr/samples/drivers/led/pwm

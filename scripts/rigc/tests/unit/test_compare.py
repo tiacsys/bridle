@@ -205,12 +205,12 @@ SHEET_GOLDEN = textwrap.dedent("""\
     - flash_a/nor: CS index 0, CS → SoC gpioa pin 3
     - flash_a/nor2: CS index 1, D9
 
-    ## PWM / analog pin-mux (board-provided pinctrl)
+    ## PWM / analog pin-mux
 
-    rigc enables these controllers; the SoC pin-mux for each pin is
-    board-provided and must be applied (stubbed):
+    rigc enables these controllers. The pin-mux is up to the board or an
+    overlay:
 
-    - light_1/light (sock4 SIG0) → ADC adc ch0: mux the pin to the controller
+    - light_1/light (sock4 SIG0) → ADC adc ch0: not applied by rigc, check the pin-mux
 
     ## Wires
 
@@ -396,11 +396,8 @@ def test_extra_surrounding_prose_is_accepted() -> None:
     deliberately whitelisted in -- extending it must never turn into a
     refreeze."""
     reworded = SHEET_GOLDEN.replace(
-        "rigc enables these controllers; the SoC pin-mux for each "
-        "pin is board-provided and must be applied (stubbed):",
-        "rigc enables these controllers. The SoC pin-mux for each "
-        "pin is board-provided. It must be applied manually (stubbed for "
-        "now, see the board's own pinctrl):",
+        "up to the board or an\noverlay:",
+        "up to the board or an\noverlay. Check it before you power the board:",
     )
     assert compare_config_sheet(SHEET_GOLDEN, reworded) is None
 
@@ -470,8 +467,8 @@ def test_a_second_intro_paragraph_is_rejected() -> None:
     contradicting the rows below -- sits at the head of every section and
     still compares equal."""
     two_paragraphs = SHEET_GOLDEN.replace(
-        "must be applied (stubbed):\n\n",
-        "must be applied (stubbed):\n\nand a second paragraph: D9 not D2\n\n",
+        "\noverlay:\n\n",
+        "\noverlay:\n\nand a second paragraph: D9 not D2\n\n",
     )
     mismatch = compare_config_sheet(SHEET_GOLDEN, two_paragraphs)
     assert mismatch is not None
@@ -689,7 +686,7 @@ def _generated_overlay() -> str:
     pinctrl note). Driving render_overlay directly means this fixture
     cannot drift away from what the emitter actually produces, the same
     discipline _generated_sheet() above applies to config-sheet.md."""
-    from rigc.analyzer import Solved
+    from rigc.analyzer import ChannelResolution, Solved
     from rigc.diag import SourceRef
     from rigc.emitter.overlay import render_overlay
     from rigc.model import BoardSocket, ConnectorType, Device, FunctionRef, Instance, Rig, Shield
@@ -730,7 +727,11 @@ def _generated_overlay() -> str:
         cs_pool={},
     )
     socket = BoardSocket(label="sock", path="/s", type_name="t", gpio_map={}, buses={})
-    solved = Solved(sockets={"i1": {"plug": socket}}, controllers={"tcc0": "pwm"})
+    solved = Solved(
+        sockets={"i1": {"plug": socket}},
+        channels={("i1", "d", "pwms"): ChannelResolution("pwm", "tcc0", 0, 1000, 0, 5)},
+        controllers={"tcc0": "pwm"},
+    )
     return render_overlay(rig, solved, {"t": ctype}, needed_includes=["rig-params.h"])
 
 
@@ -799,9 +800,8 @@ def test_gpio_inverted_annotation_dropped_is_rejected(OVERLAY_GOLDEN: str) -> No
 def test_pwm_adc_pinctrl_note_dropped_is_rejected(OVERLAY_GOLDEN: str) -> None:
     """The guard: the literal _PINCTRL_NOTE membership check."""
     without_note = OVERLAY_GOLDEN.replace(
-        "/* PWM/ADC: enable the resolved controllers; the pin-mux (pinctrl)\n"
-        " * for each muxed pin is board-provided and must be applied —\n"
-        " * stubbed here, see the config sheet. */\n",
+        "/* PWM/ADC pins without a pin setting: their pin-mux is up to the board\n"
+        " * or an overlay, see the config sheet. */\n",
         "",
     )
     mismatch = compare_overlay(OVERLAY_GOLDEN, without_note)

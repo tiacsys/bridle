@@ -280,8 +280,7 @@ PA9. The two I2C connectors share their pins, so modules on both of them need
 different I2C addresses.
 
 D2 and D4 share a PWM channel, and so do D3 and D5. A rig cannot use both pins of
-such a pair for PWM. PWM also needs the pin routing, which a rig has to supply in its own overlay. See
-:ref:`rigs4zephyr_explanation_build-integration`.
+such a pair for PWM.
 
 UART modules are accepted with a warning, but their devicetree nodes are not
 generated yet.

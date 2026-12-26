@@ -185,8 +185,8 @@ Three things follow from this choice:
   modules unchanged.
 - **Hand-written devicetree still has a place.** A rig folder may carry
   its own ``<rig>.overlay`` for things a template cannot express yet.
-  ``lotus_pwm_led.overlay`` supplies the SoC pinmux that the Lotus board
-  leaves empty and that ``rigc`` deliberately does not write.
+  ``grove_starter.overlay`` sets the aliases ``led0`` and ``sw0`` that many
+  samples look for.
 
 
 Why the topology is YAML and the modules stay devicetree

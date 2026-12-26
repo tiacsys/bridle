@@ -301,11 +301,11 @@ Grove Sockets
      - Maker Port
      - GP17 (SCL)
      - GP16 (SDA)
-     - GPIO, I2C (I2C0)
+     - GPIO, PWM (PWM0), I2C (I2C0)
 
 The socket can also be addressed by its bus, as ``grove_i2c_socket``.
 
-PWM is not available on the socket yet.
+Both PWM signals have the same period, because they come from the same PWM slice.
 
 For example, to build for a Grove LED on ``grove_d17``:
 
@@ -515,8 +515,8 @@ LED Blinky with Grove LED Button (Qwiic signals as GPIO)
 
 .. include:: blinky_grove.rsti
 
-LED Fade with Grove LED Button (Qwiic signals as PWM)
-=====================================================
+LED Fade with a Grove LED (Qwiic signals as PWM)
+================================================
 
 .. include:: fade_grove.rsti
 

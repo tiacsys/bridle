@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <dt-bindings/pinctrl/samd21-da1gXabcd-pinctrl.h>
+
 / {
 	/* Some samples disable the LEDs of the board. Those of the rig must work. */
 	pwmleds {
@@ -12,5 +14,6 @@
 	zephyr,user {
 		/* channels 0 and 1 of TCC0 on grove_d2 and grove_d3, 20 ms */
 		pwms = <&tcc0 0 20000000>, <&tcc0 1 20000000>;
+		expected-pinmux = <PA14F_TCC0_WO4 PA9E_TCC0_WO1>;
 	};
 };

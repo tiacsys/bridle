@@ -24,8 +24,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from ..diag import Diagnostic, SourceRef, error
-from ..model import BoardSocket, ConnectorType, Device, FunctionRef, Instance, Jumper, Rig
+from ..diag import Diagnostic, SourceRef, error, warning
+from ..model import (
+    BoardSocket,
+    ConnectorType,
+    Device,
+    FunctionRef,
+    Instance,
+    Jumper,
+    PinGroups,
+    Rig,
+)
 from .socketmap import Sockets, for_ref
 
 _DRIVER_HINTS = ("int", "irq")
@@ -105,6 +114,35 @@ def soc_net(socket: BoardSocket, position: int) -> NetKey:
     return ("pos", socket.path, position)
 
 
+class PinSetting(NamedTuple):
+    """The board's pin setting for one PWM claim, and where it goes: `name`
+    is unique per pin of a socket, `state` is the label of the pin control
+    state that the controller uses."""
+
+    name: str
+    state: str
+    groups: PinGroups
+
+
+def pin_setting(
+    socket: BoardSocket, position: int, ctrl: str, types: dict[str, ConnectorType]
+) -> PinSetting | None:
+    """The pin setting the board offers for PWM on `position`, or None. The
+    socket of a carrier has none of its own, so this follows its pwm-map
+    rows down to the board socket, where the position has another name."""
+    if socket.pwm_nexus_rows is not None:
+        for pos, parent_label, parent_pos in socket.pwm_nexus_rows:
+            for parent in socket.parents.values():
+                if pos == position and parent_label == (parent.nexus_label or parent.label):
+                    return pin_setting(parent, parent_pos, ctrl, types)
+        return None
+    name = types[socket.type_name].posname(position).lower()
+    groups = socket.pwm_pins.get(name)
+    if groups is None:
+        return None
+    return PinSetting(f"rig_{socket.label}_{name}", socket.pwm_states[ctrl], groups)
+
+
 class ChannelResolution(NamedTuple):
     """One resolved PWM/ADC channel claim, the value type of
     `GpioNets.channels`/`Solved.channels` (keyed by (instance, device,
@@ -117,6 +155,7 @@ class ChannelResolution(NamedTuple):
     period: int | None
     flags: int
     position: int
+    pins: PinSetting | None = None
 
 
 @dataclass
@@ -175,7 +214,7 @@ def collect_gpio_nets(
                 if ref.function == "gpio":
                     _collect_gpio(inst, dev, ref, socket, ctype, result, claim, diags)
                 else:
-                    _collect_channel(inst, dev, ref, socket, ctype, result, claim, diags)
+                    _collect_channel(inst, dev, ref, socket, types, result, claim, diags)
     return result, diags
 
 
@@ -214,7 +253,7 @@ def _collect_channel(
     dev: Device,
     ref: FunctionRef,
     socket: BoardSocket,
-    ctype: ConnectorType,
+    types: dict[str, ConnectorType],
     result: GpioNets,
     claim,
     diags: list[Diagnostic],
@@ -224,6 +263,7 @@ def _collect_channel(
     can't also be GPIO or another function) and the CHANNEL (exclusive:
     two consumers can't share one timer/adc channel)."""
     fn = ref.function
+    ctype = types[socket.type_name]
     # pwm/adc refs always carry a fixed position at parse time (loader/shields.py):
     # jumper deferral is a gpio-only shape.
     assert ref.position is not None
@@ -258,8 +298,26 @@ def _collect_channel(
         )
         return
     ctrl, channel = resolved
+    pins = pin_setting(socket, pos, ctrl, types) if fn == "pwm" else None
+    if fn == "pwm" and pins is None:
+        diags.append(
+            warning(
+                "phys-pinctrl",
+                f"'{inst.name}/{dev.name}: {ref.prop}' uses position {ctype.posname(pos)} of "
+                f"socket '{socket.label}' as PWM, but the board has no pin setting for it (no "
+                "socket,pwm-pinctrl-* property) — unless the board or an overlay switches the "
+                f"pin to '{ctrl}', the signal does not reach it",
+                tuple(x for x in (ref.src, socket.src) if x),
+            )
+        )
     result.channels[(inst.name, dev.name, ref.prop)] = ChannelResolution(
-        fn=fn, ctrl=ctrl, channel=channel, period=ref.period, flags=ref.flags, position=pos
+        fn=fn,
+        ctrl=ctrl,
+        channel=channel,
+        period=ref.period,
+        flags=ref.flags,
+        position=pos,
+        pins=pins,
     )
     result.controllers[ctrl] = fn
     label = "PWM" if fn == "pwm" else "ADC"

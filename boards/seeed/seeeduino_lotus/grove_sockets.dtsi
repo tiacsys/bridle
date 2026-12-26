@@ -69,6 +69,8 @@ adc0: &adc {};
 		pwm-map-mask = <0xffffffff 0x00000000>;
 		pwm-map-pass-thru = <0x00000000 0xffffffff>;
 		pwm-map = <GROVE_SIG0 0 &tcc0 0 0>, <GROVE_SIG1 0 &tcc0 1 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa14>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa9>;
 	};
 	grove_d3: connector_grove_d3 {
 		compatible = "socket,grove";
@@ -81,6 +83,8 @@ adc0: &adc {};
 		pwm-map-mask = <0xffffffff 0x00000000>;
 		pwm-map-pass-thru = <0x00000000 0xffffffff>;
 		pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, <GROVE_SIG1 0 &tcc0 0 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa9>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa8>;
 	};
 	grove_d4: connector_grove_d4 {
 		compatible = "socket,grove";
@@ -94,6 +98,8 @@ adc0: &adc {};
 		pwm-map-mask = <0xffffffff 0x00000000>;
 		pwm-map-pass-thru = <0x00000000 0xffffffff>;
 		pwm-map = <GROVE_SIG0 0 &tcc0 0 0>, <GROVE_SIG1 0 &tcc0 1 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa8>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa15>;
 	};
 	grove_d5: connector_grove_d5 {
 		compatible = "socket,grove";
@@ -106,6 +112,8 @@ adc0: &adc {};
 		pwm-map-mask = <0xffffffff 0x00000000>;
 		pwm-map-pass-thru = <0x00000000 0xffffffff>;
 		pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, <GROVE_SIG1 0 &tcc0 2 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa15>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa20>;
 	};
 	grove_d6: connector_grove_d6 {
 		compatible = "socket,grove";
@@ -118,6 +126,8 @@ adc0: &adc {};
 		pwm-map-mask = <0xffffffff 0x00000000>;
 		pwm-map-pass-thru = <0x00000000 0xffffffff>;
 		pwm-map = <GROVE_SIG0 0 &tcc0 2 0>, <GROVE_SIG1 0 &tcc0 3 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa20>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa21>;
 	};
 	grove_d7: connector_grove_d7 {
 		compatible = "socket,grove";
@@ -130,6 +140,8 @@ adc0: &adc {};
 		pwm-map-mask = <0xffffffff 0x00000000>;
 		pwm-map-pass-thru = <0x00000000 0xffffffff>;
 		pwm-map = <GROVE_SIG0 0 &tcc0 3 0>, <GROVE_SIG1 0 &tcc1 0 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa21>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa6>;
 	};
 
 	/* Analog Grove sockets. io-channel-map nexus, position -> (adc0,

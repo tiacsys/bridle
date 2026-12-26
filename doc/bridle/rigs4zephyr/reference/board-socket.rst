@@ -202,6 +202,43 @@ Example — 2-cell (the ``atmel,sam0-tcc-pwm`` shape — no flags cell),
    pwm-map-pass-thru = <0x00000000 0xffffffff>;
    pwm-map = <GROVE_SIG0 0 &tcc0 0 0>, <GROVE_SIG1 0 &tcc0 1 0>;
 
+``socket,pwm-pinctrl-<position>``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:Where: a board socket with a ``pwm-map``. The position is spelled in lower
+   case: ``socket,pwm-pinctrl-sig0`` belongs to ``SIG0``. The binding of the
+   connector type lists the names.
+:Type: ``phandle`` to a node with the pin groups that switch this position to
+   its PWM controller.
+:Required or optional: optional. Without it, a rig that uses the position for
+   PWM gets the warning ``phys-pinctrl``.
+:Effect: if a rig uses the position for PWM, ``rigc`` copies the pin groups into
+   the first node in ``pinctrl-0`` of the controller. It copies them as they are
+   and knows nothing about their content. Other positions stay as they are.
+:Refuses: ``phys-board`` (the node has no pin groups, or a controller in the
+   ``pwm-map`` has no ``pinctrl-0`` with a labeled node). Boards that list single
+   pins in ``pinctrl-0``, like those with an STM32, are not supported yet.
+
+Example, from the pin control file and the socket file of the
+:ref:`seeeduino_lotus`:
+
+.. code-block:: devicetree
+
+   &pinctrl {
+           grove_pwm_pa9: grove_pwm_pa9 {
+                   group1 {
+                           pinmux = <PA9E_TCC0_WO1>;
+                   };
+           };
+   };
+
+   grove_d3: connector_grove_d3 {
+           /* ... */
+           pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, <GROVE_SIG1 0 &tcc0 0 0>;
+           socket,pwm-pinctrl-sig0 = <&grove_pwm_pa9>;
+           socket,pwm-pinctrl-sig1 = <&grove_pwm_pa8>;
+   };
+
 ``io-channel-map`` / ``io-channel-map-mask`` / ``io-channel-map-pass-thru`` / ``#io-channel-cells``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

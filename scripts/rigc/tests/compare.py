@@ -284,7 +284,8 @@ _JUMPER_RE = re.compile(
 )
 _PWM_RE = re.compile(
     r"^- (?P<inst>[^/]+)/(?P<dev>\S+) \((?P<socket>\S+) (?P<pos>[^)]+)\) → "
-    r"(?P<fn>[A-Z]+) (?P<ctrl>\S+) ch(?P<ch>\d+): mux the pin to the controller$"
+    r"(?P<fn>[A-Z]+) (?P<ctrl>\S+) ch(?P<ch>\d+): "
+    r"(?P<mux>pin setting applied|not applied by rigc, check the pin-mux)$"
 )
 _WIRE_RE = re.compile(r"^- connect \*\*(?P<frm>[^*]+)\*\* → \*\*(?P<to>[^*]+)\*\* — (?P<route>.+)$")
 _CS_RE = re.compile(
@@ -352,6 +353,7 @@ def _match_bullet(line: str, lineno: int) -> tuple[str, tuple[str, ...]]:
             m.group("fn"),
             m.group("ctrl"),
             m.group("ch"),
+            m.group("mux"),
         )
     m = _WIRE_RE.match(line)
     if m is not None:
@@ -670,13 +672,12 @@ _CS_FLAG_RE = re.compile(r"<&(?:\w+) \d+ 1 (/\* ACTIVE_LOW \*/)>")
 
 # emitter/overlay.py's _controllers(): fixed, non-templated text (only the
 # controller names rendered below it vary per rig) -- present whenever the
-# rig resolved any PWM/ADC claim at all. Character-for-character, matching
-# tests/unit/emitter/test_overlay.py's own frozen assertion of the same
-# string, em dash included.
+# rig has a PWM/ADC claim that rigc has no pin setting for.
+# Character-for-character, matching tests/unit/emitter/test_overlay.py's own
+# frozen assertion of the same string.
 _PINCTRL_NOTE = (
-    "/* PWM/ADC: enable the resolved controllers; the pin-mux (pinctrl)\n"
-    " * for each muxed pin is board-provided and must be applied —\n"
-    " * stubbed here, see the config sheet. */"
+    "/* PWM/ADC pins without a pin setting: their pin-mux is up to the board\n"
+    " * or an overlay, see the config sheet. */"
 )
 
 # The one accept rig with a rig-gen.overlay golden but no zephyr.dts (no
