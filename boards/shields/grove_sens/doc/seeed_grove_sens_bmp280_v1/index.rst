@@ -11,9 +11,9 @@ Overview
 
 **Model:** 101020192
 
-The |Grove BMP280 Sensor|_ is a breakout module for Bosch BMP280_
-high-precision and low-power digital barometer (atmospheric pressure)
-and temperature sensor in Grove form factor.
+The |Grove BMP280 Sensor|_ is a breakout module in Grove form factor for the
+Bosch BMP280_, a high-precision, low-power digital barometer (atmospheric
+pressure) and temperature sensor.
 
 .. figure:: seeed_grove_sens_bmp280_v1.jpg
    :align: center
@@ -22,7 +22,7 @@ and temperature sensor in Grove form factor.
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove I2C Layout`_.
+The pinout of the module follows the `Grove I2C Layout`_.
 
 +-----+----------+------------------+--------+--------+
 | Pin | Function | Meaning          | Shield | Board  |

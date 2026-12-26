@@ -11,9 +11,9 @@ Overview
 
 **Model:** 101020812
 
-The |Grove DPS310 Sensor|_ is a breakout module for Infineon DPS310_,
-a miniaturized digital barometer air pressure and temperature sensor
-with high accuracy, in Grove form factor.
+The |Grove DPS310 Sensor|_ is a breakout module in Grove form factor for the
+Infineon DPS310_, a miniaturized digital sensor for air pressure and temperature
+with high accuracy.
 
 .. figure:: seeed_grove_sens_dps310_v1.jpg
    :align: center
@@ -22,7 +22,7 @@ with high accuracy, in Grove form factor.
 Pinout Diagram
 ==============
 
-The pinout of Grove Button following the `Grove I2C Layout`_.
+The pinout of the module follows the `Grove I2C Layout`_.
 
 +-----+----------+------------------+--------+--------+
 | Pin | Function | Meaning          | Shield | Board  |
