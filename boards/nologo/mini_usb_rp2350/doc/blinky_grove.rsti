@@ -7,7 +7,7 @@ See also |LED Shields| in Bridle and Zephyr sample:
       :app: zephyr/samples/basic/blinky
       :build-dir: mini_usb_rp2350
       :board: mini_usb_rp2350/rp2350a/hazard3_0
-      :shield: "grove_btn_d16_inv grove_led_d17 grove_pwm_led_d17 x_grove_testbed"
+      :gen-args: -DRIG=grove_starter
       :west-args: -p
       :goals: flash
       :compact:
@@ -18,7 +18,7 @@ See also |LED Shields| in Bridle and Zephyr sample:
       :app: zephyr/samples/basic/blinky
       :build-dir: mini_usb_rp2350
       :board: mini_usb_rp2350/rp2350a/m33_0
-      :shield: "grove_btn_d16_inv grove_led_d17 grove_pwm_led_d17 x_grove_testbed"
+      :gen-args: -DRIG=grove_starter
       :west-args: -p
       :goals: flash
       :compact:

@@ -8,7 +8,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
       :app: bridle/samples/helloshell
       :build-dir: picoboy_color_plus
       :board: picoboy_color_plus/rp2350a/hazard3_0
-      :shield: "grove_sens_bmp280"
+      :gen-args: -DRIG=grove_bmp280
       :west-args: -p
       :goals: flash
       :compact:
@@ -19,7 +19,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
       :app: bridle/samples/helloshell
       :build-dir: picoboy_color_plus
       :board: picoboy_color_plus/rp2350a/m33_0
-      :shield: "grove_sens_bmp280"
+      :gen-args: -DRIG=grove_bmp280
       :west-args: -p
       :goals: flash
       :compact:
@@ -40,7 +40,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
             :bgn:`uart:~$` **device list**
             devices:
               … … …
-            - bmp280\ @\ 77 (READY)
+            - sensor\ @\ 77 (READY)
             - dietemp (READY)
               DT node labels: die_temp
             - stk8ba58\ @\ 18 (READY)
@@ -54,7 +54,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
          .. parsed-literal::
 
             :bgn:`uart:~$` **sensor info**
-            device name: bmp280\ @\ 77, vendor: Bosch Sensortec GmbH, model: bme280, friendly name: Grove TP Sensor V1.0 (BME280)
+            device name: sensor\ @\ 77, vendor: Bosch Sensortec GmbH, model: bme280, friendly name: Grove TP Sensor V1.0 (BMP280)
             device name: stk8ba58\ @\ 18, vendor: Sensortek Technology Corporation, model: stk8ba58, friendly name: on-board accelerometer
             device name: dietemp, vendor: Raspberry Pi Foundation, model: pico-temp, friendly name: RP2350 chip temperature
 
@@ -62,7 +62,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
 
          .. parsed-literal::
 
-            :bgn:`uart:~$` **sensor get bmp280@77**
+            :bgn:`uart:~$` **sensor get sensor@77**
             channel type=13(ambient_temp) index=0 shift=16 num_samples=1 value=88094851080ns (24.069976)
             channel type=14(press) index=0 shift=23 num_samples=1 value=88094851080ns (100.218750)
             channel type=16(humidity) index=0 shift=21 num_samples=1 value=88094851080ns (0.000000)

@@ -5,7 +5,7 @@ See also |LED Shields| in Bridle and Zephyr sample:
       :app: zephyr/samples/basic/blinky
       :build-dir: mini_usb_rp2040
       :board: mini_usb_rp2040/rp2040
-      :shield: "grove_btn_d16_inv grove_led_d17 grove_pwm_led_d17 x_grove_testbed"
+      :gen-args: -DRIG=grove_starter
       :west-args: -p
       :goals: flash
       :compact:

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_MODULE_IN_RIG_FILE
+	bool "The module comes from the rig grove_starter"
+	help
+	  The rig names its module itself, and sets the aliases led0 and sw0.
+	  Otherwise the shield is used as a rig, and the module is named after
+	  the shield.
+
+source "Kconfig.zephyr"

@@ -3,5 +3,6 @@
 #
 # The drivers that the modules need. A rig does not enable them by itself.
 
-# grove_btn
+# grove_led_button: the button and the LED
 CONFIG_INPUT=y
+CONFIG_LED=y

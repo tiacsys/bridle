@@ -497,8 +497,8 @@ More Samples
 .. rubric:: Grove Module Samples
 
 All currently supported Grove modules can be reused on the Qwiic / STEMMA QT
-connector using a conversion cable. Only the corresponding shield stacks need
-to be specified.
+connector using a conversion cable. Only the corresponding :ref:`rig <rigs4zephyr>`
+needs to be specified.
 
 Hello Shell with sensor access to Grove BMP280
 ==============================================

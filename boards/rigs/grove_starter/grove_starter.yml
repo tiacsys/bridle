@@ -11,8 +11,8 @@ sockets:
 
 instances:
   - name: button                    # your name for this module
-    shield: grove_btn               # what it is: boards/shields/grove_btn
+    shield: grove_led_button        # what it is: see boards/shields/grove_btn
     socket: button_socket           # where it is plugged in
     params:
-      gb_key:                       # the button device inside grove_btn
+      glb_key:                      # the button inside grove_led_button
         zephyr,code: INPUT_KEY_0    # the key it reports, required

@@ -145,7 +145,7 @@ The LED Button adds a button and an LED:
 .. rubric:: One button, with a rig file
 
 A rig file keeps the same settings in the repository. The rig
-:ref:`grove_starter_rig` has one button, and its page explains the files.
+:ref:`grove_starter_rig` has one LED Button, and its page explains the files.
 
 .. rubric:: Several buttons
 

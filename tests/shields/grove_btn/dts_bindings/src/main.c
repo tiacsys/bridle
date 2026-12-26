@@ -12,12 +12,7 @@
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <zephyr/sys/util.h>
 
-#if defined(CONFIG_TEST_BUTTON_IN_RIG_FILE)
-#define BUTTON DT_NODELABEL(button_gb_key)
-#else
-#define BUTTON DT_NODELABEL(grove_btn_gb_key)
-#endif
-
+#define BUTTON   DT_NODELABEL(grove_btn_gb_key)
 #define EXPECTED DT_PATH(zephyr_user)
 
 #define ACTIVE_LEVEL (IS_ENABLED(CONFIG_TEST_BUTTON_INVERTED) ? GPIO_ACTIVE_LOW : GPIO_ACTIVE_HIGH)
