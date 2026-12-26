@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Devicetree that a rig file cannot describe. Many samples use the aliases led0
+ * and sw0 for an LED and a button. The labels are the name of the module in the
+ * rig file and the name of the device in the shield.
+ */
+
+/ {
+	aliases {
+		led0 = &button_glb_led;
+		sw0 = &button_glb_key;
+	};
+};

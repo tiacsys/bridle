@@ -19,3 +19,16 @@ tests:
     integration_platforms:
       - cytron_maker_nano_rp2040
     extra_args: RIG=grove_led_button:socket=grove_d15:glb_key.zephyr,code=INPUT_KEY_0
+  # A rig file, with a different socket on the Maker Nano
+  shields.grove_led_button.grove_starter:
+    platform_allow:
+      - cytron_maker_nano_rp2040
+      - cytron_maker_pi_rp2040
+      - seeeduino_lotus/samd21g18a
+    integration_platforms:
+      - cytron_maker_nano_rp2040
+      - cytron_maker_pi_rp2040
+      - seeeduino_lotus/samd21g18a
+    extra_args: RIG=grove_starter
+    extra_configs:
+      - CONFIG_TEST_MODULE_IN_RIG_FILE=y

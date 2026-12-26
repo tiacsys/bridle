@@ -12,8 +12,16 @@
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <zephyr/sys/util.h>
 
+#if defined(CONFIG_TEST_MODULE_IN_RIG_FILE)
+#define LED    DT_NODELABEL(button_glb_led)
+#define BUTTON DT_NODELABEL(button_glb_key)
+
+BUILD_ASSERT(DT_SAME_NODE(LED, DT_ALIAS(led0)), "led0 is not the LED of the module");
+BUILD_ASSERT(DT_SAME_NODE(BUTTON, DT_ALIAS(sw0)), "sw0 is not the button of the module");
+#else
 #define LED    DT_NODELABEL(grove_led_button_glb_led)
 #define BUTTON DT_NODELABEL(grove_led_button_glb_key)
+#endif
 
 #define EXPECTED DT_PATH(zephyr_user)
 
