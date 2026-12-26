@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 #
-# bridle needs, per shield, 64 hand-written overlays (grove_btn_d0..d31 x
+# bridle needs, per shield, 64 hand-written overlays (32 digital pins x
 # normal/inverted) + a 64-line Kconfig.shield + a 32-entry Kconfig.defconfig,
 # and the module can only ever be one hardcoded pin. Here it is one shield
 # definition each (grove_btn, grove_led) plus one line per actual module: the
@@ -19,14 +19,14 @@
 instances:
   - name: btn_start
     shield: grove_btn
-    socket: grove_d2               # bridle grove_btn_d2  (SIG0 -> porta14)
+    socket: grove_d2               # SIG0 -> porta14
     params:
       gb_key:
         zephyr,code: INPUT_KEY_0
   - name: btn_stop
     shield: grove_btn
-    socket: grove_d6               # bridle grove_btn_d6
-    invert: true                   # bridle grove_btn_d6_inv (active-low)
+    socket: grove_d6
+    invert: true                   # active low
     params:
       gb_key:
         zephyr,code: INPUT_KEY_1
