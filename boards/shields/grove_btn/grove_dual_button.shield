@@ -1,0 +1,38 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Shield: Dual Button, two buttons on one Grove connector. Both are active
+ * low, and the module has a pull-up resistor for each. As in grove_btn.shield,
+ * every rig has to assign the key codes, two different ones.
+ */
+
+#include <dt-bindings/connector/grove.h>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	shield-templates {
+		grove_dual_button: grove_dual_button {
+			gdb_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "grove";
+			};
+
+			gpio {
+				gdb_key1: button-1 {
+					shield,collect = "gpio-keys";
+					shield,params = "zephyr,code";
+					shield,param-includes = "zephyr/dt-bindings/input/input-event-codes.h";
+					gpios = <&gdb_plug GROVE_SIG0 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+				};
+
+				gdb_key2: button-2 {
+					shield,collect = "gpio-keys";
+					shield,params = "zephyr,code";
+					shield,param-includes = "zephyr/dt-bindings/input/input-event-codes.h";
+					gpios = <&gdb_plug GROVE_SIG1 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+				};
+			};
+		};
+	};
+};
