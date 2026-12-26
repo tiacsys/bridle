@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Bridle Kconfig template test"
+
+# The templates are included through the module variable, as another module
+# would do it. This fails if the variable depends on the checkout folder.
+
+# A subsystem without a thread.
+menuconfig TEST_PLAIN
+	bool "Plain test subsystem"
+
+subsys := TEST_PLAIN
+subsys-str := Plain
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem"
+
+# A subsystem with a thread.
+menuconfig TEST_THREADED
+	bool "Threaded test subsystem"
+
+subsys := TEST_THREADED
+subsys-str := Threaded
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem"
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem_thread"
+
+# A subsystem with its own defaults.
+menuconfig TEST_TUNED
+	bool "Tuned test subsystem"
+
+if TEST_TUNED
+
+config TEST_TUNED_INIT_PRIORITY
+	default 42
+
+config TEST_TUNED_SHELL
+	default y if SHELL
+
+config TEST_TUNED_THREAD_STACK_SIZE
+	default 2048
+
+endif # TEST_TUNED
+
+subsys := TEST_TUNED
+subsys-str := Tuned
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem"
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem_thread"
+
+# A subsystem with its own defaults that stays disabled.
+menuconfig TEST_DISABLED
+	bool "Disabled test subsystem"
+
+if TEST_DISABLED
+
+config TEST_DISABLED_INIT_PRIORITY
+	default 42
+
+config TEST_DISABLED_THREAD_STACK_SIZE
+	default 2048
+
+endif # TEST_DISABLED
+
+subsys := TEST_DISABLED
+subsys-str := Disabled
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem"
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/Kconfig.template.subsystem_thread"
+
+source "Kconfig.zephyr"
