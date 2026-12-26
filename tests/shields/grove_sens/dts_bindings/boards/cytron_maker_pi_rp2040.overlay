@@ -1,0 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		/* I2C0 is on the Grove connector 6 */
+		expected-bus = <&i2c0>;
+	};
+};

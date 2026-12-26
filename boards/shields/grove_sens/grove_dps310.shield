@@ -1,0 +1,33 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * High precision temperature and barometer sensor.
+ */
+
+/ {
+	shield-templates {
+		grove_dps310: grove_dps310 {
+			gdps_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "grove";
+
+				i2c {
+					gdps_sensor: sensor@addr_strap {
+						compatible = "infineon,dps310";
+						friendly-name = "Grove High Precision TP Sensor V1.0 (DPS310)";
+						shield,addr-from = <&gdps_addr>;
+					};
+				};
+			};
+
+			config {
+				gdps_addr: addr-strap {
+					/* I2C address and state of the solder bridge, default first */
+					shield,domain = <0x77 0>, <0x76 1>;
+					shield,sheet-label = "I2C address solder bridge";
+				};
+			};
+		};
+	};
+};
