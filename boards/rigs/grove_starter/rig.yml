@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+#
+# Every rig has this file. It gives the rig its name, which is also the name
+# of this folder. Use it with: west build -b <board> <app> -- -DRIG=grove_starter
+
+rig:
+  name: grove_starter

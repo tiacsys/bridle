@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+#
+# This file lists the sockets that the rig needs, and the modules that are
+# plugged into them. There is no board in it. For boards with several sockets of
+# this type, a file in the folder "boards" says which one it is.
+
+sockets:
+  - name: button_socket             # your name for this socket
+    type: grove                     # the type of the connector
+
+instances:
+  - name: button                    # your name for this module
+    shield: grove_btn               # what it is: boards/shields/grove_btn
+    socket: button_socket           # where it is plugged in
+    params:
+      gb_key:                       # the button device inside grove_btn
+        zephyr,code: INPUT_KEY_0    # the key it reports, required

@@ -69,7 +69,7 @@ works on every Grove socket.
    * - :ref:`grove_button_v1`
      - ``grove_btn``
    * - :ref:`grove_dual_button_v1`
-     - ``grove_btn`` with ``invert: true``, only the button on pin 1
+     - ``grove_btn`` with ``invert``, only the button on pin 1
    * - :ref:`grove_button_led_v1`
      - not supported yet, the button is on pin 2
 
@@ -94,11 +94,42 @@ For example, on the socket ``grove_d2`` of the :ref:`seeeduino_lotus`:
    :goals: flash
    :compact:
 
-.. rubric:: Several or inverted buttons, with a rig file
+Add ``invert=true`` for a module whose signal is LOW when the button is pressed:
 
-In a :term:`rig content file` each button is one instance. Set ``invert: true``
-for a module whose signal is LOW when the button is pressed. There is no command
-line option for it.
+.. zephyr-app-commands::
+   :app: zephyr/samples/subsys/input/input_dump
+   :build-dir: input_dump-grove_btn
+   :board: seeeduino_lotus
+   :gen-args: -DRIG=grove_btn:socket=grove_d2:invert=true:gb_key.zephyr,code=INPUT_KEY_0
+   :west-args: -p
+   :goals: flash
+   :compact:
+
+.. rubric:: One button, with a rig file
+
+A rig file keeps the same settings in the repository. Bridle has a small rig to
+learn from, :bridle_file:`boards/rigs/grove_starter/grove_starter.yml`:
+
+.. literalinclude:: ../../../rigs/grove_starter/grove_starter.yml
+   :language: yaml
+   :start-at: instances:
+
+It works on every board with a socket ``grove_d3``, for example on the
+:ref:`cytron_maker_pi_rp2040`:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/subsys/input/input_dump
+   :build-dir: input_dump-grove_starter
+   :board: cytron_maker_pi_rp2040
+   :gen-args: -DRIG=grove_starter
+   :west-args: -p
+   :goals: flash
+   :compact:
+
+.. rubric:: Several buttons
+
+Each button is one more entry in the list of instances, with its own name, socket
+and key code. ``invert: true`` flips the signal, as on the command line:
 
 .. code-block:: yaml
 
@@ -117,7 +148,7 @@ line option for it.
          gb_key:
            zephyr,code: INPUT_KEY_1
 
-The rig ``lotus_buttons`` in Bridle contains these two buttons and an LED:
+These are the buttons of the rig ``lotus_buttons``, which also has an LED:
 
 .. zephyr-app-commands::
    :app: zephyr/samples/subsys/input/input_dump
@@ -127,10 +158,6 @@ The rig ``lotus_buttons`` in Bridle contains these two buttons and an LED:
    :west-args: -p
    :goals: flash
    :compact:
-
-A rig file does not enable any drivers. If the application does not do it, set
-``CONFIG_INPUT=y`` in the ``_defconfig`` file of the rig. See
-:ref:`rigs4zephyr_tutorials_make-the-rig-permanent`.
 
 References
 **********
