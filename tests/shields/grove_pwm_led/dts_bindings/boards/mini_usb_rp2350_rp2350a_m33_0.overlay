@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		/* channel 1 (slice 0, channel B) on grove_d17, 20 ms */
+		pwms = <&pwm 1 20000000 0>;
+		/* The test uses the first. With only one, it would not be an array. */
+		expected-pinmux = <PWM_0B_P17 PWM_0A_P16>;
+	};
+};

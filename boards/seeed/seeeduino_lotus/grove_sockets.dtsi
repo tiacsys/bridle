@@ -206,6 +206,14 @@ adc0: &adc {};
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &porta 23 0>,	/* SCL */
 			   <GROVE_SIG1 0 &porta 22 0>;	/* SDA */
+
+		#pwm-cells = <2>;
+		pwm-map-mask = <0xffffffff 0x00000000>;
+		pwm-map-pass-thru = <0x00000000 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, <GROVE_SIG1 0 &tcc0 0 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa23>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa22>;
+
 		socket,i2c = <&sercom3>;
 	};
 	grove_i2c_socket_2: connector_grove_i2c_2 {
@@ -215,6 +223,14 @@ adc0: &adc {};
 		gpio-map-pass-thru = <0 0x3f>;
 		gpio-map = <GROVE_SIG0 0 &porta 23 0>,	/* SCL */
 			   <GROVE_SIG1 0 &porta 22 0>;	/* SDA */
+
+		#pwm-cells = <2>;
+		pwm-map-mask = <0xffffffff 0x00000000>;
+		pwm-map-pass-thru = <0x00000000 0xffffffff>;
+		pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, <GROVE_SIG1 0 &tcc0 0 0>;
+		socket,pwm-pinctrl-sig0 = <&grove_pwm_pa23>;
+		socket,pwm-pinctrl-sig1 = <&grove_pwm_pa22>;
+
 		socket,i2c = <&sercom3>;
 	};
 	grove_uart_socket: connector_grove_uart {

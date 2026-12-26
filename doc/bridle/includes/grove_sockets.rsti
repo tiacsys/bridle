@@ -1,3 +1,7 @@
 Each Grove connector is also described as a typed :term:`socket`, so that a
 :ref:`rig <rigs4zephyr>` can place a Grove module on it by name. A socket takes
 one module. SIG0 and SIG1 are pin 1 and pin 2 of the connector.
+
+Many pins have several functions, but only one at a time. If a module uses a pin as
+GPIO or PWM, the application must not enable the bus on that pin, for example with
+``CONFIG_I2C``.

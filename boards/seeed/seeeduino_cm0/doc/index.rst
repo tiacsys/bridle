@@ -219,12 +219,12 @@ Grove Sockets
      - I2C
      - PA23 (SCL)
      - PA22 (SDA)
-     - GPIO, I2C (SERCOM3)
+     - GPIO, PWM (TCC0), I2C (SERCOM3)
    * - ``grove_i2c_socket_2``
      - I2C
      - PA23 (SCL)
      - PA22 (SDA)
-     - GPIO, I2C (SERCOM3)
+     - GPIO, PWM (TCC0), I2C (SERCOM3)
    * - ``grove_uart_socket``
      - UART
      - PB23 (RX)

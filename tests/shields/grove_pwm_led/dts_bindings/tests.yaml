@@ -15,9 +15,12 @@ tests:
     extra_args: RIG=lotus_pwm_led
   # A rig without files of its own, on a board with another pin control layout
   shields.grove_pwm_led.d17:
-    platform_allow: mini_usb_rp2040
+    platform_allow:
+      - mini_usb_rp2040
+      - mini_usb_rp2350/rp2350a/m33_0
     integration_platforms:
       - mini_usb_rp2040
+      - mini_usb_rp2350/rp2350a/m33_0
     extra_args: RIG=grove_pwm_led
     extra_configs:
       - CONFIG_PWM=y

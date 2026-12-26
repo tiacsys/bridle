@@ -199,13 +199,13 @@ Grove Sockets
      - Maker Port
      - GP21 (SCL)
      - GP20 (SDA)
-     - GPIO, I2C (I2C0)
+     - GPIO, PWM (PWM2), I2C (I2C0)
 
 The on-board acceleration sensor is on the same bus, at address ``0x18``. An
 I2C module needs another address. If a module uses the pins as GPIO, like the LED
 in the example below, the acceleration sensor cannot be used at the same time.
 
-PWM is not available on the socket yet.
+Both PWM signals have the same period, because they come from the same PWM slice.
 
 For example, to build for a Grove LED on ``grove_i2c_socket``:
 
@@ -457,8 +457,8 @@ Sensor access to Grove BMP280 (Qwiic signals as I2C)
 .. include:: helloshell_grove.rsti
 .. include:: bme280_grove.rsti
 
-LED Blinky and Fade with Grove LED Button (Qwiic signals as GPIO)
-=================================================================
+LED Blinky and Fade with Grove Modules (Qwiic signals as GPIO or PWM)
+=====================================================================
 
 .. include:: blinky_fade_grove.rsti
 

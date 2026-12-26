@@ -241,12 +241,12 @@ Grove Sockets
      - Maker Port 0
      - GP1 (RX)
      - GP0 (TX)
-     - GPIO, UART (UART0)
+     - GPIO, PWM (PWM0), UART (UART0)
    * - ``grove_d15``
      - Maker Port 1
      - GP27 (SCL)
      - GP26 (SDA)
-     - GPIO, I2C (I2C1)
+     - GPIO, PWM (PWM5), I2C (I2C1)
 
 The sockets can also be addressed by their bus, as ``grove_uart_socket`` and
 ``grove_i2c_socket``.
@@ -255,7 +255,10 @@ UART0 is also the default Zephyr console. To use ``grove_d0`` for a module, move
 the console to USB with the :ref:`snippet-usb-console`.
 
 UART modules are accepted with a warning, but their devicetree nodes are not
-generated yet. PWM and ADC are not available on the sockets yet.
+generated yet. ADC is not available on the sockets yet.
+
+Both PWM signals of a socket have the same period, because they come from the same PWM
+slice.
 
 For example, to build for a Grove LED on ``grove_d15``:
 

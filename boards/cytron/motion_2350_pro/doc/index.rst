@@ -260,17 +260,17 @@ Grove Sockets
      - Maker Port 0
      - GP17 (SCL)
      - GP16 (SDA)
-     - GPIO, I2C (I2C0)
+     - GPIO, PWM (PWM0), I2C (I2C0)
    * - ``grove_d27``
      - Maker Port 1
      - GP27 (A1)
      - GP26 (A0)
-     - GPIO, ADC
+     - GPIO, PWM (PWM5), ADC
    * - ``grove_d29``
      - Maker Port 2
      - GP29 (RX)
      - GP28 (TX)
-     - GPIO, UART (UART0)
+     - GPIO, PWM (PWM6), UART (UART0)
 
 Two of the sockets can also be addressed by their bus: ``grove_d17`` as
 ``grove_i2c_socket`` and ``grove_d29`` as ``grove_uart_socket``.
@@ -282,7 +282,11 @@ voltage monitoring is closed, ``grove_d29`` cannot be used for a module.
 All pins of the sockets are also on the GPIO breakout header.
 
 UART modules are accepted with a warning, but their devicetree nodes are not
-generated yet. PWM is not available on the sockets yet.
+generated yet.
+
+The PWM signals share their channels with other outputs of the board, so only one of
+them can be used: ``grove_d17`` with the servos, ``grove_d27`` and ``grove_d29`` with
+the motors. Both PWM signals of a socket have the same period.
 
 For example, to build for a Grove LED on ``grove_d17``:
 
