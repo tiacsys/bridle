@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+name: QA Rig Compiler
+
+on:
+  workflow_dispatch: # And manually on button click
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/rigc/**'
+      # the tests compare these with what rigc accepts
+      - 'boards/**'
+      - 'doc/bridle/rigs4zephyr/**'
+      - 'dts/bindings/**'
+      - 'include/**'
+      - 'scripts/list_rigs.py'
+      - 'scripts/west_commands/**'
+      - 'scripts/west-commands.yml'
+      # detect changes in manifest
+      - 'submanifests/*.yml'
+      - 'west.yml'
+      # detect changes in workflow
+      - '.github/workflows/qa-rigc.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  qa-rigc:
+    name: Run the tests of the rig compiler
+    if: ${{ github.repository_owner == 'tiacsys' }}
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@v7
+        with:
+          show-progress: true
+          path: workspace/bridle
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          working-directory: workspace
+          enable-cache: true
+
+      - name: Create and enter Python 3.12 virtual environment
+        working-directory: workspace
+        run: |
+          uv venv --python 3.12 --clear .venv
+          source .venv/bin/activate
+          echo "$PATH" > $GITHUB_PATH
+
+      - name: Install base dependencies
+        working-directory: workspace
+        run: |
+          uv pip install --upgrade --requirement bridle/zephyr/requirements-base.txt
+
+      - name: West init and update
+        working-directory: workspace
+        run: |
+          west init --local bridle
+          # The tests need the Zephyr tree, but none of its modules.
+          west config manifest.project-filter -- '-.*,+zephyr'
+          west update --fetch-opt=--depth=1 --narrow --stats
+
+      - name: Install test dependencies
+        working-directory: workspace
+        run: |
+          uv pip install --upgrade --requirement zephyr/scripts/requirements-base.txt
+          uv pip install --upgrade --requirement zephyr/scripts/requirements-build-test.txt
+          uv pip install --upgrade --requirement zephyr/scripts/requirements-compliance.txt
+
+      - name: Run the tests of the rig compiler
+        working-directory: workspace
+        run: |
+          ZEPHYR_BASE="$(pwd)/zephyr" bridle/scripts/rigc/check.sh
