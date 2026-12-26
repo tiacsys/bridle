@@ -38,23 +38,22 @@ Shield authors work around this by namespacing by hand. Upstream Zephyr's
 name (``rtc0_adafruit_data_logger``, ``sdhc0_adafruit_data_logger``,
 ``green_led_adafruit_data_logger``), and it still supports only one copy.
 
-Bridle's own Grove modules show what this costs once a module can sit on
-any of several connectors. ``boards/shields/grove_btn_legacy`` carries 64
-overlays for one Grove button: ``grove_btn_d0`` to ``grove_btn_d31``, each
-in a normal and an ``_inv`` flavour. ``grove_led_legacy`` carries another
-64 for the LED. Each overlay differs from its neighbours in one number and
-one suffix:
+Bridle's first shields for the Grove modules show what this costs once a
+module can sit on any of several connectors. They needed 64 overlays for one
+Grove button: one for each of 32 pins, each in a normal and an ``_inv``
+flavour. The LED needed another 64. Each overlay differed from its neighbours
+in one number and one suffix. This was the one for pin 2:
 
 .. code-block:: devicetree
 
-   grove_btn_d2: grove-btn-d2 {
+   button_d2: button-d2 {
            label = "Grove Button D2";
            zephyr,code = <INPUT_KEY_2>;
            gpios = <&grove_gpios 2 (GPIO_PULL_DOWN | GPIO_ACTIVE_HIGH)>;
    };
 
-The "which pin" axis and the "inverted or not" axis are both encoded in
-the file name, and a build can still select only one button of each
+The "which pin" axis and the "inverted or not" axis were both encoded in
+the file name, and a build could still select only one button of each
 flavour.
 
 A :term:`shield template` is the missing type. ``grove_btn.shield``

@@ -25,13 +25,11 @@ import yaml
 from harness import REPO_ROOT
 
 #: Files and folders that still refer to an old shield. A new entry means that
-#: removing the shield gets harder: change the reference instead.
+#: removing the shield gets harder: change the reference instead. The ones left
+#: need typed sockets on the Grove base shields first.
 KNOWN = [
-    ".github/workflows/qa-acceptance.yml",
     "boards/shields/tcs_604_ard",
     "boards/shields/x_grove_testbed",
-    "doc/bridle/app_boards.rst",
-    "doc/bridle/rigs4zephyr/explanation/why-rigs.rst",
     "tests/shields/x_grove_testbed",
 ]
 

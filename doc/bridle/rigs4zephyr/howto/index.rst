@@ -9,4 +9,5 @@ new to rigs, start with the :ref:`rigs4zephyr_tutorials_index` instead.
 .. toctree::
    :maxdepth: 1
 
+   migrate-a-shield
    build-the-docs

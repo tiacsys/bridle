@@ -333,6 +333,9 @@ Shields included in tiac-bridle
 The following shields are defined in the :file:`bridle/boards/shields/` folder.
 Also see the :ref:`boards-shields` section in this documentation.
 
+The shields for Grove buttons, LEDs and sensors are used in a :ref:`rig <rigs4zephyr>`,
+with ``-DRIG`` instead of ``--shield``. Their pages show how.
+
 +------------------------------------------+------------------------------------------------+----------------------------------------+
 | Hardware platform                        | Shield name                                    | Build target                           |
 +==========================================+================================================+========================================+
@@ -365,24 +368,24 @@ Also see the :ref:`boards-shields` section in this documentation.
 |                                          +------------------------------------------------+----------------------------------------+
 |                                          | :ref:`grove_rpipico_shield_v1`                 | ``seeed_grove_rpipico_v1``             |
 |                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_button_shield`                     | ``grove_btn_d[0…31]``                  |
-|                                          |                                                |                                        |
-|                                          | - :ref:`grove_button_v1`                       |                                        |
+|                                          | :ref:`grove_button_shield`                     | | ``grove_btn``                        |
+|                                          |                                                | | ``grove_dual_button``                |
+|                                          | - :ref:`grove_button_v1`                       | | ``grove_led_button``                 |
 |                                          | - :ref:`grove_dual_button_v1`                  |                                        |
 |                                          | - :ref:`grove_button_led_v1`                   |                                        |
 |                                          |                                                |                                        |
 |                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_led_shield`                        | ``grove_led_d[0…31]``                  |
-|                                          |                                                |                                        |
+|                                          | :ref:`grove_led_shield`                        | | ``grove_led``                        |
+|                                          |                                                | | ``grove_pwm_led``                    |
 |                                          | - :ref:`grove_led_button_v1`                   |                                        |
 |                                          | - :ref:`grove_led_socket_kit_v1`               |                                        |
 |                                          | - :ref:`grove_purple_led_v1`                   |                                        |
 |                                          | - :ref:`grove_variable_color_led_v1`           |                                        |
 |                                          |                                                |                                        |
 |                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_sensor_shield`                     | | ``grove_sens_bme280``                |
-|                                          |                                                | | ``grove_sens_bmp280``                |
-|                                          | - :ref:`grove_sens_bme280_v1`                  | | ``grove_sens_dps310``                |
+|                                          | :ref:`grove_sensor_shield`                     | | ``grove_bme280``                     |
+|                                          |                                                | | ``grove_bmp280``                     |
+|                                          | - :ref:`grove_sens_bme280_v1`                  | | ``grove_dps310``                     |
 |                                          | - :ref:`grove_sens_bmp280_v1`                  |                                        |
 |                                          | - :ref:`grove_sens_dps310_v1`                  |                                        |
 |                                          |                                                |                                        |
