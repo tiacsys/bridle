@@ -142,7 +142,8 @@ class PromotedRig:
 
 
 #: The promotion options a target string may carry after `:`. A CLOSED
-#: set, deliberately: `socket` alone to start, everything else later.
+#: set, deliberately: `socket` and `invert`, the instance keys that take
+#: one value.
 #: Two names are excluded on purpose rather than merely absent --
 #: `name`, because the singleton desugaring law pins the desugared
 #: instance name to the shield name and that name reaches
@@ -167,15 +168,15 @@ class PromotedRig:
 #: promotion parameter through this grammar (and, one layer down, a
 #: shield's own DTS already reserves `config` as its config-elements
 #: node name, so this collision was accepted there first).
-_PROMOTION_OPTS = ("socket",)
+_PROMOTION_OPTS = ("socket", "invert")
 
 
 @dataclass(frozen=True)
 class ParsedPromotionOpts:
     """A parsed promotion target's `:`-separated assignment list, split
     into its four grammar categories: `fixed`, the closed
-    `_PROMOTION_OPTS` keywords other than the slot form (today just bare
-    `socket=`, single-plug only); `sockets`, every `socket.<slot>=<value>`
+    `_PROMOTION_OPTS` keywords other than the slot form (bare `socket=`,
+    single-plug only, and `invert=`); `sockets`, every `socket.<slot>=<value>`
     slot assignment (slot name -> board socket label, plural shields
     only); `config`, every `config.<label>=<value>` config-element
     assignment (config-element LABEL -> value -- the routing-jumper/
@@ -194,6 +195,12 @@ class ParsedPromotionOpts:
     params: dict[str, dict[str, str]]
     sockets: dict[str, str] = field(default_factory=dict)
     config: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def invert(self) -> bool | None:
+        """The `invert=` value, or None when it was not given."""
+        value = self.fixed.get("invert")
+        return None if value is None else value == "true"
 
 
 def parse_promotion_opts(
@@ -303,6 +310,11 @@ def parse_promotion_opts(
             return f"'{target}': promotion option '{key}' given more than once"
         if not value:
             return f"'{target}': promotion option '{key}=' has an empty value"
+        if key == "invert" and value not in ("true", "false"):
+            return (
+                f"'{target}': promotion option '{assignment}' is not a boolean -- "
+                f"use invert=true or invert=false"
+            )
         fixed[key] = value
     return ParsedPromotionOpts(fixed=fixed, params=params, sockets=sockets, config=config)
 
@@ -428,6 +440,7 @@ def _render_instance(
     sockets: dict[str, str] | None = None,
     config: dict[str, str] | None = None,
     params: dict[str, dict[str, str]] | None = None,
+    invert: bool | None = None,
 ) -> str:
     """One `instances:` list entry, exactly the text `promote_shield`
     prints for its single instance -- factored out so `promote_shield`
@@ -440,8 +453,8 @@ def _render_instance(
     instance's own block (`  - name: ...` through its trailing
     `params:`, if any) rather than a full `PromotedRig`.
 
-    Print order is FIXED: `socket:`/`sockets:`, then `config:`, then
-    `params:` -- exactly where `boards/rigs/nucleo_wifi_logger_ok/
+    Print order is FIXED: `socket:`/`sockets:`, then `invert:`, then
+    `config:`, then `params:` -- exactly where `boards/rigs/nucleo_wifi_logger_ok/
     nucleo_wifi_logger_ok.yml` puts its own `config:` block, and
     matching `_promotion_target`'s own CLI-option order
     (test_singleton_identity_law.py) so the two sides of the singleton
@@ -456,6 +469,8 @@ def _render_instance(
             block += f"      {slot_name}: {label}\n"
     elif socket is not None:
         block += f"    socket: {socket}\n"
+    if invert is not None:
+        block += f"    invert: {str(invert).lower()}\n"
     if config:
         block += "    config:\n"
         for label, value in config.items():
@@ -476,6 +491,7 @@ def promote_shield(
     sockets: dict[str, str] | None = None,
     config: dict[str, str] | None = None,
     params: dict[str, dict[str, str]] | None = None,
+    invert: bool | None = None,
 ) -> PromotedRig:
     """The natural mapping `a -> [a]`, written out: a rig.yml with NO
     `board:` (a promoted rig's board reaches it only by INJECTION;
@@ -530,6 +546,10 @@ def promote_shield(
     place a shield's `revisions:` axis is already read; duplicating it
     here would be a second authority for the same fact.
 
+    `invert`, when given, prints `invert: true` or `invert: false` on the
+    same instance, after its socket. It applies to the whole instance,
+    exactly as in an authored rig.
+
     `config`, when given (config-element LABEL -> value, the identical
     shape `ParsedPromotionOpts.config` carries -- a strap/routing-jumper
     assignment, resolved by DTS LABEL, not node name), prints one
@@ -565,7 +585,7 @@ def promote_shield(
     before this ever runs). Returns a PromotedRig the caller owns."""
     rig_yml = f"rig:\n  name: {name}\n"
     content = "instances:\n" + _render_instance(
-        name, revision, socket=socket, sockets=sockets, config=config, params=params
+        name, revision, socket=socket, sockets=sockets, config=config, params=params, invert=invert
     )
     return PromotedRig(rig_yml=rig_yml, content_name=f"{name}.yml", content=content)
 
@@ -606,6 +626,7 @@ def promote_shield_list(
             sockets=opts.sockets or None,
             config=opts.config or None,
             params=opts.params or None,
+            invert=opts.invert,
         )
         for name, revision, opts in elements
     )

@@ -202,8 +202,8 @@ over the files of the rig, see :ref:`rigs4zephyr_reference_rig-file_sockets`:
 
 A promoted shield is a shield name (optionally a ``;``-separated list of
 them), each with its own optional revision and ``:``-separated
-assignments (``socket=``, ``socket.<slot>=``, ``config.<label>=``,
-``<device>.<prop>=``). See :ref:`rigs4zephyr_reference_promotion` for what a promotion target
+assignments (``socket=``, ``socket.<slot>=``, ``invert=``,
+``config.<label>=``, ``<device>.<prop>=``). See :ref:`rigs4zephyr_reference_promotion` for what a promotion target
 means, its full grammar, what it desugars to, and which forms are
 refused.
 

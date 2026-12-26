@@ -58,6 +58,7 @@ The target grammar
    <element>    := <name>[@<revision>][/<variant>][:<assignment>...]
    <assignment> := socket=<label>
                  | socket.<slot>=<label>
+                 | invert=true|false
                  | config.<label>=<value>
                  | <device>.<prop>=<value>
 
@@ -85,8 +86,8 @@ Assignments
 
 Assignments are ``:``-separated ``<key>=<value>`` pairs — never
 positional, and never comma-separated (a devicetree property name may
-itself contain a comma, e.g. ``zephyr,code``). A key is either the bare
-word ``socket``, or dotted (``<label>.<name>``, split on the *first*
+itself contain a comma, e.g. ``zephyr,code``). A key is either one
+of the bare words ``socket`` and ``invert``, or dotted (``<label>.<name>``, split on the *first*
 dot only).
 
 ``socket=<label>``
@@ -101,6 +102,11 @@ dot only).
    refused, listing the real ones. Refused the other way on a
    single-plug shield too: *"shield has a single plug -- use
    socket=<label>, not socket.<slot>=<label>"*.
+
+``invert=true``, ``invert=false``
+   Whether the active level of the shield's GPIO signals is flipped, the
+   exact analogue of a rig content file's own ``invert:`` key. It applies
+   to every GPIO signal of the instance. Any other value is refused.
 
 ``config.<label>=<value>``
    Which position or address a :term:`routing jumper` or strap is set
@@ -147,6 +153,7 @@ one into a real rig (:ref:`rigs4zephyr_tutorials_make-the-rig-permanent`):
        socket: <label>            # only if socket= was given
        sockets:                   # only if socket.<slot>= was given
          <slot>: <label>
+       invert: true | false       # only if invert= was given
        config:                    # only if any config.<label>= was given
          <label>: <value>
        params:                    # only if any <device>.<prop>= was given
