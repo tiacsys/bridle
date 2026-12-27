@@ -13,6 +13,11 @@
 
 #include <stdint.h>
 
+#include <zephyr/sys/iterable_sections.h>
+#include <zephyr/toolchain.h>
+
+#include <bridle/dt-bindings/reins/action.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -29,19 +34,40 @@ extern "C" {
 /** @brief Code of an action */
 typedef uint16_t reins_action_t;
 
-/** Move the focus to the previous element */
-#define REINS_ACTION_PREVIOUS 0x0001
-/** Move the focus to the next element */
-#define REINS_ACTION_NEXT     0x0002
-/** Use the element that has the focus */
-#define REINS_ACTION_SELECT   0x0003
-/** Go back to the previous page */
-#define REINS_ACTION_BACK     0x0004
-/** Go to the home page, a page never receives this action */
-#define REINS_ACTION_HOME     0x0005
+/** @brief An action with a name. Define it with REINS_ACTION_DEFINE(). */
+struct reins_action {
+	/** Name for the log */
+	const char *name;
+	/** Code */
+	reins_action_t code;
+};
 
-/** First code for the actions of a product, all codes below belong to Reins */
-#define REINS_ACTION_PRODUCT 0x1000
+/**
+ * @brief Define an action of a product
+ *
+ * The code has to be unique in the image, otherwise Reins does not start. Put it
+ * into a header without C code, then the devicetree can use it, too.
+ *
+ * @param _name Name of the action, a C identifier without quotes
+ * @param _code Code, #REINS_ACTION_PRODUCT or higher
+ */
+#define REINS_ACTION_DEFINE(_name, _code)                                                          \
+	BUILD_ASSERT((_code) >= REINS_ACTION_PRODUCT && (_code) <= UINT16_MAX,                     \
+		     "Code of action " #_name " is not in the range for products");                \
+	extern const struct reins_action _reins_action_##_name;                                    \
+	const STRUCT_SECTION_ITERABLE(reins_action, _reins_action_##_name) = {                     \
+		.name = #_name,                                                                    \
+		.code = (_code),                                                                   \
+	}
+
+/**
+ * @brief Get the name of an action
+ *
+ * @param code Code of the action
+ *
+ * @return The name, or NULL if there is no action with this code
+ */
+const char *reins_action_name(reins_action_t code);
 
 /** @} */
 
