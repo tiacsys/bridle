@@ -34,6 +34,7 @@ struct main_page {
 	struct oven *oven;
 	lv_obj_t *temperature;
 	lv_obj_t *target;
+	lv_obj_t *minutes;
 	lv_obj_t *bar;
 	lv_timer_t *timer;
 };
@@ -96,8 +97,8 @@ static struct oven *get_oven(const struct reins_page_context *ctx)
 static void main_show(struct main_page *page)
 {
 	lv_label_set_text_fmt(page->temperature, "%d °C", heater_temperature());
-	lv_label_set_text_fmt(page->target, "Target %d °C, %d min", heater_target(),
-			      page->oven->minutes);
+	lv_label_set_text_fmt(page->target, "Target %d °C", heater_target());
+	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
 	lv_bar_set_value(page->bar, heater_temperature(), LV_ANIM_OFF);
 }
 
@@ -132,26 +133,57 @@ static void open_timer(lv_event_t *event)
 	reins_open("oven/timer", NULL, 0);
 }
 
+/* The settings are next to each other in one line. */
+static lv_obj_t *add_settings(lv_obj_t *parent, int y)
+{
+	lv_obj_t *row = lv_obj_create(parent);
+
+	if (row != NULL) {
+		lv_obj_remove_style_all(row);
+		lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+		lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+		lv_obj_set_style_pad_column(row, 16, 0);
+		lv_obj_align(row, LV_ALIGN_TOP_MID, 0, y);
+	}
+
+	return row;
+}
+
 static int main_open(struct reins_page_context *ctx)
 {
 	lv_obj_t *container = reins_lvgl_container(ctx);
 	struct main_page *page = ctx->state;
+	lv_obj_t *settings;
 	lv_obj_t *cold;
 	lv_obj_t *timer;
 	lv_obj_t *hot;
 
 	page->oven = get_oven(ctx);
 	page->temperature = add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT, 28);
-	page->target = add_label(container, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 68);
+	settings = add_settings(container, 68);
+	if (settings == NULL) {
+		return -ENOMEM;
+	}
+	page->target = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 0);
+	page->minutes = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 0);
 	page->bar = lv_bar_create(container);
 	cold = add_button(container, "-10", colder, page);
 	timer = add_button(container, "Timer", open_timer, page);
 	hot = add_button(container, "+10", hotter, page);
-	if (page->temperature == NULL || page->target == NULL || page->bar == NULL ||
-	    cold == NULL || timer == NULL || hot == NULL) {
+	if (page->temperature == NULL || page->target == NULL || page->minutes == NULL ||
+	    page->bar == NULL || cold == NULL || timer == NULL || hot == NULL) {
 		/* Reins deletes the widgets that were created. */
 		return -ENOMEM;
 	}
+
+	/* The stories find the elements by these ids. */
+	reins_lvgl_set_id(page->temperature, "temperature");
+	reins_lvgl_set_id(page->bar, "temperature-bar");
+	reins_lvgl_set_id(page->target, "target");
+	reins_lvgl_set_id(page->minutes, "baking-time");
+	reins_lvgl_set_id(cold, "colder");
+	reins_lvgl_set_id(timer, "open-timer");
+	reins_lvgl_set_id(hot, "hotter");
 
 	lv_bar_set_range(page->bar, 0, HEATER_TARGET_MAX);
 	lv_obj_set_size(page->bar, 260, 12);
@@ -215,6 +247,9 @@ static int timer_open(struct reins_page_context *ctx)
 	if (page->minutes == NULL || slider == NULL || button == NULL) {
 		return -ENOMEM;
 	}
+
+	reins_lvgl_set_id(page->minutes, "baking-time");
+	reins_lvgl_set_id(slider, "baking-time-control");
 
 	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
 	lv_obj_set_width(slider, 240);

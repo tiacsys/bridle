@@ -135,6 +135,8 @@ static int main_open(struct reins_page_context *ctx)
 		return -ENOMEM;
 	}
 
+	reins_lvgl_set_id(page->temperature, "temperature");
+	reins_lvgl_set_id(time, "open-time");
 	lv_label_set_text_fmt(page->temperature, "%d °C", page->bake->target);
 	lv_obj_align(cold, LV_ALIGN_BOTTOM_LEFT, 20, -28);
 	lv_obj_align(time, LV_ALIGN_BOTTOM_MID, 0, -28);
@@ -186,6 +188,8 @@ static int time_open(struct reins_page_context *ctx)
 		return -ENOMEM;
 	}
 
+	reins_lvgl_set_id(page->minutes, "baking-time");
+	reins_lvgl_set_id(more, "longer");
 	lv_label_set_text_fmt(page->minutes, "%d min", page->bake->minutes);
 	lv_obj_align(less, LV_ALIGN_BOTTOM_LEFT, 20, -28);
 	lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -28);
