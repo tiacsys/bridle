@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+name: reins-sim
+
+boards:
+  native_sim/native:
+    append:
+      EXTRA_CONF_FILE: boards/native_sim.conf
+      EXTRA_DTC_OVERLAY_FILE: boards/native_sim.overlay
+  native_sim/native/64:
+    append:
+      EXTRA_CONF_FILE: boards/native_sim.conf
+      EXTRA_DTC_OVERLAY_FILE: boards/native_sim.overlay
