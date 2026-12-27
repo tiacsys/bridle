@@ -27,3 +27,17 @@ tests:
       - native_sim/native/64
     integration_platforms:
       - native_sim/native/64
+  bridle.sample.reins.oven.stories:
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    extra_configs:
+      - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/baking.robot
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
