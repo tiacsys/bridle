@@ -82,17 +82,32 @@ Texts
 Actions
 *******
 
+The devicetree can use the codes, too, with ``#include <bridle/dt-bindings/reins/action.h>``.
+
 .. doxygengroup:: reins_action
    :project: bridle
 
+.. rubric:: Functions
+
+- :c:func:`reins_action_name()`
+
 .. rubric:: Macros
 
+- :c:macro:`REINS_ACTION_DEFINE`
 - :c:macro:`REINS_ACTION_PREVIOUS`
 - :c:macro:`REINS_ACTION_NEXT`
+- :c:macro:`REINS_ACTION_UP`
+- :c:macro:`REINS_ACTION_DOWN`
+- :c:macro:`REINS_ACTION_LEFT`
+- :c:macro:`REINS_ACTION_RIGHT`
 - :c:macro:`REINS_ACTION_SELECT`
 - :c:macro:`REINS_ACTION_BACK`
 - :c:macro:`REINS_ACTION_HOME`
 - :c:macro:`REINS_ACTION_PRODUCT`
+
+.. rubric:: Structures
+
+- :c:struct:`reins_action`
 
 Startup
 *******
