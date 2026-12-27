@@ -8,8 +8,9 @@
  * navigation API, and changes the page. All of it runs in one work item on the
  * UI thread, only the requests come from other threads.
  *
- * The apps and pages of the image are in reins_registry.c. A page that is not
- * open exists only as a record, see reins_back_stack.h.
+ * The apps and pages of the image are in reins_registry.c, and the input devices
+ * in reins_input.c. A page that is not open exists only as a record, see
+ * reins_back_stack.h.
  */
 
 #include <errno.h>
@@ -351,6 +352,25 @@ static int submit(const struct request *request)
 	return 0;
 }
 
+bool reins_core_page_change_first(void)
+{
+	bool waiting = false;
+
+	K_SPINLOCK(&lock) {
+		waiting = pending.type != REQUEST_NONE;
+	}
+
+	if (waiting) {
+		/*
+		 * A thread with a low priority may have been interrupted before it could do
+		 * this. Nothing happens if it is already in the queue.
+		 */
+		k_work_submit_to_queue(reins_backend.work_queue(), &work);
+	}
+
+	return waiting;
+}
+
 static int submit_page(enum request_type type, const char *name, const void *args, size_t args_size)
 {
 	struct request request = {.type = type};
@@ -478,6 +498,7 @@ static int reins_init(void)
 		accepting = true;
 	}
 	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+	reins_input_start();
 
 	return 0;
 }

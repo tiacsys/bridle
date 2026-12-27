@@ -89,6 +89,11 @@ static void dummy_focus_set(void *container, uint16_t position)
 	((struct container *)container)->focus = position;
 }
 
+static void dummy_action(reins_action_t action)
+{
+	(void)reins_backend_action(action);
+}
+
 #define DUMMY_BACKEND                                                                              \
 	{                                                                                          \
 		.init = dummy_init,                                                                \
@@ -98,6 +103,7 @@ static void dummy_focus_set(void *container, uint16_t position)
 		.container_delete = dummy_container_delete,                                        \
 		.focus_get = dummy_focus_get,                                                      \
 		.focus_set = dummy_focus_set,                                                      \
+		.action = dummy_action,                                                            \
 	}
 
 const struct reins_backend reins_dummy_backend = DUMMY_BACKEND;

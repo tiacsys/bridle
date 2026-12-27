@@ -52,6 +52,27 @@ config REINS_BACK_STACK_SIZE
 	  Number of pages to which the user can go back, not counting the home
 	  page. If there are more, the oldest one is forgotten.
 
+config REINS_INPUT
+	bool "Buttons, keypads, knobs and joysticks"
+	default y
+	depends on DT_HAS_BRIDLE_REINS_ACTIONS_ENABLED
+	select INPUT
+	help
+	  Pass the events of input devices to Reins. The devicetree maps them to
+	  actions, with nodes that have the compatible "bridle,reins-actions".
+	  Touch panels do not need this option.
+
+config REINS_INPUT_QUEUE_SIZE
+	int "Number of actions that can wait"
+	default 16
+	range 1 256
+	depends on REINS_INPUT
+	help
+	  Actions wait here while the UI thread is busy, for example with
+	  drawing. If there are more, Reins first drops those that only move the
+	  focus or change a value. Others, for example back and home, are only
+	  dropped if there is nothing else left to drop.
+
 choice REINS_HOME_FAILURE
 	prompt "If not even the home page opens"
 	default REINS_HOME_FAILURE_OFF

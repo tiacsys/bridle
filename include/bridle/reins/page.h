@@ -90,6 +90,10 @@ struct reins_page {
 	/**
 	 * @brief Handle an action, optional
 	 *
+	 * While the user edits a value, the element that has the focus receives
+	 * the actions of Reins instead of the page, for example up, next, select
+	 * and back. Actions of the product still come to the page.
+	 *
 	 * @return true if the page has handled the action. If not, Reins does
 	 *         what it usually does, for example go back.
 	 */
