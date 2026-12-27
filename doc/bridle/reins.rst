@@ -14,8 +14,8 @@ They register themselves, so nobody has to maintain a list of them.
 .. warning::
 
    Reins is experimental and still incomplete.
-   At the moment it finds the apps of an image, and opens and closes their pages.
-   It does not show anything on a display yet, because the only :term:`backend` so far is the :ref:`dummy backend for tests <reins_test_without_display>`.
+   At the moment it shows the pages of the apps on a display, and touch works.
+   Keys and knobs do not work yet, and there is no launcher and no status bar.
 
 Your first app
 **************
@@ -71,6 +71,52 @@ The product enables Reins and selects the :term:`home page` in its :file:`prj.co
 
    CONFIG_REINS=y
    CONFIG_REINS_HOME="bake"
+
+Drawing a page
+**************
+
+Reins shows pages with `LVGL <https://lvgl.io/>`__.
+A page creates its widgets in ``open``, inside its :term:`container`:
+
+.. code-block:: c
+
+   #include <bridle/reins/backends/lvgl.h>
+
+   static int bake_main_open(struct reins_page_context *ctx)
+   {
+           lv_obj_t *label = lv_label_create(reins_lvgl_container(ctx));
+
+           if (label == NULL) {
+                   return -ENOMEM;
+           }
+
+           lv_label_set_text(label, "200 °C");
+           lv_obj_set_style_text_font(label, reins_lvgl_font(REINS_LVGL_FONT_LARGE), 0);
+           lv_obj_center(label);
+
+           return 0;
+   }
+
+Reins deletes the container after ``close``, with everything in it.
+So the page only has to release what is not a widget, such as a timer or a style.
+If it forgets that, a debug build writes a warning to the log, see :kconfig:option:`CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK`.
+
+Colors and text sizes have a :term:`role`, such as :c:enumerator:`REINS_LVGL_COLOR_ERROR`.
+Use them instead of fixed values, so that the page fits to every :term:`theme`.
+To use your own fonts or colors, see :ref:`reins_change_the_look`.
+
+The product enables LVGL and the display in its :file:`prj.conf`:
+
+.. code-block:: cfg
+
+   CONFIG_DISPLAY=y
+   CONFIG_INPUT=y
+   CONFIG_LVGL=y
+
+Reins then uses LVGL by itself, and starts it with settings that suit it.
+The memory for widgets is :kconfig:option:`CONFIG_LV_Z_MEM_POOL_SIZE`, and there is only one display.
+
+You do not need a board to try this, see :ref:`snippet-reins-sim`.
 
 App state and page state
 ************************
@@ -146,6 +192,7 @@ How-to guides
 .. toctree::
    :maxdepth: 1
 
+   reins/change-the-look
    reins/test-without-display
 
 Explanation
@@ -155,6 +202,7 @@ Explanation
    :maxdepth: 1
 
    reins/apps-pages-state
+   reins/ui-thread
 
 Reference
 *********

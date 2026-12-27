@@ -122,6 +122,46 @@ Backend
 
 - :c:struct:`reins_backend`
 
+LVGL backend
+************
+
+``#include <bridle/reins/backends/lvgl.h>``
+
+.. doxygengroup:: reins_backend_lvgl
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_lvgl_container()`
+- :c:func:`reins_lvgl_color()`
+- :c:func:`reins_lvgl_font()`
+
+.. rubric:: Enumerations
+
+- :c:enum:`reins_lvgl_color_role`
+- :c:enum:`reins_lvgl_font_role`
+
+LVGL themes
+***********
+
+``#include <bridle/reins/backends/lvgl_theme.h>``
+
+.. doxygengroup:: reins_lvgl_theme
+   :project: bridle
+
+.. rubric:: Structures
+
+- :c:struct:`reins_lvgl_theme`
+
+.. rubric:: Variables
+
+- :c:var:`reins_lvgl_theme`
+- :c:var:`reins_lvgl_chestnut_fonts`
+
+.. rubric:: Macros
+
+- :c:macro:`REINS_LVGL_RGB`
+
 Dummy backend
 *************
 
