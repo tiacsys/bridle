@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+tests:
+  bridle.reins.display_fails.blanking: {}
+  bridle.reins.display_fails.not_ready:
+    extra_configs:
+      - CONFIG_TEST_DISPLAY_NOT_READY=y

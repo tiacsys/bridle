@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Bridle Reins display failure test"
+
+config TEST_DISPLAY_NOT_READY
+	bool "Let the display fail at boot"
+
+source "Kconfig.zephyr"
