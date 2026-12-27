@@ -29,6 +29,8 @@ static struct {
 	lv_style_t screen;
 	lv_style_t card;
 	lv_style_t button;
+	lv_style_t focused;
+	lv_style_t edited;
 } styles;
 
 static void init_styles(void)
@@ -44,6 +46,22 @@ static void init_styles(void)
 
 	lv_style_init(&styles.button);
 	lv_style_set_text_color(&styles.button, reins_lvgl_color(REINS_LVGL_COLOR_ON_PRIMARY));
+
+	/*
+	 * The active widget has a frame. Widgets are often in the primary color, so
+	 * the frame needs another one.
+	 */
+	lv_style_init(&styles.focused);
+	lv_style_set_outline_color(&styles.focused, reins_lvgl_color(REINS_LVGL_COLOR_TEXT));
+	lv_style_set_outline_opa(&styles.focused, LV_OPA_COVER);
+	lv_style_set_outline_width(&styles.focused, 3);
+	lv_style_set_outline_pad(&styles.focused, 3);
+
+	lv_style_init(&styles.edited);
+	lv_style_set_outline_color(&styles.edited, reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
+	lv_style_set_outline_opa(&styles.edited, LV_OPA_COVER);
+	lv_style_set_outline_width(&styles.edited, 3);
+	lv_style_set_outline_pad(&styles.edited, 3);
 }
 
 static int chestnut_init(lv_display_t *display, lv_theme_t *theme)
@@ -70,6 +88,13 @@ static void chestnut_apply(lv_obj_t *obj)
 		lv_obj_add_style(obj, &styles.card, LV_PART_MAIN);
 	} else if (lv_obj_check_type(obj, &lv_button_class)) {
 		lv_obj_add_style(obj, &styles.button, LV_PART_MAIN);
+	}
+
+	if (lv_obj_is_group_def(obj)) {
+		lv_obj_add_style(obj, &styles.focused, LV_STATE_FOCUS_KEY);
+	}
+	if (lv_obj_is_editable(obj)) {
+		lv_obj_add_style(obj, &styles.edited, LV_STATE_EDITED);
 	}
 }
 
