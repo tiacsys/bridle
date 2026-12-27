@@ -9,4 +9,5 @@ The :ref:`API reference <reins_api>` describes all macros and functions.
    :maxdepth: 1
 
    configuration-errors
+   shell-commands
    glossary
