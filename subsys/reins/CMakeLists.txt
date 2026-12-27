@@ -17,6 +17,14 @@ if(CONFIG_REINS_SHELL_CAPTURE)
   target_sources(native_simulator INTERFACE reins_capture_bottom.c)
 endif()
 
+# Robot stories find the simulator and the keywords through this file.
+if(CONFIG_REINS_SHELL AND CONFIG_NATIVE_LIBRARY)
+  set(BRIDLE_ROBOT_DIR ${ZEPHYR_BRIDLE_MODULE_DIR}/scripts/robot)
+  # Relative, so that the build folder can move
+  file(RELATIVE_PATH BRIDLE_ROBOT_BINARY ${CMAKE_BINARY_DIR} ${PROJECT_BINARY_DIR}/${KERNEL_EXE_NAME})
+  configure_file(${BRIDLE_ROBOT_DIR}/reins.resource.in ${CMAKE_BINARY_DIR}/reins.resource @ONLY)
+endif()
+
 add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)
 
 zephyr_linker_sources(SECTIONS sections-rom.ld)
