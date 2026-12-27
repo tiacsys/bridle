@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+    - snippets
+  sysbuild: false
+  required_snippets:
+    - reins-sim
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  bridle.reins.focus: {}
+  bridle.reins.focus.no_touch:
+    extra_configs:
+      - CONFIG_LV_Z_POINTER_FROM_CHOSEN_TOUCH=n

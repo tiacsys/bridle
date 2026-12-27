@@ -33,6 +33,9 @@ tests:
   bridle.reins.startup.page_title_missing:
     extra_configs:
       - CONFIG_TEST_PAGE_WITHOUT_TITLE=y
+  bridle.reins.startup.duplicate_action:
+    extra_configs:
+      - CONFIG_TEST_DUPLICATE_ACTION=y
   bridle.reins.startup.backend_fails:
     extra_configs:
       - CONFIG_TEST_BROKEN_BACKEND=y
