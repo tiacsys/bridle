@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# used by twister for the stories of Reins
+robotframework>=7.4,<8.0
