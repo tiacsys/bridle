@@ -8,4 +8,5 @@ zephyr_library_sources(
   reins_lvgl_theme.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK reins_lvgl_memory.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_lvgl_describe.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LVGL_THEME_CHESTNUT themes/chestnut.c)

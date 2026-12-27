@@ -9,7 +9,13 @@ zephyr_library_sources(
   reins_registry.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_INPUT reins_input.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_CAPTURE reins_capture.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
+
+if(CONFIG_REINS_SHELL_CAPTURE)
+  target_sources(native_simulator INTERFACE reins_capture_bottom.c)
+endif()
 
 add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)
 

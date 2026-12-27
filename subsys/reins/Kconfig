@@ -8,6 +8,13 @@ menuconfig REINS
 
 if REINS
 
+# This only adds a help text, the rest is in the template.
+config REINS_SHELL
+	help
+	  Add the commands "reins screen", "reins open", "reins action" and, in
+	  the simulator, "reins capture". They are made for tests and can control
+	  the whole GUI, so do not enable them in a product that you deliver.
+
 # LVGL has to start first, see LV_Z_INIT_PRIORITY.
 config REINS_INIT_PRIORITY
 	default 91 if REINS_BACKEND_LVGL
@@ -72,6 +79,28 @@ config REINS_INPUT_QUEUE_SIZE
 	  drawing. If there are more, Reins first drops those that only move the
 	  focus or change a value. Others, for example back and home, are only
 	  dropped if there is nothing else left to drop.
+
+config REINS_SHELL_TIMEOUT
+	int "Maximum time until a shell command answers, in milliseconds"
+	default 2000
+	range 100 60000
+	depends on REINS_SHELL
+	help
+	  A command answers when no page change is waiting and nothing on the
+	  display moves any more. If that takes longer than this, it answers
+	  anyway, with "settled" set to false.
+
+DT_CHOSEN_REINS_DISPLAY := zephyr,display
+
+config REINS_SHELL_CAPTURE
+	bool "Shell command for screenshots"
+	default y
+	depends on REINS_SHELL
+	depends on NATIVE_LIBRARY && DISPLAY
+	depends on $(dt_chosen_enabled,$(DT_CHOSEN_REINS_DISPLAY))
+	help
+	  Add the command "reins capture", which saves a screenshot on the PC.
+	  This only works in the simulator.
 
 choice REINS_HOME_FAILURE
 	prompt "If not even the home page opens"
