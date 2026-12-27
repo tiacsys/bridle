@@ -24,6 +24,10 @@ These terms have a fixed meaning in Reins.
       The connection between Reins and a graphics library.
       Every image has exactly one, selected in Kconfig.
 
+   container
+      The part of the display that belongs to a page.
+      Reins creates it before the page opens and deletes it with all its content after the page has closed.
+
    default page
       The page that opens when only the app is named, for example ``bake`` instead of ``bake/main``.
 
@@ -38,8 +42,18 @@ These terms have a fixed meaning in Reins.
       Memory of a page.
       It is zeroed when the page opens and is gone when it closes.
 
+   role
+      What a color or a text size is used for, for example the background or an error.
+      Pages use roles, and the :term:`theme` decides what they look like.
+
    startup handler
       A function of the product that runs before the home page opens.
+
+   theme
+      The look of all pages: a color and a font for each :term:`role`, and the styles of the widgets.
+      This includes how the user sees which widget is active.
+      Every image has exactly one theme.
+      |BRIDLE| comes with Chestnut, a dark theme, and a product can bring its own.
 
    UI thread
       The only thread that runs the callbacks of pages.
