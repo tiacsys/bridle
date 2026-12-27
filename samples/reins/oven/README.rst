@@ -8,6 +8,8 @@ Operate a simulated oven on a small display, made with :ref:`reins`.
 Overview
 ********
 
+If :ref:`reins` is new to you, start with its :ref:`tutorials <reins_tutorials>`.
+
 The app ``oven`` has two pages:
 
 * ``oven/main`` shows the temperature, and two buttons change the target.
