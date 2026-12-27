@@ -116,7 +116,8 @@ The product enables LVGL and the display in its :file:`prj.conf`:
 Reins then uses LVGL by itself, and starts it with settings that suit it.
 The memory for widgets is :kconfig:option:`CONFIG_LV_Z_MEM_POOL_SIZE`, and there is only one display.
 
-You do not need a board to try this, see :ref:`snippet-reins-sim`.
+The sample :ref:`reins-oven-sample` is a complete app with two pages.
+It runs on a PC, so you do not need a board to try it.
 
 App state and page state
 ************************

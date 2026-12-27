@@ -177,8 +177,8 @@ jobs:
             --testsuite-root bridle/tests/subsys/reins
 
       # The step above only configures the tests. Reins has a display to look at,
-      # so its tests also have to run, in the simulator and without a window.
-      - name: Run the tests of Reins in the simulator
+      # so they also have to run, in the simulator and without a window.
+      - name: Run the tests and samples of Reins in the simulator
         working-directory: workspace
         env:
           SDL_VIDEODRIVER: dummy
@@ -186,6 +186,7 @@ jobs:
           west twister --verbose --jobs 4 \
             --outdir twister-out-reins --no-clean --inline-logs \
             --platform native_sim/native/64 \
+            --testsuite-root bridle/samples/reins \
             --testsuite-root bridle/tests/subsys/reins
 
       - name: Upload integration test logging
