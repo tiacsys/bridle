@@ -95,6 +95,7 @@ Use your own theme
      To start from a theme of LVGL, make it the parent here.
    * ``apply`` adds the styles to each new widget.
      Styles for a state such as ``LV_STATE_PRESSED`` or ``LV_STATE_FOCUS_KEY`` show the user what a widget is doing and which one is active.
+     Without touch, ``LV_STATE_FOCUS_KEY`` is the :term:`focus`, and ``LV_STATE_EDITED`` means that the user changes a value.
    * ``page`` styles the container of a page, for example without a border.
 
 If a color or a font is missing, Reins stays off, and the log contains its role:
