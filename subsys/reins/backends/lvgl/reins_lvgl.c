@@ -218,6 +218,10 @@ const struct reins_backend reins_backend = {
 	.focus_get = focus_get,
 	.focus_set = focus_set,
 	.action = reins_lvgl_focus_action,
+#ifdef CONFIG_REINS_SHELL
+	.settle = reins_lvgl_settle,
+	.describe = reins_lvgl_describe,
+#endif
 };
 
 lv_obj_t *reins_lvgl_container(const struct reins_page_context *ctx)
