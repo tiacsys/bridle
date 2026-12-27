@@ -15,3 +15,4 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    reusable-app
    run-at-startup
    test-without-display
+   test-workflow

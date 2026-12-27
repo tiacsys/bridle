@@ -4,6 +4,7 @@ Shell commands
 ##############
 
 With these commands, a test program operates the GUI and finds out what is on the display.
+The :ref:`keywords for stories <reins_story_keywords>` use them, see :ref:`reins_test_workflow`.
 They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
 
 .. warning::
@@ -38,13 +39,9 @@ This starts the app of the :ref:`tutorials <reins_tutorials>` with a shell in th
 
 .. code-block:: console
 
-   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/tutorials/second_page -- \
-          -DCONFIG_SHELL=y -DCONFIG_REINS_SHELL=y \
-          -DCONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y -DCONFIG_LOG_BACKEND_NATIVE_POSIX=n
+   $ west build -b native_sim/native/64 -S reins-sim -S reins-shell -t run bridle/samples/reins/tutorials/second_page
 
-The last two options are only for the simulator.
-Without the first of them, the shell is on a terminal of its own.
-The second one leaves the log to the shell, otherwise two parts of Zephyr write to the same terminal.
+The snippet :ref:`snippet-reins-shell` enables the commands and connects the shell with the terminal.
 
 To press a button, move the :term:`focus` to it and select it.
 The first ``next`` only shows the focus, and the second one moves it to :guilabel:`Time`:
@@ -69,10 +66,10 @@ The answer is one line, here it is shown on several:
 
    uart:~$ reins screen
    @reins {"ok":true,"page":"bake/time","settled":true,"elements":[
-      {"kind":"text","text":"30 min"},
+      {"kind":"text","id":"baking-time","text":"30 min"},
       {"kind":"button","text":"-5","usable":true,"focused":true},
       {"kind":"button","text":"Back","usable":true},
-      {"kind":"button","text":"+5","usable":true}]}
+      {"kind":"button","id":"longer","text":"+5","usable":true}]}
 
 Answers
 *******
@@ -121,6 +118,8 @@ The list ``elements`` in the answer of ``reins screen`` has one entry for each e
      - Meaning
    * - ``kind``
      - ``text``, ``button``, ``value`` (such as a slider), ``switch``, ``choice`` or ``other``
+   * - ``id``
+     - the id from :c:func:`reins_lvgl_set_id`, if there is one
    * - ``text``
      - the text that belongs to the element, if there is one
    * - ``value``
