@@ -10,6 +10,8 @@ zephyr_library_sources(
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
 
+add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)
+
 zephyr_linker_sources(SECTIONS sections-rom.ld)
 
 # zephyr-keep-sorted-start

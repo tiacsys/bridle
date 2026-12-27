@@ -1,0 +1,219 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * All pages are on one screen of LVGL. Each open page has a container there,
+ * which is hidden until the page has opened without an error.
+ */
+
+#include <errno.h>
+
+#include <zephyr/drivers/display.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/util.h>
+
+#include <lvgl.h>
+#include <lvgl_display.h>
+#include <lvgl_zephyr.h>
+
+#include <bridle/reins/backend.h>
+#include <bridle/reins/backends/lvgl.h>
+#include <bridle/reins/backends/lvgl_theme.h>
+
+#include "reins_lvgl_internal.h"
+
+LOG_MODULE_REGISTER(reins_lvgl, CONFIG_REINS_BACKEND_LVGL_LOG_LEVEL);
+
+#ifdef CONFIG_LV_Z_AUTO_INIT
+BUILD_ASSERT(CONFIG_REINS_INIT_PRIORITY > CONFIG_LV_Z_INIT_PRIORITY,
+	     "Reins has to start after LVGL, increase CONFIG_REINS_INIT_PRIORITY");
+#endif
+
+/*
+ * Together more widget memory than an empty container needs, with its group for the focus.
+ * These are several parts, because LVGL does not need the memory in one piece either.
+ */
+#define CONTAINER_PARTS     4
+#define CONTAINER_PART_SIZE (sizeof(void *) > 4 ? 128 : 80)
+
+/* The only one so far */
+static lv_display_t *display;
+static bool display_on;
+
+/* During a page change, there are two. */
+static struct reins_lvgl_window windows[2];
+static struct reins_lvgl_window *visible;
+
+static struct reins_lvgl_window *other_window(const struct reins_lvgl_window *window)
+{
+	struct reins_lvgl_window *other = window == &windows[0] ? &windows[1] : &windows[0];
+
+	return other->page != NULL ? other : NULL;
+}
+
+static const struct device *display_device(void)
+{
+	const struct lvgl_disp_data *data = lv_display_get_user_data(display);
+
+	return data->display_dev;
+}
+
+static int lvgl_backend_init(void)
+{
+	int ret;
+
+	if (!IS_ENABLED(CONFIG_LV_Z_AUTO_INIT)) {
+		ret = lvgl_init();
+		if (ret != 0) {
+			LOG_ERR("LVGL does not start (%d)", ret);
+			return ret;
+		}
+	}
+
+	/* The automatic start of LVGL does not report errors in any other way. */
+	if (k_work_queue_thread_get(lvgl_get_workqueue()) == NULL) {
+		LOG_ERR("LVGL has not started, is the display ready?");
+		return -ENODEV;
+	}
+
+	/* The UI thread is already running. */
+	lvgl_lock();
+	display = lv_display_get_default();
+	ret = reins_lvgl_theme_init(display);
+	lvgl_unlock();
+	if (ret != 0) {
+		LOG_ERR("The theme does not load (%d)", ret);
+		return ret;
+	}
+
+	LOG_INF("LVGL backend initialized, display %s, %d x %d", display_device()->name,
+		(int)lv_display_get_horizontal_resolution(display),
+		(int)lv_display_get_vertical_resolution(display));
+
+	return 0;
+}
+
+/*
+ * LVGL does not check all of its allocations, so ask before a container is created. This
+ * is no error yet: Reins closes the old page and tries it again.
+ */
+static bool has_memory_for_container(void)
+{
+	void *parts[CONTAINER_PARTS];
+	size_t count = 0;
+
+	while (count < CONTAINER_PARTS) {
+		parts[count] = lv_malloc(CONTAINER_PART_SIZE);
+		if (parts[count] == NULL) {
+			break;
+		}
+		count++;
+	}
+
+	for (size_t i = 0; i < count; i++) {
+		lv_free(parts[i]);
+	}
+
+	return count == CONTAINER_PARTS;
+}
+
+static void *container_create(const struct reins_page *page)
+{
+	struct reins_lvgl_window *window = windows[0].page == NULL ? &windows[0] : &windows[1];
+
+	__ASSERT(window->page == NULL, "There are never more than two open pages");
+
+	if (!has_memory_for_container()) {
+		return NULL;
+	}
+
+	*window = (struct reins_lvgl_window){0};
+	reins_lvgl_memory_create(window);
+
+	window->obj = lv_obj_create(lv_display_get_screen_active(display));
+	if (window->obj == NULL) {
+		return NULL;
+	}
+
+	if (reins_lvgl_theme.page != NULL) {
+		reins_lvgl_theme.page(window->obj);
+	}
+	lv_obj_set_size(window->obj, LV_PCT(100), LV_PCT(100));
+	lv_obj_set_hidden(window->obj, true);
+	reins_lvgl_memory_created(window, other_window(window));
+	window->page = page;
+
+	return window;
+}
+
+static void container_show(void *container)
+{
+	struct reins_lvgl_window *window = container;
+	int ret;
+
+	if (visible != NULL) {
+		lv_obj_set_hidden(visible->obj, true);
+	}
+	lv_obj_set_hidden(window->obj, false);
+	window->shown = true;
+	visible = window;
+	reins_lvgl_memory_shown(window);
+
+	if (display_on) {
+		return;
+	}
+
+	/* Draw first, so that nobody sees the old content of the display. */
+	lv_refr_now(display);
+	ret = display_blanking_off(display_device());
+	if (ret != 0 && ret != -ENOSYS) {
+		LOG_ERR("Display %s does not switch on (%d)", display_device()->name, ret);
+		/* The next page change tries it again. */
+		return;
+	}
+	display_on = true;
+}
+
+static void container_delete(void *container)
+{
+	struct reins_lvgl_window *window = container;
+
+	lv_obj_delete(window->obj);
+	if (visible == window) {
+		visible = NULL;
+	}
+	reins_lvgl_memory_deleted(window, other_window(window));
+	window->page = NULL;
+}
+
+/* There is no focus yet, it follows with the actions. */
+static uint16_t focus_get(void *container)
+{
+	ARG_UNUSED(container);
+
+	return 0;
+}
+
+static void focus_set(void *container, uint16_t position)
+{
+	ARG_UNUSED(container);
+	ARG_UNUSED(position);
+}
+
+const struct reins_backend reins_backend = {
+	.init = lvgl_backend_init,
+	.work_queue = lvgl_get_workqueue,
+	.container_create = container_create,
+	.container_show = container_show,
+	.container_delete = container_delete,
+	.focus_get = focus_get,
+	.focus_set = focus_set,
+};
+
+lv_obj_t *reins_lvgl_container(const struct reins_page_context *ctx)
+{
+	return ((const struct reins_lvgl_window *)ctx->container)->obj;
+}

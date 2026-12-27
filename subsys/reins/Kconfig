@@ -6,6 +6,14 @@ menuconfig REINS
 	help
 	  Reins manages apps and their pages on devices with a small display.
 
+if REINS
+
+# LVGL has to start first, see LV_Z_INIT_PRIORITY.
+config REINS_INIT_PRIORITY
+	default 91 if REINS_BACKEND_LVGL
+
+endif # REINS
+
 subsys := REINS
 subsys-str := Reins
 rsource "../Kconfig.template.subsystem"
