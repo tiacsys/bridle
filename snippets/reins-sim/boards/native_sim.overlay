@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/display/panel.h>
+
+/* The touch panel is not here: the board already uses the mouse for it. */
+
+&sdl_dc {
+	title = "Reins";
+	pixel-format = <PANEL_PIXEL_FORMAT_RGB_565>;
+	width = <320>;
+	height = <240>;
+};

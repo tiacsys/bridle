@@ -7,6 +7,8 @@
   cmake,
   ninja,
   git,
+  pkg-config,
+  SDL2,
 }:
 
 mkShell {
@@ -17,6 +19,9 @@ mkShell {
     cmake
     ninja
     git
+    # simulated display of native_sim
+    pkg-config
+    SDL2
   ];
 
   LC_ALL = "C.UTF-8"; # Needed by sphinx
