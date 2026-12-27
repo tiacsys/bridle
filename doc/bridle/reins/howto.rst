@@ -1,0 +1,17 @@
+.. _reins_howto:
+
+How-to guides
+#############
+
+Each guide solves one task.
+If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
+
+.. toctree::
+   :maxdepth: 1
+
+   move-between-pages
+   map-buttons
+   change-the-look
+   reusable-app
+   run-at-startup
+   test-without-display
