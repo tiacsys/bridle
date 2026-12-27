@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# These files belong to the library of Reins.
+zephyr_library_sources(
+  reins_lvgl.c
+  reins_lvgl_theme.c
+  )
+zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK reins_lvgl_memory.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_LVGL_THEME_CHESTNUT themes/chestnut.c)

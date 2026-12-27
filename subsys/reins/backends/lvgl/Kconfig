@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Better defaults for LVGL. The modules come before LVGL in the Kconfig tree, so
+# these win, but a board, a shield or the product can still override them.
+
+# The theme alone needs more than the default of LVGL.
+configdefault LV_Z_MEM_POOL_SIZE
+	default 32768 if REINS_BACKEND_LVGL
+
+# A simple page already needs 4.4 KB on a Cortex-M3, the default of LVGL is 4 KB.
+configdefault LV_Z_LVGL_WORKQUEUE_STACK_SIZE
+	default 8192 if REINS_BACKEND_LVGL
+
+# Drawing must not delay the actual work of the device.
+configdefault LV_Z_LVGL_WORKQUEUE_PRIORITY
+	default 10 if REINS_BACKEND_LVGL
+
+# The default font of LVGL is the normal font of the theme. LVGL still enables
+# Montserrat 14 for most color formats, but then nothing uses it, and it does not
+# get into the image.
+configdefault LV_USE_CUSTOM_FONT_DEFAULT
+	default y if REINS_BACKEND_LVGL
+
+configdefault LV_FONT_USE_CUSTOM_INCLUDE
+	default y if REINS_BACKEND_LVGL
+
+configdefault LV_FONT_CUSTOM_INCLUDE
+	default "bridle/reins/backends/lvgl_default_font.h" if REINS_BACKEND_LVGL
+
+if REINS_BACKEND_LVGL
+
+choice REINS_LVGL_THEME
+	prompt "Theme"
+	default REINS_LVGL_THEME_CHESTNUT
+	help
+	  The look of all pages. There is exactly one theme in every image. A
+	  product can add its own to this choice.
+
+config REINS_LVGL_THEME_CHESTNUT
+	bool "Chestnut"
+	select LV_USE_THEME_DEFAULT
+	help
+	  A dark theme in the colors of a brown horse.
+
+endchoice
+
+config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
+	bool "Use the Montserrat fonts"
+	default y
+	depends on REINS_LVGL_THEME_CHESTNUT
+	select LV_FONT_MONTSERRAT_14
+	select LV_FONT_MONTSERRAT_18
+	select LV_FONT_MONTSERRAT_28
+	help
+	  Use Montserrat with 14, 18 and 28 pixels in Chestnut. If this is
+	  disabled, the product has to define reins_lvgl_chestnut_fonts.
+
+config REINS_BACKEND_LVGL_MEMORY_CHECK
+	bool "Warn if a page leaves widget memory behind"
+	default y if ASSERT || DEBUG
+	depends on LV_Z_MEM_POOL_SYS_HEAP
+	select SYS_HEAP_RUNTIME_STATS
+	help
+	  Compare the memory of LVGL before a page opens and after it has closed.
+	  If some of it is still in use, the page has forgotten to release
+	  something outside its container, for example a timer or a style.
+
+module := REINS_BACKEND_LVGL
+module-str := LVGL backend
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # REINS_BACKEND_LVGL

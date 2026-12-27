@@ -3,6 +3,7 @@
 
 choice REINS_BACKEND
 	prompt "Backend"
+	default REINS_BACKEND_LVGL if LVGL
 	default REINS_BACKEND_DUMMY
 	help
 	  The connection to a graphics library. There is exactly one in every
@@ -15,8 +16,18 @@ config REINS_BACKEND_DUMMY
 	  Backend for tests. Apps, navigation and actions work, but nothing is
 	  drawn.
 
+config REINS_BACKEND_LVGL
+	bool "LVGL"
+	depends on LVGL
+	select LV_Z_LVGL_MUTEX
+	select LV_Z_RUN_LVGL_ON_WORKQUEUE
+	help
+	  Show the pages on a display with LVGL. The work queue of LVGL is the UI
+	  thread of Reins.
+
 endchoice
 
 # zephyr-keep-sorted-start
 rsource "dummy/Kconfig"
+rsource "lvgl/Kconfig"
 # zephyr-keep-sorted-stop
