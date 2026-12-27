@@ -3,9 +3,122 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <bridle/dt-bindings/reins/action.h>
 #include <zephyr/dt-bindings/display/panel.h>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
 
-/* The touch panel is not here: the board already uses the mouse for it. */
+/*
+ * The keyboard of the PC replaces buttons, and each key takes the same way as a
+ * button on a device:
+ *
+ *   key of the PC -> pin of a GPIO controller -> input event -> action of Reins
+ *
+ * Zephyr has no driver that turns keys of the window into input events directly.
+ */
+
+/ {
+	/* Simulated controller. It is an extra one, so gpio0 stays free for the application. */
+	reins_sim_gpio: reins-sim-gpio {
+		compatible = "zephyr,gpio-emul";
+		rising-edge;
+		falling-edge;
+		high-level;
+		low-level;
+		gpio-controller;
+		#gpio-cells = <2>;
+		ngpios = <9>;
+
+		reins-sim-keyboard {
+			compatible = "zephyr,gpio-emul-sdl";
+			/* USB HID codes of the keys. The first one belongs to pin 0, and so on. */
+			scancodes = <80>, /* pin 0: Left */
+				    <79>, /* pin 1: Right */
+				    <82>, /* pin 2: Up */
+				    <81>, /* pin 3: Down */
+				    <40>, /* pin 4: Enter */
+				    <41>, /* pin 5: Esc */
+				    <74>, /* pin 6: Home */
+				    <75>, /* pin 7: Page Up */
+				    <78>; /* pin 8: Page Down */
+		};
+	};
+
+	/* The buttons on these pins, and the input events that they report */
+	reins_sim_keys: reins-sim-keys {
+		compatible = "gpio-keys";
+
+		left {
+			gpios = <&reins_sim_gpio 0 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_LEFT>;
+		};
+
+		right {
+			gpios = <&reins_sim_gpio 1 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_RIGHT>;
+		};
+
+		up {
+			gpios = <&reins_sim_gpio 2 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_UP>;
+		};
+
+		down {
+			gpios = <&reins_sim_gpio 3 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_DOWN>;
+		};
+
+		enter {
+			gpios = <&reins_sim_gpio 4 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_ENTER>;
+		};
+
+		esc {
+			gpios = <&reins_sim_gpio 5 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_ESC>;
+		};
+
+		home {
+			gpios = <&reins_sim_gpio 6 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_HOME>;
+		};
+
+		page-up {
+			gpios = <&reins_sim_gpio 7 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_PAGEUP>;
+		};
+
+		page-down {
+			gpios = <&reins_sim_gpio 8 GPIO_ACTIVE_HIGH>;
+			zephyr,code = <INPUT_KEY_PAGEDOWN>;
+		};
+	};
+
+	reins_sim_keyboard_actions: reins-sim-keyboard-actions {
+		compatible = "bridle,reins-actions";
+		input = <&reins_sim_keys>;
+		key-codes = <INPUT_KEY_LEFT INPUT_KEY_RIGHT
+			     INPUT_KEY_UP INPUT_KEY_DOWN
+			     INPUT_KEY_PAGEUP INPUT_KEY_PAGEDOWN
+			     INPUT_KEY_ENTER INPUT_KEY_ESC INPUT_KEY_HOME>;
+		key-actions = <REINS_ACTION_LEFT REINS_ACTION_RIGHT
+			       REINS_ACTION_UP REINS_ACTION_DOWN
+			       REINS_ACTION_PREVIOUS REINS_ACTION_NEXT
+			       REINS_ACTION_SELECT REINS_ACTION_BACK REINS_ACTION_HOME>;
+	};
+
+	/* The mouse wheel works like a knob. Turning it towards you means next. */
+	reins_sim_mouse_actions: reins-sim-mouse-actions {
+		compatible = "bridle,reins-actions";
+		input = <&input_sdl_touch>;
+		key-codes = <INPUT_BTN_MIDDLE>;
+		key-actions = <REINS_ACTION_SELECT>;
+		rel-codes = <INPUT_REL_WHEEL>;
+		rel-actions = <REINS_ACTION_NEXT REINS_ACTION_PREVIOUS>;
+	};
+};
+
+/* The touch panel is not here: the board already uses the left mouse button for it. */
 
 &sdl_dc {
 	title = "Reins";
