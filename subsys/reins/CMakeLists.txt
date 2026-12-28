@@ -9,6 +9,7 @@ zephyr_library_sources(
   reins_registry.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_INPUT reins_input.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_CAPTURE reins_capture.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
