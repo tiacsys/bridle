@@ -15,25 +15,18 @@ Pages
 :c:macro:`REINS_PAGE_WATCH` names a channel, and ``update`` shows its value.
 Use the macro once for each channel:
 
-.. code-block:: c
+.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+   :language: c
+   :start-at: static int main_update
+   :end-before: /* The heater answers
 
-   static int main_update(struct reins_page_context *ctx, const struct zbus_channel *channel)
-   {
-           struct main_page *page = ctx->state;
-           struct heater_status status;
-           int ret = zbus_chan_read(channel, &status, K_NO_WAIT);
+.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+   :language: c
+   :start-at: REINS_PAGE_DEFINE(oven, main
+   :end-at: REINS_PAGE_WATCH
 
-           if (ret != 0) {
-                   return ret;
-           }
-           lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
-
-           return 0;
-   }
-
-   REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page,
-                     .open = main_open, .update = main_update);
-   REINS_PAGE_WATCH(oven, main, heater_channel);
+This is from the :ref:`oven sample <reins-oven-sample>`.
+The tutorial :ref:`reins_live_data` shows it step by step.
 
 If a page watches several channels, compare ``channel`` with their addresses, for example ``channel == &heater_channel``.
 
@@ -45,6 +38,8 @@ Reins calls ``update`` on the :term:`UI thread`:
 
 Several changes can lead to a single call.
 It is also possible that ``update`` is called although the value is still the same.
+If the page needs to know how much time has passed, for example for a curve, put the time into the message.
+The Monitor app of the :ref:`oven sample <reins-oven-sample>` does this.
 
 .. list-table::
    :header-rows: 1
