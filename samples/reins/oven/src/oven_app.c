@@ -36,7 +36,6 @@ struct main_page {
 	lv_obj_t *target;
 	lv_obj_t *minutes;
 	lv_obj_t *bar;
-	lv_timer_t *timer;
 };
 
 struct timer_page {
@@ -94,42 +93,38 @@ static struct oven *get_oven(const struct reins_page_context *ctx)
 	return oven;
 }
 
-static void main_show(struct main_page *page)
+static int main_update(struct reins_page_context *ctx, const struct zbus_channel *channel)
 {
+	struct main_page *page = ctx->state;
 	struct heater_status status;
+	int ret = zbus_chan_read(channel, &status, K_NO_WAIT);
 
-	/* The timer comes again soon if somebody else uses the channel. */
-	if (zbus_chan_read(&heater_channel, &status, K_NO_WAIT) != 0) {
-		return;
+	if (ret != 0) {
+		return ret;
 	}
 
 	lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
-	lv_label_set_text_fmt(page->target, "Target %d °C", heater_target());
-	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
+	lv_label_set_text_fmt(page->target, "Target %d °C", status.target);
 	lv_bar_set_value(page->bar, status.temperature, LV_ANIM_OFF);
+
+	return 0;
 }
 
-static void refresh(lv_timer_t *timer)
-{
-	main_show(lv_timer_get_user_data(timer));
-}
-
+/* The heater answers with a new status, and main_update() shows it. */
 static void colder(lv_event_t *event)
 {
-	struct main_page *page = lv_event_get_user_data(event);
+	ARG_UNUSED(event);
 
 	LOG_INF("Button -%d", TARGET_STEP);
 	heater_set_target(heater_target() - TARGET_STEP);
-	main_show(page);
 }
 
 static void hotter(lv_event_t *event)
 {
-	struct main_page *page = lv_event_get_user_data(event);
+	ARG_UNUSED(event);
 
 	LOG_INF("Button +%d", TARGET_STEP);
 	heater_set_target(heater_target() + TARGET_STEP);
-	main_show(page);
 }
 
 static void open_timer(lv_event_t *event)
@@ -174,9 +169,9 @@ static int main_open(struct reins_page_context *ctx)
 	page->target = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 0);
 	page->minutes = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 0);
 	page->bar = lv_bar_create(container);
-	cold = add_button(container, "-10", colder, page);
-	timer = add_button(container, "Timer", open_timer, page);
-	hot = add_button(container, "+10", hotter, page);
+	cold = add_button(container, "-10", colder, NULL);
+	timer = add_button(container, "Timer", open_timer, NULL);
+	hot = add_button(container, "+10", hotter, NULL);
 	if (page->temperature == NULL || page->target == NULL || page->minutes == NULL ||
 	    page->bar == NULL || cold == NULL || timer == NULL || hot == NULL) {
 		/* Reins deletes the widgets that were created. */
@@ -198,22 +193,11 @@ static int main_open(struct reins_page_context *ctx)
 	lv_obj_align(cold, LV_ALIGN_BOTTOM_LEFT, 20, -28);
 	lv_obj_align(timer, LV_ALIGN_BOTTOM_MID, 0, -28);
 	lv_obj_align(hot, LV_ALIGN_BOTTOM_RIGHT, -20, -28);
-	main_show(page);
+	lv_label_set_text_static(page->temperature, "--");
+	lv_label_set_text_static(page->target, "--");
+	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
 
-	/*
-	 * Not a widget, so main_close() has to delete it. It comes last, because
-	 * main_close() is not called if the page does not open.
-	 */
-	page->timer = lv_timer_create(refresh, 200, page);
-
-	return page->timer != NULL ? 0 : -ENOMEM;
-}
-
-static void main_close(struct reins_page_context *ctx)
-{
-	struct main_page *page = ctx->state;
-
-	lv_timer_delete(page->timer);
+	return 0;
 }
 
 static void slider_moved(lv_event_t *event)
@@ -272,5 +256,6 @@ static int timer_open(struct reins_page_context *ctx)
 
 REINS_APP_DEFINE(oven, &oven_title, "main", struct oven);
 REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
-		  .close = main_close);
+		  .update = main_update);
+REINS_PAGE_WATCH(oven, main, heater_channel);
 REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open);
