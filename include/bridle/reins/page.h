@@ -54,6 +54,8 @@ struct reins_page_context {
 	const void *args;
 	/** Size of the arguments in bytes */
 	size_t args_size;
+	/** Number of steps back to the home page, 0 for the home page itself */
+	uint8_t depth;
 	/** Container of the toolkit, use the function of the backend instead */
 	void *container;
 };

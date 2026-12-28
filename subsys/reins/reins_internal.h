@@ -8,6 +8,8 @@
 
 #include <stdbool.h>
 
+#include <zephyr/sys/util.h>
+
 #include <bridle/reins/action.h>
 #include <bridle/reins/page.h>
 
@@ -63,10 +65,20 @@ int reins_capture(const char *path);
  */
 void reins_input_start(void);
 
+/** @brief Does the devicetree map an input to this action? */
+bool reins_input_offers(reins_action_t action);
+
 #else
 
 static inline void reins_input_start(void)
 {
+}
+
+static inline bool reins_input_offers(reins_action_t action)
+{
+	ARG_UNUSED(action);
+
+	return false;
 }
 
 #endif /* CONFIG_REINS_INPUT */
