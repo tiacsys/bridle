@@ -1,0 +1,83 @@
+.. _script_explanation_run:
+
+How a script runs
+=================
+
+One thread, one script
+**********************
+
+The engine has one thread. It runs one script at a time. Its priority is lower than
+the priority of the shell, so that the shell works while a script calculates.
+
+Each script gets a new Lua state and an empty heap. Thus a script does not see the
+variables of the script before. If the heap is full, the script fails, and the
+firmware continues. The option :kconfig:option:`CONFIG_SCRIPT_LUA_HEAP_SIZE`
+sets the size.
+
+From the start to the report
+****************************
+
+#. The engine opens the libraries and adds the tables of the services.
+#. It runs the lines outside of all functions. These lines define the functions
+   of the script.
+#. It calls ``setup()`` and then ``main()``.
+#. It calls ``teardown()``. This also happens after an error and after a stop.
+#. It frees the heap and sends the report to all listeners.
+
+When the report arrives, the engine is ready for the next script. A listener can
+start this script directly.
+
+Why a script cannot prevent its end
+***********************************
+
+A script can catch errors with ``pcall``. If the engine raised only one error, a
+loop around ``pcall`` could continue forever. Thus the engine uses other means:
+
+* Lua calls the engine after each 100 instructions. If the script must end, the
+  engine raises an error with each instruction and refuses new memory. A script can
+  catch such an error, but its next instruction raises the next one.
+* Library functions that can take long ask the engine too. Examples are
+  ``string.find``, ``table.move`` and ``collectgarbage``. The comparison of two
+  texts does the same.
+* Lua does not call the engine during a finalizer (``__gc``). Thus scripts cannot
+  have finalizers.
+
+Some steps have no interruption. Thus there is no fixed maximum for the time until a
+script ends. These are the worst cases that we found, on an emulated Cortex-M3 with
+31 million instructions per second:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Step
+     - Heap of 32 KB
+     - Heap of 128 KB
+   * - One run of the garbage collector, for a table with many linked weak keys
+     - 0.06 s
+     - 1.18 s
+   * - 100 instructions that read a table, with a very long text as the key
+     - 0.14 s
+     - 0.46 s
+
+The time of the garbage collector can grow with the square of the heap size. Choose a
+small heap if a script must end fast.
+
+One limit stays: the engine cannot interrupt a C function of a service.
+
+A variable with the attribute ``close`` does not run its ``__close`` function after
+an uncaught error or a stop. Use ``teardown()`` to clean up.
+
+Why the stack is safe
+*********************
+
+Nested calls in a script need stack in the thread of the engine. Lua compares the
+free stack with a reserve at each nested call. If too little stack is free, the
+script fails with the message ``C stack overflow``.
+:kconfig:option:`CONFIG_LUA_STACK_CHECK` describes this check.
+
+How services register
+*********************
+
+A service registers its functions in a file of its own. The linker collects these
+tables, and the engine adds them to each new Lua state. Thus neither the engine nor
+``main.c`` changes for a new service.

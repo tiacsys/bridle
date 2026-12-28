@@ -1,0 +1,52 @@
+.. _script_reference_c_api:
+
+C API
+=====
+
+Enable the engine with :kconfig:option:`CONFIG_SCRIPT`.
+
+Scripts in the firmware
+***********************
+
+.. code-block:: cmake
+
+   bridle_script(<file> [<file> ...])
+
+This CMake function puts Lua files into the firmware and registers them. The name
+of a script is the name of its file without the extension. Each name must be unique.
+If :kconfig:option:`CONFIG_SCRIPT` is disabled, the function does nothing.
+
+A script can start with a line for a PC, for example ``#!/usr/bin/lua``. The engine
+ignores this line.
+
+Engine
+******
+
+.. code-block:: c
+
+   #include <bridle/script/script.h>
+
+.. doxygengroup:: script
+   :project: bridle
+
+* :c:macro:`SCRIPT_DEFINE` registers a script.
+* :c:func:`script_find` finds a registered script.
+* :c:func:`script_start`, :c:func:`script_stop` and :c:func:`script_abort` start
+  and end a script.
+* :c:func:`script_running` returns the running script.
+* :c:func:`script_heap_get` returns the memory use.
+* :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
+  the report :c:struct:`script_report`.
+
+Functions of a service
+**********************
+
+.. code-block:: c
+
+   #include <bridle/script/lua.h>
+
+.. doxygengroup:: script_lua
+   :project: bridle
+
+* :c:macro:`SCRIPT_LUA_LIB_DEFINE` registers a table of functions.
+* :c:macro:`SCRIPT_LUA_LIB_CONSTS_DEFINE` also adds constants to the table.
