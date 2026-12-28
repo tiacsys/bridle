@@ -69,6 +69,16 @@ These terms have a fixed meaning in Reins.
    startup handler
       A function of the product that runs before the home page opens.
 
+   status bar
+      The line at the top of the display, with the title of the page, a way home, and items such as the clock.
+      It is part of the :term:`System UI`.
+
+   System UI
+      What Reins itself shows around or above a page.
+      An app only says what to show there, and Reins decides what it looks like.
+      Today this is the :term:`status bar`.
+      The :term:`launcher` is not part of it, because it is an ordinary app.
+
    theme
       The look of all pages: a color and a font for each :term:`role`, and the styles of the widgets.
       This includes how the user sees which widget is active.

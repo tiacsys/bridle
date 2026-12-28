@@ -125,6 +125,26 @@ Startup
 
 - :c:struct:`reins_startup`
 
+Status bar
+**********
+
+:ref:`reins_status_bar_reference` describes how it works, and :ref:`reins_add_status_item` shows the steps for an item.
+
+.. doxygengroup:: reins_status_bar
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_status_bar_refresh()`
+
+.. rubric:: Macros
+
+- :c:macro:`REINS_STATUS_ITEM_DEFINE`
+
+.. rubric:: Structures
+
+- :c:struct:`reins_status_item`
+
 Layouts
 *******
 
@@ -195,11 +215,13 @@ Backend
 .. rubric:: Functions
 
 - :c:func:`reins_backend_action()`
+- :c:func:`reins_status_item_next()`
 
 .. rubric:: Structures
 
 - :c:struct:`reins_backend`
 - :c:struct:`reins_element`
+- :c:struct:`reins_status`
 
 .. rubric:: Enumerations
 
@@ -227,6 +249,22 @@ LVGL backend
 
 - :c:enum:`reins_lvgl_color_role`
 - :c:enum:`reins_lvgl_font_role`
+
+LVGL status bar
+***************
+
+``#include <bridle/reins/backends/lvgl_status_bar.h>``
+
+.. doxygengroup:: reins_lvgl_status_bar
+   :project: bridle
+
+.. rubric:: Structures
+
+- :c:struct:`reins_lvgl_status_bar`
+
+.. rubric:: Variables
+
+- :c:var:`reins_lvgl_status_bar`
 
 LVGL themes
 ***********
@@ -262,3 +300,4 @@ Dummy backend
 - :c:func:`reins_dummy_action()`
 - :c:func:`reins_dummy_focus_set()`
 - :c:func:`reins_dummy_focus_get()`
+- :c:func:`reins_dummy_status_bar()`

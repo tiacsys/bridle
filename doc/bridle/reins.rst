@@ -25,8 +25,8 @@ Reins takes care of what all of them have in common:
   A page learns that the user wants to go back, and not which button it was.
 * **A theme** gives all pages the same look.
   A product can replace it without changing the apps.
-
 * **Layouts** divide a page, and add a button that leads back if the device has no key for it.
+* **The status bar** shows on every page where the user is and what time it is, and leads home.
 
 The pages draw their content with `LVGL <https://lvgl.io/>`__.
 Reins only adds a few :term:`components <component>`, such as a list, that look the same in all apps.
@@ -72,10 +72,11 @@ What works today
 * Pages on one display with LVGL, with a :term:`back stack`
 * Operation by touch, buttons, keypad, knob and joystick
 * A :term:`launcher` that lists all apps, and :ref:`layouts <reins_layouts>` for their pages
+* A :ref:`status bar <reins_status_bar_reference>` with a clock and items of your own
 * The theme Chestnut, and themes of your own
 * A simulator for the PC, see :ref:`snippet-reins-sim`
 
-There is no status bar yet, and texts are only available in English.
+Texts are only available in English.
 
 Where to start
 **************
