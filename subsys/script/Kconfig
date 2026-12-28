@@ -10,6 +10,14 @@ menuconfig SCRIPT
 
 if SCRIPT
 
+choice SCRIPT_BACKEND
+	prompt "Language of the scripts"
+	default SCRIPT_BACKEND_LUA
+
+rsource "backends/lua/Kconfig"
+
+endchoice
+
 config SCRIPT_STACK_SIZE
 	int "Stack size of the engine"
 	default 16384 if NO_OPTIMIZATIONS
@@ -48,5 +56,7 @@ config SCRIPT_PRINTK
 	depends on PRINTK
 	help
 	  Write the output and the end of each script to the console.
+
+rsource "backends/lua/Kconfig.options"
 
 endif # SCRIPT

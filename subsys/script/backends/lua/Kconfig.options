@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+if SCRIPT_BACKEND_LUA
+
+config SCRIPT_LUA_HEAP_SIZE
+	int "Heap size for Lua scripts"
+	default 32768
+	range 32768 16777216 if 64BIT
+	range 16384 16777216
+	help
+	  Size in bytes of the memory for the text, the variables, and the
+	  libraries of a script. If a script needs more, it fails and the
+	  firmware continues. With a larger heap, the garbage collector needs
+	  more time, and it can take longer until a stopped script ends.
+
+config SCRIPT_LUA_HOOK_INTERVAL
+	int "Instructions between two checks"
+	default 100
+	range 1 1000
+	help
+	  The engine checks after this number of Lua instructions if the
+	  script must end. Some instructions read a complete text. With a
+	  large value, a script with long texts ends late. A value of 50
+	  makes a script about 2 % slower than a value of 100.
+
+endif # SCRIPT_BACKEND_LUA

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config SCRIPT_BACKEND_LUA
+	bool "Lua"
+	select LUA
+	select LUA_INTERRUPT
+	select LUA_PARSER
+	select LUA_STACK_CHECK if !ARCH_POSIX && !STACK_GROWS_UP
+	select SYS_HEAP_RUNTIME_STATS
