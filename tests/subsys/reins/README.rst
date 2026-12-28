@@ -15,6 +15,7 @@ These test suites check :ref:`reins`:
 * ``way_back``: whether a page needs a button that leads back, for each combination of keys, control in the status bar, and page.
 * ``status_bar``: the status bar, its items and the clock, without a display, on a small one with touch for each kind of control, and with a bar of the product.
 * ``updates``: pages and status bar items that watch ``zbus`` channels, and a stress test with several senders, also with the address sanitizer.
+* ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
 * ``lvgl``: a small app on the simulated display, operated by touch, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
@@ -73,6 +74,9 @@ API Reference
       :project: bridle
 
    .. doxygengroup:: bridle_reins_updates_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_heater_tests
       :project: bridle
 
    .. doxygengroup:: bridle_reins_shell_tests
