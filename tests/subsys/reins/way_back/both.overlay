@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	joystick: joystick {
+		compatible = "vnd,input-device";
+	};
+
+	/* An analog joystick with one axis */
+	joystick-actions {
+		compatible = "bridle,reins-actions";
+		input = <&joystick>;
+		abs-codes = <INPUT_ABS_X>;
+		abs-actions = <REINS_ACTION_BACK REINS_ACTION_HOME>;
+		abs-low = <1000>;
+		abs-high = <3000>;
+	};
+};

@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  bridle.reins.launcher: {}
+  bridle.reins.launcher.other_home:
+    # The launcher is there, but the product has chosen another home page.
+    extra_configs:
+      - CONFIG_REINS_HOME="tool01"
+  bridle.reins.launcher.left_out:
+    extra_configs:
+      - CONFIG_REINS_APP_LAUNCHER=n
+      - CONFIG_REINS_HOME="tool01"

@@ -12,14 +12,21 @@ These test suites check :ref:`reins`:
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
 * ``input``: from input events to actions, with buttons, knobs and an analog joystick, including a long press and an action of a separate Zephyr module.
+* ``way_back``: whether a page needs a button that leads back, for each combination of keys and page.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
 * ``lvgl``: a small app on the simulated display, operated by touch, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
 * ``display_fails``: a display that is not ready at boot, or that does not switch on at the first try.
 * ``theme``: a theme of the product, Chestnut with other fonts, and a theme that is not complete.
+* ``buckles``: the components of the library Buckles, including long texts and missing memory.
+* ``layouts``: the layouts for pages, on a device with keys and on a small one with touch only.
+* ``launcher``: the launcher with more apps than fit on the display, one of them from a separate Zephyr module.
+* ``robot``: whether the keywords for :ref:`stories <reins_test_workflow>` notice mistakes.
 
-Apart from the last four and a part of ``shell``, they do not need a display, because they use the :ref:`dummy backend <reins_test_without_display>`.
+The suites from ``lvgl`` on, and a part of ``shell``, need a display, which is simulated.
+The others do not, because they use the :ref:`dummy backend <reins_test_without_display>`.
 The folder ``test_backend`` wraps it for some of the suites, to record what Reins does and to simulate errors.
+The folder ``widget_memory`` helps others to use up the memory of LVGL.
 
    .. code-block:: console
 
@@ -30,7 +37,7 @@ The folder ``test_backend`` wraps it for some of the suites, to record what Rein
              --integration \
              --testsuite-root bridle/tests/subsys/reins
 
-The suites ``shell``, ``lvgl``, ``focus`` and ``theme`` open a window.
+The suites with a display open a window.
 Set ``SDL_VIDEODRIVER=dummy`` in the environment to run them without one, for example on a server.
 
 API Reference
@@ -57,6 +64,9 @@ API Reference
    .. doxygengroup:: bridle_reins_input_tests
       :project: bridle
 
+   .. doxygengroup:: bridle_reins_way_back_tests
+      :project: bridle
+
    .. doxygengroup:: bridle_reins_shell_tests
       :project: bridle
 
@@ -70,4 +80,13 @@ API Reference
       :project: bridle
 
    .. doxygengroup:: bridle_reins_theme_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_buckles_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_layouts_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_launcher_tests
       :project: bridle

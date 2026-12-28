@@ -93,6 +93,8 @@ static int widgets_open(struct reins_page_context *ctx)
 	lv_obj_add_state(obj, LV_STATE_CHECKED);
 	obj = lv_checkbox_create(container);
 	lv_checkbox_set_text(obj, "Gift");
+	obj = add_button(container, "Size", NULL);
+	lv_label_set_text(lv_label_create(obj), "Large");
 	obj = lv_dropdown_create(container);
 	lv_dropdown_set_options(obj, "Red\nBlue");
 	lv_dropdown_set_selected(obj, 1);
@@ -203,6 +205,22 @@ ZTEST(reins_shell_display, test_values)
 	expect("{\"kind\":\"switch\",\"value\":1,");
 	expect("{\"kind\":\"switch\",\"text\":\"Gift\",\"value\":0,");
 	expect("{\"kind\":\"choice\",\"text\":\"Blue\",");
+}
+
+/**
+ * @brief Describe an element with two texts
+ *
+ * A list row has a title and a value. Both belong to the same element, otherwise a test
+ * program could not tell to which row a value belongs.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_detail)
+{
+	run("reins open shop/widgets", 0);
+	run("reins screen", 0);
+	expect("{\"kind\":\"button\",\"text\":\"Size\",\"detail\":\"Large\",\"usable\":true}");
+	expect_not("\"text\":\"Large\"");
 }
 
 /**

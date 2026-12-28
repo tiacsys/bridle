@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	/* A knob: one direction goes to the home page */
+	home-actions {
+		compatible = "bridle,reins-actions";
+		rel-codes = <INPUT_REL_WHEEL>;
+		rel-actions = <REINS_ACTION_NEXT REINS_ACTION_HOME>;
+	};
+};
