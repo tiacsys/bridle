@@ -25,7 +25,10 @@ if(CONFIG_REINS_SHELL AND CONFIG_NATIVE_LIBRARY)
   configure_file(${BRIDLE_ROBOT_DIR}/reins.resource.in ${CMAKE_BINARY_DIR}/reins.resource @ONLY)
 endif()
 
+# zephyr-keep-sorted-start
+add_subdirectory_ifdef(CONFIG_BUCKLES buckles)
 add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)
+# zephyr-keep-sorted-stop
 
 zephyr_linker_sources(SECTIONS sections-rom.ld)
 

@@ -123,6 +123,9 @@ config REINS_HOME_FAILURE_PANIC
 
 endchoice
 
+# zephyr-keep-sorted-start
 rsource "backends/Kconfig"
+rsource "buckles/Kconfig"
+# zephyr-keep-sorted-stop
 
 endif # REINS
