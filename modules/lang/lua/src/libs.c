@@ -10,7 +10,7 @@
 #include <lualib.h>
 
 /* Lua keeps 10 % more levels for the handling of the error, but it rounds down. */
-BUILD_ASSERT(LUAI_MAXCCALLS % 10 == 0, "CONFIG_LUA_MAX_C_CALLS must be a multiple of 10");
+BUILD_ASSERT(CONFIG_LUA_MAX_C_CALLS % 10 == 0, "CONFIG_LUA_MAX_C_CALLS must be a multiple of 10");
 
 /* Replaces the table in linit.c, which needs all libraries of Lua. */
 static const struct {

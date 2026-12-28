@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file
+ * @brief Limits of Bridle for Lua
+ */
+
+#ifndef BRIDLE_LUA_LIMITS_H_
+#define BRIDLE_LUA_LIMITS_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include <zephyr/toolchain.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Tell Lua if it must end a long library function
+ *
+ * With @kconfig{CONFIG_LUA_INTERRUPT}, the application implements this function.
+ * Lua calls it often in library functions that can run for a long time. The hooks
+ * of Lua do not run in these functions. After the first true, the function must
+ * return true until the end of the script.
+ *
+ * @return true if Lua must raise an error in the current library function. This is
+ *         the error "not enough memory", because Lua can raise it with a full heap.
+ */
+bool lua_interrupted(void);
+
+/** @cond INTERNAL_HIDDEN */
+
+/* Limit for nested C calls, now is their current number. */
+int lua_nested_calls_limit(unsigned int now);
+
+/* True if a pattern search must end. */
+bool lua_pattern_must_end(void);
+
+struct lua_State;
+
+/* Raise an error if the stack has less free space than the reserve. */
+void lua_check_c_stack(struct lua_State *L);
+
+/* Count the steps of a loop. Sometimes check if the loop must end. */
+void lua_count_steps(struct lua_State *L, size_t steps);
+
+/*
+ * Raise the error "not enough memory", but without a garbage collection. Lua calls
+ * no message handler for this error.
+ */
+FUNC_NORETURN void lua_raise_memory_error(struct lua_State *L);
+
+/** @endcond */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BRIDLE_LUA_LIMITS_H_ */
