@@ -8,3 +8,4 @@ project(bridle_reins_lvgl)
 target_sources(app PRIVATE
   src/main.c
   )
+include(../widget_memory/widget_memory.cmake)

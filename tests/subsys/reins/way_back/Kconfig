@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_KEY_BACK
+	bool "The device has a key that goes back"
+
+config TEST_KEY_HOME
+	bool "The device has a key that goes to the home page"
+
+source "Kconfig.zephyr"

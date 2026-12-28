@@ -22,6 +22,8 @@
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/reins.h>
 
+#include "widget_memory.h"
+
 /**
  * @defgroup bridle_reins_lvgl_tests Reins LVGL Backend Tests
  * @ingroup  all_tests
@@ -198,6 +200,15 @@ static int hungry_open(struct reins_page_context *ctx)
 	return -ENOMEM;
 }
 
+/* Needs no widget memory besides the container */
+static int empty_open(struct reins_page_context *ctx)
+{
+	current = ctx->page;
+	current_container = reins_lvgl_container(ctx);
+
+	return 0;
+}
+
 /* Does not fit into the page pool together with another page of this size */
 struct large_state {
 	uint8_t data[CONFIG_REINS_PAGE_POOL_SIZE];
@@ -211,6 +222,7 @@ REINS_PAGE_DEFINE(bench, labels, &bench_title, struct reins_no_state, .open = la
 REINS_PAGE_DEFINE(bench, leaky, &bench_title, struct reins_no_state, .open = leaky_open);
 REINS_PAGE_DEFINE(bench, broken, &bench_title, struct reins_no_state, .open = broken_open);
 REINS_PAGE_DEFINE(bench, hungry, &bench_title, struct reins_no_state, .open = hungry_open);
+REINS_PAGE_DEFINE(bench, empty, &bench_title, struct reins_no_state, .open = empty_open);
 
 /*
  * Helpers
@@ -681,6 +693,54 @@ ZTEST(reins_lvgl, test_out_of_memory)
 
 	open_page("bench/second");
 	assert_visible("bench/second");
+}
+
+/**
+ * @brief Verify that a page opens completely, however little widget memory is left.
+ *
+ * @details
+ * LVGL does not check all of its allocations. A container that only gets a part of its
+ * memory would have the wrong size, or LVGL would crash.
+ *
+ * Arrange:
+ * - The home page "bench/first" is open.
+ * - Use up the widget memory, except for one block. The next round leaves a larger one.
+ *
+ * Act:
+ * - Open "bench/empty".
+ *
+ * Assert:
+ * - It opens every time. If there is no memory for two pages, the old one closes first.
+ * - Its container is as wide as the display and ends at the bottom.
+ *
+ * @see reins_open()
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_little_memory_for_container)
+{
+	for (size_t size = 0; size <= 2048; size += 16) {
+		lv_area_t area;
+
+		lvgl_lock();
+		widget_memory_leave(size);
+		lvgl_unlock();
+		open_page("bench/empty");
+		lvgl_lock();
+		widget_memory_release();
+		lv_obj_update_layout(current_container);
+		lv_obj_get_coords(current_container, &area);
+		lvgl_unlock();
+
+		assert_visible("bench/empty");
+		zassert_equal(area.x1, 0, "%zu bytes: starts at %d", size, (int)area.x1);
+		zassert_equal(area.x2, lv_display_get_horizontal_resolution(NULL) - 1);
+		zassert_equal(area.y2, lv_display_get_vertical_resolution(NULL) - 1,
+			      "%zu bytes: ends at %d", size, (int)area.y2);
+
+		zassert_ok(reins_home());
+		sync();
+	}
 }
 
 ZTEST_SUITE(reins_lvgl, NULL, NULL, before, NULL, NULL);

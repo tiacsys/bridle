@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - qemu_cortex_m3
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+tests:
+  bridle.reins.way_back.none: {}
+  bridle.reins.way_back.back:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - back.overlay
+    extra_configs:
+      - CONFIG_TEST_KEY_BACK=y
+  bridle.reins.way_back.home:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - home.overlay
+    extra_configs:
+      - CONFIG_TEST_KEY_HOME=y
+  bridle.reins.way_back.both:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - both.overlay
+    extra_configs:
+      - CONFIG_TEST_KEY_BACK=y
+      - CONFIG_TEST_KEY_HOME=y

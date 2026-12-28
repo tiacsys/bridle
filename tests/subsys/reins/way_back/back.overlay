@@ -1,0 +1,12 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	back-actions {
+		compatible = "bridle,reins-actions";
+		key-codes = <INPUT_KEY_BACK>;
+		key-actions = <REINS_ACTION_BACK>;
+	};
+};
