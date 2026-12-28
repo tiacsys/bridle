@@ -16,7 +16,7 @@ The log lists all errors:
    * - Message
      - Solution
    * - ``CONFIG_REINS_HOME is not set``
-     - Select a home page.
+     - Select a home page, or enable the :term:`launcher` with :kconfig:option:`CONFIG_REINS_APP_LAUNCHER`.
    * - ``Home page bake/start does not exist``
      - Correct :kconfig:option:`CONFIG_REINS_HOME`, or enable the app that the page belongs to.
    * - ``Default page bake/start does not exist``

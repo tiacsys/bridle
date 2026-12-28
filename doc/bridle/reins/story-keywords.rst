@@ -35,6 +35,7 @@ A keyword fails if it finds more than one element, because it is not clear which
      - checks which page is visible
    * - ``Element Should Show    <element>    <text>``
      - checks the text of an element, or its value if it has no text;
+       a list row shows two texts, its title and its value, and each of them is right;
        with ``within=20s`` as the last argument, this may take some time
    * - ``Element Should Keep Showing    <element>    <text>    for=3s``
      - checks that the text stays the same for this time

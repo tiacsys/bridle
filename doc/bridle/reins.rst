@@ -26,8 +26,10 @@ Reins takes care of what all of them have in common:
 * **A theme** gives all pages the same look.
   A product can replace it without changing the apps.
 
-Reins is not a library of buttons and sliders.
+* **Layouts** divide a page, and add a button that leads back if the device has no key for it.
+
 The pages draw their content with `LVGL <https://lvgl.io/>`__.
+Reins only adds a few :term:`components <component>`, such as a list, that look the same in all apps.
 
 How the parts fit together
 **************************
@@ -69,15 +71,16 @@ What works today
 
 * Pages on one display with LVGL, with a :term:`back stack`
 * Operation by touch, buttons, keypad, knob and joystick
+* A :term:`launcher` that lists all apps, and :ref:`layouts <reins_layouts>` for their pages
 * The theme Chestnut, and themes of your own
 * A simulator for the PC, see :ref:`snippet-reins-sim`
 
-There is no launcher and no status bar yet, and texts are only available in English.
+There is no status bar yet, and texts are only available in English.
 
 Where to start
 **************
 
-* **Try it:** the sample :ref:`reins-oven-sample` runs on a PC, so you do not need a board.
+* **Try it:** the samples :ref:`reins-launcher-sample` and :ref:`reins-oven-sample` run on a PC, so you do not need a board.
 * **Learn it:** the :ref:`tutorials <reins_tutorials>` start with an app of about 30 lines.
 * **Solve a task:** the :ref:`how-to guides <reins_howto>` show the steps, for example to connect a button.
 * **Understand it:** the :ref:`explanations <reins_explanation>` tell why Reins works as it does.

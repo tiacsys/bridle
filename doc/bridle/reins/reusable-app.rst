@@ -34,6 +34,23 @@ Reins has a Kconfig template for that.
                        .order = CONFIG_BAKE_ORDER,
                        .hidden = IS_ENABLED(CONFIG_BAKE_HIDDEN));
 
-There is no launcher yet, so the position and the option to hide the app have no effect at the moment.
+#. If the app needs more than Reins, put the template inside an ``if``.
+   This app uses :ref:`layouts <reins_layouts>`, so it needs LVGL:
 
+   .. code-block:: kconfig
+
+      if REINS_BACKEND_LVGL
+
+      config BAKE
+              select REINS_LAYOUTS
+
+      app := BAKE
+      app-str := Bake
+      source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+
+      endif # REINS_BACKEND_LVGL
+
+   A ``depends on`` next to ``select`` would have no effect.
+
+:ref:`reins_show_in_launcher` explains the position and the option to hide the app.
 There is a complete example in :bridle_file:`tests/subsys/reins/external_app`.
