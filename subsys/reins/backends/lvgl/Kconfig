@@ -12,6 +12,11 @@ configdefault LV_Z_MEM_POOL_SIZE
 configdefault LV_Z_LVGL_WORKQUEUE_STACK_SIZE
 	default 8192 if REINS_BACKEND_LVGL
 
+# Reins creates the status bar in the main thread, before main() runs. With a touch
+# panel this needs 1.1 KB on a Cortex-M0+, the default of Zephyr is 1 KB.
+configdefault MAIN_STACK_SIZE
+	default 2048 if REINS_BACKEND_LVGL
+
 # Drawing must not delay the actual work of the device.
 configdefault LV_Z_LVGL_WORKQUEUE_PRIORITY
 	default 10 if REINS_BACKEND_LVGL
