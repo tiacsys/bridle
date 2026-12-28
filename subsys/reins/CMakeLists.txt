@@ -21,6 +21,12 @@ if(CONFIG_REINS_SHELL_CAPTURE)
   target_sources(native_simulator INTERFACE reins_capture_bottom.c)
 endif()
 
+# In a function, because the file ends with return().
+function(reins_check_way_home)
+  include(system_ui/check_way_home.cmake)
+endfunction()
+reins_check_way_home()
+
 # Robot stories find the simulator and the keywords through this file.
 if(CONFIG_REINS_SHELL AND CONFIG_NATIVE_LIBRARY)
   set(BRIDLE_ROBOT_DIR ${ZEPHYR_BRIDLE_MODULE_DIR}/scripts/robot)
