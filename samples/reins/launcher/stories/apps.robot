@@ -22,6 +22,20 @@ The User Switches The Lamp On
     When the user selects the power on the main page of the lamp app
     Then the power on the main page of the lamp app is On
 
+The Status Bar Tells On Every Page That The Lamp Is On
+    Given the user is on the main page of the lamp app
+    And the status bar does not tell that the lamp is on
+    When the user selects the power on the main page of the lamp app
+    And the user goes home from the main page of the lamp app to the launcher
+    Then the status bar tells that the lamp is on
+
+The Status Bar Tells Where The User Is
+    Given the launcher shows the apps Lamp and About
+    And the title in the status bar is Apps
+    When the user opens the Lamp app from the launcher
+    And the user opens the brightness page from the main page of the lamp app
+    Then the title in the status bar is Brightness
+
 The Color From The Color Page Appears On The Main Page
     Given the user is on the main page of the lamp app
     And the color on the main page of the lamp app is White
@@ -91,3 +105,12 @@ The ${setting} on the main page of the lamp app is ${value}
 The ${page} page of the lamp app has no button that leads back
     Page Should Be    lamp/${page}
     Screen Should Not Show    id:back
+
+The title in the status bar is ${title}
+    Element Should Show    id:status-title    ${title}
+
+The status bar tells that the lamp is on
+    Element Should Show    id:status-lamp    Lamp on
+
+The status bar does not tell that the lamp is on
+    Screen Should Not Show    id:status-lamp

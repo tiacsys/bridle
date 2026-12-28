@@ -5,7 +5,8 @@
 
 /*
  * An app with a list on its main page. The other two pages change one setting each.
- * There is no real lamp, the app only remembers the settings.
+ * There is no real lamp, the app only remembers the settings. While the lamp is on, the
+ * status bar says so on every page of the device.
  */
 
 #include <errno.h>
@@ -30,6 +31,7 @@ REINS_TEXT_DEFINE(lamp_title, "Lamp");
 REINS_TEXT_DEFINE(lamp_power, "Power");
 REINS_TEXT_DEFINE(lamp_on, "On");
 REINS_TEXT_DEFINE(lamp_off, "Off");
+REINS_TEXT_DEFINE(lamp_is_on, "Lamp on", "short, for the status bar");
 REINS_TEXT_DEFINE(lamp_brightness, "Brightness");
 REINS_TEXT_DEFINE(lamp_lighter, "Lighter");
 REINS_TEXT_DEFINE(lamp_darker, "Darker");
@@ -50,48 +52,69 @@ static const struct color {
 	{"green", &lamp_green}, {"blue", &lamp_blue},     {"violet", &lamp_violet},
 };
 
-/* App state. It starts with zeros: off, as bright as possible, in the first color. */
+/*
+ * Not in the app state, because the status bar shows it, too. An item of the status bar does
+ * not belong to a page, so it cannot get the app state.
+ */
+static bool power;
+
+/* App state. It starts with zeros: as bright as possible, in the first color. */
 struct lamp {
-	bool on;
 	/* How much darker than the maximum */
 	int dimmed;
 	size_t color;
 };
 
 /*
+ * Status bar
+ */
+
+static const char *status_text(void)
+{
+	return power ? reins_text(&lamp_is_on) : NULL;
+}
+
+REINS_STATUS_ITEM_DEFINE(lamp, 50, status_text);
+
+static void set_power(bool on)
+{
+	power = on;
+	LOG_INF("The lamp is %s", power ? "on" : "off");
+	reins_status_bar_refresh();
+}
+
+/*
  * Main page: the settings
  */
 
 struct main_page {
-	struct lamp *lamp;
 	lv_obj_t *power;
 };
 
-static const char *power_text(const struct lamp *lamp)
+static const char *power_text(void)
 {
-	return reins_text(lamp->on ? &lamp_on : &lamp_off);
+	return reins_text(power ? &lamp_on : &lamp_off);
 }
 
 static void switch_power(lv_event_t *event)
 {
 	struct main_page *page = lv_event_get_user_data(event);
 
-	page->lamp->on = !page->lamp->on;
-	LOG_INF("The lamp is %s", page->lamp->on ? "on" : "off");
-	(void)buckle_list_set_value(page->power, power_text(page->lamp));
+	set_power(!power);
+	(void)buckle_list_set_value(page->power, power_text());
 }
 
 static int main_open(struct reins_page_context *ctx)
 {
 	struct main_page *page = ctx->state;
-	struct lamp *lamp = ctx->app_state;
+	const struct lamp *lamp = ctx->app_state;
 	char brightness[16];
 	/* The first row calls a function, and the other two open a page. */
-	const struct buckle_row power = {
+	const struct buckle_row power_row = {
 		.id = "power",
 		.title = reins_text(&lamp_power),
 		.icon = LV_SYMBOL_POWER,
-		.value = power_text(lamp),
+		.value = power_text(),
 		.clicked = switch_power,
 		.user_data = page,
 	};
@@ -117,8 +140,7 @@ static int main_open(struct reins_page_context *ctx)
 		return -ENOMEM;
 	}
 
-	page->lamp = lamp;
-	page->power = buckle_list_add(list, &power);
+	page->power = buckle_list_add(list, &power_row);
 	if (page->power == NULL) {
 		return -ENOMEM;
 	}
