@@ -22,6 +22,10 @@ config TEST_WATCH_WITHOUT_UPDATE
 	bool "Let a page without an update callback watch a channel"
 	depends on REINS_WATCH
 
+config TEST_LOST_OBSERVER
+	bool "Watch a channel whose name is the beginning of another one"
+	depends on REINS_WATCH
+
 config TEST_BROKEN_BACKEND
 	bool "Let the backend fail"
 

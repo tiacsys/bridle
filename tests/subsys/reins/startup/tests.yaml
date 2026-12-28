@@ -40,6 +40,10 @@ tests:
     extra_configs:
       - CONFIG_ZBUS=y
       - CONFIG_TEST_WATCH_WITHOUT_UPDATE=y
+  bridle.reins.startup.lost_observer:
+    extra_configs:
+      - CONFIG_ZBUS=y
+      - CONFIG_TEST_LOST_OBSERVER=y
   bridle.reins.startup.backend_fails:
     extra_configs:
       - CONFIG_TEST_BROKEN_BACKEND=y
