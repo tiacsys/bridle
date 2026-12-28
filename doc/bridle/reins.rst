@@ -83,7 +83,7 @@ Where to start
 **************
 
 * **Try it:** the samples :ref:`reins-launcher-sample` and :ref:`reins-oven-sample` run on a PC, so you do not need a board.
-* **Learn it:** the :ref:`tutorials <reins_tutorials>` start with an app of about 30 lines.
+* **Learn it:** the :ref:`tutorials <reins_tutorials>` start with an app of about 30 lines, and end with one that shows live data.
 * **Solve a task:** the :ref:`how-to guides <reins_howto>` show the steps, for example to connect a button.
 * **Understand it:** the :ref:`explanations <reins_explanation>` tell why Reins works as it does.
 * **Look it up:** the :ref:`reference <reins_reference>` contains the API, error messages and terms.

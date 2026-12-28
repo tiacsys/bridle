@@ -113,8 +113,6 @@ It creates a timer of LVGL in ``open``, which runs on the UI thread, too:
 Because ``close`` deletes the timer, it never uses a widget that does not exist any more.
 Create the timer last: Reins does not call ``close`` if ``open`` returns an error.
 
-The sample :ref:`reins-oven-sample` works like this.
-
 The display comes last
 **********************
 
