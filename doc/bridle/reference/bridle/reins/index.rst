@@ -59,6 +59,7 @@ Navigation
 - :c:func:`reins_replace()`
 - :c:func:`reins_back()`
 - :c:func:`reins_home()`
+- :c:func:`reins_needs_back_button()`
 
 Texts
 *****
@@ -90,6 +91,7 @@ The devicetree can use the codes, too, with ``#include <bridle/dt-bindings/reins
 .. rubric:: Functions
 
 - :c:func:`reins_action_name()`
+- :c:func:`reins_can()`
 
 .. rubric:: Macros
 
@@ -122,6 +124,67 @@ Startup
 .. rubric:: Structures
 
 - :c:struct:`reins_startup`
+
+Layouts
+*******
+
+``#include <bridle/reins/layout.h>``
+
+:ref:`reins_layouts` describes how they work.
+
+.. doxygengroup:: reins_layout
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_layout_list()`
+- :c:func:`reins_layout_content()`
+- :c:func:`reins_layout_plain()`
+
+Buckles
+*******
+
+``#include <bridle/reins/buckles/buckles.h>``
+
+The option :kconfig:option:`CONFIG_BUCKLES` enables the library, and the layouts select it.
+
+.. doxygengroup:: buckles
+   :project: bridle
+
+List
+====
+
+.. doxygengroup:: buckle_list
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`buckle_list_create()`
+- :c:func:`buckle_list_add()`
+- :c:func:`buckle_list_set_value()`
+
+.. rubric:: Structures
+
+- :c:struct:`buckle_row`
+
+Button bar
+==========
+
+.. doxygengroup:: buckle_button_bar
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`buckle_button_bar_create()`
+
+.. rubric:: Structures
+
+- :c:struct:`buckle_button`
+- :c:struct:`buckle_button_bar`
+
+.. rubric:: Macros
+
+- :c:macro:`BUCKLE_BUTTON_BAR_MAX`
 
 Backend
 *******

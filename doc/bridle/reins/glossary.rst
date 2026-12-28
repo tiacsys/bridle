@@ -28,6 +28,10 @@ These terms have a fixed meaning in Reins.
       The connection between Reins and a graphics library.
       Every image has exactly one, selected in Kconfig.
 
+   component
+      A ready-made part of a page, for example a list.
+      The components of Reins are in a library with the name Buckles.
+
    container
       The part of the display that belongs to a page.
       Reins creates it before the page opens and deletes it with all its content after the page has closed.
@@ -41,6 +45,14 @@ These terms have a fixed meaning in Reins.
 
    home page
       The page that opens at startup, selected with :kconfig:option:`CONFIG_REINS_HOME`.
+
+   launcher
+      An app that lists all other apps, so that the user can open them.
+      It comes with Reins, and is the :term:`home page` unless the product selects another one.
+
+   layout
+      Divides a page into its parts, for example a list or free space with buttons below it.
+      It adds a button that leads back if the device needs one.
 
    page
       What the display shows at one time.
