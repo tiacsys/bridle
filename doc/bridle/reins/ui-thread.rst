@@ -20,7 +20,7 @@ All of this runs there, one after the other:
 * LVGL reads the touch panel, runs its timers and animations, and draws
 * event callbacks of widgets, for example after a click
 * the :term:`actions <action>` of all input devices
-* ``open``, ``action`` and ``close`` of all pages
+* ``open``, ``update``, ``action`` and ``close`` of all pages
 * page changes and startup handlers
 
 So a page never has to protect its state, the :term:`app state` or its widgets.
@@ -68,7 +68,10 @@ Submit a work item to the queue of LVGL:
 Showing new values on an open page
 **********************************
 
-The opposite direction needs no work item: the page itself asks for the current value.
+If a :term:`service` publishes its values on a ``zbus`` channel, the page can :term:`watch` it, see :ref:`reins_data_updates`.
+Reins then calls ``update`` of the page on the UI thread.
+
+Without a channel, the page itself asks for the current value.
 It creates a timer of LVGL in ``open``, which runs on the UI thread, too:
 
 .. code-block:: c

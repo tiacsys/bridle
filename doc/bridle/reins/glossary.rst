@@ -66,6 +66,10 @@ These terms have a fixed meaning in Reins.
       What a color or a text size is used for, for example the background or an error.
       Pages use roles, and the :term:`theme` decides what they look like.
 
+   service
+      A part of the product that does the actual work, for example controls a heater.
+      It does not know anything about Reins, and goes on whatever page is open.
+
    startup handler
       A function of the product that runs before the home page opens.
 
@@ -85,6 +89,14 @@ These terms have a fixed meaning in Reins.
       Every image has exactly one theme.
       |BRIDLE| comes with Chestnut, a dark theme, and a product can bring its own.
 
+   update
+      Reins tells a page that a value has changed, by calling its ``update`` on the :term:`UI thread`.
+      The page reads the latest value itself.
+
    UI thread
       The only thread that runs the callbacks of pages.
       The backend provides it.
+
+   watch
+      A page or an item of the :term:`status bar` can watch a ``zbus`` channel, on which a :term:`service` publishes its values.
+      Reins then shows each change, a page does this in its :term:`update`.

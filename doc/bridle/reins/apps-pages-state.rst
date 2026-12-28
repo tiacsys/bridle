@@ -38,11 +38,12 @@ Where to keep what
      - :term:`app state`
      - until the device restarts
    * - Everything that matters without a display, such as the target temperature
-     - a service outside the app
+     - a :term:`service` outside the app
      - the service decides
 
 If you are not sure whether something belongs into a service, ask what happens if the device has no display.
 An oven still has to switch off when the time is over.
+:ref:`reins_presentation_only` tells more about this.
 
 A page change step by step
 **************************
@@ -54,9 +55,12 @@ So a callback can open another page and still use its own state until it returns
 Usually the new page opens before the old one closes:
 
 #. ``open`` of the new page
+#. ``update`` of the new page, once for each channel that it :term:`watches <watch>`
 #. the new page becomes visible
 #. ``close`` of the old page
 #. Reins deletes what the old page has drawn, and its state
+
+The old page does not get any more updates from the start of this list on.
 
 For a short time, both pages exist.
 They share the memory of :kconfig:option:`CONFIG_REINS_PAGE_POOL_SIZE`, one from each end.
@@ -75,6 +79,7 @@ It then returns an error and has to release what it has acquired itself, because
 Reins takes the first of these steps that works:
 
 #. The old page stays open, or opens again if it is already closed.
+   It then gets one ``update`` for each channel that it watches, because it may have missed something.
 #. The home page opens.
 #. Reins gives up, in the way that the product has selected:
 

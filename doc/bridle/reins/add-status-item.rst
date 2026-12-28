@@ -5,7 +5,7 @@ Add a status bar item
 
 The :term:`status bar` can show a short text on every page, for example that the lamp is on.
 Any part of the product can add such an item, it does not have to be an app.
-The code on this page is from :ref:`reins-launcher-sample`.
+Most of the code on this page is from :ref:`reins-launcher-sample`.
 
 Define the item
 ***************
@@ -45,8 +45,24 @@ In between, call :c:func:`reins_status_bar_refresh`:
 
 You can call it from any thread and from an interrupt, for example in a service.
 If the text depends on data of another thread, protect the data as usual.
-
 Do not call it again and again without a reason, because each call wakes up the UI thread.
+
+If the value comes from a ``zbus`` channel, you do not need this call.
+Let the item :term:`watch` the channel, and read the channel in the function that returns the text:
+
+.. literalinclude:: ../../../tests/subsys/reins/updates/src/status_bar.c
+   :language: c
+   :start-at: static const char *water_text
+   :end-before: static const char *warning_text
+
+.. literalinclude:: ../../../tests/subsys/reins/updates/src/status_bar.c
+   :language: c
+   :start-at: REINS_STATUS_ITEM_WATCH(water
+   :end-at: REINS_STATUS_ITEM_WATCH(water
+
+The first parameter is the name of the item, and the second one is the channel.
+:c:func:`reins_status_bar_refresh_later` is important here.
+If somebody else uses the channel at the moment, Reins asks the item again a few milliseconds later, and until then the item keeps its last text.
 
 Test it
 *******

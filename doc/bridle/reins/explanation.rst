@@ -9,5 +9,6 @@ These pages explain how Reins works, and why.
    :maxdepth: 1
 
    apps-pages-state
+   presentation-only
    input-and-actions
    ui-thread
