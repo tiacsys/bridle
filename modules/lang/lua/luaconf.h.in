@@ -90,6 +90,15 @@
 #undef lua_getlocaledecpoint
 #define lua_getlocaledecpoint() '.'
 
+/* picolibc reads some texts wrong, for example "0x" as a number. See src/numbers.c. */
+#ifdef CONFIG_PICOLIBC
+LUA_NUMBER lua_str2number_bridle(const char *s, char **endptr);
+#undef lua_str2number
+#define lua_str2number(s, p) lua_str2number_bridle((s), (p))
+#undef lua_strx2number
+#define lua_strx2number lua_str2number
+#endif
+
 #ifndef CONFIG_LUA_NUMBER_TO_STRING
 #define LUA_NOCVTN2S
 #endif
