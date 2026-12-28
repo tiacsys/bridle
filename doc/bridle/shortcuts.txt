@@ -1111,6 +1111,9 @@
 .. |zephyr:boards| replace::
    :external+zephyr:ref:`boards`
 
+.. |zephyr:board:mps2| replace::
+   :external+zephyr:zephyr:board:`mps2`
+
 .. |zephyr:board:native_sim| replace::
    :external+zephyr:zephyr:board:`native_sim`
 

@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Call a Lua function from C, and a C function from Lua
+  name: hello lua
+common:
+  tags:
+    - bridle
+    - lua
+  sysbuild: false
+  min_flash: 192
+  min_ram: 64
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  harness: console
+  harness_config:
+    type: multi_line
+    ordered: true
+    regex:
+      - "hello.lua is loaded"
+      - "Hello Zephyr, this is Lua 5.5 on (native_sim|mps2)/\\S+"
+      - "Lua used at most \\d+ bytes"
+tests:
+  bridle.sample.lua.hello: {}
