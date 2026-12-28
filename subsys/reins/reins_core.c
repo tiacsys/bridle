@@ -141,6 +141,8 @@ static int enter(struct open_page *slot, bool restore_focus)
 	if (restore_focus) {
 		reins_backend.focus_set(slot->ctx.container, slot->record.focus);
 	}
+	/* The backend may draw at once when it shows the container, so the bar comes first. */
+	reins_status_bar_show(&slot->ctx);
 	reins_backend.container_show(slot->ctx.container);
 	visible = slot;
 
@@ -184,6 +186,7 @@ static void give_up(void)
 		pending.type = REQUEST_NONE;
 	}
 	reins_back_stack_clear();
+	reins_status_bar_show(NULL);
 }
 
 /*
@@ -427,19 +430,27 @@ int reins_home(void)
 	return submit(&(struct request){.type = REQUEST_HOME});
 }
 
-/* The only place that knows what the device offers, besides touch. */
+/* The only place that knows what the device offers, besides touch on a page. */
+static bool offers(reins_action_t action, bool has_status_bar)
+{
+	return reins_input_offers(action) ||
+	       (has_status_bar && action != 0 && action == reins_status_bar_control());
+}
+
 bool reins_can(reins_action_t action)
 {
-	return reins_input_offers(action);
+	return offers(action, true);
 }
 
 bool reins_needs_back_button(const struct reins_page_context *ctx)
 {
-	if (ctx->depth == 0 || reins_can(REINS_ACTION_BACK)) {
+	bool has_status_bar = !ctx->page->hide_status_bar;
+
+	if (ctx->depth == 0 || offers(REINS_ACTION_BACK, has_status_bar)) {
 		return false;
 	}
 
-	return ctx->depth > 1 || !reins_can(REINS_ACTION_HOME);
+	return ctx->depth > 1 || !offers(REINS_ACTION_HOME, has_status_bar);
 }
 
 bool reins_backend_action(reins_action_t action)

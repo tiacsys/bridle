@@ -77,6 +77,8 @@ struct reins_page {
 	size_t state_size;
 	/** Position in lists, lower numbers come first */
 	uint16_t order;
+	/** Hide the status bar while the page is open, the page then gets the whole display */
+	bool hide_status_bar;
 
 	/**
 	 * @brief Create the content of the page, mandatory

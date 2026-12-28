@@ -137,6 +137,7 @@ endchoice
 rsource "apps/launcher/Kconfig"
 rsource "backends/Kconfig"
 rsource "buckles/Kconfig"
+rsource "system_ui/Kconfig"
 # zephyr-keep-sorted-stop
 
 endif # REINS

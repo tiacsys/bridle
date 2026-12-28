@@ -83,4 +83,32 @@ static inline bool reins_input_offers(reins_action_t action)
 
 #endif /* CONFIG_REINS_INPUT */
 
+#ifdef CONFIG_REINS_STATUS_BAR
+
+/**
+ * @brief Show the status bar for a page, or hide it. Only on the UI thread.
+ *
+ * @param ctx The page that is about to become visible, or NULL if there is none
+ */
+void reins_status_bar_show(const struct reins_page_context *ctx);
+
+#else
+
+static inline void reins_status_bar_show(const struct reins_page_context *ctx)
+{
+	ARG_UNUSED(ctx);
+}
+
+#endif /* CONFIG_REINS_STATUS_BAR */
+
+/** @brief Get the action of the control in the status bar, or 0 if there is no control */
+static inline reins_action_t reins_status_bar_control(void)
+{
+	if (IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_HOME)) {
+		return REINS_ACTION_HOME;
+	}
+
+	return IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_BACK) ? REINS_ACTION_BACK : 0;
+}
+
 #endif /* BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_ */

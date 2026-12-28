@@ -93,7 +93,8 @@ int reins_home(void);
  *
  * The answer is false if there is another way back: the page is the home page, the
  * device offers #REINS_ACTION_BACK, or the previous page is the home page and the
- * device offers #REINS_ACTION_HOME.
+ * device offers #REINS_ACTION_HOME. The control of the status bar only counts if the page
+ * does not hide the bar.
  *
  * The layouts ask this themselves. A page needs it only if it does not use one.
  * Unlike the other functions, it can only be called on the UI thread.
