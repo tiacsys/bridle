@@ -102,6 +102,14 @@ config REINS_SHELL_CAPTURE
 	  Add the command "reins capture", which saves a screenshot on the PC.
 	  This only works in the simulator.
 
+config REINS_LAYOUTS
+	bool "Layouts for pages"
+	depends on REINS_BACKEND_LVGL
+	select BUCKLES
+	help
+	  Add ready-made layouts for pages, see <bridle/reins/layout.h>. They
+	  show a button that leads back if the device has no key for it.
+
 choice REINS_HOME_FAILURE
 	prompt "If not even the home page opens"
 	default REINS_HOME_FAILURE_OFF
