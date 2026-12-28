@@ -11,6 +11,7 @@ target_sources(app PRIVATE
   src/limits.c
   src/main.c
 )
+target_sources_ifdef(CONFIG_SHELL app PRIVATE src/shell.c)
 
 bridle_script(
   src/endless/endless_add.lua
