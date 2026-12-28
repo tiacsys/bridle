@@ -13,6 +13,7 @@
 
 static char heap_mem[48 * 1024] __aligned(8);
 static struct sys_heap heap;
+static bool heap_is_full;
 
 lua_State *L;
 
@@ -29,10 +30,12 @@ const size_t bytecode_size = sizeof(bytecode);
 
 static void *lua_heap_alloc(void *ud, void *ptr, size_t osize, size_t nsize)
 {
-	ARG_UNUSED(osize);
-
 	if (nsize == 0) {
 		sys_heap_free(ud, ptr);
+		return NULL;
+	}
+
+	if (heap_is_full && (ptr == NULL || nsize > osize)) {
 		return NULL;
 	}
 
@@ -122,6 +125,28 @@ ZTEST(lua, test_selected_libraries)
 	zassert_equal(lua_getfield(own, -1, LUA_STRLIBNAME),
 		      IS_ENABLED(CONFIG_LUA_LIB_STRING) ? LUA_TFUNCTION : LUA_TNIL);
 	lua_close(own);
+}
+
+static int fail_with_full_heap(lua_State *state)
+{
+	luaL_Buffer buf;
+
+	/* luaL_error() uses this text and finds it without new memory. */
+	lua_pushliteral(state, "");
+	luaL_buffinitsize(state, &buf, CONFIG_LUA_BUFFER_SIZE + 1);
+	heap_is_full = true;
+
+	return luaL_error(state, "this message needs memory");
+}
+
+ZTEST(lua, test_error_with_full_heap)
+{
+	int rc;
+
+	lua_pushcfunction(L, fail_with_full_heap);
+	rc = lua_pcall(L, 0, 0, 0);
+	heap_is_full = false;
+	zassert_equal(rc, LUA_ERRMEM, "%s", lua_tostring(L, -1));
 }
 
 ZTEST(lua, test_no_files)
