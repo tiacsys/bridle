@@ -203,7 +203,15 @@ scripts on |zephyr:board:mps2|:
      - 27 KB
 
 If you know all scripts, measure their stack use and add a reserve. If you do not
-know them, do both steps:
+know them, enable :kconfig:option:`CONFIG_LUA_STACK_CHECK`. Lua then looks at the
+free space on the stack at each nested call. If less space is free than
+:kconfig:option:`CONFIG_LUA_STACK_RESERVE`, the script ends with an error. Thus
+a script cannot cause a stack overflow, also with a stack of 6 KB. If one of your
+own C functions needs more stack than the reserve, increase the reserve. A build
+with :kconfig:option:`CONFIG_NO_OPTIMIZATIONS` needs a stack of 12 KB.
+
+|zephyr:board:native_sim| does not have this option. It uses the large stacks of
+the PC. For other boards without the option, do both steps:
 
 #. Decrease :kconfig:option:`CONFIG_LUA_MAX_C_CALLS`. Use 30 levels or
    more for ordinary scripts. With 20 levels, a pattern with seven captures
@@ -215,5 +223,31 @@ Smaller buffers help only a little. With 64 bytes for
 :kconfig:option:`CONFIG_LUA_BUFFER_SIZE` and 8 for
 :kconfig:option:`CONFIG_LUA_MAX_CAPTURES`, the worst case decreases from 0.9 KB
 to 0.7 KB for each level.
+
+End a script that runs too long
+*******************************
+
+The function ``lua_sethook()`` can end a script after a number of instructions.
+The hook does not run during a C function. A bad pattern keeps ``string.find``
+busy for hours, and ``table.move`` can do the same.
+
+To end these functions too, enable :kconfig:option:`CONFIG_LUA_INTERRUPT` and
+write this function:
+
+.. code-block:: c
+
+   #include <lua_limits.h>
+
+   bool lua_interrupted(void)
+   {
+           return atomic_get(&stop_request) != 0;
+   }
+
+If it returns ``true``, the library function raises an error. Lua calls it often,
+so keep it short. After the first ``true``, return ``true`` until the end of the
+script.
+
+This does not end each script. A script can catch the errors with ``pcall``, and no
+hook runs during a finalizer (``__gc``).
 
 .. _`Lua manual`: https://www.lua.org/manual/5.5/manual.html#4
