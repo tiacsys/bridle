@@ -31,6 +31,9 @@ zephyr_include_directories(include)
 # add custom support libraries (e.g. algorithms)
 add_subdirectory(lib)
 
+# add outside libraries without a Zephyr module file
+add_subdirectory_ifdef(CONFIG_LUA modules/lang/lua)
+
 # add custom sub-system modules (e.g. shell commands or logging)
 add_subdirectory(subsys)
 

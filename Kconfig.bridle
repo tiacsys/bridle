@@ -7,5 +7,6 @@ mainmenu "Bridle"
 # zephyr-keep-sorted-start
 rsource "drivers/Kconfig"
 rsource "lib/Kconfig"
+rsource "modules/lang/lua/Kconfig"
 rsource "subsys/Kconfig"
 # zephyr-keep-sorted-stop

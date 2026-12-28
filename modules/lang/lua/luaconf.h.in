@@ -1,0 +1,121 @@
+/*
+ * Copyright (c) 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file
+ * @brief Configuration of Lua from Kconfig
+ *
+ * This header includes the luaconf.h of Lua and then changes the values that
+ * have a Kconfig option. The library and all its users must see the same
+ * values, because they change the binary interface.
+ */
+
+#ifndef BRIDLE_LUACONF_H_
+#define BRIDLE_LUACONF_H_
+
+#ifdef luaconf_h
+#error "Do not include the headers of the Lua sources, use <lua.h>"
+#endif
+
+/*
+ * These functions depend on the values in this file. Their names in the
+ * library are different from the names in the Lua sources. Thus the linker
+ * reports an error if a file uses the headers of the Lua sources.
+ */
+#define luaL_buffinit      luaL_buffinit_bridle
+#define luaL_buffinitsize  luaL_buffinitsize_bridle
+#define luaL_checkinteger  luaL_checkinteger_bridle
+#define luaL_checknumber   luaL_checknumber_bridle
+#define luaL_checkversion_ luaL_checkversion_bridle
+#define luaL_len           luaL_len_bridle
+#define luaL_newstate      luaL_newstate_bridle
+#define luaL_optinteger    luaL_optinteger_bridle
+#define luaL_optnumber     luaL_optnumber_bridle
+#define lua_getinfo        lua_getinfo_bridle
+#define lua_geti           lua_geti_bridle
+#define lua_getstack       lua_getstack_bridle
+#define lua_newstate       lua_newstate_bridle
+#define lua_pushinteger    lua_pushinteger_bridle
+#define lua_pushnumber     lua_pushnumber_bridle
+#define lua_rawgeti        lua_rawgeti_bridle
+#define lua_rawlen         lua_rawlen_bridle
+#define lua_rawseti        lua_rawseti_bridle
+#define lua_seti           lua_seti_bridle
+#define lua_tointegerx     lua_tointegerx_bridle
+#define lua_tonumberx      lua_tonumberx_bridle
+#define lua_version        lua_version_bridle
+
+/* Without this macro, Lua uses 64 bits for integers and for floats. */
+#ifndef CONFIG_LUA_FLOAT_64BIT
+#define LUA_32BITS 1
+#endif
+
+/* Lua tests this value with #if. */
+#ifdef CONFIG_LUA_COMPAT
+#define LUA_COMPAT_GLOBAL  1
+#define LUA_COMPAT_MATHLIB 1
+#else
+#define LUA_COMPAT_GLOBAL  0
+#endif
+
+#include "@LUA_DIR@/luaconf.h"
+
+/* The width of integers does not depend on the width of floats. */
+#undef LUA_INT_TYPE
+#undef LUA_INTEGER
+#undef LUA_INTEGER_FRMLEN
+#undef LUA_MAXINTEGER
+#undef LUA_MININTEGER
+#undef LUA_MAXUNSIGNED
+
+#ifdef CONFIG_LUA_INTEGER_64BIT
+#define LUA_INT_TYPE       LUA_INT_LONGLONG
+#define LUA_INTEGER        long long
+#define LUA_INTEGER_FRMLEN "ll"
+#define LUA_MAXINTEGER     LLONG_MAX
+#define LUA_MININTEGER     LLONG_MIN
+#define LUA_MAXUNSIGNED    ULLONG_MAX
+#else
+#define LUA_INT_TYPE       LUA_INT_INT
+#define LUA_INTEGER        int
+#define LUA_INTEGER_FRMLEN ""
+#define LUA_MAXINTEGER     INT_MAX
+#define LUA_MININTEGER     INT_MIN
+#define LUA_MAXUNSIGNED    UINT_MAX
+#endif
+
+/* Zephyr has no locales. */
+#undef lua_getlocaledecpoint
+#define lua_getlocaledecpoint() '.'
+
+#ifndef CONFIG_LUA_NUMBER_TO_STRING
+#define LUA_NOCVTN2S
+#endif
+
+#ifndef CONFIG_LUA_STRING_TO_NUMBER
+#define LUA_NOCVTS2N
+#endif
+
+#ifdef CONFIG_LUA_API_CHECKS
+#define LUA_USE_APICHECK
+#endif
+
+#undef LUA_IDSIZE
+#define LUA_IDSIZE CONFIG_LUA_SCRIPT_NAME_SIZE
+
+#undef LUAL_BUFFERSIZE
+#define LUAL_BUFFERSIZE CONFIG_LUA_BUFFER_SIZE
+
+/* Lua defines the following limits only if they are not defined here. */
+#define STRCACHE_N       CONFIG_LUA_STRING_CACHE_SIZE
+#define STRCACHE_M       2
+#define LUAI_MAXSHORTLEN CONFIG_LUA_SHORT_STRING_LENGTH
+#define LUAI_MAXCCALLS   CONFIG_LUA_MAX_C_CALLS
+
+#ifdef CONFIG_LUA_LIB_STRING
+#define LUA_MAXCAPTURES CONFIG_LUA_MAX_CAPTURES
+#endif
+
+#endif /* BRIDLE_LUACONF_H_ */
