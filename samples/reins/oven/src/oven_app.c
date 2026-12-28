@@ -24,6 +24,9 @@ LOG_MODULE_REGISTER(oven_app);
 #define MAX_MINUTES     120
 #define TARGET_STEP     10
 
+/* Width of the mark for the target, in pixels */
+#define MARK_WIDTH 4
+
 /* App state, it survives page changes. */
 struct oven {
 	/* 0 means that the user has not set it yet. */
@@ -36,6 +39,7 @@ struct main_page {
 	lv_obj_t *target;
 	lv_obj_t *minutes;
 	lv_obj_t *bar;
+	lv_obj_t *mark;
 };
 
 struct timer_page {
@@ -106,6 +110,7 @@ static int main_update(struct reins_page_context *ctx, const struct zbus_channel
 	lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
 	lv_label_set_text_fmt(page->target, "Target %d °C", status.target);
 	lv_bar_set_value(page->bar, status.temperature, LV_ANIM_OFF);
+	lv_obj_set_x(page->mark, lv_pct(status.target * 100 / HEATER_TARGET_MAX));
 
 	return 0;
 }
@@ -151,6 +156,23 @@ static lv_obj_t *add_settings(lv_obj_t *parent, int y)
 	return row;
 }
 
+/* A line across the bar at the target temperature, so the cook sees how far the oven is. */
+static lv_obj_t *add_mark(lv_obj_t *bar)
+{
+	lv_obj_t *mark = lv_obj_create(bar);
+
+	if (mark != NULL) {
+		lv_obj_remove_style_all(mark);
+		lv_obj_set_size(mark, MARK_WIDTH, LV_PCT(100));
+		lv_obj_set_style_bg_color(mark, reins_lvgl_color(REINS_LVGL_COLOR_TEXT), 0);
+		lv_obj_set_style_bg_opa(mark, LV_OPA_COVER, 0);
+		/* The right side of the mark is the target, so it is still visible at the end. */
+		lv_obj_set_style_translate_x(mark, -MARK_WIDTH, 0);
+	}
+
+	return mark;
+}
+
 static int main_open(struct reins_page_context *ctx)
 {
 	lv_obj_t *container = reins_lvgl_container(ctx);
@@ -169,11 +191,12 @@ static int main_open(struct reins_page_context *ctx)
 	page->target = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 0);
 	page->minutes = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED, 0);
 	page->bar = lv_bar_create(container);
+	page->mark = page->bar != NULL ? add_mark(page->bar) : NULL;
 	cold = add_button(container, "-10", colder, NULL);
 	timer = add_button(container, "Timer", open_timer, NULL);
 	hot = add_button(container, "+10", hotter, NULL);
 	if (page->temperature == NULL || page->target == NULL || page->minutes == NULL ||
-	    page->bar == NULL || cold == NULL || timer == NULL || hot == NULL) {
+	    page->mark == NULL || cold == NULL || timer == NULL || hot == NULL) {
 		/* Reins deletes the widgets that were created. */
 		return -ENOMEM;
 	}
@@ -181,6 +204,7 @@ static int main_open(struct reins_page_context *ctx)
 	/* The stories find the elements by these ids. */
 	reins_lvgl_set_id(page->temperature, "temperature");
 	reins_lvgl_set_id(page->bar, "temperature-bar");
+	reins_lvgl_set_id(page->mark, "target-mark");
 	reins_lvgl_set_id(page->target, "target");
 	reins_lvgl_set_id(page->minutes, "baking-time");
 	reins_lvgl_set_id(cold, "colder");
