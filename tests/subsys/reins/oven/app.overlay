@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <bridle/dt-bindings/reins/action.h>
+#include <zephyr/dt-bindings/display/panel.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+/* The smallest display for Reins */
+&sdl_dc {
+	pixel-format = <PANEL_PIXEL_FORMAT_RGB_565>;
+	width = <240>;
+	height = <240>;
+};
+
+/ {
+	/* The test itself reports the events of these keys. */
+	key-actions {
+		compatible = "bridle,reins-actions";
+		key-codes = <INPUT_KEY_DOWN INPUT_KEY_ENTER INPUT_KEY_ESC>;
+		key-actions = <REINS_ACTION_DOWN REINS_ACTION_SELECT REINS_ACTION_BACK>;
+	};
+};
