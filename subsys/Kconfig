@@ -5,6 +5,7 @@
 menu "Sub Systems and OS Services"
 
 # zephyr-keep-sorted-start
+rsource "script/Kconfig"
 rsource "shell/Kconfig"
 # zephyr-keep-sorted-stop
 
