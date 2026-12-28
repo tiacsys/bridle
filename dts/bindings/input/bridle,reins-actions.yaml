@@ -24,6 +24,8 @@ description: |
 
 compatible: "bridle,reins-actions"
 
+include: base.yaml
+
 properties:
   input:
     type: phandle
