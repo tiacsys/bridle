@@ -159,6 +159,16 @@ int reins_registry_check(void)
 		}
 	}
 
+#ifdef CONFIG_REINS_WATCH
+	STRUCT_SECTION_FOREACH(reins_page_watch, watch) {
+		if (watch->page->update == NULL) {
+			LOG_ERR("Page %s/%s watches a channel, but has no update callback",
+				watch->page->app->name, watch->page->name);
+			ret = -EINVAL;
+		}
+	}
+#endif
+
 	STRUCT_SECTION_FOREACH(reins_app, app) {
 		if (app->title == NULL) {
 			LOG_ERR("App %s has no title", app->name);

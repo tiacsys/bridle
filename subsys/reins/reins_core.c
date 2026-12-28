@@ -9,8 +9,8 @@
  * UI thread, only the requests come from other threads.
  *
  * The apps and pages of the image are in reins_registry.c, and the input devices
- * in reins_input.c. A page that is not open exists only as a record, see
- * reins_back_stack.h.
+ * in reins_input.c. How a page learns about new values is in reins_watch.c. A page that is not open
+ * exists only as a record, see reins_back_stack.h.
  */
 
 #include <errno.h>
@@ -128,15 +128,26 @@ static void release(struct open_page *slot)
 	reins_page_pool_free(slot->ctx.state);
 }
 
-/* Open a prepared page and show it. On an error, everything is released. */
+/*
+ * Open a prepared page and show it. On an error, everything is released. The listener of the
+ * page that was open before has to be off, because it can be the same page.
+ */
 static int enter(struct open_page *slot, bool restore_focus)
 {
-	int ret = slot->ctx.page->open(&slot->ctx);
+	const struct reins_page *page = slot->ctx.page;
+	int ret;
 
+	/* Before open, so that no change is missed after it. */
+	reins_watch_start(page);
+	ret = page->open(&slot->ctx);
 	if (ret != 0) {
+		reins_watch_stop(page);
 		release(slot);
 		return ret;
 	}
+
+	/* The user never sees the page without its values. */
+	reins_watch_update_all(&slot->ctx);
 
 	if (restore_focus) {
 		reins_backend.focus_set(slot->ctx.container, slot->record.focus);
@@ -203,12 +214,17 @@ static enum outcome change_page(const struct reins_record *target, bool restore_
 		struct open_page *new = old == &slots[0] ? &slots[1] : &slots[0];
 
 		if (prepare(new, target)) {
-			int ret = enter(new, restore_focus);
+			int ret;
 
+			reins_watch_stop(old->ctx.page);
+			ret = enter(new, restore_focus);
 			if (ret != 0) {
 				LOG_ERR("Page %s/%s does not open (%d), %s/%s stays open",
 					target->page->app->name, target->page->name, ret,
 					old->ctx.page->app->name, old->ctx.page->name);
+				/* It has missed what has changed in the meantime. */
+				reins_watch_start(old->ctx.page);
+				reins_watch_update_all(&old->ctx);
 				return OUTCOME_PREVIOUS;
 			}
 			leave(old);
@@ -218,6 +234,7 @@ static enum outcome change_page(const struct reins_record *target, bool restore_
 		LOG_DBG("%s/%s closes first, there is not enough memory for both pages",
 			old->ctx.page->app->name, old->ctx.page->name);
 		previous = old->record;
+		reins_watch_stop(old->ctx.page);
 		leave(old);
 	}
 
@@ -510,6 +527,18 @@ bool reins_core_is_idle(void)
 const struct reins_page *reins_core_visible(void)
 {
 	return visible != NULL ? visible->record.page : NULL;
+}
+
+struct reins_page_context *reins_core_visible_context(void)
+{
+	return visible != NULL ? &visible->ctx : NULL;
+}
+
+void reins_core_wake(void)
+{
+	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+	reins_status_bar_wake();
+	reins_watch_wake();
 }
 
 /*

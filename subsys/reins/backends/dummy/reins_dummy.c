@@ -14,6 +14,8 @@
 #include <bridle/reins/backend.h>
 #include <bridle/reins/backends/dummy.h>
 
+#include "reins_internal.h"
+
 LOG_MODULE_DECLARE(reins, CONFIG_REINS_LOG_LEVEL);
 
 /* Instead of drawing, a container only remembers these. */
@@ -159,6 +161,8 @@ void reins_dummy_sync(void)
 {
 	if (initialized) {
 		k_work_queue_drain(&ui_queue, false);
+		/* In the meantime, the queue has refused work of other threads. */
+		reins_core_wake();
 	}
 }
 
