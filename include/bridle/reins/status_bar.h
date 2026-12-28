@@ -58,7 +58,8 @@ struct reins_status_item {
  * space, the items with the lowest priority disappear first.
  *
  * @param _name     Name, a C identifier without quotes
- * @param _priority Priority, 0 to 65535
+ * @param _priority Priority, 0 to 65535. The clock has
+ *                  @kconfig{CONFIG_REINS_STATUS_CLOCK_PRIORITY}.
  * @param _text     Function that returns the text, see reins_status_item::text
  */
 #define REINS_STATUS_ITEM_DEFINE(_name, _priority, _text)                                          \
