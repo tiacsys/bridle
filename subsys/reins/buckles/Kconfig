@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig BUCKLES
+	bool "Buckles, the component library"
+	depends on REINS_BACKEND_LVGL
+	select LV_USE_BUTTON
+	select LV_USE_FLEX
+	select LV_USE_IMAGE
+	select LV_USE_LABEL
+	help
+	  Ready-made parts of a page, such as a list. They use the colors and
+	  fonts of the theme, and work with touch and with keys.
+
+if BUCKLES
+
+module := BUCKLES
+module-str := Buckles
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # BUCKLES
