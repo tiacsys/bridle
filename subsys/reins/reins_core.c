@@ -598,6 +598,9 @@ static int reins_init(void)
 		return ret;
 	}
 
+	/* Reins itself works, so it does not stay off. */
+	(void)reins_watch_check();
+
 	home.page = reins_page_find(CONFIG_REINS_HOME);
 
 	K_SPINLOCK(&lock) {

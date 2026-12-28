@@ -65,6 +65,32 @@ ZBUS_CHAN_DEFINE(water, struct level, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG
 REINS_PAGE_WATCH(plain, main, water);
 #endif
 
+#if defined(CONFIG_TEST_LOST_OBSERVER)
+struct level {
+	int value;
+};
+
+static void listener(const struct zbus_channel *channel)
+{
+	ARG_UNUSED(channel);
+}
+
+static int update_page(struct reins_page_context *ctx, const struct zbus_channel *channel)
+{
+	ARG_UNUSED(ctx);
+	ARG_UNUSED(channel);
+
+	return 0;
+}
+
+ZBUS_LISTENER_DEFINE(service, listener);
+ZBUS_CHAN_DEFINE(temp, struct level, NULL, NULL, ZBUS_OBSERVERS(service), ZBUS_MSG_INIT(0));
+ZBUS_CHAN_DEFINE(temperature, struct level, NULL, NULL, ZBUS_OBSERVERS(service), ZBUS_MSG_INIT(0));
+REINS_PAGE_DEFINE(plain, live, &plain_title, struct reins_no_state, .open = open_page,
+		  .update = update_page);
+REINS_PAGE_WATCH(plain, live, temp);
+#endif
+
 #if defined(CONFIG_TEST_DUPLICATE_ACTION)
 REINS_ACTION_DEFINE(lights, REINS_ACTION_PRODUCT + 1);
 REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
@@ -117,6 +143,27 @@ static int expected_error(void)
 ZTEST(reins_startup, test_check)
 {
 	zassert_equal(reins_registry_check(), expected_error());
+}
+
+/**
+ * @brief Verify that Reins notices if zbus does not call an observer.
+ *
+ * @details
+ * Arrange:
+ * - In one of the images, a page watches the channel "temp", which already has a listener.
+ *   There is also a channel "temperature".
+ *
+ * Act:
+ * - Check the observers of all channels.
+ *
+ * Assert:
+ * - Only in this image, the listener of "temp" is reported.
+ *
+ * @ingroup bridle_reins_startup_tests
+ */
+ZTEST(reins_startup, test_lost_observer)
+{
+	zassert_equal(reins_watch_check(), IS_ENABLED(CONFIG_TEST_LOST_OBSERVER) ? 1 : 0);
 }
 
 static bool starts(void)

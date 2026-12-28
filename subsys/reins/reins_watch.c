@@ -55,6 +55,32 @@ static K_WORK_DEFINE(update_work, update_handler);
 static K_WORK_DELAYABLE_DEFINE(retry_work, update_handler);
 
 /*
+ * The linker sorts the observers by the name of their channel, and zbus expects that those of
+ * one channel are next to each other. This is not the case if a channel has observers from
+ * both ZBUS_CHAN_DEFINE() and ZBUS_CHAN_ADD_OBS(), as with REINS_PAGE_WATCH(), and its name is
+ * the beginning of another one, for example "temp" and "temperature". Then zbus forgets the
+ * first observers without a word, and a service stops working because a page was added.
+ */
+int reins_watch_check(void)
+{
+	int index = 0;
+	int lost = 0;
+
+	STRUCT_SECTION_FOREACH(zbus_channel_observation, observation) {
+		const struct zbus_channel_data *data = observation->chan->data;
+
+		if (index < data->observers_start_idx || index >= data->observers_end_idx) {
+			LOG_ERR("zbus never calls observer %p of channel %p, rename the channel",
+				observation->obs, observation->chan);
+			lost++;
+		}
+		index++;
+	}
+
+	return lost;
+}
+
+/*
  * Side of the sender
  */
 

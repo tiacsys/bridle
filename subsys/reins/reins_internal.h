@@ -77,6 +77,13 @@ void reins_watch_update_all(struct reins_page_context *ctx);
 /** @brief Submit the work item that looks for changes */
 void reins_watch_wake(void);
 
+/**
+ * @brief Look for observers of zbus channels that are never called, and log them
+ *
+ * @return Number of such observers
+ */
+int reins_watch_check(void);
+
 #else
 
 static inline void reins_watch_start(const struct reins_page *page)
@@ -96,6 +103,11 @@ static inline void reins_watch_update_all(struct reins_page_context *ctx)
 
 static inline void reins_watch_wake(void)
 {
+}
+
+static inline int reins_watch_check(void)
+{
+	return 0;
 }
 
 #endif /* CONFIG_REINS_WATCH */
