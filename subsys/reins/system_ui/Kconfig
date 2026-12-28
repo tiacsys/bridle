@@ -73,4 +73,20 @@ config REINS_STATUS_BAR_HEIGHT
 	  fit in. With a control, the bar is higher by default, so that a finger can
 	  hit it.
 
+config REINS_STATUS_CLOCK
+	bool "Clock in the status bar"
+	default y
+	help
+	  Show the system time as 12:45, or --:-- as long as it is not set. After
+	  setting it, call reins_status_bar_refresh().
+
+config REINS_STATUS_CLOCK_PRIORITY
+	int "Priority of the clock"
+	default 100
+	range 0 65535
+	depends on REINS_STATUS_CLOCK
+	help
+	  Items with a higher number are more important. They are closer to the end
+	  of the bar, and disappear later if there is not enough space.
+
 endif # REINS_STATUS_BAR

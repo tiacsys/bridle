@@ -14,6 +14,7 @@ zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_CAPTURE reins_capture.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_BAR system_ui/reins_status_bar.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_CLOCK system_ui/reins_status_clock.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
 
 if(CONFIG_REINS_SHELL_CAPTURE)
