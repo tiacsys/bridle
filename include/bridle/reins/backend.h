@@ -52,6 +52,8 @@ enum reins_element_kind {
 struct reins_element {
 	/** Kind */
 	enum reins_element_kind kind;
+	/** Id for tests, or NULL if there is none. Only valid in the callback. */
+	const char *id;
 	/** Text, or NULL if there is none. Only valid in the callback. */
 	const char *text;
 	/** Current value, 0 or 1 for a switch */

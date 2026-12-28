@@ -13,6 +13,8 @@
 
 #include <lvgl.h>
 
+#include <zephyr/sys/util.h>
+
 #include <bridle/reins/page.h>
 
 #ifdef __cplusplus
@@ -100,6 +102,28 @@ lv_color_t reins_lvgl_color(enum reins_lvgl_color_role role);
  * @return The font, never NULL
  */
 const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role);
+
+/**
+ * @brief Give an element an id, so that tests can find it
+ *
+ * The id says what the element is for, such as "baking-time". It must be unique on
+ * its page. The user does not see it. Without @kconfig{CONFIG_REINS_ELEMENT_IDS},
+ * this function does nothing.
+ *
+ * @param obj Widget, or NULL if it could not be created
+ * @param id  Id, only the pointer is stored
+ */
+static inline void reins_lvgl_set_id(lv_obj_t *obj, const char *id)
+{
+#ifdef CONFIG_REINS_ELEMENT_IDS
+	if (obj != NULL) {
+		lv_obj_set_name_static(obj, id);
+	}
+#else
+	ARG_UNUSED(obj);
+	ARG_UNUSED(id);
+#endif
+}
 
 /** @} */
 
