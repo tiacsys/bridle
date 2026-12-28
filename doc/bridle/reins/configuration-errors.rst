@@ -25,5 +25,18 @@ The log lists all errors:
      - Add ``.open`` to :c:macro:`REINS_PAGE_DEFINE`.
    * - ``App bake has no title`` or ``Page bake/main has no title``
      - Define a title with :c:macro:`REINS_TEXT_DEFINE`, the second or third parameter must not be ``NULL``.
+   * - ``Page bake/main watches a channel, but has no update callback``
+     - Add ``.update`` to :c:macro:`REINS_PAGE_DEFINE`, see :ref:`reins_data_updates`.
    * - ``Actions door and light have the same code 0x1000``
      - Give one of them another number, see :c:macro:`REINS_ACTION_DEFINE`.
+
+One error does not keep Reins off, but it means that a :term:`service` may not work:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Message
+     - Solution
+   * - ``zbus never calls observer 0x5410 of channel 0x53c4, rename the channel``
+     - The name of the channel is the beginning of the name of another one.
+       Find the channel by its address in the map file, and see :ref:`reins_data_updates`.

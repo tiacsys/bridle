@@ -40,6 +40,7 @@ A page that calls a graphics library needs the backend for that library, also in
 
 :c:func:`reins_dummy_action` waits until the page has changed.
 After :c:func:`reins_open` and the other navigation functions, call :c:func:`reins_dummy_sync` before you check the result.
+Do the same after you have published a value on a channel that the page watches.
 
 The :term:`status bar` is off with this backend.
 To test an item of your own, set ``CONFIG_REINS_STATUS_BAR_BRIDLE=y``.
