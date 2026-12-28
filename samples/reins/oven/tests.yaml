@@ -27,6 +27,28 @@ tests:
       - native_sim/native/64
     integration_platforms:
       - native_sim/native/64
+  bridle.sample.reins.oven.program:
+    required_snippets:
+      - reins-sim
+    extra_configs:
+      - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+      - CONFIG_HEATER_PROGRAM=y
+    harness: console
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "Target reached, 180 °C"
+        - "Cooling down"
+        - "Target reached, 100 °C"
+        - "heater_service: Off"
+        - "Heating"
+    timeout: 120
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
   bridle.sample.reins.oven.stories:
     required_snippets:
       - reins-sim

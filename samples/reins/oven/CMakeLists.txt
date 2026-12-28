@@ -9,3 +9,4 @@ target_sources(app PRIVATE
   src/heater.c
   src/oven_app.c
   )
+target_sources_ifdef(CONFIG_HEATER_PROGRAM app PRIVATE src/heater_program.c)

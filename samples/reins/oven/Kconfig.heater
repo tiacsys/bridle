@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# The test suite of the heater uses these options, too.
+
+config HEATER_PROGRAM
+	bool "Run a fixed program in a loop"
+	help
+	  The heater bakes with 180 °C, goes on with 100 °C, switches off, and
+	  starts again after a while. This is for a demonstration without a
+	  user. A user can still change the target temperature, but only until
+	  the next step of the program.

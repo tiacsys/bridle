@@ -124,10 +124,17 @@ static struct oven *get_oven(const struct reins_page_context *ctx)
 
 static void main_show(struct main_page *page)
 {
-	lv_label_set_text_fmt(page->temperature, "%d °C", heater_temperature());
+	struct heater_status status;
+
+	/* The timer comes again soon if somebody else uses the channel. */
+	if (zbus_chan_read(&heater_channel, &status, K_NO_WAIT) != 0) {
+		return;
+	}
+
+	lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
 	lv_label_set_text_fmt(page->target, "Target %d °C", heater_target());
 	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
-	lv_bar_set_value(page->bar, heater_temperature(), LV_ANIM_OFF);
+	lv_bar_set_value(page->bar, status.temperature, LV_ANIM_OFF);
 }
 
 static void refresh(lv_timer_t *timer)
