@@ -29,9 +29,11 @@ if REINS
 
 config REINS_HOME
 	string "Home page"
+	default "launcher" if REINS_APP_LAUNCHER
 	help
 	  Name of the page that opens at startup, such as "bake/main". The name
-	  of an app alone means its default page. This option is mandatory.
+	  of an app alone means its default page. This option is mandatory if
+	  the launcher is not enabled.
 
 config REINS_PAGE_POOL_SIZE
 	int "Size of the page pool"
@@ -132,6 +134,7 @@ config REINS_HOME_FAILURE_PANIC
 endchoice
 
 # zephyr-keep-sorted-start
+rsource "apps/launcher/Kconfig"
 rsource "backends/Kconfig"
 rsource "buckles/Kconfig"
 # zephyr-keep-sorted-stop
