@@ -36,3 +36,15 @@ tests:
       - native_sim/native/64
     integration_platforms:
       - native_sim/native/64
+  bridle.reins.shell.display.no_ids:
+    required_snippets:
+      - reins-sim
+    extra_args:
+      - EXTRA_CONF_FILE=display.conf
+    extra_configs:
+      - CONFIG_REINS_ELEMENT_IDS=n
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64

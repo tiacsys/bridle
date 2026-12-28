@@ -174,6 +174,10 @@ static void print_element(const struct reins_element *element, void *user_data)
 	shell_fprintf_normal(sh, "%s{\"kind\":\"%s\"", list->started ? "," : "",
 			     kinds[element->kind]);
 	list->started = true;
+	if (element->id != NULL) {
+		shell_fprintf_normal(sh, ",\"id\":");
+		print_string(sh, element->id);
+	}
 	if (element->text != NULL) {
 		shell_fprintf_normal(sh, ",\"text\":");
 		print_string(sh, element->text);

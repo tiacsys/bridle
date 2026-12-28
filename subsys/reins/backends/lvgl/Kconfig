@@ -71,6 +71,15 @@ config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 	  Use Montserrat with 14, 18 and 28 pixels in Chestnut. If this is
 	  disabled, the product has to define reins_lvgl_chestnut_fonts.
 
+config REINS_ELEMENT_IDS
+	bool "Keep the ids of elements"
+	default y if REINS_SHELL
+	select LV_USE_OBJ_NAME
+	help
+	  Keep the ids that pages give to their elements with reins_lvgl_set_id(),
+	  so that tests can find an element without knowing its text. If this is
+	  disabled, the function does nothing, and the ids are not in the image.
+
 config REINS_BACKEND_LVGL_MEMORY_CHECK
 	bool "Warn if a page leaves widget memory behind"
 	default y if ASSERT || DEBUG
