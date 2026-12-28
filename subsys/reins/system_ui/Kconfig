@@ -12,6 +12,7 @@ config REINS_TOUCH
 
 choice REINS_STATUS_BAR_KIND
 	prompt "Status bar"
+	default REINS_STATUS_BAR_BRIDLE if REINS_BACKEND_LVGL
 	default REINS_STATUS_BAR_NONE
 	help
 	  The line at the top of the display, with the title of the page, a control

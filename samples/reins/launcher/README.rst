@@ -18,6 +18,9 @@ It comes with Reins, and shows the two apps of this sample:
   The app only remembers the settings, there is no real lamp.
 * :bridle_file:`samples/reins/launcher/src/about.c` shows some information about the device.
 
+The :term:`status bar` at the top shows the title of the page and the clock.
+The device has no source for the time, so the clock shows ``--:--``.
+
 The apps do not know the launcher.
 They only say in which order they want to appear, see :ref:`reins_show_in_launcher`.
 
@@ -66,7 +69,8 @@ The snippet is missing on purpose, because it adds the keys:
    $ west build -b native_sim/native/64 -t run bridle/samples/reins/launcher -- \
           -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y
 
-Now all pages except for the launcher have a button with an arrow at the bottom, which leads back.
+Touch the house in the status bar, or the title next to it, to return to the launcher.
+The pages behind the main page of an app now also have a button with an arrow at the bottom, which leads back.
 The code of the apps is the same.
 
 .. rubric:: Sample Output
