@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+"""Run the scripts of the tour from the shell."""
+
+import pytest
+from twister_harness import DeviceAdapter, Shell
+
+
+def run(dut: DeviceAdapter, command: str, end: str) -> list[str]:
+    """Run a command and return all lines until the output matches."""
+    dut.write(f'script {command}\n'.encode())
+    return dut.readlines_until(regex=end, timeout=10)
+
+
+@pytest.mark.parametrize(
+    'name, end, expected',
+    [
+        ('hello', 'done', '[hello] Hello from Lua'),
+        ('error', 'failed', 'error:7: attempt to perform arithmetic on a nil value'),
+        ('teardown', 'failed', 'teardown:10: the test failed'),
+        ('teardown', 'failed', '[teardown] power\t0'),
+    ],
+)
+def test_script(dut: DeviceAdapter, shell: Shell, name: str, end: str, expected: str):
+    lines = run(dut, f'start {name}', f'script {name}: {end}')
+    # The shell writes a tab as spaces.
+    text = '\n'.join(' '.join(line.split()) for line in lines)
+    assert ' '.join(expected.split()) in text
+
+
+@pytest.mark.parametrize(
+    'command, end, teardown', [('stop', 'stopped', 1), ('abort', 'aborted', 0)]
+)
+def test_end(dut: DeviceAdapter, shell: Shell, command: str, end: str, teardown: int):
+    run(dut, 'start hang', r'\[hang\] power')
+    assert any('hang (running)' in line for line in shell.exec_command('script list'))
+    lines = run(dut, command, f'script hang: {end}')
+    assert sum('[hang] power' in line for line in lines) == teardown
