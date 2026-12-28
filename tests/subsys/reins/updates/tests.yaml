@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+tests:
+  bridle.reins.updates:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m3
+    integration_platforms:
+      - native_sim/native/64
+      - qemu_cortex_m3
+  bridle.reins.updates.asan:
+    extra_configs:
+      - CONFIG_ASAN=y
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.reins.updates.status_bar:
+    extra_configs:
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_CLOCK=n
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m3
+    integration_platforms:
+      - native_sim/native/64
+      - qemu_cortex_m3
+  bridle.reins.updates.stress:
+    extra_configs:
+      - CONFIG_TEST_STRESS=y
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m3
+    integration_platforms:
+      - native_sim/native/64
+      - qemu_cortex_m3
+  # The UI thread interrupts the senders, also in the middle of a listener.
+  bridle.reins.updates.stress.ui_first:
+    extra_configs:
+      - CONFIG_TEST_STRESS=y
+      - CONFIG_REINS_BACKEND_DUMMY_THREAD_PRIORITY=1
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m3
+    integration_platforms:
+      - native_sim/native/64
+      - qemu_cortex_m3
+  bridle.reins.updates.stress.asan:
+    extra_configs:
+      - CONFIG_TEST_STRESS=y
+      - CONFIG_ASAN=y
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
