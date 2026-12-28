@@ -60,7 +60,8 @@ class ReinsLibrary:
     def element_should_show(self, element, text, within=0):
         """Check what an element shows.
 
-        This is its text, or its value if it has no text. With ``within``, for example
+        This is its text, or its value if it has no text. An element with two texts, such as
+        a list row with a title and a value, shows both of them. With ``within``, for example
         ``within=20s``, the element may need some time for that.
         """
         end = time.monotonic() + timestr_to_secs(within)
@@ -207,8 +208,9 @@ class ReinsLibrary:
 
 def find(screen, element):
     """Return all visible elements with this text or id."""
-    key, value = ('id', element[3:]) if element.startswith('id:') else ('text', element)
-    return [e for e in screen['elements'] if e.get(key) == value]
+    if element.startswith('id:'):
+        return [e for e in screen['elements'] if e.get('id') == element[3:]]
+    return [e for e in screen['elements'] if element in (e.get('text'), e.get('detail'))]
 
 
 def only(screen, element, usable=False, missing_ok=False):
@@ -226,7 +228,9 @@ def only(screen, element, usable=False, missing_ok=False):
 def shows(screen, element, text):
     """Tell whether an element shows this text or value. It may not be visible yet."""
     found = only(screen, element, missing_ok=True)
-    return found is not None and str(found.get('text', found.get('value'))) == str(text)
+    if found is None:
+        return False
+    return str(text) in (str(found.get('text', found.get('value'))), found.get('detail'))
 
 
 def describe(screen):
@@ -236,6 +240,8 @@ def describe(screen):
         part = element['kind']
         if 'text' in element:
             part += f' "{element["text"]}"'
+        if 'detail' in element:
+            part += f' "{element["detail"]}"'
         if 'value' in element:
             part += f' = {element["value"]}'
         if 'id' in element:

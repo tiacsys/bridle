@@ -182,6 +182,10 @@ static void print_element(const struct reins_element *element, void *user_data)
 		shell_fprintf_normal(sh, ",\"text\":");
 		print_string(sh, element->text);
 	}
+	if (element->detail != NULL) {
+		shell_fprintf_normal(sh, ",\"detail\":");
+		print_string(sh, element->detail);
+	}
 	if (element->kind == REINS_ELEMENT_VALUE || element->kind == REINS_ELEMENT_SWITCH) {
 		shell_fprintf_normal(sh, ",\"value\":%d", element->value);
 	}
