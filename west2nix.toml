@@ -11,6 +11,15 @@ clone-depth = 5000
 hash = "sha256-eZpuyp/MgxTHK1LbwsxXvUTCArNItUpgZDtkdTZcZ+c="
 
 [[manifest.projects]]
+name = "lua"
+url = "https://github.com/tiacsys/lua"
+revision = "7579fc9d7ed90240487251dfb69168f8e64e9294"
+path = "modules/lang/lua"
+
+[manifest.projects.nix]
+hash = "sha256-Sml/XrEMBC6uxLmq7EW84YSIcK52qLIngCNQNvzax5E="
+
+[[manifest.projects]]
 name = "ubxlib"
 url = "https://github.com/tiacsys/ubxlib"
 revision = "847e1e8ce4891abe587abd03c0e86564870b5134"
