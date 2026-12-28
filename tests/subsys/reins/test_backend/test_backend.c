@@ -126,6 +126,11 @@ static void test_action(reins_action_t action)
 	reins_dummy_backend.action(action);
 }
 
+static void test_status_bar_show(const struct reins_status *status)
+{
+	reins_dummy_backend.status_bar_show(status);
+}
+
 const struct reins_backend reins_backend = {
 	.init = test_init,
 	.work_queue = test_work_queue,
@@ -135,4 +140,5 @@ const struct reins_backend reins_backend = {
 	.focus_get = test_focus_get,
 	.focus_set = test_focus_set,
 	.action = test_action,
+	.status_bar_show = test_status_bar_show,
 };

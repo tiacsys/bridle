@@ -12,7 +12,8 @@ These test suites check :ref:`reins`:
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
 * ``input``: from input events to actions, with buttons, knobs and an analog joystick, including a long press and an action of a separate Zephyr module.
-* ``way_back``: whether a page needs a button that leads back, for each combination of keys and page.
+* ``way_back``: whether a page needs a button that leads back, for each combination of keys, control in the status bar, and page.
+* ``status_bar``: the status bar, its items and the clock, without a display, on a small one with touch for each kind of control, and with a bar of the product.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
 * ``lvgl``: a small app on the simulated display, operated by touch, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
@@ -65,6 +66,9 @@ API Reference
       :project: bridle
 
    .. doxygengroup:: bridle_reins_way_back_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_status_bar_tests
       :project: bridle
 
    .. doxygengroup:: bridle_reins_shell_tests
