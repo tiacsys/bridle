@@ -74,6 +74,19 @@ void reins_dummy_focus_set(uint16_t position);
 uint16_t reins_dummy_focus_get(void);
 
 /**
+ * @brief Get what the status bar shows, in one line
+ *
+ * For example `[home] Bake | 12:45 | 180 °C`: the control if there is one, the title of
+ * the page, and the items, starting with the highest priority. In contrast to a real
+ * display, there is always enough space for all items.
+ *
+ * Needs @kconfig{CONFIG_REINS_STATUS_BAR_BRIDLE}, which is off by default without a display.
+ *
+ * @return The line, or "" if the bar is not visible
+ */
+const char *reins_dummy_status_bar(void);
+
+/**
  * @brief The functions of this backend
  *
  * A test can define #reins_backend itself and forward the calls to this one,

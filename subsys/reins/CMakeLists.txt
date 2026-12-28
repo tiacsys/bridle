@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 zephyr_library()
+zephyr_library_include_directories(.)
 zephyr_library_sources(
   reins_back_stack.c
   reins_core.c
@@ -12,6 +13,7 @@ zephyr_library_sources_ifdef(CONFIG_REINS_INPUT reins_input.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_CAPTURE reins_capture.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_BAR system_ui/reins_status_bar.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
 
 if(CONFIG_REINS_SHELL_CAPTURE)
@@ -41,5 +43,6 @@ zephyr_iterable_section(NAME reins_action KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_app KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_page KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_startup KVMA RAM_REGION GROUP RODATA_REGION)
+zephyr_iterable_section(NAME reins_status_item KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_text KVMA RAM_REGION GROUP RODATA_REGION)
 # zephyr-keep-sorted-stop

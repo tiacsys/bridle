@@ -24,6 +24,7 @@
 #include <bridle/reins/navigation.h>
 #include <bridle/reins/page.h>
 #include <bridle/reins/startup.h>
+#include <bridle/reins/status_bar.h>
 #include <bridle/reins/text.h>
 
 #endif /* BRIDLE_INCLUDE_BRIDLE_REINS_REINS_H_ */
