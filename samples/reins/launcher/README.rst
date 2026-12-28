@@ -19,6 +19,8 @@ It comes with Reins, and shows the two apps of this sample:
 * :bridle_file:`samples/reins/launcher/src/about.c` shows some information about the device.
 
 The :term:`status bar` at the top shows the title of the page and the clock.
+While the lamp is on, it also shows an item of the lamp app.
+With a width of 240 pixels, this item is hidden on pages with a long title.
 The device has no source for the time, so the clock shows ``--:--``.
 
 The apps do not know the launcher.
