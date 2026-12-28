@@ -68,7 +68,7 @@ The page does not have to do anything for it.
 .. list-table::
    :header-rows: 1
 
-   * - Keys of the device
+   * - The device offers
      - Home page
      - Next to the home page
      - All other pages
@@ -86,7 +86,9 @@ The page does not have to do anything for it.
      - no button
 
 "Next to the home page" means that back leads to the home page.
-A key counts if the devicetree maps it to the :term:`action`, see :ref:`reins_map_buttons`.
+The device offers back or home if the devicetree maps a key to the :term:`action`, see :ref:`reins_map_buttons`, or if it is the :ref:`control in the status bar <reins_status_bar_control>`.
+With a touch panel, this control leads home by default.
+It does not count on a page that hides the status bar.
 For Reins, the button is the same as the action back, so a page can also handle it in ``action``.
 
 If there are no buttons at all, the content gets the whole page.
