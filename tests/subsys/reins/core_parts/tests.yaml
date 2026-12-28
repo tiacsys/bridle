@@ -15,3 +15,7 @@ common:
     - native_sim/native/64
 tests:
   bridle.reins.core_parts: {}
+  bridle.reins.core_parts.asan:
+    extra_configs:
+      - CONFIG_ASAN=y
+    arch_allow: posix
