@@ -45,6 +45,8 @@ struct main_page {
 struct timer_page {
 	struct oven *oven;
 	lv_obj_t *minutes;
+	/* Baking time when the page was opened */
+	int old_minutes;
 };
 
 REINS_TEXT_DEFINE(oven_title, "Oven");
@@ -232,14 +234,6 @@ static void slider_moved(lv_event_t *event)
 	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
 }
 
-/* Only once, and not for every value on the way */
-static void slider_released(lv_event_t *event)
-{
-	struct timer_page *page = lv_event_get_user_data(event);
-
-	LOG_INF("Baking time %d min", page->oven->minutes);
-}
-
 static void back(lv_event_t *event)
 {
 	ARG_UNUSED(event);
@@ -256,6 +250,7 @@ static int timer_open(struct reins_page_context *ctx)
 	lv_obj_t *button;
 
 	page->oven = get_oven(ctx);
+	page->old_minutes = page->oven->minutes;
 	page->minutes = add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT, 40);
 	slider = lv_slider_create(container);
 	button = add_button(container, "Back", back, NULL);
@@ -272,14 +267,24 @@ static int timer_open(struct reins_page_context *ctx)
 	lv_slider_set_value(slider, page->oven->minutes, LV_ANIM_OFF);
 	lv_obj_center(slider);
 	lv_obj_add_event_cb(slider, slider_moved, LV_EVENT_VALUE_CHANGED, page);
-	lv_obj_add_event_cb(slider, slider_released, LV_EVENT_RELEASED, page);
 	lv_obj_align(button, LV_ALIGN_BOTTOM_LEFT, 20, -28);
 
 	return 0;
+}
+
+/* Only here, because the user can end the change in many ways: with select, back or home. */
+static void timer_close(struct reins_page_context *ctx)
+{
+	const struct timer_page *page = ctx->state;
+
+	if (page->oven->minutes != page->old_minutes) {
+		LOG_INF("Baking time %d min", page->oven->minutes);
+	}
 }
 
 REINS_APP_DEFINE(oven, &oven_title, "main", struct oven);
 REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
 		  .update = main_update);
 REINS_PAGE_WATCH(oven, main, heater_channel);
-REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open);
+REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open,
+		  .close = timer_close);
