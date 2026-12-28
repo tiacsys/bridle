@@ -1,6 +1,26 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 
+config MONITOR
+	select LV_USE_CHART
+	select REINS_LAYOUTS
+
+# The oven itself comes first in the launcher.
+if OVEN
+
+config OVEN_ORDER
+	default 10
+
+endif # OVEN
+
+app := OVEN
+app-str := Oven
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+
+app := MONITOR
+app-str := Monitor
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+
 rsource "Kconfig.heater"
 
 source "Kconfig.zephyr"

@@ -13,13 +13,14 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/util.h>
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/reins.h>
 
 #include "heater.h"
 
-LOG_MODULE_REGISTER(oven_app);
+LOG_MODULE_REGISTER(oven_app, CONFIG_OVEN_LOG_LEVEL);
 
 #define DEFAULT_MINUTES 30
 #define MAX_MINUTES     120
@@ -304,7 +305,8 @@ static void timer_close(struct reins_page_context *ctx)
 	}
 }
 
-REINS_APP_DEFINE(oven, &oven_title, "main", struct oven);
+REINS_APP_DEFINE(oven, &oven_title, "main", struct oven, .order = CONFIG_OVEN_ORDER,
+		 .hidden = IS_ENABLED(CONFIG_OVEN_HIDDEN));
 REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
 		  .update = main_update);
 REINS_PAGE_WATCH(oven, main, heater_channel);
