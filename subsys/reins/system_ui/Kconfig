@@ -25,7 +25,8 @@ config REINS_STATUS_BAR_BRIDLE
 config REINS_STATUS_BAR_PRODUCT
 	bool "Bar of the product"
 	help
-	  The product draws the bar itself.
+	  The product draws the bar itself. With LVGL, it has to define
+	  reins_lvgl_status_bar, see <bridle/reins/backends/lvgl_status_bar.h>.
 
 config REINS_STATUS_BAR_NONE
 	bool "None"

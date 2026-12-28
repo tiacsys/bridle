@@ -86,6 +86,46 @@ bool reins_lvgl_settle(void);
 /** @brief Report everything that the user sees */
 void reins_lvgl_describe(reins_element_cb_t callback, void *user_data);
 
+#ifdef CONFIG_REINS_STATUS_BAR
+
+/**
+ * @brief Create the status bar, hidden, before any page opens
+ *
+ * @retval 0       On success
+ * @retval -ENOMEM Not enough widget memory
+ * @return         Or another error of a bar of the product
+ */
+int reins_lvgl_status_bar_init(lv_display_t *display);
+
+/** @brief Make the container of a page smaller, unless the page hides the bar */
+void reins_lvgl_status_bar_leave_space(lv_display_t *display, const struct reins_page *page,
+				       lv_obj_t *container);
+
+/** @brief Show the bar with this content, or hide it if this is NULL */
+void reins_lvgl_status_bar_show(const struct reins_status *status);
+
+/**
+ * @brief Is this much widget memory available in one piece? Logs an error if not.
+ *
+ * LVGL does not handle it if there is no memory for a style, so ask before.
+ */
+bool reins_lvgl_has_memory(size_t size);
+
+#else
+
+static inline int reins_lvgl_status_bar_init(lv_display_t *display)
+{
+	return 0;
+}
+
+static inline void reins_lvgl_status_bar_leave_space(lv_display_t *display,
+						     const struct reins_page *page,
+						     lv_obj_t *container)
+{
+}
+
+#endif /* CONFIG_REINS_STATUS_BAR */
+
 #ifdef CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK
 
 /** @brief Call before the container of a window is created */
