@@ -11,7 +11,10 @@
 #ifndef BRIDLE_INCLUDE_BRIDLE_REINS_NAVIGATION_H_
 #define BRIDLE_INCLUDE_BRIDLE_REINS_NAVIGATION_H_
 
+#include <stdbool.h>
 #include <stddef.h>
+
+#include <bridle/reins/page.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -84,6 +87,22 @@ int reins_back(void);
  * @retval -ENODEV Reins has not started yet, or it is off because of an error
  */
 int reins_home(void);
+
+/**
+ * @brief Does a page have to show a button that leads back?
+ *
+ * The answer is false if there is another way back: the page is the home page, the
+ * device offers #REINS_ACTION_BACK, or the previous page is the home page and the
+ * device offers #REINS_ACTION_HOME.
+ *
+ * The layouts ask this themselves. A page needs it only if it does not use one.
+ * Unlike the other functions, it can only be called on the UI thread.
+ *
+ * @param ctx The open page
+ *
+ * @return true if the page has to show the button
+ */
+bool reins_needs_back_button(const struct reins_page_context *ctx);
 
 /** @} */
 

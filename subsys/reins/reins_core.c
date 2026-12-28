@@ -21,6 +21,7 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/spinlock.h>
 #include <zephyr/sys/iterable_sections.h>
+#include <zephyr/sys/util.h>
 
 #include <bridle/reins/backend.h>
 #include <bridle/reins/reins.h>
@@ -114,6 +115,7 @@ static bool prepare(struct open_page *slot, const struct reins_record *record)
 		.app_state = page->app->state,
 		.args = record->args_size > 0 ? slot->record.args : NULL,
 		.args_size = record->args_size,
+		.depth = record->depth,
 		.container = container,
 	};
 
@@ -266,6 +268,8 @@ static void go_back(void)
 	}
 
 	target = *top;
+	/* Its own value is too large if the stack has dropped a page below it. */
+	target.depth = visible->record.depth - 1;
 	switch (change_page(&target, true)) {
 	case OUTCOME_TARGET:
 		reins_back_stack_pop();
@@ -279,25 +283,33 @@ static void go_back(void)
 	}
 }
 
-static void go_to(const struct reins_record *target, bool keep_current)
+static void go_to(struct reins_record target, bool keep_current)
 {
 	struct reins_record current = visible->record;
 
-	if (is_home(target)) {
+	if (is_home(&target)) {
 		go_home();
 		return;
 	}
-	if (is_same(target, &current)) {
+	if (is_same(&target, &current)) {
 		return;
 	}
 
-	switch (change_page(target, false)) {
+	if (!keep_current) {
+		/* Back from here leads to the home page, also if this replaces it. */
+		target.depth = MAX(current.depth, 1);
+	} else {
+		/* If the back stack is full, it is going to drop a page. */
+		target.depth = MIN(current.depth, CONFIG_REINS_BACK_STACK_SIZE) + 1;
+	}
+
+	switch (change_page(&target, false)) {
 	case OUTCOME_TARGET:
 		if (keep_current && !is_home(&current)) {
 			reins_back_stack_push(&current);
 		}
-		LOG_INF("%s: %s/%s", keep_current ? "Open" : "Replace", target->page->app->name,
-			target->page->name);
+		LOG_INF("%s: %s/%s", keep_current ? "Open" : "Replace", target.page->app->name,
+			target.page->name);
 		break;
 	case OUTCOME_HOME:
 		reins_back_stack_clear();
@@ -317,10 +329,10 @@ static void handle_request(const struct request *request)
 
 	switch (request->type) {
 	case REQUEST_OPEN:
-		go_to(&request->target, true);
+		go_to(request->target, true);
 		break;
 	case REQUEST_REPLACE:
-		go_to(&request->target, false);
+		go_to(request->target, false);
 		break;
 	case REQUEST_BACK:
 		go_back();
@@ -413,6 +425,21 @@ int reins_back(void)
 int reins_home(void)
 {
 	return submit(&(struct request){.type = REQUEST_HOME});
+}
+
+/* The only place that knows what the device offers, besides touch. */
+bool reins_can(reins_action_t action)
+{
+	return reins_input_offers(action);
+}
+
+bool reins_needs_back_button(const struct reins_page_context *ctx)
+{
+	if (ctx->depth == 0 || reins_can(REINS_ACTION_BACK)) {
+		return false;
+	}
+
+	return ctx->depth > 1 || !reins_can(REINS_ACTION_HOME);
 }
 
 bool reins_backend_action(reins_action_t action)

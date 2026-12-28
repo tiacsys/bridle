@@ -11,6 +11,7 @@
 #ifndef BRIDLE_INCLUDE_BRIDLE_REINS_ACTION_H_
 #define BRIDLE_INCLUDE_BRIDLE_REINS_ACTION_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <zephyr/sys/iterable_sections.h>
@@ -68,6 +69,21 @@ struct reins_action {
  * @return The name, or NULL if there is no action with this code
  */
 const char *reins_action_name(reins_action_t code);
+
+/**
+ * @brief Does the device offer this action to the user?
+ *
+ * This is the case if an enabled node with the compatible `bridle,reins-actions`
+ * maps an input to it. Touch does not count, because it has no actions.
+ *
+ * With this, a page can show a button only if the device has no key for the same
+ * purpose. It can be called from any thread, and the answer never changes.
+ *
+ * @param action Code of the action
+ *
+ * @return true if the user can trigger the action
+ */
+bool reins_can(reins_action_t action);
 
 /** @} */
 

@@ -19,6 +19,8 @@ struct reins_record {
 	size_t args_size;
 	/** Position of the focus when the page was left */
 	uint16_t focus;
+	/** Number of steps back to the home page. It is set when the page opens. */
+	uint8_t depth;
 	uint8_t args[CONFIG_REINS_ARGS_SIZE] __aligned(REINS_PAGE_STATE_ALIGN);
 };
 

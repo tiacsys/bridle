@@ -392,6 +392,30 @@ static void check_list(const char *name, const struct code_list *list, uint16_t 
 	}
 }
 
+static bool has_action(const struct code_list *list, uint16_t per_code, reins_action_t action)
+{
+	for (uint16_t i = 0; i < list->count * per_code; i++) {
+		if (list->actions[i] == action) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool reins_input_offers(reins_action_t action)
+{
+	ARRAY_FOR_EACH(mappings, i) {
+		if (has_action(&mappings[i]->keys, 1, action) ||
+		    has_action(&mappings[i]->rel, 2, action) ||
+		    has_action(&mappings[i]->abs, 2, action)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void reins_input_start(void)
 {
 	ARRAY_FOR_EACH(mappings, i) {
