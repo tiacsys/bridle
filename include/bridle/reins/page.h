@@ -15,8 +15,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/sys/atomic.h>
 #include <zephyr/sys/iterable_sections.h>
 #include <zephyr/toolchain.h>
+#ifdef CONFIG_REINS_WATCH
+#include <zephyr/zbus/zbus.h>
+#endif
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/app.h>
@@ -36,6 +40,8 @@ extern "C" {
  */
 
 struct reins_page;
+struct zbus_channel;
+struct zbus_observer;
 
 /**
  * @brief An open page
@@ -75,6 +81,10 @@ struct reins_page {
 	const struct reins_text *title;
 	/** Size of the page state in bytes */
 	size_t state_size;
+#if defined(CONFIG_REINS_WATCH) || defined(__DOXYGEN__)
+	/** Listener of the page, set by REINS_PAGE_DEFINE() */
+	const struct zbus_observer *listener;
+#endif
 	/** Position in lists, lower numbers come first */
 	uint16_t order;
 	/** Hide the status bar while the page is open, the page then gets the whole display */
@@ -90,6 +100,28 @@ struct reins_page {
 	 * @return 0 on success, or a negative error code
 	 */
 	int (*open)(struct reins_page_context *ctx);
+
+	/**
+	 * @brief Show the latest value of a channel, needed for REINS_PAGE_WATCH()
+	 *
+	 * Reins calls this once for each watched channel right after `open`, before
+	 * the page is visible, and later when the channel has changed. Several
+	 * changes can lead to a single call.
+	 *
+	 * Read the value with `zbus_chan_read(channel, &value, K_NO_WAIT)`, and return
+	 * its error. If nobody has published a value yet, this is the initial value
+	 * from `ZBUS_CHAN_DEFINE()`.
+	 *
+	 * @param ctx     The open page
+	 * @param channel The channel that has changed
+	 *
+	 * @retval 0       On success
+	 * @retval -EBUSY  Somebody else uses the channel, Reins calls again a few
+	 *                 milliseconds later
+	 * @retval -EAGAIN The same, after waiting for it
+	 * @retval other   Any other error is only logged, once until the page closes
+	 */
+	int (*update)(struct reins_page_context *ctx, const struct zbus_channel *channel);
 
 	/**
 	 * @brief Handle an action, optional
@@ -114,6 +146,43 @@ struct reins_page {
 /** Alignment of the page state in bytes */
 #define REINS_PAGE_STATE_ALIGN 8
 
+/** @cond INTERNAL_HIDDEN */
+
+#ifdef CONFIG_REINS_WATCH
+
+/* A channel that a page watches */
+struct reins_page_watch {
+	const struct reins_page *page;
+	const struct zbus_channel *channel;
+	/* Not 0 if the channel has changed since the last update */
+	atomic_t *changed;
+};
+
+/* For the listeners of the pages. From any thread, and from an interrupt. */
+void reins_page_notify(const struct reins_page *page, const struct zbus_channel *channel);
+
+/*
+ * A listener only learns which channel has changed, but not which listener it is. So each page
+ * needs a function of its own. The page switches the listener on when it opens.
+ */
+#define Z_REINS_PAGE_LISTENER_DEFINE(_app, _name)                                                  \
+	static void _reins_page_notify_##_app##__##_name(const struct zbus_channel *channel)       \
+	{                                                                                          \
+		reins_page_notify(&_reins_page_##_app##__##_name, channel);                        \
+	}                                                                                          \
+	ZBUS_LISTENER_DEFINE_WITH_ENABLE(_reins_page_listener_##_app##__##_name,                   \
+					 _reins_page_notify_##_app##__##_name, false);
+#define Z_REINS_PAGE_LISTENER_INIT(_app, _name) .listener = &_reins_page_listener_##_app##__##_name,
+
+#else
+
+#define Z_REINS_PAGE_LISTENER_DEFINE(_app, _name)
+#define Z_REINS_PAGE_LISTENER_INIT(_app, _name)
+
+#endif /* CONFIG_REINS_WATCH */
+
+/** @endcond */
+
 /**
  * @brief Define a page
  *
@@ -134,12 +203,48 @@ struct reins_page {
 		     "State of page " #_app "/" #_name " needs a larger alignment");               \
 	extern const struct reins_app _reins_app_##_app;                                           \
 	extern const struct reins_page _reins_page_##_app##__##_name;                              \
+	Z_REINS_PAGE_LISTENER_DEFINE(_app, _name)                                                  \
 	const STRUCT_SECTION_ITERABLE(reins_page, _reins_page_##_app##__##_name) = {               \
 		.app = &_reins_app_##_app,                                                         \
 		.name = #_name,                                                                    \
 		.title = _title,                                                                   \
 		.state_size = sizeof(_state_type),                                                 \
-		__VA_ARGS__}
+		Z_REINS_PAGE_LISTENER_INIT(_app, _name) __VA_ARGS__}
+
+#if defined(CONFIG_REINS_WATCH) || defined(__DOXYGEN__)
+
+/**
+ * @brief Let a page watch a zbus channel
+ *
+ * While the page is open, Reins calls its reins_page::update after each change. Use this
+ * once for each channel. If the page or the channel is not part of the image, the image
+ * does not link.
+ *
+ * Needs @kconfig{CONFIG_REINS_WATCH}.
+ *
+ * @param _app     Name of the app, without quotes
+ * @param _page    Name of the page, without quotes
+ * @param _channel Name of the channel, the first parameter of `ZBUS_CHAN_DEFINE()`
+ */
+#define REINS_PAGE_WATCH(_app, _page, _channel)                                                    \
+	extern const struct reins_page _reins_page_##_app##__##_page;                              \
+	extern const struct zbus_observer _reins_page_listener_##_app##__##_page;                  \
+	extern const struct zbus_channel _channel;                                                 \
+	static atomic_t _reins_page_changed_##_app##__##_page##__##_channel;                       \
+	const STRUCT_SECTION_ITERABLE(reins_page_watch,                                            \
+				      _reins_page_watch_##_app##__##_page##__##_channel) = {       \
+		.page = &_reins_page_##_app##__##_page,                                            \
+		.channel = &_channel,                                                              \
+		.changed = &_reins_page_changed_##_app##__##_page##__##_channel,                   \
+	};                                                                                         \
+	ZBUS_CHAN_ADD_OBS(_channel, _reins_page_listener_##_app##__##_page, 0)
+
+#else
+
+#define REINS_PAGE_WATCH(_app, _page, _channel)                                                    \
+	BUILD_ASSERT(false, "REINS_PAGE_WATCH() needs CONFIG_REINS_WATCH")
+
+#endif
 
 /**
  * @brief Get the next page of an app, sorted by order and then by name
