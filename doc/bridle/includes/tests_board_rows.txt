@@ -132,6 +132,10 @@
 
 | ESP32-S3 | | :external+zephyr:zephyr:board:`xiao_esp32s3` | ``xiao_esp32s3/esp32s3/procpu`` |
 
+.. mps2_an385
+
+| MPS2 AN385 | | :external+zephyr:zephyr:board:`mps2` | ``mps2/an385`` |
+
 .. native_sim_native
 
 | Native (32-bit) | | :external+zephyr:zephyr:board:`native_sim` | ``native_sim``        |
