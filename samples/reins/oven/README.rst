@@ -10,26 +10,38 @@ Overview
 
 If :ref:`reins` is new to you, start with its :ref:`tutorials <reins_tutorials>`.
 
-The app ``oven`` has two pages:
+The device starts with the :term:`launcher`, which shows two apps.
+
+The app ``oven`` operates the oven:
 
 * ``oven/main`` shows the temperature, and two buttons change the target.
+  The mark in the bar is the target, so the cook sees at a glance how far the oven is.
 * ``oven/timer`` sets the baking time with a slider.
   The time is only an example for a value that both pages use, the oven does not switch off.
 
-The sample shows how the parts of a product belong together:
-
-* :bridle_file:`samples/reins/oven/src/heater.c` does the work.
-  It does not use Reins, and it goes on heating whatever the display shows.
-* :bridle_file:`samples/reins/oven/src/oven_app.c` only presents the data.
-  The baking time is in the :term:`app state`, so it survives a page change.
-  Pointers to widgets are in the :term:`page state`.
-
-There is no ``main()``, because both parts start by themselves.
+The app ``monitor`` only watches the oven.
+Its page ``monitor/main`` shows the temperature, what the heater does, and a curve of the last 60 seconds.
+The curve starts when the page opens.
 
 .. warning::
 
-   The heater is a simulation.
-   Do not use this code to control a real one.
+   This is a demonstration, and the heater is a simulation.
+   Do not use this code to control a real heater.
+   It has no protection at all, for example against a broken sensor.
+
+The parts of the product
+========================
+
+* :bridle_file:`samples/reins/oven/src/heater.c` does the work.
+  It is a :term:`service` with a state machine: off, heating, holding and cooling.
+  It does not use Reins, and it goes on heating whatever the display shows.
+  Five times per second, and after each request, it publishes its status on the ``zbus`` channel ``heater_channel``.
+* :bridle_file:`samples/reins/oven/src/oven_app.c` and :bridle_file:`samples/reins/oven/src/monitor_app.c` only present the data.
+  Both pages :term:`watch` the channel, and do not know about each other.
+  The baking time is in the :term:`app state`, so it survives a page change.
+  Pointers to widgets and the points of the curve are in the :term:`page state`.
+
+There is no ``main()``, because all parts start by themselves.
 
 Requirements
 ************
@@ -38,6 +50,9 @@ A PC with SDL2, see :ref:`snippet-reins-sim`.
 
 Building and Running
 ********************
+
+With keys
+=========
 
 .. code-block:: console
 
@@ -48,20 +63,50 @@ Use the left mouse button as the finger on the touch panel, or the arrow keys, :
 :ref:`snippet-reins-sim` lists all keys.
 Press :kbd:`Ctrl+C` in the terminal to stop.
 
+With touch only
+===============
+
+This is a smaller device with 240 x 240 pixels and without any key.
+The snippet is missing on purpose, because it adds the keys:
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -t run bridle/samples/reins/oven -- \
+          -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y
+
+Touch the house in the status bar, or the title next to it, to return to the launcher.
+
+Without a user
+==============
+
+With ``CONFIG_HEATER_PROGRAM``, the heater runs a fixed program in a loop: 180 °C, 100 °C, off.
+Open the Monitor app to watch it:
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/oven -- \
+          -DCONFIG_HEATER_PROGRAM=y
+
 .. rubric:: Sample Output
 
 The log shows both sides: ``oven_app`` is what the user did, and ``heater_service`` is what the oven does with it.
-Here the user presses :guilabel:`+10`, sets the baking time and goes back:
+Here the user presses :guilabel:`+10` in the oven app, sets the baking time and goes back.
+When the oven is hot, the user goes home and opens the Monitor app.
+The lines for the single keys are left out:
 
 .. code-block:: none
 
+   <inf> heater_service: Heating
    <inf> reins_lvgl: LVGL backend initialized, display sdl_dc, 320 x 240
-   <inf> reins: Started: oven/main
+   <inf> reins: Started: launcher/main
+   <inf> reins: Open: oven/main
    <inf> oven_app: Button +10
    <inf> heater_service: Target 190 °C
    <inf> oven_app: Button Timer
    <inf> reins: Open: oven/timer
    <inf> oven_app: Baking time 45 min
-   <inf> oven_app: Button Back
-   <inf> reins: Home: oven/main
+   <inf> reins: Back: oven/main
    <inf> heater_service: Target reached, 190 °C
+   <inf> reins: Home: launcher/main
+   <inf> reins: Open: monitor/main
+   <inf> reins: Home: launcher/main

@@ -21,7 +21,7 @@ tests:
     harness_config:
       type: one_line
       regex:
-        - "Started: oven/main"
+        - "Started: launcher/main"
     platform_allow:
       - native_sim
       - native_sim/native/64
@@ -58,6 +58,37 @@ tests:
     harness: robot
     harness_config:
       robot_testsuite: stories/baking.robot
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.sample.reins.oven.stories.monitor:
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    extra_configs:
+      - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/monitor.robot
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.sample.reins.oven.stories.monitor.touch_only:
+    # Without the snippet reins-sim, there is a touch panel, but no key.
+    required_snippets:
+      - reins-shell
+    extra_dtc_overlay_files:
+      - touch_only.overlay
+    extra_configs:
+      - CONFIG_LV_COLOR_FORMAT_RGB565=y
+      - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/monitor.robot
     platform_allow:
       - native_sim
       - native_sim/native/64
