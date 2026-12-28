@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# The template cannot know this, and a "depends on" here would have no effect.
+if REINS_BACKEND_LVGL
+
+config REINS_APP_LAUNCHER
+	select REINS_LAYOUTS
+	help
+	  A list of all apps from which the user opens them. If this is enabled, it
+	  is the home page, unless REINS_HOME selects another one. Disable it if
+	  the product has only one app, or a launcher of its own.
+
+app := REINS_APP_LAUNCHER
+app-str := Launcher
+rsource "../../Kconfig.template.app"
+
+endif # REINS_BACKEND_LVGL
