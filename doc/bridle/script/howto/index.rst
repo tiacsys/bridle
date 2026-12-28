@@ -7,3 +7,4 @@ How-to guides
    :maxdepth: 1
 
    lua-library
+   lua-tests
