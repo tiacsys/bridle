@@ -18,6 +18,10 @@ config TEST_PAGE_WITHOUT_TITLE
 config TEST_DUPLICATE_ACTION
 	bool "Add two actions with the same code"
 
+config TEST_WATCH_WITHOUT_UPDATE
+	bool "Let a page without an update callback watch a channel"
+	depends on REINS_WATCH
+
 config TEST_BROKEN_BACKEND
 	bool "Let the backend fail"
 

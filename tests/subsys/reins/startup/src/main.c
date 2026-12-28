@@ -56,6 +56,15 @@ REINS_PAGE_DEFINE(broken, main, &plain_title, struct reins_no_state, .open = ope
 REINS_PAGE_DEFINE(plain, broken, NULL, struct reins_no_state, .open = open_page);
 #endif
 
+#if defined(CONFIG_TEST_WATCH_WITHOUT_UPDATE)
+struct level {
+	int value;
+};
+
+ZBUS_CHAN_DEFINE(water, struct level, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG_INIT(0));
+REINS_PAGE_WATCH(plain, main, water);
+#endif
+
 #if defined(CONFIG_TEST_DUPLICATE_ACTION)
 REINS_ACTION_DEFINE(lights, REINS_ACTION_PRODUCT + 1);
 REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
@@ -89,7 +98,7 @@ static int expected_error(void)
 	    IS_ENABLED(CONFIG_TEST_PAGE_WITHOUT_TITLE)) {
 		return -EINVAL;
 	}
-	if (IS_ENABLED(CONFIG_TEST_BROKEN_OPEN)) {
+	if (IS_ENABLED(CONFIG_TEST_BROKEN_OPEN) || IS_ENABLED(CONFIG_TEST_WATCH_WITHOUT_UPDATE)) {
 		return -EINVAL;
 	}
 	if (IS_ENABLED(CONFIG_TEST_BROKEN_DEFAULT_PAGE) ||
