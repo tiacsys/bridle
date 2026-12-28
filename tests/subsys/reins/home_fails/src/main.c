@@ -91,6 +91,7 @@ ZTEST(reins_home_fails, test_off)
 
 	if (IS_ENABLED(CONFIG_TEST_HOME_OPENS_ONCE)) {
 		zassert_str_equal(test_backend_visible(), "yard/gate");
+		zassert_str_equal(reins_dummy_status_bar(), "Yard | --:--");
 
 		/* The home page has to close first, and does not open again. */
 		test_backend_fail_create(1);
@@ -103,6 +104,8 @@ ZTEST(reins_home_fails, test_off)
 
 	zassert_str_equal(test_backend_visible(), "");
 	zassert_equal(test_backend_containers(), 0);
+	/* Its control would not work any more. */
+	zassert_str_equal(reins_dummy_status_bar(), "");
 
 	zassert_equal(reins_open("yard/shed", NULL, 0), -ENODEV);
 	zassert_equal(reins_replace("yard/shed", NULL, 0), -ENODEV);

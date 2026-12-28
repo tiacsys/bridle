@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+tests:
+  bridle.reins.status_bar:
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m3
+    integration_platforms:
+      - native_sim/native/64
+      - qemu_cortex_m3
+  bridle.reins.status_bar.display.home:
+    extra_args:
+      - EXTRA_CONF_FILE=display.conf
+    extra_dtc_overlay_files:
+      - small.overlay
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.reins.status_bar.display.back:
+    extra_args:
+      - EXTRA_CONF_FILE=display.conf
+    extra_dtc_overlay_files:
+      - small.overlay
+    extra_configs:
+      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.reins.status_bar.display.nothing:
+    extra_args:
+      - EXTRA_CONF_FILE=display.conf
+    extra_dtc_overlay_files:
+      - small.overlay
+    extra_configs:
+      - CONFIG_REINS_STATUS_BAR_CONTROL_NOTHING=y
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.reins.status_bar.display.product:
+    extra_args:
+      - EXTRA_CONF_FILE=display.conf
+    extra_dtc_overlay_files:
+      - small.overlay
+    extra_configs:
+      - CONFIG_REINS_STATUS_BAR_PRODUCT=y
+      - CONFIG_REINS_STATUS_BAR_HEIGHT=40
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
