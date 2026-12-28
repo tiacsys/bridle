@@ -24,6 +24,7 @@ These test suites check :ref:`reins`:
 * ``buckles``: the components of the library Buckles, including long texts and missing memory.
 * ``layouts``: the layouts for pages, on a device with keys and on a small one with touch only.
 * ``launcher``: the launcher with more apps than fit on the display, one of them from a separate Zephyr module.
+* ``oven``: the :ref:`oven sample <reins-oven-sample>` on a small display, with its curve of the last minute, and page changes while values arrive, also with the address sanitizer.
 * ``robot``: whether the keywords for :ref:`stories <reins_test_workflow>` notice mistakes.
 
 The suites from ``lvgl`` on, and a part of ``shell``, need a display, which is simulated.
@@ -101,4 +102,7 @@ API Reference
       :project: bridle
 
    .. doxygengroup:: bridle_reins_launcher_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_oven_tests
       :project: bridle
