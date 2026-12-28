@@ -6,11 +6,12 @@ name: QA License Check
 on:
   workflow_dispatch: # And manually on button click
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 jobs:
   qa-licenses:
     name: Run scancode for licenses
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     defaults:
       run:

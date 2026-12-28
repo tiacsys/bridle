@@ -10,7 +10,7 @@ on:
       timezone: 'Europe/Berlin'
   workflow_dispatch: # And manually on button click
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       # detect changes in code
       - 'applications/**'
@@ -53,7 +53,7 @@ on:
 jobs:
   qa-shield-integration:
     name: Run integration tests for shields
-    if: ${{ github.repository_owner == 'tiacsys' }}
+    if: ${{ github.repository_owner == 'tiacsys' && !github.event.pull_request.draft }}
     runs-on: [self-hosted, ci-32g-x8, linux, x64, container, for-zephyr-qa]
     container:
       image: ghcr.io/zephyrproject-rtos/ci:v0.29.4

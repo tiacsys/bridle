@@ -6,11 +6,12 @@ name: QA Compliance Check
 on:
   workflow_dispatch: # And manually on button click
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 jobs:
   qa-compliance:
     name: Run compliance checks on patch series (PR)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     env:
       BASE_REF: ${{ github.base_ref }}

@@ -6,7 +6,7 @@ name: QA Manifest Check and Labeler
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'submanifests/*.yml'
       - 'west.yml'
@@ -14,6 +14,7 @@ on:
 jobs:
   qa-manifest:
     name: Run manifest checks points to patch series (PR)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     defaults:
       run:
