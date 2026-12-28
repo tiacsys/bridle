@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/display/panel.h>
+
+/* A small device with a touch panel and without any key. Nothing maps keys to actions. */
+&sdl_dc {
+	title = "Reins, touch only";
+	pixel-format = <PANEL_PIXEL_FORMAT_RGB_565>;
+	width = <240>;
+	height = <240>;
+};
