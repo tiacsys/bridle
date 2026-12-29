@@ -4,11 +4,11 @@ Mini USB RP2040
 ###############
 
 The `Mini USB RP2040`_ is a very small, low-cost and versatile Chinese board
-from different manufactures or `AliExpress webshops for Mini USB RP2040`_.
+from different manufacturers or `AliExpress webshops for Mini USB RP2040`_.
 It has no SWD interface, but a USB-A plug-in connector built directly into
 the PCB with a direct connection to the RP2040 on-chip USB controller. The
-Raspberry Pi Pico on-chip USB bootloader allows the ability to flash without
-any adapter, in a drag-and-drop manner.
+Raspberry Pi Pico on-chip USB bootloader makes it possible to flash without
+any adapter, by drag and drop.
 
 .. admonition:: Incorrect PCB assemblies in circulation!
    :class: error
@@ -18,12 +18,12 @@ any adapter, in a drag-and-drop manner.
    intended digital LED WS2812 (NeoPixel). Without the required series
    resistor, a chip LED is operating out of specification with far too
    much electrical current. However, the schematic and PCB layout do not
-   provide any place for a series resistor to the digital LED, so it can't
-   also be added later. This poses a long-term risk of irreversible damage
+   provide any place for a series resistor to the digital LED, so it cannot
+   be added later either. This poses a long-term risk of irreversible damage
    to either the incorrectly fitted chip LED or the output pad in the RP2040.
 
    **This will cause damage during continuous operation and the device
-   should never being using unattended!**
+   should never be used unattended!**
 
    In such cases, **the incorrectly equipped chip LED must be throttled**
    as quickly as possible after a reset or restart by the firmware via the
@@ -33,11 +33,11 @@ any adapter, in a drag-and-drop manner.
    special board revision (``@chipled``) automatically sets the duty cycle
    to 0% on the preconfigured PWM channel before the application code is
    started. **The user must avoid outputting 100% themselves.** There is
-   no further protection against overload due to insufficient electrical
+   no further protection against overload due to excessive electrical
    current. **Any duty cycle above 10% should be avoided!**
 
    **Please note that the special board revision (**\ ``@chipled``\ **)
-   is only designed for boards with 4㎆ QSPI Flash memory (and even the
+   is only designed for boards with 4㎆ QSPI Flash memory (and with the
    incorrectly equipped chip LED)!**
 
 Board Overview
@@ -60,7 +60,7 @@ The peripherals of the `RP2040 SoC`_ can be routed to various pins on
 the board. The configuration of these routes can be modified through
 :external+zephyr:ref:`DTS <devicetree>`. Please refer to the datasheet
 to see the possible routings for each peripheral. The default assignment
-is showing below.
+is shown below.
 
 .. include:: pinouts.rsti
 
@@ -203,33 +203,33 @@ which is mapped as a hardware revision.
 .. rubric:: :command:`west build -b mini_usb_rp2040`
 
 Use the native USB device port with CDC-ACM as Zephyr console and for the
-shell. Setup QSPI Flash controller to work with 4㎆. Bind GP22 to PIO0
+shell. Set up the QSPI Flash controller to work with 4㎆. Bind GP22 to PIO0
 and drive the on-board digital RGB-LED WS2812 (NeoPixel).
 
 .. rubric:: :command:`west build -b mini_usb_rp2040@4mb`
 
 Use the native USB device port with CDC-ACM as Zephyr console and for the
-shell. Setup QSPI Flash controller to work with 4㎆ – the same as the default
+shell. Set up the QSPI Flash controller to work with 4㎆ – the same as the default
 board configuration ``mini_usb_rp2040``. Bind GP22 to PIO0 and drive the
 on-board digital RGB-LED WS2812 (NeoPixel).
 
 .. rubric:: :command:`west build -b mini_usb_rp2040@16mb`
 
 Use the native USB device port with CDC-ACM as Zephyr console and for the
-shell. Setup QSPI Flash controller to work with 16㎆. Bind GP22 to PIO0
+shell. Set up the QSPI Flash controller to work with 16㎆. Bind GP22 to PIO0
 and drive the on-board digital RGB-LED WS2812 (NeoPixel).
 
 .. rubric:: :command:`west build -b mini_usb_rp2040@chipled`
 
 Use the native USB device port with CDC-ACM as Zephyr console and for the
-shell. Setup QSPI Flash controller to work with 4㎆. Bind GP22 to PWM6 (3A)
+shell. Set up the QSPI Flash controller to work with 4㎆. Bind GP22 to PWM6 (3A)
 and drive the incorrectly equipped on-board chip LED; 0% duty cycle on boot.
 
 Connections and IOs
 ===================
 
 Both the Chinese website about the `Mini USB RP2040`_ and almost all AliExpress
-retailers provide a few information about the board connections. Some of the
+retailers provide little information about the board connections. Some of the
 data they give is pretty sketchy, especially those provided by retailers, which
 keep things to the bare minimum and often mess it up. The content provided here
 is the result of extensive technical evaluation, correction, rectification, and
@@ -240,11 +240,11 @@ supplementation of this publicly available information.
 Laced Grove Signal Interface
 ----------------------------
 
-The |Mini USB RP2040| offers the option of connecting hardware modules via one
-single Qwiic/STEMMA QT (|Grove connectors|). This is provided by a specific
+The |Mini USB RP2040| offers the option of connecting hardware modules via a
+single Qwiic/STEMMA QT connector (see |Grove connectors|). This is provided by a specific
 interface for general signal mapping, the |Laced Grove Signal Interface|.
 
-Following mappings are well known:
+The following mappings are available:
 
 .. zephyr-keep-sorted-start re(^\* \|\w)
 
@@ -259,32 +259,69 @@ Following mappings are well known:
 
    .. group-tab:: GPIO mapping ``grove_gpios``
 
-      This is the **GPIO signal line mapping** from the `RP2040 SOC`_ to the
+      This is the **GPIO signal line mapping** from the `RP2040 SoC`_ to the
       set of |Grove connectors| provided as |Laced Grove Signal Interface|.
 
-      **This list must not be stable!**
+      **This list may not be stable!**
 
       .. include:: grove_gpios.rsti
 
    .. group-tab:: PWM mapping ``grove_pwms``
 
-      The corresponding mapping is always board or SOC specific. In addition
+      The corresponding mapping is always board- or SoC-specific. In addition
       to the **PWM signal line mapping**, the valid references to the PWM
-      function units in the SOC or on the board are therefore also defined
+      function units in the SoC or on the board are therefore also defined
       as **Grove PWM Labels**. The following table reflects the currently
-      supported mapping for :code:`mini_usb_rp2040`, but this list will be
-      growing up with further development and maintenance.
+      supported mapping for :code:`mini_usb_rp2040`, but this list will
+      grow with further development and maintenance.
 
-      **This list must not be complete or stable!**
+      **This list may not be complete or stable!**
 
       .. include:: grove_pwms.rsti
 
    .. zephyr-keep-sorted-stop
 
+.. _mini_usb_rp2040_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d17``
+     - Maker Port
+     - GP17 (SCL)
+     - GP16 (SDA)
+     - GPIO, I2C (I2C0)
+
+The socket can also be addressed by its bus, as ``grove_i2c_socket``.
+
+PWM is not available on the socket yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: mini_usb_rp2040
+   :board: mini_usb_rp2040/rp2040
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
-The `RP2040 <RP2040 SoC_>`_ MCU is configured to use the 12㎒ external crystal
+The `RP2040 <RP2040 SoC_>`_ MCU is configured to use the 12㎒ external crystal,
 with the on-chip PLL generating the 125㎒ system clock. The internal AHB and
 APB units are set up in the same way as the upstream `Raspberry Pi Pico C/C++
 SDK`_ libraries.
@@ -293,7 +330,7 @@ GPIO (PWM) Ports
 ================
 
 The `RP2040 <RP2040 SoC_>`_ MCU has 1 GPIO cell which covers all I/O pads and
-8 PWM function unit each with 2 channels beside a dedicated Timer unit. On
+8 PWM function units, each with 2 channels, besides a dedicated Timer unit. On
 the |Mini USB RP2040|, almost all 16 PWM channels are available on the edge
 connectors, although some channels are occupied by special signals if their
 function is enabled.
@@ -311,16 +348,16 @@ power supply.
 SPI Port
 ========
 
-The `RP2040 <RP2040 SoC_>`_ MCU has 2 SPIs. The serial bus SPI0 is connect to
+The `RP2040 <RP2040 SoC_>`_ MCU has 2 SPIs. The serial bus SPI0 is connected to
 external devices over GP7 (MOSI), GP4 (MISO), GP6 (SCK), and GP5 (CSn) on the
 edge connectors. SPI1 is not available in any default setup.
 
 I2C Port
 ========
 
-The `RP2040 <RP2040 SoC_>`_ MCU has 2 I2Cs. The serial bus I2C0 and I2C1 are
-connect to external devices by default over GP16 (I2C0_SDA), GP17 (I2C0_SCL)
-on the Grove compatible Qwiic/STEMMA QT connector and GP14 (I2C1_SDA),
+The `RP2040 <RP2040 SoC_>`_ MCU has 2 I2Cs. The serial buses I2C0 and I2C1 are
+connected to external devices by default over GP16 (I2C0_SDA) and GP17 (I2C0_SCL)
+on the Grove compatible Qwiic/STEMMA QT connector, and GP14 (I2C1_SDA) and
 GP15 (I2C1_SCL) on the edge connectors. I2C1 is available but disabled in
 any default setup.
 
@@ -329,7 +366,7 @@ Serial Port
 
 The `RP2040 <RP2040 SoC_>`_ MCU has 2 UARTs. One of the UARTs (UART0) is
 connected to external devices over GP0 (TX) and GP1 (RX) on the edge
-connectors. Optional the hardware handshake signals GP2 (CTS) and GP3 (RTS)
+connectors. Optionally, the hardware handshake signals GP2 (CTS) and GP3 (RTS)
 can be used for flow control.
 
 USB Device Port
@@ -338,9 +375,9 @@ USB Device Port
 The `RP2040 <RP2040 SoC_>`_ MCU has a (native) USB device port that can be used
 to communicate with a host PC. See the
 :external+zephyr:zephyr:code-sample-category:`usb` sample applications for more,
-such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample which sets
-up a virtual serial port that echos characters back to the host PC. The
-|Mini USB RP2040| provides the Zephyr console per default on the USB port
+such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample, which sets
+up a virtual serial port that echoes characters back to the host PC. The
+|Mini USB RP2040| provides the Zephyr console by default on the USB port
 as :external+zephyr:ref:`usb_device_cdc_acm`:
 
    .. container:: highlight-console notranslate literal-block
@@ -356,12 +393,12 @@ as :external+zephyr:ref:`usb_device_cdc_acm`:
 Programmable I/O (PIO)
 **********************
 
-The `RP2040 SoC`_ comes with two PIO periherals. These are two simple
+The `RP2040 SoC`_ comes with two PIO peripherals. These are two simple
 co-processors that are designed for I/O operations. The PIOs run a custom
 instruction set, generated from a custom assembly language. PIO programs
 are assembled using :program:`pioasm`, a tool provided by Raspberry Pi.
 Further information can be found in the `Raspberry Pi Pico C/C++ SDK`_
-document, section with title :emphasis:`"Using PIOASM, the PIO Assembler"`.
+document, section titled :emphasis:`"Using PIOASM, the PIO Assembler"`.
 
 Zephyr does not (currently) assemble PIO programs. Rather, they should be
 manually assembled and embedded in source code. An example of how this is done
@@ -404,23 +441,23 @@ storage device:
          Manufacturer: |rpi_VStr|
          SerialNumber: E0C9125B0D9B
 
-The UF2 file should be drag-and-dropped or copied on command line to the
+The UF2 file should be dragged and dropped or copied on the command line to the
 device, which will then flash the board.
 
 RP2040 Boot-ROM
 ---------------
 
-Each `RP2040 SoC`_ ships the `UF2 compatible <UF2 bootloader_>`_ bootloader
-pico-bootrom-rp2040_, a native support in silicon. The full source for the
+Each `RP2040 SoC`_ ships with the `UF2 compatible <UF2 bootloader_>`_ bootloader
+pico-bootrom-rp2040_, supported natively in silicon. The full source for the
 RP2040 bootrom at pico-bootrom-rp2040_ includes versions B0, B1 and B2 of
 the bootrom, which correspond to the same silicon revisions, respectively.
 
 Note that every time you build a program for the RP2040, the Pico SDK selects
-an appropriate second stage bootloader based on what kind of external QSPI
-Flash type the board configuration you are building for was giving. There
+an appropriate second stage bootloader based on the external QSPI Flash type
+given by the board configuration you are building for. There
 are |several versions of boot2|_ for different flash chips, and each one is
-exactly 256 bytes of code which is put right at the start of the eventual
-program binary. On Zephyr the :code:`boot2` versions are part of the
+exactly 256 bytes of code, which is put right at the start of the eventual
+program binary. In Zephyr, the :code:`boot2` versions are part of the
 `Raspberry Pi Pico HAL`_ module. Possible selections:
 
 :|CONFIG_RP2_FLASH_AT25SF128A|: |boot2_at25sf128a.S|_
@@ -429,16 +466,16 @@ program binary. On Zephyr the :code:`boot2` versions are part of the
 :|CONFIG_RP2_FLASH_W25Q080|: |boot2_w25q080.S|_
 :|CONFIG_RP2_FLASH_W25X10CL|: |boot2_w25x10cl.S|_
 
-The board set this option to |CONFIG_RP2_FLASH_W25Q080|.
+The board sets this option to |CONFIG_RP2_FLASH_W25Q080|.
 
-Further information can be found in the `RP2040 Datasheet`_, sections with
-title :emphasis:`"Bootrom"` and :emphasis:`"Processor Controlled Boot Sequence"`
-or Brian Starkey's Blog article `Pico serial bootloader`_
+Further information can be found in the `RP2040 Datasheet`_, sections
+titled :emphasis:`"Bootrom"` and :emphasis:`"Processor Controlled Boot Sequence"`
+or Brian Starkey's blog article `Pico serial bootloader`_.
 
 Debugging
 =========
 
-The board does not provide any SWD connector, thus debugging software
+The board does not provide any SWD connector, so debugging software
 is not possible.
 
 Basic Samples

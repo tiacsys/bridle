@@ -128,8 +128,8 @@ Use the native USB device port with CDC-ACM as Zephyr console and for the shell.
 User LED
 ========
 
-The |bridle:board:coffeecaller_nrf52| board feature four white LEDs for user
-purposes at GPIO port 1. The LEDs are all low active.
+The |bridle:board:coffeecaller_nrf52| board features four white LEDs for user
+purposes at GPIO port 1. The LEDs are all active low.
 
 * LD1 (white) @ :strong:`P1.06`
   |CRT| :dts:`aliases { led0 = &ld1; };`
@@ -143,7 +143,7 @@ purposes at GPIO port 1. The LEDs are all low active.
 User RGB LED
 ============
 
-The |bridle:board:coffeecaller_nrf52| board feature four RGB LEDs for user
+The |bridle:board:coffeecaller_nrf52| board features four RGB LEDs for user
 purposes in strip (serial) interconnection at GPIO port 0 line 26.
 
 * WS2812 Strip @ :strong:`P0.26`
@@ -152,9 +152,9 @@ purposes in strip (serial) interconnection at GPIO port 0 line 26.
 User Button
 ===========
 
-The |bridle:board:coffeecaller_nrf52| board feature one tactile push button
-for boot select purpose at GPIO port 0 line 4 and four further push buttons
-for user purposes at GPIO port 0 and 1. The push button are all low active.
+The |bridle:board:coffeecaller_nrf52| board features one tactile push button
+for boot selection at GPIO port 0 line 4 and four further push buttons
+for user purposes at GPIO port 0 and 1. The push buttons are all active low.
 
 * BUTTON0 (big) @ :strong:`P0.04`
   |CRT| :dts:`aliases { sw0 = &button0; mcuboot-button0 = &button0; };`
@@ -171,16 +171,16 @@ for user purposes at GPIO port 0 and 1. The push button are all low active.
 User PWM Buzzer and Servo Motors
 ================================
 
-The |bridle:board:coffeecaller_nrf52| board feature two independent PWM
-function units with 4 channels each. The PWM0 channel 0 will be used for
-the on-board passive magnetic buzzer and PWM1 channel 0 to 3 are reserved
+The |bridle:board:coffeecaller_nrf52| board features two independent PWM
+function units with 4 channels each. PWM0 channel 0 is used for
+the on-board passive magnetic buzzer, and PWM1 channels 0 to 3 are reserved
 for driving servo motors.
 
 Serial Port
 ===========
 
-The |bridle:board:coffeecaller_nrf52| board feature one two wire UART
-(RxD/TxD) at USART0 acassible on the *free pin header* with the default
+The |bridle:board:coffeecaller_nrf52| board features one two-wire UART
+(RxD/TxD) at UART0, accessible on the *free pin header* with the default
 settings of 115200/8N1 without any flow control (no XON/XOFF, no RTS/CTS).
 
 * TxD @ :strong:`P0.06`
@@ -194,8 +194,8 @@ device port that can be used to communicate with a host PC. See the
 :external+zephyr:zephyr:code-sample-category:`usb`
 sample applications for more, such as the
 :external+zephyr:zephyr:code-sample:`usb-cdc-acm`
-sample which sets up a virtual serial port that echos characters back to the
-host PC. This board provide the Zephyr console per default on the USB port
+sample, which sets up a virtual serial port that echoes characters back to the
+host PC. This board provides the Zephyr console by default on the USB port
 as :external+zephyr:ref:`usb_device_cdc_acm`:
 
    .. container:: highlight-console notranslate literal-block
@@ -220,7 +220,7 @@ Pins can be configured in the board pinctrl file (
 **chapter 7** *Hardware and Layout*. In the **table 7.1.1** *aQFN73 ball
 assignments* select the pins marked *General purpose I/O*. Note that pins
 marked as *low frequency I/O only* can only be used in under-10㎑
-applications. They are not suitable for 115200 speed of UART.
+applications. They are not suitable for a UART speed of 115200 baud.
 
 .. _coffeecaller_nrf52_grove_if:
 
@@ -228,11 +228,11 @@ Laced Grove Signal Interface
 ----------------------------
 
 The |bridle:board:coffeecaller_nrf52| board offers the option of connecting
-hardware modules via one single Qwiic/STEMMA QT (|Grove connectors|). This is
+hardware modules via a single Qwiic/STEMMA QT connector (see |Grove connectors|). This is
 provided by a specific interface for general signal mapping, the
 |Laced Grove Signal Interface|.
 
-Following mappings are well known:
+The following mappings are available:
 
 .. zephyr-keep-sorted-start re(^\* \|\w)
 
@@ -250,29 +250,70 @@ Following mappings are well known:
       This is the **GPIO signal line mapping** from the nRF52840_ to the
       set of |Grove connectors| provided as |Laced Grove Signal Interface|.
 
-      **This list must not be stable!**
+      **This list may not be stable!**
 
       .. include:: grove_gpios.rsti
 
    .. group-tab:: PWM mapping ``grove_pwms``
 
-      The corresponding mapping is always board or SOC specific. In addition
+      The corresponding mapping is always board- or SoC-specific. In addition
       to the **PWM signal line mapping**, the valid references to the PWM
-      function units in the SOC or on the board are therefore also defined
+      function units in the SoC or on the board are therefore also defined
       as **Grove PWM Labels**. The following table reflects the currently
       supported mapping for :code:`coffeecaller_nrf52`, but this list will
-      be growing up with further development and maintenance.
+      grow with further development and maintenance.
 
-      **This list must not be complete or stable!**
+      **This list may not be complete or stable!**
 
       .. include:: grove_pwms.rsti
 
    .. zephyr-keep-sorted-stop
 
+.. _coffeecaller_nrf52_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d17``
+     - Qwiic connector
+     - P0.24 (SCL)
+     - P0.20 (SDA)
+     - GPIO, I2C (I2C0)
+
+The socket can also be addressed by its bus, as ``grove_i2c_socket``.
+
+The on-board temperature and humidity sensor is on the same bus, at address
+``0x46``. An I2C module needs another address. If a module uses the pins as GPIO,
+like the LED in the example below, the sensor cannot be used at the same time.
+
+PWM is not available on the socket yet.
+
+For example, to build for a Grove LED on ``grove_d17``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: coffeecaller_nrf52
+   :board: coffeecaller_nrf52/nrf52840
+   :gen-args: -DRIG=grove_led:socket=grove_d17
+   :west-args: -p
+   :goals: build
+   :compact:
+
 Programming and Debugging
 *************************
 
-The |bridle:board:coffeecaller_nrf52| board features an
+The |bridle:board:coffeecaller_nrf52| board features a
 `UF2 based bootloader <TiaC CoffeeCaller nRF52 UF2 bootloader_>`_
 to program the application by copying the :file:`build/zephyr/zephyr.uf2` file
 to the mounted mass storage device :file:`TiaCCoffee`. If the board is powered
@@ -291,18 +332,18 @@ on the host as a mass storage device:
 
 .. tip::
 
-   When ever you need to restore this original bootloader you should read
-   and following the directions in `Building and flashing the CoffeeCaller
+   Whenever you need to restore this original bootloader, you should read
+   and follow the directions in `Building and flashing the CoffeeCaller
    bootloader`_.
    There is also a backup copy of the original bootloader together with
-   a ready to use SEGGER JFlash control file inside the Bridel project:
+   a ready-to-use SEGGER J-Flash control file inside the Bridle project:
 
       * :bridle_file:`boards/tiac/coffeecaller/doc/bootloader/nrf52840_0.9.2-17-gbdac0b2_s140_7.3.0.hex`
       * :bridle_file:`boards/tiac/coffeecaller/doc/bootloader/nrf52840_0.9.2-17-gbdac0b2_s140_7.3.0.jflash`
 
-There is also a SWD header (SWD1) on board which have to be used with tools
-like SEGGER JLink for bootloader restore, for programming, or direct
-programming and debugging.
+There is also an SWD header (SWD1) on the board, which has to be used with tools
+like SEGGER J-Link to restore the bootloader or for direct programming and
+debugging.
 
 Flashing
 ========
@@ -310,7 +351,7 @@ Flashing
 Using UF2
 ---------
 
-The UF2 file should be copied on command line or drag-and-dropped via UI file
+The UF2 file should be copied on the command line or dragged and dropped in a file
 manager to this new mass storage device, which will flash the board.
 
 Here is an example for the :external+zephyr:zephyr:code-sample:`hello_world`
@@ -353,7 +394,7 @@ Debugging
 =========
 
 The SWD interface can be used to debug the board. To achieve this, you can
-either use SEGGER JLink, OpenOCD or PyOCD and follow the instruction in
+either use SEGGER J-Link, OpenOCD or PyOCD, and follow the instructions in
 :external+zephyr:ref:`Building, Flashing and Debugging <west-debugging>`.
 
 You can debug an application in the usual way. Here is an example for

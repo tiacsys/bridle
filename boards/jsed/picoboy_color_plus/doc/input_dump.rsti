@@ -1,5 +1,6 @@
-Print the input events related to the five on-board joystick keys using
-the :external+zephyr:ref:`Input subsystem API <input>`. That are:
+Print the input events related to the two on-board buttons and the five
+joystick keys using the
+:external+zephyr:ref:`Input subsystem API <input>`. These are:
 
 | :hwftlbl-btn:`BACK` : :dts:`zephyr,code = <INPUT_KEY_BACK>;`
 | :hwftlbl-btn:`FORWARD` : :dts:`zephyr,code = <INPUT_KEY_FORWARD>;`

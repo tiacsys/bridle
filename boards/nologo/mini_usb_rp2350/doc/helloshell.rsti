@@ -377,7 +377,7 @@ See also Bridle sample: :ref:`helloshell-sample`.
    .. admonition:: Information about the on-chip GPIO
       :class: note dropdown
 
-      Get an overview of aviliable signale names:
+      Get an overview of available signal names:
 
       .. container:: highlight highlight-console notranslate
 

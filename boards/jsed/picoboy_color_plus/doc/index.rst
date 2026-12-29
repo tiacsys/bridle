@@ -4,8 +4,8 @@ PicoBoy Color Plus (PBC+)
 #########################
 
 The **PicoBoy Color Plus (PBC+)**, based on the new `RP2350 SoC`_ by Raspberry
-Pi Ltd., is a new extended and in some points optimized version of the *PicoBoy
-Color*. The computing and memory performance has been significantly increased
+Pi Ltd., is an extended and in some respects optimized version of the *PicoBoy
+Color*. The computing and memory performance has been significantly increased,
 and missing functions have been added.
 
 Board Overview
@@ -28,15 +28,15 @@ The peripherals of the `RP2350 SoC`_ can be routed to various pins on the board.
 The configuration of these routes can be modified through
 :external+zephyr:ref:`DTS <devicetree>`. Please refer to the datasheet to see
 the possible routings for each peripheral. The default assignments for the
-on-board wiring is defined below. There is an additional edge connector and
-there are solder pads with additional signals routed to outside of the board.
+on-board wiring are defined below. There is an additional edge connector and
+there are solder pads with additional signals routed to the outside of the board.
 
 .. include:: pinouts.rsti
 
 Supported Features
 ******************
 
-Similar to the |zephyr:board:rpi_pico| the board configuration supports the
+Similar to the |zephyr:board:rpi_pico2|, the board configuration supports the
 following hardware features:
 
 .. list-table:: Hardware Features Supported by Zephyr
@@ -158,7 +158,7 @@ configuration can be found in the following Kconfig file:
 Board Configurations
 ====================
 
-The board can be configured only for the following different use cases.
+The board can only be configured for the following different use cases.
 
 .. rubric:: :command:`west build -b picoboy_color_plus/rp2350a/hazard3_0`
 
@@ -179,10 +179,49 @@ The `PicoBoy Color Plus <PicoBoy Color Plus Details_>`_ website has detailed
 information about board connections. Download the different datasheets there
 or as linked above on the positions for more details.
 
+.. _picoboy_color_plus_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_i2c_socket``
+     - Maker Port
+     - GP21 (SCL)
+     - GP20 (SDA)
+     - GPIO, I2C (I2C0)
+
+The on-board acceleration sensor is on the same bus, at address ``0x18``. An
+I2C module needs another address. If a module uses the pins as GPIO, like the LED
+in the example below, the acceleration sensor cannot be used at the same time.
+
+PWM is not available on the socket yet.
+
+For example, to build for a Grove LED on ``grove_i2c_socket``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: picoboy_color_plus
+   :board: picoboy_color_plus/rp2350a/m33_0
+   :gen-args: -DRIG=grove_led:socket=grove_i2c_socket
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
-The `RP2350 <RP2350 SoC_>`_ MCU is configured to use the 12㎒ external crystal
+The `RP2350 <RP2350 SoC_>`_ MCU is configured to use the 12㎒ external crystal,
 with the on-chip PLL generating the 150㎒ system clock. The internal AHB and
 APB units are set up in the same way as the upstream `Raspberry Pi Pico C/C++
 SDK`_ libraries.
@@ -191,7 +230,7 @@ GPIO (PWM) Ports
 ================
 
 The `RP2350 <RP2350 SoC_>`_ MCU has 1 GPIO cell which covers all I/O pads and
-12 PWM function unit each with 2 channels beside a dedicated Timer unit. Only
+12 PWM function units, each with 2 channels, besides a dedicated Timer unit. Only
 5 PWM channels are available, for the LCD backlight, the three user LEDs and
 the passive magnetic speaker.
 
@@ -200,8 +239,8 @@ ADC/TS Ports
 
 The `RP2350 <RP2350 SoC_>`_ MCU has 1 ADC with 4 channels and an additional
 fifth channel for the on-chip temperature sensor (TS). The ADC channels 0-2
-are not available for any on-board function on and may be completely unusable.
-ADC channel 3 will be used for internal on-board voltage monitoring.
+are not available for any on-board function and may be completely unusable.
+ADC channel 3 is used for internal on-board voltage monitoring.
 
 The external voltage reference ADC_VREF is directly connected to the 3.3V
 power supply.
@@ -209,20 +248,20 @@ power supply.
 SPI Port
 ========
 
-The `RP2350 <RP2350 SoC_>`_ MCU has 2 SPIs. The serial bus SPI0 is connect to
+The `RP2350 <RP2350 SoC_>`_ MCU has 2 SPIs. The serial bus SPI0 is connected to
 the on-board LCD over GP19 (MOSI), GP16 (MISO), GP18 (SCK), and GP17 (CSn),
-but only MOSI and SCK is used for write-only communication. The display
-chip-select signal will driven as simple GPIO by GP10 and the display itself
+but only MOSI and SCK are used for write-only communication. The display
+chip-select signal is driven as a simple GPIO by GP10, and the display itself
 does not provide any data out signal (MISO).
 
-The serial bus SPI1 will be used internaly to drive the on-board RGB LED over
+The serial bus SPI1 is used internally to drive the on-board RGB LED over
 a one-wire digital signal on GP11 (MOSI).
 
 I2C Port
 ========
 
-The `RP2350 <RP2350 SoC_>`_ MCU has 2 I2Cs. The serial bus I2C0 is connect to
-the on-board acceleration sensor over GP20 (I2C0_SDA), GP21 (I2C0_SCL). I2C1 is
+The `RP2350 <RP2350 SoC_>`_ MCU has 2 I2Cs. The serial bus I2C0 is connected to
+the on-board acceleration sensor over GP20 (I2C0_SDA) and GP21 (I2C0_SCL). I2C1 is
 not available in any default setup.
 
 .. image:: img/solderpads-i2c.jpg
@@ -230,7 +269,7 @@ not available in any default setup.
    :alt: PicoBoy Color Plus I2C Port
 
 The board also provides the I2C0 serial bus with the same pin assignment for
-external sensors via a Maker Port as a Qwiic / STEMMA QT connector. On the
+external sensors via the Maker Port, a Qwiic / STEMMA QT connector. On the
 solder pads, however, the I2C0 is optionally accessible with GP16 (SDA) and
 GP17 (SCL).
 
@@ -245,8 +284,8 @@ The `RP2350 <RP2350 SoC_>`_ MCU has 2 UARTs.
    :align: right
    :alt: PicoBoy Color Plus UART Port
 
-The serial port UART0 is connect to the on-board solder pads over
-GP16 (UART0_TX), GP17 (UART0_RX). UART1 would be optional available
+The serial port UART0 is connected to the on-board solder pads over
+GP16 (UART0_TX) and GP17 (UART0_RX). UART1 is optionally available
 on the Maker Port (Qwiic / STEMMA QT connector). The UART port cannot
 be used at the same time as the I2C port on the solder pads. Both share
 the required lines on GP16 and GP17.
@@ -259,9 +298,9 @@ USB Device Port
 The `RP2350 <RP2350 SoC_>`_ MCU has a (native) USB device port that can be used
 to communicate with a host PC. See the
 :external+zephyr:zephyr:code-sample-category:`usb` sample applications for more,
-such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample which sets
-up a virtual serial port that echos characters back to the host PC. The board
-provides the Zephyr console per default on the USB port as
+such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample, which sets
+up a virtual serial port that echoes characters back to the host PC. The board
+provides the Zephyr console by default on the USB port as
 :external+zephyr:ref:`usb_device_cdc_acm`:
 
    .. container:: highlight-console notranslate literal-block
@@ -277,12 +316,12 @@ provides the Zephyr console per default on the USB port as
 Programmable I/O (PIO)
 **********************
 
-The `RP2350 SoC`_ comes with three PIO periherals. These are two simple
+The `RP2350 SoC`_ comes with three PIO peripherals. These are simple
 co-processors that are designed for I/O operations. The PIOs run a custom
 instruction set, generated from a custom assembly language. PIO programs
 are assembled using :program:`pioasm`, a tool provided by Raspberry Pi.
 Further information can be found in the `Raspberry Pi Pico C/C++ SDK`_
-document, section with title :emphasis:`"Using PIOASM, the PIO Assembler"`.
+document, section titled :emphasis:`"Using PIOASM, the PIO Assembler"`.
 
 Zephyr does not (currently) assemble PIO programs. Rather, they should be
 manually assembled and embedded in source code. An example of how this is done
@@ -315,27 +354,27 @@ storage device:
          Manufacturer: |rpi_VStr|
          SerialNumber: E9DB4B801D503140
 
-The UF2 file should be drag-and-dropped or copied on command line to the
+The UF2 file should be dragged and dropped or copied on the command line to the
 device, which will then flash the board.
 
 RP2350 Boot-ROM
 ---------------
 
-Each `RP2350 SoC`_ ships the `UF2 compatible <UF2 bootloader_>`_ bootloader
-pico-bootrom-rp2350_, a native support in silicon. The full source for the
+Each `RP2350 SoC`_ ships with the `UF2 compatible <UF2 bootloader_>`_ bootloader
+pico-bootrom-rp2350_, supported natively in silicon. The full source for the
 RP2350 bootrom at pico-bootrom-rp2350_ includes versions A2, A3 and A4 of
 the bootrom, which correspond to the same silicon revisions, respectively.
 
 Note that every time you build a program for the RP2350, the Pico SDK selects
 and creates an appropriate image definition and/or partition table block with
 attributes and precedes it in the firmware. Further information can be found
-in the `RP2350 Datasheet`_, sections with title :emphasis:`"Bootrom"` and
+in the `RP2350 Datasheet`_, sections titled :emphasis:`"Bootrom"` and
 :emphasis:`"Processor Controlled Boot Sequence"`.
 
 Debugging
 =========
 
-The board does not provide any SWD connector, thus debugging software
+The board does not provide any SWD connector, so debugging software
 is not possible.
 
 Basic Samples
@@ -410,7 +449,7 @@ Grove Module Samples
 ********************
 
 The following examples require the Qwiic / STEMMA QT connection (Maker Port) and
-can therefore only be built and executed for and on the |PicoBoy Color Plus|.
+can therefore only be built for and executed on the |PicoBoy Color Plus|.
 
 Sensor access to Grove BMP280 (Qwiic signals as I2C)
 ====================================================

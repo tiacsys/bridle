@@ -1,0 +1,26 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * PicoBoy Color Plus "socket,grove" node for the Maker Port.
+ *
+ * It exists alongside the "seeed,grove-connector" node, which stays
+ * unchanged. Included at the end of picoboy_color_plus.dtsi, after the
+ * board has configured &i2c0.
+ *
+ * No PWM: rigc cannot select the pin control for it.
+ */
+
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	grove_i2c_socket: connector_grove_i2c {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &gpio0 21 0>,	/* SCL */
+			   <GROVE_SIG1 0 &gpio0 20 0>;	/* SDA */
+		socket,i2c = <&i2c0>;
+	};
+};

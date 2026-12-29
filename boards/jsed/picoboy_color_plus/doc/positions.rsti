@@ -15,19 +15,19 @@
              Front side:
 
              1. | :strong:`ST7789V`
-                | 1.69-inch 240×280 pixels 65K colorful IPS LCD
+                | 1.69-inch 240×280 pixel 65K colorful IPS LCD
              #. | :strong:`User joystick`
                 | UP, DOWN, LEFT, RIGHT, ENTER
              #. | :strong:`User keys`
                 | momentary push buttons
              #. | :strong:`LED monochrome`
-                | user LEDs for diagnostic (not power indicator)
+                | user LEDs for diagnostics (not power indicator)
              #. | :strong:`SK6805-EC14` :emphasis:`(WS2812B)`
                 | RGB LED
              #. | :strong:`Magnetic Speaker`
                 | 3.0Vo-p (2.0~4.0V) @ 4,000㎐ with ≫65㏈A
              #. | :strong:`Maker Port`
-                | Qwiic / STEMMA QT compatiple connector and pinout
+                | Qwiic / STEMMA QT compatible connector and pinout
                   with conversion cable to Grove connector
                   supports **I2C0** (default), UART1, GPIO/PWM
              #. | :strong:`Solder Pads`
@@ -39,7 +39,7 @@
 
              1. :strong:`RP2350A`
              #. | :strong:`USB Type-C connector`
-                | Supports USB1.1 hosts and slave devices
+                | Supports USB1.1 hosts and devices
              #. | :strong:`Power Supply Switch`
              #. | :strong:`RESET and BOOT button`
                 | press it when resetting to enter download mode
