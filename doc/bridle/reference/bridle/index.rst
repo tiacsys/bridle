@@ -8,6 +8,16 @@ The Bridle services lies at the heart of every Bridle application. It provides
 including device drivers, script languages, and application-specific code,
 uses Bridle's features to create a complete application.
 
+Reins
+*****
+
+A small GUI environment.
+
+.. toctree::
+   :maxdepth: 1
+
+   reins/index.rst
+
 Other
 *****
 

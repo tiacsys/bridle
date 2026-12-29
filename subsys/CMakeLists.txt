@@ -3,5 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # zephyr-keep-sorted-start
+add_subdirectory_ifdef(CONFIG_REINS reins)
 add_subdirectory_ifdef(CONFIG_SHELL shell)
 # zephyr-keep-sorted-stop

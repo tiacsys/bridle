@@ -88,6 +88,7 @@ system (RTOS), which is built for **connected low power products** and
    getting_started
    user_guides
    rigs4zephyr
+   reins
    examples
    boards/index
    snippets/index
