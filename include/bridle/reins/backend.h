@@ -56,6 +56,11 @@ struct reins_element {
 	const char *id;
 	/** Text, or NULL if there is none. Only valid in the callback. */
 	const char *text;
+	/**
+	 * Second text, for example the value of a list row, or NULL if there is none.
+	 * Only valid in the callback.
+	 */
+	const char *detail;
 	/** Current value, 0 or 1 for a switch */
 	int32_t value;
 	/** The user can operate it */

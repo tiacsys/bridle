@@ -186,7 +186,7 @@ static int main_open(struct reins_page_context *ctx)
 	reins_lvgl_set_id(hot, "hotter");
 
 	lv_bar_set_range(page->bar, 0, HEATER_TARGET_MAX);
-	lv_obj_set_size(page->bar, 260, 12);
+	lv_obj_set_size(page->bar, LV_PCT(80), 12);
 	lv_obj_align(page->bar, LV_ALIGN_CENTER, 0, -8);
 	lv_obj_align(cold, LV_ALIGN_BOTTOM_LEFT, 20, -28);
 	lv_obj_align(timer, LV_ALIGN_BOTTOM_MID, 0, -28);
@@ -252,7 +252,7 @@ static int timer_open(struct reins_page_context *ctx)
 	reins_lvgl_set_id(slider, "baking-time-control");
 
 	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
-	lv_obj_set_width(slider, 240);
+	lv_obj_set_width(slider, LV_PCT(80));
 	lv_slider_set_range(slider, 1, MAX_MINUTES);
 	lv_slider_set_value(slider, page->oven->minutes, LV_ANIM_OFF);
 	lv_obj_center(slider);

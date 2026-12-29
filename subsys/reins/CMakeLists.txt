@@ -9,6 +9,7 @@ zephyr_library_sources(
   reins_registry.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_INPUT reins_input.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_CAPTURE reins_capture.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
@@ -25,9 +26,15 @@ if(CONFIG_REINS_SHELL AND CONFIG_NATIVE_LIBRARY)
   configure_file(${BRIDLE_ROBOT_DIR}/reins.resource.in ${CMAKE_BINARY_DIR}/reins.resource @ONLY)
 endif()
 
+# zephyr-keep-sorted-start
+add_subdirectory_ifdef(CONFIG_BUCKLES buckles)
 add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)
+# zephyr-keep-sorted-stop
 
 zephyr_linker_sources(SECTIONS sections-rom.ld)
+
+# Apps have libraries of their own, so they come last.
+add_subdirectory_ifdef(CONFIG_REINS_APP_LAUNCHER apps/launcher)
 
 # zephyr-keep-sorted-start
 zephyr_iterable_section(NAME reins_action KVMA RAM_REGION GROUP RODATA_REGION)

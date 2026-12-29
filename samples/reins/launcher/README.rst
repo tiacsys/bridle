@@ -1,0 +1,95 @@
+.. _reins-launcher-sample:
+
+Launcher with two apps
+######################
+
+Start small apps from a list and return to it, with keys or only with touch, made with :ref:`reins`.
+
+Overview
+********
+
+If :ref:`reins` is new to you, start with its :ref:`tutorials <reins_tutorials>`.
+
+The device starts with the :term:`launcher`.
+It comes with Reins, and shows the two apps of this sample:
+
+* :bridle_file:`samples/reins/launcher/src/lamp.c` has a list of settings on its main page.
+  One of them changes at once, and the other two open a page.
+  The app only remembers the settings, there is no real lamp.
+* :bridle_file:`samples/reins/launcher/src/about.c` shows some information about the device.
+
+The apps do not know the launcher.
+They only say in which order they want to appear, see :ref:`reins_show_in_launcher`.
+
+Each page uses a :term:`layout`:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Layout
+     - Pages
+   * - list
+     - ``lamp/main``, ``lamp/color``
+   * - content with actions
+     - ``lamp/brightness``, ``about/main``
+   * - plain
+     - ``about/license``
+
+Requirements
+************
+
+A PC with SDL2, see :ref:`snippet-reins-sim`.
+
+Building and Running
+********************
+
+With keys
+=========
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/launcher
+
+A window opens.
+Use the left mouse button as the finger on the touch panel, or the arrow keys, :kbd:`Enter` and :kbd:`Esc`.
+:ref:`snippet-reins-sim` lists all keys.
+Press :kbd:`Ctrl+C` in the terminal to stop.
+
+With touch only
+===============
+
+This is a smaller device with 240 x 240 pixels and without any key.
+The snippet is missing on purpose, because it adds the keys:
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -t run bridle/samples/reins/launcher -- \
+          -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y
+
+Now all pages except for the launcher have a button with an arrow at the bottom, which leads back.
+The code of the apps is the same.
+
+.. rubric:: Sample Output
+
+The user switches the lamp on, selects another color and returns to the launcher:
+
+.. code-block:: none
+
+   <inf> reins_lvgl: LVGL backend initialized, display sdl_dc, 320 x 240
+   <inf> reins: Started: launcher/main
+   <inf> reins: Open: lamp/main
+   <inf> reins: Action next
+   <inf> reins: Action select
+   <inf> lamp: The lamp is on
+   <inf> reins: Action next
+   <inf> reins: Action next
+   <inf> reins: Action select
+   <inf> reins: Open: lamp/color
+   <inf> reins: Action next
+   <inf> reins: Action next
+   <inf> reins: Action next
+   <inf> reins: Action select
+   <inf> lamp: Color green
+   <inf> reins: Back: lamp/main
+   <inf> reins: Action home
+   <inf> reins: Home: launcher/main

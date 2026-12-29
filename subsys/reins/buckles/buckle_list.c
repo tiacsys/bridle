@@ -1,0 +1,166 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <errno.h>
+#include <string.h>
+
+#include <zephyr/logging/log.h>
+
+#include <lvgl.h>
+
+#include <bridle/reins/backends/lvgl.h>
+#include <bridle/reins/buckles/list.h>
+#include <bridle/reins/navigation.h>
+
+#include "buckles_internal.h"
+
+LOG_MODULE_DECLARE(buckles, CONFIG_BUCKLES_LOG_LEVEL);
+
+/* Width of most icons, in pixels */
+#define ICON_SIZE 24
+
+/* What a row consists of, in this order: icon (optional), title, value (optional) */
+
+static void open_page(lv_event_t *event)
+{
+	const char *page = lv_event_get_user_data(event);
+	int ret = reins_open(page, NULL, 0);
+
+	if (ret != 0) {
+		LOG_ERR("The row does not open %s (%d)", page, ret);
+	}
+}
+
+static lv_obj_t *find_value(const lv_obj_t *row)
+{
+	bool has_icon = lv_obj_check_type(lv_obj_get_child(row, 0), &lv_image_class);
+
+	return lv_obj_get_child(row, has_icon ? 2 : 1);
+}
+
+static lv_obj_t *add_value(lv_obj_t *row, const char *text)
+{
+	lv_obj_t *value = buckles_line(row, text);
+
+	if (value != NULL) {
+		/* Leave at least half of the row for the title. */
+		lv_obj_set_style_max_width(value, LV_PCT(50), 0);
+		lv_obj_set_style_text_color(value, reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED),
+					    0);
+	}
+
+	return value;
+}
+
+static bool add_content(lv_obj_t *obj, const struct buckle_row *row)
+{
+	lv_obj_t *title;
+
+	if (row->icon != NULL) {
+		lv_obj_t *icon = lv_image_create(obj);
+
+		if (icon == NULL) {
+			return false;
+		}
+		lv_image_set_src(icon, row->icon);
+		/* Symbols have different widths, but the titles should start at the same place. */
+		lv_obj_set_style_min_width(icon, ICON_SIZE, 0);
+	}
+
+	title = buckles_line(obj, row->title);
+	if (title == NULL) {
+		return false;
+	}
+	lv_obj_set_flex_grow(title, 1);
+
+	if (row->value != NULL && add_value(obj, row->value) == NULL) {
+		return false;
+	}
+	if (row->page != NULL &&
+	    lv_obj_add_event_cb(obj, open_page, LV_EVENT_CLICKED, (void *)row->page) == NULL) {
+		return false;
+	}
+
+	return row->clicked == NULL ||
+	       lv_obj_add_event_cb(obj, row->clicked, LV_EVENT_CLICKED, row->user_data) != NULL;
+}
+
+lv_obj_t *buckle_list_create(lv_obj_t *parent, const char *id)
+{
+	lv_obj_t *list = buckles_container(parent, id);
+
+	if (list == NULL) {
+		return NULL;
+	}
+
+	lv_obj_set_size(list, LV_PCT(100), LV_PCT(100));
+	lv_obj_set_style_pad_all(list, BUCKLES_GAP, 0);
+	lv_obj_set_style_pad_row(list, BUCKLES_GAP, 0);
+	lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_scroll_dir(list, LV_DIR_VER);
+
+	return list;
+}
+
+lv_obj_t *buckle_list_add(lv_obj_t *list, const struct buckle_row *row)
+{
+	size_t texts = strlen(row->title) + (row->value != NULL ? strlen(row->value) : 0);
+	lv_obj_t *obj;
+
+	if (!buckles_has_memory(BUCKLES_PART_SIZE + texts)) {
+		return NULL;
+	}
+
+	obj = lv_button_create(list);
+	if (obj == NULL) {
+		return NULL;
+	}
+
+	lv_obj_set_size(obj, LV_PCT(100), BUCKLES_TOUCH_SIZE);
+	lv_obj_set_flex_flow(obj, LV_FLEX_FLOW_ROW);
+	lv_obj_set_flex_align(obj, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_style_pad_hor(obj, 12, 0);
+	lv_obj_set_style_pad_ver(obj, 0, 0);
+	lv_obj_set_style_pad_column(obj, 12, 0);
+	/* A row is a button, but it should not stand out like one. */
+	lv_obj_set_style_bg_color(obj, reins_lvgl_color(REINS_LVGL_COLOR_SURFACE), 0);
+	lv_obj_set_style_text_color(obj, reins_lvgl_color(REINS_LVGL_COLOR_TEXT), 0);
+	lv_obj_set_style_shadow_width(obj, 0, 0);
+	reins_lvgl_set_id(obj, row->id);
+
+	if (!add_content(obj, row)) {
+		lv_obj_delete(obj);
+		return NULL;
+	}
+
+	return obj;
+}
+
+int buckle_list_set_value(lv_obj_t *row, const char *value)
+{
+	lv_obj_t *label = find_value(row);
+
+	if (value == NULL) {
+		if (label != NULL) {
+			lv_obj_delete(label);
+		}
+		return 0;
+	}
+
+	if (label == NULL) {
+		if (!buckles_has_memory(BUCKLES_PART_SIZE + strlen(value))) {
+			return -ENOMEM;
+		}
+		return add_value(row, value) != NULL ? 0 : -ENOMEM;
+	}
+
+	/* LVGL would delete the old text first. */
+	if (!buckles_has_memory(strlen(value) + 1)) {
+		return -ENOMEM;
+	}
+	lv_label_set_text(label, value);
+
+	return 0;
+}

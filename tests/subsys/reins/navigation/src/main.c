@@ -45,6 +45,7 @@ static const char *open_target;
 static reins_action_t handled_action;
 
 static int last_arg;
+static int last_depth;
 static bool state_was_zero;
 
 REINS_TEXT_DEFINE(yard_title, "Yard");
@@ -64,6 +65,7 @@ static int page_open(struct reins_page_context *ctx)
 		*touched = 1;
 	}
 	yard->visits++;
+	last_depth = ctx->depth;
 	last_arg = ctx->args != NULL ? *(const int *)ctx->args : -1;
 
 	if (failures > 0 && matches(ctx, failing_page)) {
@@ -286,6 +288,75 @@ ZTEST(reins_navigation, test_full_back_stack)
 		back();
 		check_visible(expected[i]);
 	}
+}
+
+/**
+ * @brief Verify that a page knows how many steps it is away from the home page.
+ *
+ * @details
+ * The layouts decide with this number whether a page needs a button that leads back. Three
+ * pages fit on the back stack of this test.
+ *
+ * Arrange:
+ * - The home page "yard/gate" is open.
+ *
+ * Act:
+ * - Open five other pages, one after the other.
+ * - Go back until the home page is open.
+ * - Replace the home page, and then the page that has replaced it.
+ * - Open a page, and let the next one fail to open while the old one is already closed.
+ * - Open the home page with an argument, which makes it a normal page.
+ *
+ * Assert:
+ * - With each opened page the number grows by one. It stays at 4 when the back stack is full.
+ * - On the way back it counts down to 1, and is 0 on the home page.
+ * - It is 1 for a page that has replaced the home page or a page next to it.
+ * - The page that opens again after the failure has the same number as before.
+ * - It is 1 for the home page with an argument.
+ *
+ * @see reins_page_context::depth
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_depth)
+{
+	static const char *const names[] = {"yard/a", "yard/b", "yard/c", "yard/d", "yard/e"};
+	static const int forward[] = {1, 2, 3, 4, 4};
+	static const int backward[] = {3, 2, 1, 0};
+	int arg = 1;
+
+	ARRAY_FOR_EACH(names, i) {
+		open_page(names[i]);
+		zassert_equal(last_depth, forward[i], "%d for %s", last_depth, names[i]);
+	}
+	ARRAY_FOR_EACH(backward, i) {
+		back();
+		zassert_equal(last_depth, backward[i], "%d after %d steps", last_depth, (int)i + 1);
+	}
+	check_visible("yard/gate");
+	/* This test does not need the trace, but it would get too long. */
+	trace_clear();
+
+	zassert_ok(reins_replace("yard/a", NULL, 0));
+	reins_dummy_sync();
+	zassert_equal(last_depth, 1);
+	zassert_ok(reins_replace("yard/b", NULL, 0));
+	reins_dummy_sync();
+	zassert_equal(last_depth, 1);
+
+	open_page("yard/big1");
+	zassert_equal(last_depth, 2);
+	failing_page = "yard/big2";
+	failures = 1;
+	open_page("yard/big2");
+	check_visible("yard/big1");
+	zassert_equal(last_depth, 2);
+
+	home();
+	zassert_equal(last_depth, 0);
+	zassert_ok(reins_open("yard", &arg, sizeof(arg)));
+	reins_dummy_sync();
+	zassert_equal(last_depth, 1);
 }
 
 /**

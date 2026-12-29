@@ -59,20 +59,6 @@ static const lv_obj_t *owner(const lv_obj_t *label)
 	return obj;
 }
 
-/* The first label inside a widget is its name. */
-static lv_obj_t *name_label(const lv_obj_t *widget)
-{
-	lv_obj_t *root = (lv_obj_t *)widget;
-
-	for (lv_obj_t *obj = root; obj != NULL; obj = reins_lvgl_next_in_tree(obj, root)) {
-		if (obj != root && is_label(obj) && owner(obj) == widget) {
-			return obj;
-		}
-	}
-
-	return NULL;
-}
-
 static const char *id_of(const lv_obj_t *obj)
 {
 #ifdef CONFIG_REINS_ELEMENT_IDS
@@ -82,6 +68,33 @@ static const char *id_of(const lv_obj_t *obj)
 
 	return NULL;
 #endif
+}
+
+/* The first label inside a widget is its name, or NULL. The second one can be its detail. */
+static lv_obj_t *find_label(const lv_obj_t *widget, int number)
+{
+	lv_obj_t *root = (lv_obj_t *)widget;
+
+	for (lv_obj_t *obj = root; obj != NULL; obj = reins_lvgl_next_in_tree(obj, root)) {
+		if (obj != root && is_label(obj) && owner(obj) == widget && --number == 0) {
+			return obj;
+		}
+	}
+
+	return NULL;
+}
+
+static lv_obj_t *name_label(const lv_obj_t *widget)
+{
+	return find_label(widget, 1);
+}
+
+/* A label with an id is an element of its own. */
+static lv_obj_t *detail_label(const lv_obj_t *widget)
+{
+	lv_obj_t *label = find_label(widget, 2);
+
+	return label != NULL && id_of(label) == NULL ? label : NULL;
 }
 
 static void find_kind(lv_obj_t *obj, struct reins_element *element, char *choice)
@@ -155,7 +168,8 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 		if (is_label(obj)) {
 			const lv_obj_t *widget = owner(obj);
 
-			if (widget != NULL && name_label(widget) == obj) {
+			if (widget != NULL &&
+			    (name_label(widget) == obj || detail_label(widget) == obj)) {
 				/* Already reported with the widget */
 				continue;
 			}
@@ -164,6 +178,7 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 			element.text = lv_label_get_text(obj);
 		} else {
 			const lv_obj_t *label = name_label(obj);
+			const lv_obj_t *detail = detail_label(obj);
 
 			element.id = id_of(obj);
 			find_kind(obj, &element, choice);
@@ -174,6 +189,9 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 			}
 			if (element.text == NULL && label != NULL) {
 				element.text = lv_label_get_text(label);
+			}
+			if (detail != NULL) {
+				element.detail = lv_label_get_text(detail);
 			}
 		}
 

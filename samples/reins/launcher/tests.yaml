@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Launcher with two small apps, made with Reins
+  name: launcher
+common:
+  tags:
+    - bridle
+    - display
+    - reins
+  sysbuild: false
+  extra_configs:
+    # CI has no hardware renderer, and there is no window to accelerate
+    - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  bridle.sample.reins.launcher:
+    required_snippets:
+      - reins-sim
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "Started: launcher/main"
+  bridle.sample.reins.launcher.stories:
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/apps.robot
+  bridle.sample.reins.launcher.stories.touch_only:
+    # Without the snippet reins-sim, there is a touch panel, but no key.
+    required_snippets:
+      - reins-shell
+    extra_dtc_overlay_files:
+      - touch_only.overlay
+    extra_configs:
+      - CONFIG_LV_COLOR_FORMAT_RGB565=y
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/touch_only.robot

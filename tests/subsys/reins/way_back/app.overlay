@@ -1,0 +1,23 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <bridle/dt-bindings/reins/action.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+/ {
+	/* Every variant has these two, but only the first one is part of the device. */
+	select-actions {
+		compatible = "bridle,reins-actions";
+		key-codes = <INPUT_KEY_ENTER>;
+		key-actions = <REINS_ACTION_SELECT>;
+	};
+
+	missing-actions {
+		compatible = "bridle,reins-actions";
+		key-codes = <INPUT_KEY_ESC INPUT_KEY_HOME>;
+		key-actions = <REINS_ACTION_BACK REINS_ACTION_HOME>;
+		status = "disabled";
+	};
+};

@@ -107,6 +107,10 @@ Reins hides it when the user touches the display.
 The next action that moves the focus or selects something then only shows it again, so that nobody uses an element by accident.
 Without a touch panel, the focus is always visible.
 
+Nobody can trigger back or home by touching an empty part of the display.
+So a page needs a button for it if the device has no key.
+The :ref:`layouts <reins_layouts>` add this button if it is necessary.
+
 Why not the drivers of Zephyr
 *****************************
 

@@ -122,6 +122,8 @@ The list ``elements`` in the answer of ``reins screen`` has one entry for each e
      - the id from :c:func:`reins_lvgl_set_id`, if there is one
    * - ``text``
      - the text that belongs to the element, if there is one
+   * - ``detail``
+     - the second text of the element if there is one, for example the value of a list row
    * - ``value``
      - only for ``value`` and ``switch``, which is 0 or 1
    * - ``usable``

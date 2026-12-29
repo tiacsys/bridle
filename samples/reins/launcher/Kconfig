@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config LAMP
+	select REINS_LAYOUTS
+
+config ABOUT
+	select REINS_LAYOUTS
+
+# The information about the device comes last.
+if ABOUT
+
+config ABOUT_ORDER
+	default 900
+
+endif # ABOUT
+
+app := LAMP
+app-str := Lamp
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+
+app := ABOUT
+app-str := About
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+
+source "Kconfig.zephyr"
