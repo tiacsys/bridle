@@ -90,6 +90,51 @@ One limit stays: the engine cannot interrupt a C function of a service.
 A variable with the attribute ``close`` does not run its ``__close`` function after
 an uncaught error or a stop. Use ``teardown()`` to clean up.
 
+How the engine knows the line
+*****************************
+
+When a function waits, the engine stores its line. While a function calculates, the
+engine reads the line after each 1000 instructions. The option
+:kconfig:option:`CONFIG_SCRIPT_STATUS_INTERVAL` changes this number. If a C function
+of a service blocks, the status shows the line that the engine read last.
+
+The status is a copy. Thus another thread can read it at any time, and it does not
+touch the memory of the script.
+
+For the trace, Lua calls the engine at each line. The console is usually slower than
+a script. The engine then waits for the console and does not leave out lines. After
+each line, it checks if the script must end.
+
+These are the costs, on an emulated Cortex-M3 with 31 million instructions per second.
+The loop runs 300000 lines:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Options
+     - Flash
+     - RAM
+     - Time of the loop
+   * - Both off
+     - 0
+     - 0
+     - 0.63 s
+   * - Status
+     - 0.5 KB
+     - 0.1 KB
+     - 0.63 s
+   * - Status and trace, trace switched off
+     - 0.7 KB
+     - 0.1 KB
+     - 0.63 s
+   * - Status and trace, trace switched on
+     - 0.7 KB
+     - 0.1 KB
+     - 9.9 s, without the time of a console
+
+The shell commands need 0.7 KB of flash more. With the status, each wait also costs
+some time: 2000 calls of ``parallel()`` need 0.58 s instead of 0.50 s.
+
 Why the stack is safe
 *********************
 
