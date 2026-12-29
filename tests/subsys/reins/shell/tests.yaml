@@ -55,6 +55,8 @@ tests:
       - EXTRA_CONF_FILE=display.conf
     extra_configs:
       - CONFIG_REINS_ELEMENT_IDS=n
+      # Not related to the ids, but this saves another image
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL=y
     platform_allow:
       - native_sim
       - native_sim/native/64

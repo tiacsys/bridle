@@ -21,8 +21,10 @@
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/backends/lvgl_theme.h>
+#include <bridle/reins/buckles/list.h>
 #include <bridle/reins/reins.h>
 
+#include "reins_lvgl_internal.h"
 #include "widget_memory.h"
 
 /**
@@ -226,6 +228,46 @@ static int broken_open(struct reins_page_context *ctx)
 }
 
 /* Creates widgets until there is no memory left */
+#define LONG_TITLE "The temperature of the oven in the bakery at the market"
+#define BAR_TOP    10
+#define BAR_WIDTH  200
+
+/* Of "bench/motion" */
+static lv_obj_t *long_rows[2];
+static lv_obj_t *glide_bar;
+
+REINS_TEXT_DEFINE(bench_long_title, LONG_TITLE);
+REINS_TEXT_DEFINE(bench_other_title, "Another title that does not fit into its row either");
+
+/* Two rows with long titles, and a bar at the top left that has a value from the start */
+static int motion_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *list;
+
+	current = ctx->page;
+	current_container = reins_lvgl_container(ctx);
+
+	glide_bar = lv_bar_create(current_container);
+	lv_obj_set_pos(glide_bar, 0, BAR_TOP);
+	lv_obj_set_size(glide_bar, BAR_WIDTH, 10);
+	lv_obj_set_style_radius(glide_bar, 0, LV_PART_MAIN);
+	lv_obj_set_style_radius(glide_bar, 0, LV_PART_INDICATOR);
+	lv_bar_set_value(glide_bar, 20, LV_ANIM_OFF);
+
+	list = buckle_list_create(current_container, NULL);
+	lv_obj_set_y(list, 40);
+	lv_obj_set_height(list, 150);
+	ARRAY_FOR_EACH(long_rows, i) {
+		long_rows[i] =
+			buckle_list_add(list, &(const struct buckle_row){.title = LONG_TITLE});
+		if (long_rows[i] == NULL) {
+			return -ENOMEM;
+		}
+	}
+
+	return 0;
+}
+
 static int hungry_open(struct reins_page_context *ctx)
 {
 	lv_obj_t *container = reins_lvgl_container(ctx);
@@ -311,6 +353,7 @@ REINS_PAGE_DEFINE(bench, labels, &bench_title, struct reins_no_state, .open = la
 REINS_PAGE_DEFINE(bench, leaky, &bench_title, struct reins_no_state, .open = leaky_open);
 REINS_PAGE_DEFINE(bench, broken, &bench_title, struct reins_no_state, .open = broken_open);
 REINS_PAGE_DEFINE(bench, hungry, &bench_title, struct reins_no_state, .open = hungry_open);
+REINS_PAGE_DEFINE(bench, motion, &bench_title, struct reins_no_state, .open = motion_open);
 REINS_PAGE_DEFINE(bench, empty, &bench_title, struct reins_no_state, .open = empty_open);
 
 /*
@@ -1999,6 +2042,750 @@ ZTEST(reins_lvgl, test_dialog_contrast)
 	zassert_equal(without, -ENOENT);
 	zassert_equal(good, 0);
 	zassert_true(weak > 0, "%d", weak);
+}
+
+#define ROLLS  IS_ENABLED(CONFIG_REINS_LVGL_TEXT_ROLL)
+#define GLIDES IS_ENABLED(CONFIG_REINS_LVGL_BAR_GLIDE)
+
+/* A text waits before it starts, and at its end. It moves by 40 pixels in a second. */
+#define ROLL_STARTS K_MSEC(1500)
+#define ROLL_ENDS   K_SECONDS(25)
+
+static lv_obj_t *title_of(int row)
+{
+	return lv_obj_get_child(long_rows[row], 0);
+}
+
+/* The first key only makes the focus visible. */
+static void use_keys(void)
+{
+	press_key(INPUT_KEY_PAGEDOWN);
+}
+
+/* Is the text shortened? */
+static bool has_dots(lv_obj_t *label)
+{
+	const char *text;
+	bool result;
+
+	lvgl_lock();
+	text = lv_label_get_text(label);
+	result = strcmp(text + strlen(text) - 3, "...") == 0;
+	lvgl_unlock();
+
+	return result;
+}
+
+/* Do the pixels of the label change without any action? */
+static bool moves(lv_obj_t *label)
+{
+	static uint16_t pictures[2][DISPLAY_WIDTH * DISPLAY_HEIGHT];
+	lv_area_t area;
+
+	lvgl_lock();
+	lv_obj_get_coords(label, &area);
+	lvgl_unlock();
+	take_shot(pictures[0]);
+	k_sleep(K_MSEC(500));
+	take_shot(pictures[1]);
+
+	for (int32_t y = MAX(area.y1, 0); y <= MIN(area.y2, DISPLAY_HEIGHT - 1); y++) {
+		size_t start = y * DISPLAY_WIDTH + area.x1;
+
+		if (memcmp(&pictures[0][start], &pictures[1][start],
+			   lv_area_get_width(&area) * sizeof(uint16_t)) != 0) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * @brief Verify that only the text of the element with the focus rolls.
+ *
+ * @details
+ * The test runs with and without the option. Without it, long texts always end with dots.
+ *
+ * Arrange:
+ * - The user works with keys. A page with two rows is open, and both titles are too long.
+ *
+ * Act:
+ * - Wait until the text has started. Then move the focus to the second row.
+ * - Give the row with the focus another text, and move the focus back.
+ *
+ * Assert:
+ * - The title with the focus is complete and moves.
+ * - The other title does not move and ends with dots.
+ * - After the focus has left, the new text has dots, and it is at its start.
+ * - Both titles can show their whole text, as the fit check has to know.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_focus)
+{
+	use_keys();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(0)), ROLLS);
+	zassert_equal(has_dots(title_of(0)), !ROLLS);
+	zassert_false(moves(title_of(1)));
+	zassert_true(has_dots(title_of(1)));
+	lvgl_lock();
+	zassert_equal(reins_lvgl_can_roll(title_of(0)), ROLLS);
+	zassert_equal(reins_lvgl_can_roll(title_of(1)), ROLLS);
+	lvgl_unlock();
+
+	press_key(INPUT_KEY_DOWN);
+	k_sleep(ROLL_STARTS);
+	zassert_true(has_dots(title_of(0)));
+	zassert_equal(moves(title_of(1)), ROLLS);
+
+	lvgl_lock();
+	reins_lvgl_set_text(title_of(1), &bench_other_title);
+	lvgl_unlock();
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(1)), ROLLS);
+	press_key(INPUT_KEY_UP);
+	zassert_true(has_dots(title_of(1)));
+	zassert_mem_equal(lv_label_get_text(title_of(1)), "Another title", 13);
+	zassert_false(moves(title_of(1)));
+}
+
+/**
+ * @brief Verify that long texts roll once if the user works with touch.
+ *
+ * @details
+ * With touch, there is no focus. The user still has to be able to read the whole text.
+ *
+ * Arrange:
+ * - The last input was a touch.
+ *
+ * Act:
+ * - Open the page with two long titles, and wait longer than a text needs.
+ *
+ * Assert:
+ * - First both titles move.
+ * - Then both end with dots and stand still.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_touch)
+{
+	tap_button();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(0)), ROLLS);
+	zassert_equal(moves(title_of(1)), ROLLS);
+	k_sleep(ROLL_ENDS);
+	zassert_true(has_dots(title_of(0)));
+	zassert_true(has_dots(title_of(1)));
+	zassert_false(moves(title_of(0)));
+}
+
+/**
+ * @brief Verify that nothing rolls behind a dialog, and that a dialog with a blur stands still.
+ *
+ * @details
+ * With the blur, each step of a text draws the whole page again. The test runs with and without
+ * the blur.
+ *
+ * Arrange:
+ * - The user works with keys. The title of the first row rolls.
+ *
+ * Act:
+ * - Open a dialog with a long text on its button, and close it again.
+ * - Open the page again with touch, and do the same.
+ * - Open a dialog first, and the page below it. Close the dialog. Open and close another one.
+ *
+ * Assert:
+ * - The title of the row has dots while the dialog is open. After that, it moves again with
+ *   keys. With touch it does not, because the page is not new.
+ * - If the page opens below the dialog, the title moves once after the first dialog has closed.
+ * - The text of the button moves only without the blur.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_dialog)
+{
+	static const struct reins_dialog long_button = {
+		.kind = REINS_DIALOG_CONFIRM,
+		.title = "Stop?",
+		.no = "No, the bread is not done yet",
+		.answered = dialog_answered,
+	};
+	const bool rolls = ROLLS && !IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR);
+	lv_obj_t *label;
+	int id;
+
+	dialog_before();
+	use_keys();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	id = open_dialog(&long_button);
+	label = lv_obj_get_child(dialog_element("dialog-no"), 0);
+	k_sleep(ROLL_STARTS);
+	zassert_true(has_dots(title_of(0)));
+	zassert_equal(moves(label), rolls);
+	zassert_equal(has_dots(label), !rolls);
+	close_dialog(id);
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(0)), ROLLS);
+
+	open_page("bench/empty");
+	tap_button();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(0)), ROLLS);
+	id = open_dialog(&long_button);
+	zassert_true(has_dots(title_of(0)));
+	close_dialog(id);
+	k_sleep(ROLL_STARTS);
+	zassert_true(has_dots(title_of(0)));
+	zassert_false(moves(title_of(0)));
+
+	open_page("bench/empty");
+	id = open_dialog(&long_button);
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_true(has_dots(title_of(0)));
+	close_dialog(id);
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(0)), ROLLS);
+	id = open_dialog(&long_button);
+	close_dialog(id);
+	k_sleep(ROLL_STARTS);
+	zassert_false(moves(title_of(0)));
+}
+
+/**
+ * @brief Verify that a text also rolls if the page sets it again and again.
+ *
+ * @details
+ * A live value can be in the title, or next to it. Both start a new layout of the title.
+ *
+ * Arrange:
+ * - The user works with keys. The page with the long titles is open.
+ *
+ * Act:
+ * - Set the title of the first row every 300 ms, and give its row another value.
+ *
+ * Assert:
+ * - The title moves, although it never had the time to wait for its start.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_live)
+{
+	use_keys();
+	open_page("bench/motion");
+	for (int i = 0; i < 6; i++) {
+		lvgl_lock();
+		lv_label_set_text(title_of(0), LONG_TITLE);
+		(void)buckle_list_set_value(long_rows[0], i % 2 == 0 ? "9 C" : "10 C");
+		lvgl_unlock();
+		k_sleep(K_MSEC(300));
+	}
+	zassert_equal(moves(title_of(0)), ROLLS);
+	zassert_equal(has_dots(title_of(0)), !ROLLS);
+}
+
+static void *blocks[512];
+static size_t block_count;
+
+/* Leave only so many blocks of 512 bytes. */
+static void take_memory(size_t keep)
+{
+	lvgl_lock();
+	while (block_count < ARRAY_SIZE(blocks) && (blocks[block_count] = lv_malloc(512)) != NULL) {
+		block_count++;
+	}
+	for (size_t i = 0; i < keep && block_count > 0; i++) {
+		lv_free(blocks[--block_count]);
+	}
+	lvgl_unlock();
+}
+
+static void give_memory_back(void)
+{
+	lvgl_lock();
+	while (block_count > 0) {
+		lv_free(blocks[--block_count]);
+	}
+	lvgl_unlock();
+}
+
+/**
+ * @brief Verify that a text keeps its dots if there is little widget memory.
+ *
+ * @details
+ * LVGL crashes if it has no memory to draw, so a text must leave enough for that.
+ *
+ * Arrange:
+ * - The user works with keys. The page with the long titles is open.
+ * - Only a few blocks of widget memory are free, in the second round some more.
+ *
+ * Act:
+ * - Move the focus to the second row.
+ *
+ * Assert:
+ * - The title has dots in the first round, and it moves in the second one.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_little_memory)
+{
+	static const uint8_t keep[] = {6, 14};
+
+	use_keys();
+	open_page("bench/motion");
+	ARRAY_FOR_EACH(keep, round) {
+		const bool rolls = ROLLS && round == 1;
+
+		press_key(INPUT_KEY_UP);
+		k_sleep(SETTLE);
+		take_memory(keep[round]);
+
+		press_key(INPUT_KEY_DOWN);
+		k_sleep(ROLL_STARTS);
+		zassert_equal(has_dots(title_of(1)), !rolls, "round %zu", round);
+		zassert_equal(moves(title_of(1)), rolls, "round %zu", round);
+		give_memory_back();
+	}
+}
+
+/**
+ * @brief Verify that a text starts and stops when the page changes its element.
+ *
+ * Arrange:
+ * - The user works with keys. An empty page is open.
+ *
+ * Act:
+ * - Create a list with one row. LVGL gives it the focus before it has a title.
+ * - Disable the row. In the second round, hide it.
+ *
+ * Assert:
+ * - The title moves. After the change, it has dots.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_element)
+{
+	use_keys();
+	for (int round = 0; round < 2; round++) {
+		lv_obj_t *row;
+
+		open_page("bench/empty");
+		lvgl_lock();
+		row = buckle_list_add(buckle_list_create(current_container, NULL),
+				      &(const struct buckle_row){.title = LONG_TITLE});
+		lvgl_unlock();
+		zassert_not_null(row);
+		k_sleep(ROLL_STARTS);
+		zassert_equal(moves(lv_obj_get_child(row, 0)), ROLLS);
+
+		lvgl_lock();
+		if (round == 0) {
+			lv_obj_set_disabled(row, true);
+		} else {
+			lv_obj_set_hidden(row, true);
+		}
+		lvgl_unlock();
+		k_sleep(SETTLE);
+		zassert_true(has_dots(lv_obj_get_child(row, 0)));
+		go_back();
+	}
+}
+
+/**
+ * @brief Verify that a text does not roll during a transition.
+ *
+ * Arrange:
+ * - The user works with keys.
+ *
+ * Act:
+ * - Open the page with the long titles, and look at the first one during the transition.
+ *
+ * Assert:
+ * - The title has dots. After the transition, it moves.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_transition)
+{
+	need_transition();
+	use_keys();
+	zassert_ok(reins_open("bench/motion", NULL, 0));
+	sync_start();
+	k_sleep(K_MSEC(50));
+	zassert_true(has_dots(title_of(0)));
+	sync();
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves(title_of(0)), ROLLS);
+}
+
+/**
+ * @brief Verify that a story does not wait for a text that rolls.
+ *
+ * @details
+ * The shell waits until nothing moves. A text can roll for a long time, but it does not change
+ * what the shell reports.
+ *
+ * Arrange:
+ * - The last input was a touch, so the long titles roll once.
+ *
+ * Act:
+ * - Ask the backend if everything stands still.
+ *
+ * Assert:
+ * - The answer is yes, although a title moves.
+ *
+ * @see reins_backend::settle
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_settle)
+{
+#ifdef CONFIG_REINS_SHELL
+	bool settled;
+
+	tap_button();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_true(moves(title_of(0)));
+	lvgl_lock();
+	settled = reins_backend.settle();
+	lvgl_unlock();
+	zassert_true(settled);
+#else
+	ztest_test_skip();
+#endif
+}
+
+#ifdef CONFIG_REINS_SHELL
+static void count_whole_titles(const struct reins_element *element, void *user_data)
+{
+	int *count = user_data;
+
+	if (element->text != NULL && strcmp(element->text, LONG_TITLE) == 0) {
+		(*count)++;
+	}
+}
+#endif
+
+/**
+ * @brief Verify that a story always gets the whole text, whether it rolls or not.
+ *
+ * @details
+ * Otherwise the name of an element would change when it gets the focus.
+ *
+ * Arrange:
+ * - The user works with keys. The title of the first row rolls, and that of the second one has
+ *   dots.
+ *
+ * Act:
+ * - Ask the backend for all elements.
+ *
+ * Assert:
+ * - Both titles are complete.
+ * - The user still sees the dots after that.
+ *
+ * @see reins_backend::describe
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_describe)
+{
+#ifdef CONFIG_REINS_SHELL
+	int count = 0;
+
+	use_keys();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_true(has_dots(title_of(1)));
+	lvgl_lock();
+	reins_backend.describe(count_whole_titles, &count);
+	lvgl_unlock();
+	zassert_equal(count, ROLLS ? 2 : 0, "%d", count);
+	zassert_true(has_dots(title_of(1)));
+#else
+	ztest_test_skip();
+#endif
+}
+
+/* Is the bar filled at this place, in percent? The filled part is much brighter. */
+static bool is_filled(int percent)
+{
+	return green(BAR_WIDTH * percent / 100, BAR_TOP + 5) >
+	       green(BAR_WIDTH - 2, BAR_TOP + 5) + 10;
+}
+
+static void set_bar(int value)
+{
+	lvgl_lock();
+	lv_bar_set_value(glide_bar, value, LV_ANIM_OFF);
+	lvgl_unlock();
+}
+
+/**
+ * @brief Verify that a bar glides to a new value, and that nobody else has to know about it.
+ *
+ * @details
+ * The page sets the value as always, without an animation. The bar takes 200 ms.
+ *
+ * Arrange:
+ * - A page with a bar opens. The bar has the value 20 from the start.
+ *
+ * Act:
+ * - Set the value to 90. After half of the time, set it to 10.
+ *
+ * Assert:
+ * - The bar shows its first value at once.
+ * - Shortly after the new value, the bar has not reached it, but it already has the new value.
+ * - With the next value, it goes on from where it was, not from 90 and not from 20.
+ * - At the end, it shows the last value.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_glide)
+{
+	open_page("bench/motion");
+	/* Draw it now, so that the bar has no time to glide. */
+	lvgl_lock();
+	lv_refr_now(NULL);
+	lvgl_unlock();
+	zassert_true(is_filled(15));
+	zassert_false(is_filled(25));
+	k_sleep(SETTLE);
+
+	set_bar(90);
+	k_sleep(K_MSEC(100));
+	zassert_true(is_filled(30));
+	zassert_equal(is_filled(85), !GLIDES);
+	zassert_equal(lv_bar_get_value(glide_bar), 90);
+
+	set_bar(10);
+	k_sleep(K_MSEC(50));
+	zassert_equal(is_filled(25), GLIDES);
+	zassert_false(is_filled(85));
+	zassert_equal(lv_bar_get_value(glide_bar), 10);
+	k_sleep(K_MSEC(250));
+	zassert_true(is_filled(5));
+	zassert_false(is_filled(15));
+}
+
+/**
+ * @brief Verify that a bar does not glide behind a dialog.
+ *
+ * Arrange:
+ * - A page with a bar is open, with a dialog above it.
+ *
+ * Act:
+ * - Set a new value.
+ *
+ * Assert:
+ * - The bar shows it at once.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_glide_dialog)
+{
+	bool filled;
+	int id;
+
+	if (IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR) ||
+	    IS_ENABLED(CONFIG_REINS_DIALOG_DIM)) {
+		/* The color of a single pixel does not show it. */
+		ztest_test_skip();
+	}
+	dialog_before();
+	open_page("bench/motion");
+	k_sleep(SETTLE);
+	id = open_dialog(&message);
+	set_bar(90);
+	/* Enough to draw, but only half of the time that the bar would glide */
+	k_sleep(K_MSEC(100));
+	filled = is_filled(85);
+	close_dialog(id);
+	zassert_true(filled);
+}
+
+/**
+ * @brief Verify that a story gets a constant text that LVGL cannot shorten.
+ *
+ * @details
+ * reins_lvgl_set_text() gives a constant string to a label that does not have dots yet. If the
+ * label gets its long mode after that, LVGL cannot write dots into the string.
+ *
+ * Arrange:
+ * - A label that is too small for its text gets the text first, and then its long mode.
+ *
+ * Act:
+ * - Ask the backend for all elements, twice.
+ *
+ * Assert:
+ * - The text is complete each time.
+ *
+ * @see reins_backend::describe
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_constant)
+{
+#ifdef CONFIG_REINS_SHELL
+	int count = 0;
+	lv_obj_t *label;
+
+	open_page("bench/empty");
+	lvgl_lock();
+	label = lv_label_create(current_container);
+	reins_lvgl_set_text(label, &bench_long_title);
+	lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_size(label, 100, 20);
+	lv_refr_now(NULL);
+	reins_backend.describe(count_whole_titles, &count);
+	reins_backend.describe(count_whole_titles, &count);
+	lvgl_unlock();
+	zassert_equal(count, 2, "%d", count);
+#else
+	ztest_test_skip();
+#endif
+}
+
+/**
+ * @brief Verify that a bar jumps to its value if there is little widget memory.
+ *
+ * Arrange:
+ * - A page with a bar is open. LVGL has just enough memory to draw.
+ *
+ * Act:
+ * - Set a new value.
+ *
+ * Assert:
+ * - The bar shows it at once.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_glide_little_memory)
+{
+	bool filled;
+
+	open_page("bench/motion");
+	k_sleep(SETTLE);
+	take_memory(6);
+	set_bar(90);
+	k_sleep(K_MSEC(100));
+	filled = is_filled(85);
+	give_memory_back();
+	zassert_true(filled);
+}
+
+/**
+ * @brief Verify that a bar does not glide if it gets a new range.
+ *
+ * @details
+ * With another range, the same value is at another place. The bar would first jump back.
+ *
+ * Arrange:
+ * - A page with a bar is open. The bar goes from 0 to 100.
+ *
+ * Act:
+ * - Let the bar go to 200, and set the value to 90.
+ *
+ * Assert:
+ * - The bar shows the value at once.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_glide_range)
+{
+	open_page("bench/motion");
+	k_sleep(SETTLE);
+	lvgl_lock();
+	lv_bar_set_range(glide_bar, 0, 200);
+	lv_bar_set_value(glide_bar, 90, LV_ANIM_OFF);
+	lvgl_unlock();
+	k_sleep(K_MSEC(100));
+	zassert_true(is_filled(40));
+	zassert_false(is_filled(50));
+}
+
+/**
+ * @brief Verify that a story waits for a bar that glides.
+ *
+ * Arrange:
+ * - A page with a bar is open.
+ *
+ * Act:
+ * - Set a new value, and ask the backend if everything stands still. Ask again after the bar
+ *   had enough time.
+ *
+ * Assert:
+ * - The first answer is no, the second one is yes.
+ *
+ * @see reins_backend::settle
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_glide_settle)
+{
+#ifdef CONFIG_REINS_SHELL
+	bool settled[2];
+
+	open_page("bench/motion");
+	k_sleep(SETTLE);
+	lvgl_lock();
+	lv_bar_set_value(glide_bar, 90, LV_ANIM_OFF);
+	settled[0] = reins_backend.settle();
+	lvgl_unlock();
+	k_sleep(K_MSEC(300));
+	lvgl_lock();
+	settled[1] = reins_backend.settle();
+	lvgl_unlock();
+	zassert_equal(settled[0], !GLIDES);
+	zassert_true(settled[1]);
+#else
+	ztest_test_skip();
+#endif
+}
+
+/**
+ * @brief Verify that a story does not wait for ever for a bar with a live value.
+ *
+ * Arrange:
+ * - A page with a bar is open.
+ *
+ * Act:
+ * - Set another value every 50 ms, and ask the backend each time if everything stands still.
+ *
+ * Assert:
+ * - The answer is yes at some time, although the bar still glides.
+ *
+ * @see reins_backend::settle
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_glide_live)
+{
+#ifdef CONFIG_REINS_SHELL
+	bool settled = false;
+	int tries = 0;
+
+	open_page("bench/motion");
+	k_sleep(SETTLE);
+	while (!settled && tries < 20) {
+		k_sleep(K_MSEC(50));
+		lvgl_lock();
+		lv_bar_set_value(glide_bar, tries % 2 == 0 ? 90 : 10, LV_ANIM_OFF);
+		settled = reins_backend.settle();
+		lvgl_unlock();
+		tries++;
+	}
+	zassert_true(settled);
+	zassert_equal(tries > 1, GLIDES, "%d", tries);
+#else
+	ztest_test_skip();
+#endif
 }
 
 ZTEST_SUITE(reins_lvgl, NULL, NULL, before, NULL, NULL);

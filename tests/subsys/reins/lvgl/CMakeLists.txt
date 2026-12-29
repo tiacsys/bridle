@@ -8,4 +8,8 @@ project(bridle_reins_lvgl)
 target_sources(app PRIVATE
   src/main.c
   )
+# For the question of the fit check whether a text rolls
+target_include_directories(app PRIVATE
+  ${ZEPHYR_BRIDLE_MODULE_DIR}/subsys/reins/backends/lvgl
+  )
 include(../widget_memory/widget_memory.cmake)

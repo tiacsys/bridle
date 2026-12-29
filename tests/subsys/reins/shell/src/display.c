@@ -302,6 +302,39 @@ static int roomy_open(struct reins_page_context *ctx)
 	return 0;
 }
 
+/* A label of one line that ends with dots if the text is too long */
+static void limit_text(lv_obj_t *label, int32_t width)
+{
+	lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_size(label, width,
+			lv_font_get_line_height(lv_obj_get_style_text_font(label, 0)));
+}
+
+/* Texts that are too long. With the effect of the theme, those of the first two buttons roll. */
+static int long_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *container = start_page(ctx);
+	lv_obj_t *obj;
+
+	limit_text(lv_obj_get_child(add_button(container, "First button, which rolls", NULL), 0),
+		   100);
+	limit_text(lv_obj_get_child(add_button(container, "Second button, which rolls", NULL), 0),
+		   100);
+
+	obj = add_button(container, "Disabled button, never rolls", NULL);
+	limit_text(lv_obj_get_child(obj, 0), 100);
+	lv_obj_add_state(obj, LV_STATE_DISABLED);
+
+	limit_text(add_text(container, "Heading, never rolls", 0, 0), 100);
+
+	/* Rolling to the side does not help here. */
+	obj = lv_obj_get_child(add_button(container, "Too low", NULL), 0);
+	limit_text(obj, 100);
+	lv_obj_set_height(obj, 8);
+
+	return 0;
+}
+
 REINS_APP_DEFINE(shop, &shop_title, "main", struct reins_no_state);
 REINS_PAGE_DEFINE(shop, main, &shop_title, struct reins_no_state, .open = main_open,
 		  .hide_status_bar = true);
@@ -314,6 +347,8 @@ REINS_PAGE_DEFINE(shop, tight, &shop_title, struct reins_no_state, .open = tight
 REINS_PAGE_DEFINE(shop, roomy, &shop_title, struct reins_no_state, .open = roomy_open,
 		  .hide_status_bar = true);
 REINS_PAGE_DEFINE(shop, cart, &shop_title, struct reins_no_state, .open = cart_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, long, &shop_title, struct reins_no_state, .open = long_open,
 		  .hide_status_bar = true);
 REINS_PAGE_DEFINE(shop, titled, &long_title, struct reins_no_state, .open = titled_open);
 REINS_PAGE_DEFINE(shop, slow, &shop_title, struct reins_no_state, .open = slow_open,
@@ -636,6 +671,44 @@ ZTEST(reins_shell_display, test_fit_no_problems)
 	expect("\"findings\":[]");
 }
 
+static void check_long_texts(void)
+{
+	int count = 0;
+
+	for (const char *at = run("reins fit", 0); (at = strstr(at, "\"problem\"")) != NULL; at++) {
+		count++;
+	}
+
+	expect("{\"problem\":\"shortened\",\"text\":\"Disabled");
+	expect("{\"problem\":\"shortened\",\"text\":\"Heading");
+	expect("{\"problem\":\"cut\",\"text\":\"Too low\"");
+	if (IS_ENABLED(CONFIG_REINS_LVGL_TEXT_ROLL)) {
+		zassert_equal(count, 3, "%d findings", count);
+	} else {
+		expect("{\"problem\":\"shortened\",\"text\":\"First");
+		expect("{\"problem\":\"shortened\",\"text\":\"Second");
+		zassert_equal(count, 5, "%d findings", count);
+	}
+}
+
+/**
+ * @brief Do not report a text that rolls
+ *
+ * This also counts for a text that still has its dots, because it rolls as soon as its element
+ * gets the focus. A text that can never roll stays a finding.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_fit_rolling)
+{
+	run("reins open shop/long", 0);
+	check_long_texts();
+
+	/* Now the other text rolls. */
+	run("reins action next", 0);
+	check_long_texts();
+}
+
 /**
  * @brief Only look at the dialog while one is visible
  *
@@ -659,7 +732,12 @@ ZTEST(reins_shell_display, test_fit_dialog)
 
 	run("reins fit", 0);
 	expect("\"dialog\":{\"kind\":\"confirm\",\"system\":true}");
-	expect("\"findings\":[{\"problem\":\"shortened\",\"text\":\"Yes, ");
+	if (IS_ENABLED(CONFIG_REINS_LVGL_TEXT_ROLL)) {
+		/* The text of the button rolls. */
+		expect("\"findings\":[]");
+	} else {
+		expect("\"findings\":[{\"problem\":\"shortened\",\"text\":\"Yes, ");
+	}
 	expect_not("Sure?");
 	expect_not("Cut by");
 
