@@ -13,6 +13,8 @@
 
 #include <lvgl.h>
 
+#include <bridle/reins/text.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -31,6 +33,9 @@ extern "C" {
  *
  * It is only needed during the call of buckle_list_add(). Texts are copied, but the
  * strings of `id`, `page` and an image have to stay valid as long as the row exists.
+ *
+ * Give a title or a value as `title_id` or `value_id`, so that it follows the language. Then
+ * the string member is not used.
  */
 struct buckle_row {
 	/** Id for tests, or NULL */
@@ -47,6 +52,10 @@ struct buckle_row {
 	lv_event_cb_t clicked;
 	/** For `clicked`, see lv_event_get_user_data() */
 	void *user_data;
+	/** Text for #title that follows the language, see reins_lvgl_set_text(), or NULL */
+	const struct reins_text *title_id;
+	/** Text for #value that follows the language, or NULL */
+	const struct reins_text *value_id;
 };
 
 /**
@@ -75,12 +84,23 @@ lv_obj_t *buckle_list_add(lv_obj_t *list, const struct buckle_row *row);
  * @brief Change the value of a row
  *
  * @param row   Row from buckle_list_add()
- * @param value New text, it is copied. NULL removes the value.
+ * @param value New string, it is copied. NULL removes the value.
  *
  * @retval 0       On success
  * @retval -ENOMEM There is not enough memory, the row still shows the old value
  */
 int buckle_list_set_value(lv_obj_t *row, const char *value);
+
+/**
+ * @brief Change the value of a row to a text that follows the language
+ *
+ * @param row   Row from buckle_list_add()
+ * @param value Text
+ *
+ * @retval 0       On success
+ * @retval -ENOMEM There is not enough memory, the row still shows the old value
+ */
+int buckle_list_set_value_id(lv_obj_t *row, const struct reins_text *value);
 
 /** @} */
 

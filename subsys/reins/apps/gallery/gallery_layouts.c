@@ -43,18 +43,18 @@ REINS_TEXT_DEFINE(gallery_plain_text, "Nothing but free space. The line shows it
 static int list_open(struct reins_page_context *ctx)
 {
 	const struct buckle_row rows[] = {
-		{.id = "row", .title = reins_text(&gallery_row)},
+		{.id = "row", .title_id = &gallery_row},
 		{
 			.id = "row-value",
-			.title = reins_text(&gallery_row_value),
-			.value = reins_text(&gallery_row_on),
+			.title_id = &gallery_row_value,
+			.value_id = &gallery_row_on,
 		},
 		{
 			.id = "row-icon",
-			.title = reins_text(&gallery_row_icon),
+			.title_id = &gallery_row_icon,
 			.icon = LV_SYMBOL_BELL,
 		},
-		{.id = "row-disabled", .title = reins_text(&gallery_row_disabled)},
+		{.id = "row-disabled", .title_id = &gallery_row_disabled},
 	};
 	lv_obj_t *list = reins_layout_list(ctx);
 	lv_obj_t *last = NULL;
@@ -100,7 +100,7 @@ static void more(lv_event_t *event)
 }
 
 /* A text that uses the whole width, with as many lines as it needs */
-static bool add_text(lv_obj_t *content, const char *id, const char *text)
+static bool add_text(lv_obj_t *content, const char *id, const struct reins_text *text)
 {
 	lv_obj_t *label;
 
@@ -112,7 +112,7 @@ static bool add_text(lv_obj_t *content, const char *id, const char *text)
 	if (label == NULL) {
 		return false;
 	}
-	lv_label_set_text(label, text);
+	reins_lvgl_set_text(label, text);
 	lv_obj_set_width(label, LV_PCT(90));
 	lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
 	reins_lvgl_set_id(label, id);
@@ -133,21 +133,20 @@ static int content_open(struct reins_page_context *ctx)
 	const struct buckle_button buttons[] = {
 		{
 			.id = "less",
-			.title = reins_text(&gallery_less),
+			.title_id = &gallery_less,
 			.clicked = less,
 			.user_data = page,
 		},
 		{
 			.id = "more",
-			.title = reins_text(&gallery_more),
+			.title_id = &gallery_more,
 			.clicked = more,
 			.user_data = page,
 		},
 	};
 	lv_obj_t *content = reins_layout_content(ctx, buttons, ARRAY_SIZE(buttons));
 
-	if (content == NULL ||
-	    !add_text(content, "content-text", reins_text(&gallery_content_text)) ||
+	if (content == NULL || !add_text(content, "content-text", &gallery_content_text) ||
 	    !reins_lvgl_has_memory(GALLERY_PART_SIZE)) {
 		return -ENOMEM;
 	}
@@ -172,7 +171,7 @@ static int plain_open(struct reins_page_context *ctx)
 {
 	lv_obj_t *content = reins_layout_plain(ctx);
 
-	if (content == NULL || !add_text(content, "plain-text", reins_text(&gallery_plain_text))) {
+	if (content == NULL || !add_text(content, "plain-text", &gallery_plain_text)) {
 		return -ENOMEM;
 	}
 	center(content);

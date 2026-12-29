@@ -68,12 +68,13 @@ static void clicked(lv_event_t *event)
 	reins_backend_dialog_answer((intptr_t)lv_event_get_user_data(event));
 }
 
-static bool add_label(lv_obj_t *parent, const char *text, enum reins_lvgl_color_role color,
-		      const char *id)
+/* The string of the caller, or the text that follows the language */
+static bool add_label(lv_obj_t *parent, const char *string, const struct reins_text *text,
+		      enum reins_lvgl_color_role color, const char *id)
 {
 	lv_obj_t *label;
 
-	if (text == NULL) {
+	if (string == NULL && text == NULL) {
 		return true;
 	}
 	if (!has_part()) {
@@ -85,7 +86,11 @@ static bool add_label(lv_obj_t *parent, const char *text, enum reins_lvgl_color_
 	}
 
 	/* The strings stay valid while the dialog is open, so LVGL does not have to copy. */
-	lv_label_set_text_static(label, text);
+	if (text != NULL) {
+		reins_lvgl_set_text(label, text);
+	} else {
+		lv_label_set_text_static(label, string);
+	}
 	lv_obj_set_width(label, LV_PCT(100));
 	lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_set_style_text_color(label, reins_lvgl_color(color), 0);
@@ -94,10 +99,11 @@ static bool add_label(lv_obj_t *parent, const char *text, enum reins_lvgl_color_
 	return true;
 }
 
-static bool add_answer(lv_obj_t *list, const char *title, int answer)
+static bool add_answer(lv_obj_t *list, const char *title, const struct reins_text *text, int answer)
 {
 	const struct buckle_row row = {
 		.title = title,
+		.title_id = text,
 		.clicked = clicked,
 		.user_data = (void *)(intptr_t)answer,
 	};
@@ -122,36 +128,51 @@ static bool add_answers(lv_obj_t *body, const struct reins_dialog_view *view)
 	lv_obj_set_scrollable(list, false);
 
 	for (size_t i = 0; i < dialog->answer_count; i++) {
-		if (!add_answer(list, dialog->answers[i], (int)i)) {
+		const bool follows = dialog->answer_ids != NULL;
+
+		if (!add_answer(list, follows ? NULL : dialog->answers[i],
+				follows ? dialog->answer_ids[i] : NULL, (int)i)) {
 			return false;
 		}
 	}
 
 	return !view->cancel ||
-	       add_answer(list, reins_text(&reins_dialog_cancel), REINS_DIALOG_CANCELLED);
+	       add_answer(list, NULL, &reins_dialog_cancel, REINS_DIALOG_CANCELLED);
+}
+
+/* The text of a button: of the caller, or the one of Reins if the caller has none */
+static const struct reins_text *label_of(const struct reins_text *own, const char *string,
+					 const struct reins_text *otherwise)
+{
+	if (own != NULL) {
+		return own;
+	}
+
+	return string != NULL ? NULL : otherwise;
 }
 
 /* The one that changes nothing comes first, so it has the focus at the start. */
 static bool add_buttons(lv_obj_t *box, const struct reins_dialog *dialog)
 {
-	const char *yes = dialog->yes != NULL ? dialog->yes : reins_text(&reins_dialog_yes);
-	const char *no = dialog->no != NULL ? dialog->no : reins_text(&reins_dialog_no);
 	const struct buckle_button ok = {
 		.id = "dialog-ok",
-		.title = dialog->yes != NULL ? dialog->yes : reins_text(&reins_dialog_ok),
+		.title = dialog->yes,
+		.title_id = label_of(dialog->yes_id, dialog->yes, &reins_dialog_ok),
 		.clicked = clicked,
 		.user_data = (void *)(intptr_t)REINS_DIALOG_OK,
 	};
 	const struct buckle_button both[] = {
 		{
 			.id = "dialog-no",
-			.title = no,
+			.title = dialog->no,
+			.title_id = label_of(dialog->no_id, dialog->no, &reins_dialog_no),
 			.clicked = clicked,
 			.user_data = (void *)(intptr_t)REINS_DIALOG_NO,
 		},
 		{
 			.id = "dialog-yes",
-			.title = yes,
+			.title = dialog->yes,
+			.title_id = label_of(dialog->yes_id, dialog->yes, &reins_dialog_yes),
 			.clicked = clicked,
 			.user_data = (void *)(intptr_t)REINS_DIALOG_YES,
 		},
@@ -186,6 +207,7 @@ static bool fill(lv_obj_t *box, const struct reins_dialog_view *view)
 	const struct reins_dialog *dialog = view->dialog;
 	int32_t space = reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL);
 	lv_obj_t *body = add_column(box);
+	bool titled;
 
 	if (body == NULL) {
 		return false;
@@ -195,9 +217,11 @@ static bool fill(lv_obj_t *box, const struct reins_dialog_view *view)
 	lv_obj_set_style_pad_row(body, space, 0);
 	window.text = body;
 
-	if (!add_label(body, dialog->title, REINS_LVGL_COLOR_TEXT, "dialog-title") ||
-	    !add_label(body, dialog->text,
-		       dialog->title != NULL ? REINS_LVGL_COLOR_TEXT_MUTED : REINS_LVGL_COLOR_TEXT,
+	titled = dialog->title != NULL || dialog->title_id != NULL;
+	if (!add_label(body, dialog->title, dialog->title_id, REINS_LVGL_COLOR_TEXT,
+		       "dialog-title") ||
+	    !add_label(body, dialog->text, dialog->text_id,
+		       titled ? REINS_LVGL_COLOR_TEXT_MUTED : REINS_LVGL_COLOR_TEXT,
 		       "dialog-text")) {
 		return false;
 	}
@@ -418,6 +442,18 @@ bool reins_lvgl_dialog_fits(const struct reins_dialog_view *view)
 	destroy();
 
 	return true;
+}
+
+void reins_lvgl_dialog_relayout(void)
+{
+	if (window.obj == NULL) {
+		return;
+	}
+
+	/* As in add_box(), so that the box fits to the new texts. */
+	lv_obj_set_flex_grow(window.text, 0);
+	lv_obj_set_height(window.obj, LV_SIZE_CONTENT);
+	limit_height(window.obj);
 }
 
 lv_obj_t *reins_lvgl_dialog_obj(void)

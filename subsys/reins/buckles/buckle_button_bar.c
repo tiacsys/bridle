@@ -67,9 +67,10 @@ static bool add_back(lv_obj_t *bar, lv_event_cb_t clicked)
 static bool add_action(lv_obj_t *bar, const struct buckle_button *button)
 {
 	lv_obj_t *obj;
+	const char *string = buckles_string(button->title, button->title_id);
 	lv_obj_t *title;
 
-	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE + strlen(button->title))) {
+	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE + strlen(string))) {
 		return false;
 	}
 
@@ -79,9 +80,12 @@ static bool add_action(lv_obj_t *bar, const struct buckle_button *button)
 	}
 	lv_obj_set_flex_grow(obj, 1);
 
-	title = buckles_line(obj, button->title);
+	title = buckles_line(obj, string);
 	if (title == NULL) {
 		return false;
+	}
+	if (button->title_id != NULL) {
+		reins_lvgl_set_text(title, button->title_id);
 	}
 	lv_obj_set_width(title, LV_PCT(100));
 	lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);

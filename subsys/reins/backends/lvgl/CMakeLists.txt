@@ -5,6 +5,7 @@
 zephyr_library_sources(
   reins_lvgl.c
   reins_lvgl_focus.c
+  reins_lvgl_text.c
   reins_lvgl_theme.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK reins_lvgl_memory.c)

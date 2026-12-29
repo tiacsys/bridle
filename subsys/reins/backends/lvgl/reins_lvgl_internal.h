@@ -130,6 +130,9 @@ bool reins_lvgl_dialog_fits(const struct reins_dialog_view *view);
 /** @brief Get the box of the visible dialog, or NULL */
 lv_obj_t *reins_lvgl_dialog_obj(void);
 
+/** @brief Fit the visible dialog into the display again, after its texts have changed */
+void reins_lvgl_dialog_relayout(void);
+
 #else
 
 static inline int reins_lvgl_dialog_init(lv_display_t *display)
@@ -140,6 +143,10 @@ static inline int reins_lvgl_dialog_init(lv_display_t *display)
 static inline lv_obj_t *reins_lvgl_dialog_obj(void)
 {
 	return NULL;
+}
+
+static inline void reins_lvgl_dialog_relayout(void)
+{
 }
 
 #endif /* CONFIG_REINS_DIALOG */
@@ -296,6 +303,9 @@ static inline void reins_lvgl_memory_deleted(const struct reins_lvgl_window *win
 }
 
 #endif /* CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK */
+
+/** @brief See reins_backend::language_changed */
+void reins_lvgl_language_changed(void);
 
 /** @brief Can LVGL allocate this many blocks of this size now? Does not log an error. */
 bool reins_lvgl_has_blocks(size_t count, size_t size);

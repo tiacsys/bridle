@@ -26,6 +26,9 @@ void test_backend_transitions(bool on);
 /** @brief End the transition, and wait for the UI thread */
 void test_backend_end_transition(void);
 
+/** @brief How often Reins has let the backend show the texts in another language */
+int test_backend_language_changes(void);
+
 /** @brief How often Reins has submitted work to the UI thread */
 int test_backend_submitted(void);
 

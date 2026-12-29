@@ -58,4 +58,5 @@ zephyr_iterable_section(NAME reins_page_watch KVMA RAM_REGION GROUP RODATA_REGIO
 zephyr_iterable_section(NAME reins_startup KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_status_item KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_text KVMA RAM_REGION GROUP RODATA_REGION)
+zephyr_iterable_section(NAME reins_translation KVMA RAM_REGION GROUP RODATA_REGION)
 # zephyr-keep-sorted-stop

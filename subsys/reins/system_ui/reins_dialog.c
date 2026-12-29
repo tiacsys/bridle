@@ -87,28 +87,46 @@ static void timer_expired(struct k_timer *timer)
 	notify();
 }
 
-static bool is_complete(const struct reins_dialog *dialog)
+static bool has_answers(const struct reins_dialog *dialog)
 {
-	if (dialog == NULL || dialog->kind > REINS_DIALOG_CHOICE) {
-		return false;
-	}
-	if (dialog->title == NULL && dialog->text == NULL) {
-		return false;
-	}
-	if (dialog->kind != REINS_DIALOG_CHOICE) {
-		return true;
-	}
-	if (dialog->answers == NULL || dialog->answer_count == 0 ||
+	if ((dialog->answers == NULL && dialog->answer_ids == NULL) || dialog->answer_count == 0 ||
 	    dialog->answer_count > INT_MAX) {
 		return false;
 	}
 	for (size_t i = 0; i < dialog->answer_count; i++) {
-		if (dialog->answers[i] == NULL) {
+		if (dialog->answer_ids != NULL ? dialog->answer_ids[i] == NULL
+					       : dialog->answers[i] == NULL) {
 			return false;
 		}
 	}
 
 	return true;
+}
+
+static bool is_complete(const struct reins_dialog *dialog)
+{
+	if (dialog == NULL || dialog->kind > REINS_DIALOG_CHOICE) {
+		return false;
+	}
+	if (dialog->title == NULL && dialog->title_id == NULL && dialog->text == NULL &&
+	    dialog->text_id == NULL) {
+		return false;
+	}
+
+	return dialog->kind != REINS_DIALOG_CHOICE || has_answers(dialog);
+}
+
+/* The title, or else the message, in English for the log */
+static const char *log_name(const struct reins_dialog *dialog)
+{
+	if (dialog->title_id != NULL) {
+		return dialog->title_id->english;
+	}
+	if (dialog->title != NULL) {
+		return dialog->title;
+	}
+
+	return dialog->text_id != NULL ? dialog->text_id->english : dialog->text;
 }
 
 static struct reins_dialog_view view_of(const struct entry *entry)
@@ -462,8 +480,7 @@ static void show(struct entry *entry)
 		shown = entry;
 		/* The user has not seen the dialog when these actions happened. */
 		reins_input_flush();
-		LOG_INF("Dialog: %s",
-			entry->dialog.title != NULL ? entry->dialog.title : entry->dialog.text);
+		LOG_INF("Dialog: %s", log_name(&entry->dialog));
 		return;
 	}
 

@@ -15,6 +15,8 @@
 
 #include <lvgl.h>
 
+#include <bridle/reins/text.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -31,7 +33,11 @@ extern "C" {
 /** @brief Largest number of buttons, not counting the one that leads back */
 #define BUCKLE_BUTTON_BAR_MAX 2
 
-/** @brief Description of a button */
+/**
+ * @brief Description of a button
+ *
+ * Give the title as `title_id`, so that it follows the language. Then `title` is not used.
+ */
 struct buckle_button {
 	/** Id for tests, or NULL. The string has to stay valid. */
 	const char *id;
@@ -41,6 +47,8 @@ struct buckle_button {
 	lv_event_cb_t clicked;
 	/** For `clicked`, see lv_event_get_user_data() */
 	void *user_data;
+	/** Text for #title that follows the language, see reins_lvgl_set_text(), or NULL */
+	const struct reins_text *title_id;
 };
 
 /** @brief Description of a bar, only needed during the call of buckle_button_bar_create() */

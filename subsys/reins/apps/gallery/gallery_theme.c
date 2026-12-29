@@ -113,7 +113,7 @@ static bool add_text(lv_obj_t *row, lv_color_t text, lv_color_t background)
 	if (label == NULL) {
 		return false;
 	}
-	lv_label_set_text(label, reins_text(&gallery_color_sample));
+	reins_lvgl_set_text(label, &gallery_color_sample);
 	lv_obj_set_style_text_font(label, reins_lvgl_font(REINS_LVGL_FONT_NORMAL), 0);
 	lv_obj_set_style_text_color(label, text, 0);
 	lv_obj_set_style_bg_color(label, background, 0);
@@ -200,7 +200,7 @@ static int fonts_open(struct reins_page_context *ctx)
 		if (label == NULL) {
 			return -ENOMEM;
 		}
-		lv_label_set_text(label, reins_text(&gallery_font_sample));
+		reins_lvgl_set_text(label, &gallery_font_sample);
 		lv_obj_set_style_text_font(label, reins_lvgl_font(i), 0);
 	}
 

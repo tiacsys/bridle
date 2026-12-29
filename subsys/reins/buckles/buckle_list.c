@@ -57,6 +57,7 @@ static lv_obj_t *add_value(lv_obj_t *row, const char *text)
 static bool add_content(lv_obj_t *obj, const struct buckle_row *row)
 {
 	lv_obj_t *title;
+	lv_obj_t *value;
 
 	if (row->icon != NULL) {
 		lv_obj_t *icon = lv_image_create(obj);
@@ -69,14 +70,23 @@ static bool add_content(lv_obj_t *obj, const struct buckle_row *row)
 		lv_obj_set_style_min_width(icon, ICON_SIZE, 0);
 	}
 
-	title = buckles_line(obj, row->title);
+	title = buckles_line(obj, buckles_string(row->title, row->title_id));
 	if (title == NULL) {
 		return false;
 	}
 	lv_obj_set_flex_grow(title, 1);
+	if (row->title_id != NULL) {
+		reins_lvgl_set_text(title, row->title_id);
+	}
 
-	if (row->value != NULL && add_value(obj, row->value) == NULL) {
-		return false;
+	if (row->value != NULL || row->value_id != NULL) {
+		value = add_value(obj, buckles_string(row->value, row->value_id));
+		if (value == NULL) {
+			return false;
+		}
+		if (row->value_id != NULL) {
+			reins_lvgl_set_text(value, row->value_id);
+		}
 	}
 	if (row->page != NULL &&
 	    lv_obj_add_event_cb(obj, open_page, LV_EVENT_CLICKED, (void *)row->page) == NULL) {
@@ -108,7 +118,9 @@ lv_obj_t *buckle_list_create(lv_obj_t *parent, const char *id)
 lv_obj_t *buckle_list_add(lv_obj_t *list, const struct buckle_row *row)
 {
 	int32_t space = reins_lvgl_spacing(REINS_LVGL_SPACING_LARGE);
-	size_t texts = strlen(row->title) + (row->value != NULL ? strlen(row->value) : 0);
+	const char *title = buckles_string(row->title, row->title_id);
+	const char *value = buckles_string(row->value, row->value_id);
+	size_t texts = strlen(title) + (value != NULL ? strlen(value) : 0);
 	lv_obj_t *obj;
 
 	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE + texts)) {
@@ -162,7 +174,20 @@ int buckle_list_set_value(lv_obj_t *row, const char *value)
 	if (!reins_lvgl_has_memory(strlen(value) + 1)) {
 		return -ENOMEM;
 	}
+	/* This string is not a text that follows the language. */
+	reins_lvgl_set_text(label, NULL);
 	lv_label_set_text(label, value);
 
 	return 0;
+}
+
+int buckle_list_set_value_id(lv_obj_t *row, const struct reins_text *value)
+{
+	int ret = buckle_list_set_value(row, reins_text(value));
+
+	if (ret == 0) {
+		reins_lvgl_set_text(find_value(row), value);
+	}
+
+	return ret;
 }

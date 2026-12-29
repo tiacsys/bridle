@@ -60,8 +60,12 @@ struct reins_text {
 /**
  * @brief Get a text in the current language
  *
- * There are no translations yet, so this is always the English text, also if
- * reins_language_get() is another language.
+ * The current language is reins_language_get(). This is the translation of
+ * REINS_TRANSLATION_DEFINE(), or the English text if there is none for this language.
+ * Without @kconfig{CONFIG_REINS_SETTINGS}, it is always the English text.
+ *
+ * Any thread can call this. It searches the translations of the image, one after the other.
+ * The string is constant and stays valid, also after a change of the language.
  *
  * @param text Text, must not be NULL
  *

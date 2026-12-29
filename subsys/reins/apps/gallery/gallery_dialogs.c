@@ -54,13 +54,10 @@ static const struct reins_text *const choices[] = {
 	&gallery_cake,
 };
 
-/* Reins keeps the pointer, so this stays valid. */
-static const char *answers[ARRAY_SIZE(choices)];
-
 static void show(struct dialogs_page *page, const struct reins_text *answer)
 {
 	/* If there is no memory, the row keeps the old answer. */
-	(void)buckle_list_set_value(page->answer, reins_text(answer));
+	(void)buckle_list_set_value_id(page->answer, answer);
 }
 
 static void message_answered(int answer, void *user_data)
@@ -97,8 +94,8 @@ static void open_message(lv_event_t *event)
 
 	open(page, &(const struct reins_dialog){
 			   .kind = REINS_DIALOG_MESSAGE,
-			   .title = reins_text(&gallery_message),
-			   .text = reins_text(&gallery_message_text),
+			   .title_id = &gallery_message,
+			   .text_id = &gallery_message_text,
 			   .answered = message_answered,
 			   .user_data = page,
 		   });
@@ -110,8 +107,8 @@ static void open_confirm(lv_event_t *event)
 
 	open(page, &(const struct reins_dialog){
 			   .kind = REINS_DIALOG_CONFIRM,
-			   .title = reins_text(&gallery_confirm),
-			   .text = reins_text(&gallery_confirm_text),
+			   .title_id = &gallery_confirm,
+			   .text_id = &gallery_confirm_text,
 			   .answered = confirm_answered,
 			   .user_data = page,
 		   });
@@ -121,14 +118,11 @@ static void open_choice(lv_event_t *event)
 {
 	struct dialogs_page *page = lv_event_get_user_data(event);
 
-	ARRAY_FOR_EACH(choices, i) {
-		answers[i] = reins_text(choices[i]);
-	}
 	open(page, &(const struct reins_dialog){
 			   .kind = REINS_DIALOG_CHOICE,
-			   .title = reins_text(&gallery_choice_title),
-			   .answers = answers,
-			   .answer_count = ARRAY_SIZE(answers),
+			   .title_id = &gallery_choice_title,
+			   .answer_ids = choices,
+			   .answer_count = ARRAY_SIZE(choices),
 			   .answered = choice_answered,
 			   .user_data = page,
 		   });
@@ -156,7 +150,7 @@ static int dialogs_open(struct reins_page_context *ctx)
 	ARRAY_FOR_EACH_PTR(kinds, kind) {
 		const struct buckle_row row = {
 			.id = kind->id,
-			.title = reins_text(kind->title),
+			.title_id = kind->title,
 			.clicked = kind->clicked,
 			.user_data = page,
 		};
@@ -168,7 +162,7 @@ static int dialogs_open(struct reins_page_context *ctx)
 
 	page->answer = buckle_list_add(list, &(const struct buckle_row){
 						     .id = "answer",
-						     .title = reins_text(&gallery_answer),
+						     .title_id = &gallery_answer,
 						     .value = "-",
 					     });
 

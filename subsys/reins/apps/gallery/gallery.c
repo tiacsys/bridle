@@ -39,7 +39,7 @@ static int main_open(struct reins_page_context *ctx)
 		const struct reins_page *page = reins_page_find(pages[i]);
 		const struct buckle_row row = {
 			.id = page->name,
-			.title = reins_text(page->title),
+			.title_id = page->title,
 			.page = pages[i],
 		};
 

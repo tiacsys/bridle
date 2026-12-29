@@ -16,6 +16,7 @@
 #include <zephyr/sys/util.h>
 
 #include <bridle/reins/page.h>
+#include <bridle/reins/text.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -153,6 +154,24 @@ int32_t reins_lvgl_spacing(enum reins_lvgl_spacing_role role);
  * @return true if there is enough memory
  */
 bool reins_lvgl_has_memory(size_t size);
+
+/**
+ * @brief Show a text on a label, and keep it in the current language
+ *
+ * Use this instead of `lv_label_set_text(label, reins_text(&text))`. If the language changes
+ * while the label exists, it shows the text in the new language. This needs no code in the
+ * page. A second call on the same label replaces the text.
+ *
+ * Before you set another string on the label, call this function with NULL. Otherwise the
+ * next change of the language overwrites your string.
+ *
+ * A text that the page formats, such as "%d min left", is not for this function. The page
+ * watches reins_language_chan and formats it again.
+ *
+ * @param label A label
+ * @param text  Text, or NULL to stop. The label keeps its string.
+ */
+void reins_lvgl_set_text(lv_obj_t *label, const struct reins_text *text);
 
 /**
  * @brief Give an element an id, so that tests can find it
