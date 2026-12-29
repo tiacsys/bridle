@@ -43,6 +43,28 @@ Engine
 * :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
   the report :c:struct:`script_report`. The report also says if the run was a prompt.
 
+Scripts in files
+****************
+
+The option :kconfig:option:`CONFIG_SCRIPT_FS` adds the files of the folder
+:kconfig:option:`CONFIG_SCRIPT_FS_PATH`. The application mounts the file
+system.
+
+.. code-block:: c
+
+   #include <bridle/script/fs.h>
+
+.. doxygengroup:: script_fs
+   :project: bridle
+
+If littlefs cannot mount a damaged file system, it formats it at the next
+mount. All scripts in files are then gone. The scripts of the firmware still
+start.
+
+* :c:func:`script_fs_start` reads a file and starts the script.
+* :c:func:`script_fs_install` makes a complete file a script.
+* :c:func:`script_fs_exists` and :c:func:`script_fs_foreach` find the files.
+
 Functions of a service
 **********************
 
