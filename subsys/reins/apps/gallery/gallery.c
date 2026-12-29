@@ -23,8 +23,8 @@ REINS_TEXT_DEFINE(gallery_title, "Gallery");
 
 /* In the order of the list. The other files of the gallery define these pages. */
 static const char *const pages[] = {
-	"gallery/colors",  "gallery/fonts", "gallery/spaces",  "gallery/widgets",
-	"gallery/buckles", "gallery/list",  "gallery/content", "gallery/plain",
+	"gallery/colors", "gallery/fonts",   "gallery/spaces", "gallery/widgets", "gallery/buckles",
+	"gallery/list",   "gallery/content", "gallery/plain",  "gallery/dialogs",
 };
 
 static int main_open(struct reins_page_context *ctx)

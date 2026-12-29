@@ -32,6 +32,9 @@ To see the gallery in your own product, see :ref:`reins_write_theme`.
        The user cannot edit a button, so it does not have this state.
    * - ``gallery/buckles``
      - Rows of a list, and bars with buttons, in each state
+   * - ``gallery/dialogs``
+     - One :term:`dialog` of each kind.
+       The last row shows the answer.
    * - ``gallery/list``, ``gallery/content``, ``gallery/plain``
      - The three :ref:`layouts <reins_layouts>`.
        You can operate the widgets on these pages.
