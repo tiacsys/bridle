@@ -69,6 +69,18 @@ void reins_lvgl_status_bar_show(const struct reins_status *status)
 	lv_obj_set_hidden(bar, status == NULL);
 }
 
+bool reins_lvgl_status_bar_has_shortened(const lv_obj_t *label)
+{
+	const lv_obj_t *obj = label;
+
+	while (obj != NULL && obj != bar) {
+		obj = lv_obj_get_parent(obj);
+	}
+
+	return obj != NULL && reins_lvgl_status_bar.has_shortened != NULL &&
+	       reins_lvgl_status_bar.has_shortened(label);
+}
+
 lv_obj_t *reins_lvgl_status_bar_obj(void)
 {
 	return bar;

@@ -128,6 +128,35 @@ ZTEST(reins_saved, test_fast_changes)
 }
 
 /**
+ * @brief A preview shows a language, but does not choose it
+ *
+ * Neither the preview nor its end writes anything. A choice that waits to be saved is still saved,
+ * and not the language of the preview.
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_saved, test_preview)
+{
+	zassert_ok(reins_settings_preview("de"));
+	zassert_str_equal(current(), "de");
+	sync_ui();
+	zassert_str_equal(messages.last, "de");
+	zassert_ok(reins_settings_preview(NULL));
+	zassert_str_equal(current(), "en");
+	k_sleep(SAVE_TIME);
+	zassert_equal(storage_writes(), 0);
+
+	zassert_ok(reins_language_set("pt_BR"));
+	zassert_ok(reins_settings_preview("de"));
+	k_sleep(SAVE_TIME);
+	zassert_equal(storage_writes(), 1);
+	zassert_true(storage_has("pt_BR"));
+	zassert_ok(reins_settings_preview(NULL));
+	zassert_str_equal(current(), "pt_BR");
+	sync_ui();
+}
+
+/**
  * @brief The same value again gives no message and no write
  *
  * The first choice of the default language is saved, so that it stays if a later firmware has

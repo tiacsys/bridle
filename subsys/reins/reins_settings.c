@@ -6,9 +6,10 @@
 /*
  * The settings of Reins, for now only the language.
  *
- * Two places change the value: reins_language_set() in any thread, and the settings
- * subsystem when it loads. Both only take the spinlock, so they never wait,
- * also not with the lock of the settings that is held while loading.
+ * Three places change what the user sees: reins_language_set() in any thread, the settings
+ * subsystem when it loads, and reins_settings_preview(). The last one is for the shell commands. It
+ * shows another language for a moment, on top of the value and without saving it. All only take the
+ * spinlock, so they never wait, also not with the lock of the settings that is held while loading.
  *
  * What takes long happens elsewhere:
  * - The UI thread first lets the core show the new texts, and then publishes the channel. It
@@ -53,6 +54,8 @@ ZBUS_CHAN_DEFINE(reins_language_chan, struct reins_language_msg, NULL, NULL, ZBU
 static struct k_spinlock lock;
 /* NULL as long as nobody has chosen one, then the default applies */
 static const struct reins_language *chosen;
+/* Shown instead of it for a moment, or NULL. This is never saved. */
+static const struct reins_language *preview;
 #ifdef CONFIG_REINS_SETTINGS_SAVE
 static bool unsaved;
 /* Counts the calls that want the value saved, to notice one during a write */
@@ -107,7 +110,7 @@ const struct reins_language *reins_language_get(void)
 	const struct reins_language *language = NULL;
 
 	K_SPINLOCK(&lock) {
-		language = chosen;
+		language = preview != NULL ? preview : chosen;
 	}
 
 	return language != NULL ? language : default_language();
@@ -273,10 +276,47 @@ SYS_INIT(save_queue_start, APPLICATION, 0);
  * Setting
  */
 
+/* The language that the user sees. Only with the lock. */
+static const struct reins_language *visible(const struct reins_language *fallback)
+{
+	if (preview != NULL) {
+		return preview;
+	}
+
+	return chosen != NULL ? chosen : fallback;
+}
+
+int reins_settings_preview(const char *code)
+{
+	const struct reins_language *fallback = default_language();
+	const struct reins_language *language = NULL;
+	bool changed = false;
+
+	if (code != NULL) {
+		language = reins_language_find(code);
+		if (language == NULL) {
+			return -ENOENT;
+		}
+	}
+
+	K_SPINLOCK(&lock) {
+		const struct reins_language *before = visible(fallback);
+
+		preview = language;
+		changed = visible(fallback) != before;
+	}
+
+	if (changed) {
+		announce();
+	}
+
+	return 0;
+}
+
 int reins_language_set(const char *code)
 {
-	const struct reins_language *language;
 	const struct reins_language *fallback = default_language();
+	const struct reins_language *language;
 	bool changed = false;
 	bool save = false;
 
@@ -289,10 +329,10 @@ int reins_language_set(const char *code)
 	}
 
 	K_SPINLOCK(&lock) {
-		changed = language != (chosen != NULL ? chosen : fallback);
+		changed = language != visible(fallback);
 #ifdef CONFIG_REINS_SETTINGS_SAVE
 		/* Also the first choice of the default, and a value that could not be saved. */
-		save = changed || chosen == NULL || unsaved;
+		save = language != chosen || unsaved;
 		if (save) {
 			unsaved = true;
 			version++;
@@ -300,6 +340,7 @@ int reins_language_set(const char *code)
 		}
 #endif
 		chosen = language;
+		preview = NULL;
 	}
 
 	if (changed) {
@@ -460,6 +501,7 @@ void reins_settings_forget(void)
 {
 	K_SPINLOCK(&lock) {
 		chosen = NULL;
+		preview = NULL;
 #ifdef CONFIG_REINS_SETTINGS_SAVE
 		unsaved = false;
 		failures = 0;

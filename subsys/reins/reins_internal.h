@@ -129,6 +129,16 @@ void reins_settings_start(void);
 /** @brief Submit the work that could not be submitted before, see reins_core_wake() */
 void reins_settings_wake(void);
 
+/**
+ * @brief Show another language without choosing it, so it is not saved
+ *
+ * @param code Code of the language, or NULL to show the chosen one again
+ *
+ * @retval 0       On success
+ * @retval -ENOENT The image does not have this language
+ */
+int reins_settings_preview(const char *code);
+
 /** @brief Is a change of the language not yet announced? */
 bool reins_settings_announcing(void);
 

@@ -42,6 +42,7 @@ static lv_obj_t *area;
 static lv_obj_t *control;
 static lv_obj_t *title;
 static char title_text[TITLE_SIZE];
+static bool title_has_dots;
 
 static int32_t width_of(const lv_obj_t *label, const char *text)
 {
@@ -58,7 +59,8 @@ static void set_title(const char *text, int32_t width)
 {
 	size_t length = strlen(text);
 
-	if (length < sizeof(title_text) && width_of(title, text) <= width) {
+	title_has_dots = length >= sizeof(title_text) || width_of(title, text) > width;
+	if (!title_has_dots) {
 		strcpy(title_text, text);
 	} else {
 		length = MIN(length, sizeof(title_text) - sizeof(DOTS));
@@ -217,7 +219,13 @@ static void bridle_show(lv_obj_t *bar, const struct reins_status *status)
 	set_title(status->title, space);
 }
 
+static bool bridle_has_shortened(const lv_obj_t *label)
+{
+	return label == title && title_has_dots;
+}
+
 const struct reins_lvgl_status_bar reins_lvgl_status_bar = {
 	.create = bridle_create,
 	.show = bridle_show,
+	.has_shortened = bridle_has_shortened,
 };

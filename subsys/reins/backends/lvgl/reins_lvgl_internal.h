@@ -105,6 +105,9 @@ bool reins_lvgl_settle(void);
 /** @brief Report everything that the user sees */
 void reins_lvgl_describe(reins_element_cb_t callback, void *user_data);
 
+/** @brief Report every visible text that the user cannot read completely */
+void reins_lvgl_check_fit(reins_fit_cb_t callback, void *user_data);
+
 #ifdef CONFIG_REINS_DIALOG
 
 /**
@@ -172,6 +175,9 @@ void reins_lvgl_status_bar_show(const struct reins_status *status);
 /** @brief Get the bar */
 lv_obj_t *reins_lvgl_status_bar_obj(void);
 
+/** @brief Has the status bar itself shortened the text of this label? */
+bool reins_lvgl_status_bar_has_shortened(const lv_obj_t *label);
+
 #else
 
 static inline int reins_lvgl_status_bar_init(lv_display_t *display)
@@ -183,6 +189,13 @@ static inline void reins_lvgl_status_bar_leave_space(lv_display_t *display,
 						     const struct reins_page *page,
 						     lv_obj_t *container)
 {
+}
+
+static inline bool reins_lvgl_status_bar_has_shortened(const lv_obj_t *label)
+{
+	ARG_UNUSED(label);
+
+	return false;
 }
 
 static inline lv_obj_t *reins_lvgl_status_bar_obj(void)
