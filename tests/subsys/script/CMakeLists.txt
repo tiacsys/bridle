@@ -13,6 +13,7 @@ target_sources(app PRIVATE
   src/main.c
   src/result.c
   src/strands.c
+  src/thread_lua.c
   src/wait.c
 )
 target_sources_ifdef(CONFIG_SCRIPT_REPL app PRIVATE src/repl.c)
@@ -70,23 +71,6 @@ bridle_script(
   src/same_name.lua
   src/waiting.lua
 )
-
-if(CONFIG_LUA_LIB_COROUTINE)
-  bridle_script(
-    src/endless/endless_co_close.lua
-    src/endless/endless_co_self.lua
-    src/endless/endless_co_strand.lua
-    src/endless/endless_co_wrap.lua
-    src/endless/endless_co_yield.lua
-    src/endless/endless_dead.lua
-    src/endless/endless_resume.lua
-    src/endless/endless_wrap.lua
-    src/endless/teardown_close.lua
-    src/endless/teardown_resume.lua
-    src/endless/teardown_self.lua
-    src/endless/teardown_wrap.lua
-  )
-endif()
 
 if(CONFIG_LUA_LIB_UTF8)
   bridle_script(src/endless/endless_utf8.lua)

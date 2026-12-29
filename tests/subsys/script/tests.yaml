@@ -26,6 +26,7 @@ tests:
   bridle.subsys.script.all_libs:
     extra_configs:
       - CONFIG_ASSERT=y
+      # The engine does not offer this library to a script.
       - CONFIG_LUA_LIB_COROUTINE=y
       - CONFIG_LUA_LIB_DEBUG=y
       - CONFIG_LUA_LIB_UTF8=y
@@ -53,7 +54,6 @@ tests:
     filter: CONFIG_ARCH_HAS_STACK_PROTECTION
     extra_configs:
       - CONFIG_HW_STACK_PROTECTION=y
-      - CONFIG_LUA_LIB_COROUTINE=y
       - CONFIG_MAIN_STACK_SIZE=4096
       - CONFIG_NO_OPTIMIZATIONS=y
       # The trace of the endless scripts has more than 100000 lines.
