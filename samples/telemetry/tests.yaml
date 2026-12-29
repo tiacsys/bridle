@@ -11,11 +11,9 @@ common:
   platform_allow:
     - native_sim
     - native_sim/native/64
-    - mps2/an385
   integration_platforms:
     - native_sim
     - native_sim/native/64
-    - mps2/an385
   extra_configs:
     - arch:posix:CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME=n
   harness: console
@@ -32,7 +30,11 @@ common:
       # The event "fluid" of "measure"
       - "telemetry: 9f02[0-9a-f]+676d65617375726565666c756964f5ff"
 tests:
-  bridle.sample.telemetry: {}
+  bridle.sample.telemetry:
+    platform_allow:
+      - mps2/an385
+    integration_platforms:
+      - mps2/an385
   bridle.sample.telemetry.script:
     tags:
       - script
@@ -46,3 +48,8 @@ tests:
         - "telemetry: 9f02[0-9a-f]+66736372697074657374617274657374657073ff"
         - "telemetry: 9f02[0-9a-f]+66736372697074657072696e7466737465702033ff"
         - "telemetry: 9f02[0-9a-f]+6673637269707463656e6464646f6e65ff"
+  # Without a browser, there are no messages to check.
+  bridle.sample.telemetry.websocket:
+    build_only: true
+    extra_args:
+      - EXTRA_CONF_FILE=websocket.conf
