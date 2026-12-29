@@ -17,10 +17,12 @@
  */
 
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <zephyr/drivers/display.h>
 #include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/shell/shell.h>
 #include <zephyr/sys/iterable_sections.h>
 #include <zephyr/sys/util.h>
@@ -32,6 +34,8 @@
 #include <bridle/reins/page.h>
 
 #include "reins_internal.h"
+
+LOG_MODULE_DECLARE(reins, CONFIG_REINS_LOG_LEVEL);
 
 #define PREFIX "@reins "
 
@@ -55,6 +59,9 @@ struct job {
 	void (*extend)(struct job *job);
 
 	reins_action_t action;
+	/* Of a series of screenshots */
+	uint32_t count;
+	uint32_t interval;
 	bool last_try;
 	bool answered;
 	int ret;
@@ -441,9 +448,58 @@ static int cmd_preview(const struct shell *sh, size_t argc, char **argv)
 
 #ifdef CONFIG_REINS_SHELL_CAPTURE
 
-static const char *capture(struct job *job)
+#define SERIES_MAX_COUNT 1000
+
+static void series_handler(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(series_work, series_handler);
+
+/* A series of screenshots. It goes on while the user of the shell enters other commands. */
+static struct {
+	char name[128];
+	int64_t start;
+	uint32_t count;
+	uint32_t interval;
+	uint32_t saved;
+} series;
+
+static int save_next(void)
 {
-	switch (reins_capture(job->name)) {
+	char name[sizeof(series.name) + sizeof("-000.ppm")];
+	int ret;
+
+	snprintf(name, sizeof(name), "%s-%03u.ppm", series.name, series.saved);
+	ret = reins_capture(name);
+	series.saved++;
+	if (ret != 0) {
+		series.saved = series.count;
+	} else if (series.saved < series.count) {
+		/* From the start and not from now, so that the times do not drift. */
+		int64_t next = series.start + (int64_t)series.saved * series.interval;
+
+		k_work_schedule_for_queue(reins_backend.work_queue(), &series_work,
+					  K_MSEC(MAX(next - k_uptime_get(), 0)));
+	}
+
+	return ret;
+}
+
+static void series_handler(struct k_work *work)
+{
+	int ret;
+
+	ARG_UNUSED(work);
+
+	reins_ui_lock();
+	ret = save_next();
+	reins_ui_unlock();
+	if (ret != 0) {
+		LOG_ERR("A screenshot of the series is missing (%d)", ret);
+	}
+}
+
+static const char *capture_error(int ret)
+{
+	switch (ret) {
 	case 0:
 		return NULL;
 	case -ENOTSUP:
@@ -455,14 +511,54 @@ static const char *capture(struct job *job)
 	}
 }
 
+static const char *capture(struct job *job)
+{
+	return capture_error(reins_capture(job->name));
+}
+
+static const char *capture_series(struct job *job)
+{
+	strcpy(series.name, job->name);
+	series.count = job->count;
+	series.interval = job->interval;
+	series.start = k_uptime_get();
+	series.saved = 0;
+
+	return capture_error(save_next());
+}
+
 static int cmd_capture(const struct shell *sh, size_t argc, char **argv)
 {
 	struct job job = {.sh = sh, .name = argv[1], .prepare = capture};
+	unsigned long count;
+	unsigned long interval;
 	int ret = check_on(sh);
 
-	ARG_UNUSED(argc);
+	if (ret != 0) {
+		return ret;
+	}
+	if (argc == 2) {
+		return answer(&job);
+	}
 
-	return ret != 0 ? ret : answer(&job);
+	count = shell_strtoul(argc == 4 ? argv[2] : "", 10, &ret);
+	interval = shell_strtoul(argc == 4 ? argv[3] : "", 10, &ret);
+	if (ret != 0 || !IN_RANGE(count, 1, SERIES_MAX_COUNT) ||
+	    !IN_RANGE(interval, 1, MSEC_PER_SEC)) {
+		return fail(sh, -EINVAL, "A series needs a number of files and a time in ms",
+			    argv[1]);
+	}
+	if (strlen(argv[1]) >= sizeof(series.name)) {
+		return fail(sh, -EINVAL, "The name of a series is too long", argv[1]);
+	}
+	if (series.saved < series.count) {
+		return fail(sh, -EBUSY, "Another series is not complete", argv[1]);
+	}
+	job.count = count;
+	job.interval = interval;
+	job.prepare = capture_series;
+
+	return answer(&job);
 }
 
 #endif /* CONFIG_REINS_SHELL_CAPTURE */
@@ -474,8 +570,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 		      cmd_action, 2, 0),
 #ifdef CONFIG_REINS_SHELL_CAPTURE
 	SHELL_CMD_ARG(capture, NULL,
-		      SHELL_HELP("Save a screenshot on the PC, in the format PPM", "<file>"),
-		      cmd_capture, 2, 0),
+		      SHELL_HELP("Save a screenshot on the PC, in the format PPM, or a series: "
+				 "<file>-000.ppm and so on, one each <ms>",
+				 "<file> [<count> <ms>]"),
+		      cmd_capture, 2, 2),
 #endif
 	SHELL_CMD_ARG(fit, NULL, SHELL_HELP("Find texts that are cut, shortened or covered", ""),
 		      cmd_fit, 1, 0),
