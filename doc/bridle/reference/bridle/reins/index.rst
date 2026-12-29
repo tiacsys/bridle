@@ -4,7 +4,8 @@ Reins
 #####
 
 :ref:`reins` describes how the parts belong together.
-Include all of them with ``#include <bridle/reins/reins.h>``.
+``#include <bridle/reins/reins.h>`` contains everything that an app needs.
+Only backends have headers of their own.
 
 Apps
 ****
@@ -45,6 +46,19 @@ Pages
 
 - :c:struct:`reins_page`
 - :c:struct:`reins_page_context`
+
+Navigation
+**********
+
+.. doxygengroup:: reins_navigation
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_open()`
+- :c:func:`reins_replace()`
+- :c:func:`reins_back()`
+- :c:func:`reins_home()`
 
 Texts
 *****
@@ -93,3 +107,31 @@ Startup
 .. rubric:: Structures
 
 - :c:struct:`reins_startup`
+
+Backend
+*******
+
+.. doxygengroup:: reins_backend
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_backend_action()`
+
+.. rubric:: Structures
+
+- :c:struct:`reins_backend`
+
+Dummy backend
+*************
+
+.. doxygengroup:: reins_backend_dummy
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_dummy_sync()`
+- :c:func:`reins_dummy_visible()`
+- :c:func:`reins_dummy_action()`
+- :c:func:`reins_dummy_focus_set()`
+- :c:func:`reins_dummy_focus_get()`

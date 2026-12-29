@@ -4,28 +4,460 @@
  */
 
 /*
- * Start reading here: this file starts Reins. The apps and pages of the image
- * are in reins_registry.c.
+ * Start reading here. This file starts Reins, takes the requests of the
+ * navigation API, and changes the page. All of it runs in one work item on the
+ * UI thread, only the requests come from other threads.
+ *
+ * The apps and pages of the image are in reins_registry.c. A page that is not
+ * open exists only as a record, see reins_back_stack.h.
  */
 
+#include <errno.h>
+#include <string.h>
+
 #include <zephyr/init.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/spinlock.h>
 #include <zephyr/sys/iterable_sections.h>
 
+#include <bridle/reins/backend.h>
 #include <bridle/reins/reins.h>
 
+#include "reins_back_stack.h"
 #include "reins_internal.h"
+#include "reins_page_pool.h"
 
 LOG_MODULE_REGISTER(reins, CONFIG_REINS_LOG_LEVEL);
 
-static bool running;
+enum request_type {
+	REQUEST_NONE,
+	REQUEST_OPEN,
+	REQUEST_REPLACE,
+	REQUEST_BACK,
+	REQUEST_HOME,
+};
 
-bool reins_is_running(void)
+struct request {
+	enum request_type type;
+	/* Only for open and replace */
+	struct reins_record target;
+};
+
+/* A page that is visible, or takes part in a page change */
+struct open_page {
+	struct reins_record record;
+	struct reins_page_context ctx;
+};
+
+/* Which page is visible after a page change */
+enum outcome {
+	OUTCOME_TARGET,
+	OUTCOME_PREVIOUS,
+	OUTCOME_HOME,
+	/* None, Reins is off */
+	OUTCOME_OFF,
+};
+
+/* Shared with other threads, protected by the lock */
+static struct k_spinlock lock;
+static struct request pending;
+static bool accepting;
+
+/* Only used on the UI thread */
+static struct open_page slots[2];
+static struct open_page *visible;
+/* Home is not on the back stack, so it can never be dropped from there. */
+static struct reins_record home;
+static bool started;
+
+static void work_handler(struct k_work *work);
+static K_WORK_DEFINE(work, work_handler);
+
+/*
+ * Page changes
+ */
+
+static bool is_home(const struct reins_record *record)
 {
-	return running;
+	return record->page == home.page && record->args_size == 0;
 }
 
-static int reins_start(void)
+static bool is_same(const struct reins_record *a, const struct reins_record *b)
+{
+	return a->page == b->page && a->args_size == b->args_size &&
+	       memcmp(a->args, b->args, a->args_size) == 0;
+}
+
+/* Get the memory and the container. False if there is not enough memory. */
+static bool prepare(struct open_page *slot, const struct reins_record *record)
+{
+	const struct reins_page *page = record->page;
+	void *state = reins_page_pool_alloc(page->state_size);
+	void *container;
+
+	if (state == NULL) {
+		return false;
+	}
+
+	container = reins_backend.container_create(page);
+	if (container == NULL) {
+		reins_page_pool_free(state);
+		return false;
+	}
+
+	slot->record = *record;
+	slot->ctx = (struct reins_page_context){
+		.page = page,
+		.state = state,
+		.app_state = page->app->state,
+		.args = record->args_size > 0 ? slot->record.args : NULL,
+		.args_size = record->args_size,
+		.container = container,
+	};
+
+	return true;
+}
+
+static void release(struct open_page *slot)
+{
+	reins_backend.container_delete(slot->ctx.container);
+	reins_page_pool_free(slot->ctx.state);
+}
+
+/* Open a prepared page and show it. On an error, everything is released. */
+static int enter(struct open_page *slot, bool restore_focus)
+{
+	int ret = slot->ctx.page->open(&slot->ctx);
+
+	if (ret != 0) {
+		release(slot);
+		return ret;
+	}
+
+	if (restore_focus) {
+		reins_backend.focus_set(slot->ctx.container, slot->record.focus);
+	}
+	reins_backend.container_show(slot->ctx.container);
+	visible = slot;
+
+	return 0;
+}
+
+static void leave(struct open_page *slot)
+{
+	if (slot->ctx.page->close != NULL) {
+		slot->ctx.page->close(&slot->ctx);
+	}
+	release(slot);
+}
+
+/* Open a page while no other page is open. */
+static int open_alone(const struct reins_record *record, bool restore_focus)
+{
+	int ret;
+
+	visible = NULL;
+	ret = prepare(&slots[0], record) ? enter(&slots[0], restore_focus) : -ENOMEM;
+	if (ret != 0) {
+		LOG_ERR("Page %s/%s does not open (%d)", record->page->app->name,
+			record->page->name, ret);
+	}
+
+	return ret;
+}
+
+/* Not even the home page opens. */
+static void give_up(void)
+{
+	if (IS_ENABLED(CONFIG_REINS_HOME_FAILURE_PANIC)) {
+		LOG_ERR("The home page does not open, this is a fatal error");
+		k_panic();
+	}
+
+	LOG_ERR("The home page does not open, Reins switches off");
+	K_SPINLOCK(&lock) {
+		accepting = false;
+		pending.type = REQUEST_NONE;
+	}
+	reins_back_stack_clear();
+}
+
+/*
+ * Change to another page. If possible, the new page opens before the old one
+ * closes. Then the old page simply stays if something goes wrong. If the two do
+ * not fit into memory together, the old page has to close first.
+ */
+static enum outcome change_page(const struct reins_record *target, bool restore_focus)
+{
+	struct open_page *old = visible;
+	struct reins_record previous = {0};
+
+	if (old != NULL) {
+		struct open_page *new = old == &slots[0] ? &slots[1] : &slots[0];
+
+		if (prepare(new, target)) {
+			int ret = enter(new, restore_focus);
+
+			if (ret != 0) {
+				LOG_ERR("Page %s/%s does not open (%d), %s/%s stays open",
+					target->page->app->name, target->page->name, ret,
+					old->ctx.page->app->name, old->ctx.page->name);
+				return OUTCOME_PREVIOUS;
+			}
+			leave(old);
+			return OUTCOME_TARGET;
+		}
+
+		LOG_DBG("%s/%s closes first, there is not enough memory for both pages",
+			old->ctx.page->app->name, old->ctx.page->name);
+		previous = old->record;
+		leave(old);
+	}
+
+	if (open_alone(target, restore_focus) == 0) {
+		return OUTCOME_TARGET;
+	}
+
+	if (old != NULL) {
+		LOG_WRN("Returning to %s/%s", previous.page->app->name, previous.page->name);
+		if (open_alone(&previous, true) == 0) {
+			return OUTCOME_PREVIOUS;
+		}
+	}
+
+	if (!is_home(target) && !is_home(&previous)) {
+		LOG_WRN("Returning to the home page");
+		if (open_alone(&home, true) == 0) {
+			return OUTCOME_HOME;
+		}
+	}
+
+	give_up();
+
+	return OUTCOME_OFF;
+}
+
+/*
+ * Requests
+ */
+
+static void go_home(void)
+{
+	if (is_home(&visible->record)) {
+		return;
+	}
+
+	if (change_page(&home, true) == OUTCOME_TARGET) {
+		reins_back_stack_clear();
+		LOG_INF("Home: %s/%s", home.page->app->name, home.page->name);
+	}
+}
+
+static void go_back(void)
+{
+	const struct reins_record *top = reins_back_stack_top();
+	struct reins_record target;
+
+	if (top == NULL) {
+		go_home();
+		return;
+	}
+
+	target = *top;
+	switch (change_page(&target, true)) {
+	case OUTCOME_TARGET:
+		reins_back_stack_pop();
+		LOG_INF("Back: %s/%s", target.page->app->name, target.page->name);
+		break;
+	case OUTCOME_HOME:
+		reins_back_stack_clear();
+		break;
+	default:
+		break;
+	}
+}
+
+static void go_to(const struct reins_record *target, bool keep_current)
+{
+	struct reins_record current = visible->record;
+
+	if (is_home(target)) {
+		go_home();
+		return;
+	}
+	if (is_same(target, &current)) {
+		return;
+	}
+
+	switch (change_page(target, false)) {
+	case OUTCOME_TARGET:
+		if (keep_current && !is_home(&current)) {
+			reins_back_stack_push(&current);
+		}
+		LOG_INF("%s: %s/%s", keep_current ? "Open" : "Replace", target->page->app->name,
+			target->page->name);
+		break;
+	case OUTCOME_HOME:
+		reins_back_stack_clear();
+		break;
+	default:
+		break;
+	}
+}
+
+static void handle_request(const struct request *request)
+{
+	/* Remember the focus now, the page may be gone after the change. */
+	visible->record.focus = reins_backend.focus_get(visible->ctx.container);
+	if (is_home(&visible->record)) {
+		home.focus = visible->record.focus;
+	}
+
+	switch (request->type) {
+	case REQUEST_OPEN:
+		go_to(&request->target, true);
+		break;
+	case REQUEST_REPLACE:
+		go_to(&request->target, false);
+		break;
+	case REQUEST_BACK:
+		go_back();
+		break;
+	case REQUEST_HOME:
+		go_home();
+		break;
+	default:
+		break;
+	}
+}
+
+static int submit(const struct request *request)
+{
+	k_spinlock_key_t key = k_spin_lock(&lock);
+	bool accepted = accepting;
+
+	if (accepted) {
+		pending = *request;
+	}
+	k_spin_unlock(&lock, key);
+
+	if (!accepted) {
+		return -ENODEV;
+	}
+
+	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+
+	return 0;
+}
+
+static int submit_page(enum request_type type, const char *name, const void *args, size_t args_size)
+{
+	struct request request = {.type = type};
+
+	if (args == NULL && args_size > 0) {
+		return -EINVAL;
+	}
+	if (args_size > sizeof(request.target.args)) {
+		return -EMSGSIZE;
+	}
+
+	request.target.page = reins_page_find(name);
+	if (request.target.page == NULL) {
+		return -ENOENT;
+	}
+
+	request.target.args_size = args_size;
+	if (args_size > 0) {
+		memcpy(request.target.args, args, args_size);
+	}
+
+	return submit(&request);
+}
+
+int reins_open(const char *name, const void *args, size_t args_size)
+{
+	return submit_page(REQUEST_OPEN, name, args, args_size);
+}
+
+int reins_replace(const char *name, const void *args, size_t args_size)
+{
+	return submit_page(REQUEST_REPLACE, name, args, args_size);
+}
+
+int reins_back(void)
+{
+	return submit(&(struct request){.type = REQUEST_BACK});
+}
+
+int reins_home(void)
+{
+	return submit(&(struct request){.type = REQUEST_HOME});
+}
+
+bool reins_backend_action(reins_action_t action)
+{
+	const struct reins_page *page;
+
+	if (visible == NULL) {
+		return false;
+	}
+
+	if (action == REINS_ACTION_HOME) {
+		return reins_home() == 0;
+	}
+
+	page = visible->ctx.page;
+	if (page->action != NULL && page->action(&visible->ctx, action)) {
+		return true;
+	}
+
+	return action == REINS_ACTION_BACK && reins_back() == 0;
+}
+
+/*
+ * Startup
+ */
+
+static void start(void)
+{
+	STRUCT_SECTION_FOREACH(reins_startup, startup) {
+		int ret = startup->handler();
+
+		if (ret != 0) {
+			LOG_ERR("Startup handler %s failed (%d), Reins continues", startup->name,
+				ret);
+		}
+	}
+
+	if (change_page(&home, false) == OUTCOME_TARGET) {
+		LOG_INF("Started: %s/%s", home.page->app->name, home.page->name);
+	}
+}
+
+static void work_handler(struct k_work *item)
+{
+	struct request request;
+	k_spinlock_key_t key;
+
+	ARG_UNUSED(item);
+
+	if (!started) {
+		started = true;
+		start();
+	}
+
+	key = k_spin_lock(&lock);
+	request = pending;
+	pending.type = REQUEST_NONE;
+	k_spin_unlock(&lock, key);
+
+	if (request.type != REQUEST_NONE) {
+		handle_request(&request);
+	}
+}
+
+static int reins_init(void)
 {
 	int ret = reins_registry_check();
 
@@ -34,18 +466,20 @@ static int reins_start(void)
 		return ret;
 	}
 
-	STRUCT_SECTION_FOREACH(reins_startup, startup) {
-		ret = startup->handler();
-		if (ret != 0) {
-			LOG_ERR("Startup handler %s failed (%d), Reins continues", startup->name,
-				ret);
-		}
+	ret = reins_backend.init();
+	if (ret != 0) {
+		LOG_ERR("Reins stays off, because its backend failed (%d)", ret);
+		return ret;
 	}
 
-	running = true;
-	LOG_INF("Started");
+	home.page = reins_page_find(CONFIG_REINS_HOME);
+
+	K_SPINLOCK(&lock) {
+		accepting = true;
+	}
+	k_work_submit_to_queue(reins_backend.work_queue(), &work);
 
 	return 0;
 }
 
-SYS_INIT(reins_start, APPLICATION, CONFIG_REINS_INIT_PRIORITY);
+SYS_INIT(reins_init, APPLICATION, CONFIG_REINS_INIT_PRIORITY);

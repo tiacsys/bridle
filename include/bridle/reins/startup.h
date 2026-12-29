@@ -37,8 +37,10 @@ struct reins_startup {
 /**
  * @brief Define a startup handler
  *
- * It runs once during startup, after the check of the configuration and before
- * the home page opens. It does not run if the configuration has an error.
+ * It runs once on the UI thread, after the check of the configuration and
+ * before the home page opens. It does not run if the configuration has an
+ * error. If it calls reins_open(), that page opens on top of the home page, for
+ * example to set up the device for the first time.
  *
  * If it returns an error, Reins logs it and continues. The order of several
  * handlers is not defined.

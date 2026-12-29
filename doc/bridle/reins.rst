@@ -14,8 +14,8 @@ They register themselves, so nobody has to maintain a list of them.
 .. warning::
 
    Reins is experimental and still incomplete.
-   At the moment it finds and checks the apps of an image and runs the startup handlers.
-   It does not show anything on a display yet.
+   At the moment it finds the apps of an image, and opens and closes their pages.
+   It does not show anything on a display yet, because the only :term:`backend` so far is the :ref:`dummy backend for tests <reins_test_without_display>`.
 
 Your first app
 **************
@@ -85,6 +85,27 @@ Both are structures of your own, and Reins provides the memory for them:
 
 If you do not need one of them, use ``struct reins_no_state`` as its type.
 
+:ref:`reins_apps_pages_state` explains when pages open and close, and what that means for their state.
+
+Going to another page
+*********************
+
+Every thread can ask for another page:
+
+.. code-block:: c
+
+   struct bake_timer_args args = {.minutes = 20};
+
+   reins_open("bake/timer", &args, sizeof(args));
+
+Reins copies the arguments, and the page finds them in ``ctx->args``.
+They can have up to :kconfig:option:`CONFIG_REINS_ARGS_SIZE` bytes.
+
+* :c:func:`reins_open` keeps the current page on the :term:`back stack`.
+* :c:func:`reins_replace` does not, for example for the steps of an assistant.
+* :c:func:`reins_back` returns to the previous page.
+* :c:func:`reins_home` returns to the home page and clears the back stack.
+
 .. _reins_configuration_errors:
 
 If the configuration has an error
@@ -117,6 +138,23 @@ Running code before the home page opens
 A product can define a :term:`startup handler` with :c:macro:`REINS_STARTUP_DEFINE`.
 It runs once, when the check of the configuration has found no errors.
 If the handler returns an error, Reins writes it to the log and continues.
+If it calls :c:func:`reins_open`, that page opens on top of the home page.
+
+How-to guides
+*************
+
+.. toctree::
+   :maxdepth: 1
+
+   reins/test-without-display
+
+Explanation
+***********
+
+.. toctree::
+   :maxdepth: 1
+
+   reins/apps-pages-state
 
 Reference
 *********
