@@ -39,7 +39,7 @@ static bool add_back(lv_obj_t *bar, lv_event_cb_t clicked)
 	lv_obj_t *button;
 	lv_obj_t *arrow;
 
-	if (!buckles_has_memory(BUCKLES_PART_SIZE)) {
+	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE)) {
 		return false;
 	}
 
@@ -68,7 +68,7 @@ static bool add_action(lv_obj_t *bar, const struct buckle_button *button)
 	lv_obj_t *obj;
 	lv_obj_t *title;
 
-	if (!buckles_has_memory(BUCKLES_PART_SIZE + strlen(button->title))) {
+	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE + strlen(button->title))) {
 		return false;
 	}
 

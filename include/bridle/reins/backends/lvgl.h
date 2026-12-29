@@ -105,6 +105,19 @@ lv_color_t reins_lvgl_color(enum reins_lvgl_color_role role);
 const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role);
 
 /**
+ * @brief Is this much widget memory available in one piece?
+ *
+ * LVGL does not check all of its allocations, for example not the one for a style. So
+ * something that has to work with little memory, such as a component, asks before it creates
+ * its widgets. If the answer is false, there is also an error in the log.
+ *
+ * @param size Size in bytes
+ *
+ * @return true if there is enough memory
+ */
+bool reins_lvgl_has_memory(size_t size);
+
+/**
  * @brief Give an element an id, so that tests can find it
  *
  * The id says what the element is for, such as "baking-time". It must be unique on

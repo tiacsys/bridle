@@ -109,7 +109,7 @@ lv_obj_t *buckle_list_add(lv_obj_t *list, const struct buckle_row *row)
 	size_t texts = strlen(row->title) + (row->value != NULL ? strlen(row->value) : 0);
 	lv_obj_t *obj;
 
-	if (!buckles_has_memory(BUCKLES_PART_SIZE + texts)) {
+	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE + texts)) {
 		return NULL;
 	}
 
@@ -150,14 +150,14 @@ int buckle_list_set_value(lv_obj_t *row, const char *value)
 	}
 
 	if (label == NULL) {
-		if (!buckles_has_memory(BUCKLES_PART_SIZE + strlen(value))) {
+		if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE + strlen(value))) {
 			return -ENOMEM;
 		}
 		return add_value(row, value) != NULL ? 0 : -ENOMEM;
 	}
 
 	/* LVGL would delete the old text first. */
-	if (!buckles_has_memory(strlen(value) + 1)) {
+	if (!reins_lvgl_has_memory(strlen(value) + 1)) {
 		return -ENOMEM;
 	}
 	lv_label_set_text(label, value);

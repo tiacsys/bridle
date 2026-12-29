@@ -14,6 +14,7 @@
 
 #include <lvgl.h>
 
+#include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/backends/lvgl_status_bar.h>
 
 #include "reins_lvgl_internal.h"
@@ -24,19 +25,6 @@ LOG_MODULE_DECLARE(reins_lvgl, CONFIG_REINS_BACKEND_LVGL_LOG_LEVEL);
 #define EMPTY_SIZE (sizeof(void *) > 4 ? 1024 : 640)
 
 static lv_obj_t *bar;
-
-bool reins_lvgl_has_memory(size_t size)
-{
-	void *memory = lv_malloc(size);
-
-	if (memory == NULL) {
-		LOG_ERR("Not enough widget memory, increase CONFIG_LV_Z_MEM_POOL_SIZE");
-		return false;
-	}
-	lv_free(memory);
-
-	return true;
-}
 
 int reins_lvgl_status_bar_init(lv_display_t *display)
 {
