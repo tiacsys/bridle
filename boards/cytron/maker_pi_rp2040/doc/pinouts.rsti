@@ -1,7 +1,7 @@
 External pin mapping on the |Maker Pi RP2040| is not identical to any other
 standard edge connector, except the 7 `Grove System`_ connectors. Note that
-only analog channel A0 - A2 are connected to the outside. GPIO line 29 will
-be used on-board as analog channel A3 for VM/2 voltage monitoring per default.
+only the analog channels A0 - A2 are connected to the outside. GPIO line 29 is
+used on-board as analog channel A3 for VM/2 voltage monitoring by default.
 
 .. list-table::
    :align: center
