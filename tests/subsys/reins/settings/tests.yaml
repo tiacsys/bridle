@@ -26,3 +26,12 @@ tests:
       - CONFIG_SETTINGS_NONE=y
       - CONFIG_SETTINGS_RUNTIME=y
       - CONFIG_REINS_LANGUAGE_DEFAULT="de"
+      - CONFIG_REINS_LANGUAGE_DE=n
+  # One fixed language of the product, without settings and without zbus
+  bridle.reins.settings.fixed:
+    extra_configs:
+      - CONFIG_REINS_SETTINGS=n
+      - CONFIG_SETTINGS=n
+      - CONFIG_ZBUS=n
+      - CONFIG_REINS_LANGUAGE_DEFAULT="de"
+      - CONFIG_REINS_LANGUAGE_DE=n

@@ -66,25 +66,52 @@ config REINS_SETTINGS
 	  "reins/" and loads it before the first page opens. Without them, it
 	  lasts until the next restart.
 
-if REINS_SETTINGS
+choice REINS_LANGUAGE_CHOICE
+	prompt "Languages of the image"
+	default REINS_LANGUAGE_SWITCHABLE if REINS_SETTINGS
+	default REINS_LANGUAGE_FIXED
+
+config REINS_LANGUAGE_FIXED
+	bool "One fixed language"
+	help
+	  The image only has the texts of the language in
+	  CONFIG_REINS_LANGUAGE_DEFAULT, and the English text where a
+	  translation is missing. The language cannot change, so this does not
+	  need CONFIG_REINS_SETTINGS or zbus.
+
+config REINS_LANGUAGE_SWITCHABLE
+	bool "Languages that change at run time"
+	depends on REINS_SETTINGS
+	help
+	  The image has English and all languages that are added to it. The
+	  user can change the language, see <bridle/reins/language.h>.
+
+endchoice
+
+config REINS_LANGUAGE_DEFAULT
+	string "Language, or default language"
+	default "en"
+	help
+	  Code of the language, such as "de" or "pt_BR". With a fixed language,
+	  this is the language of the image. Otherwise it applies if the user
+	  has not chosen one, or if the saved value cannot be used. The image
+	  must have this language.
 
 config REINS_LANGUAGE_DE
 	bool "German"
+	default y if REINS_LANGUAGE_DEFAULT = "de"
+	depends on REINS_LANGUAGE_SWITCHABLE || REINS_LANGUAGE_DEFAULT = "de"
 	help
 	  Add German to the image, with the translations of Reins and of its
-	  apps. English is always there. With Chestnut, this also adds fonts
-	  with German letters.
+	  apps. With Chestnut, this also adds fonts with German letters. This is
+	  on by default if CONFIG_REINS_LANGUAGE_DEFAULT is "de". Switch it off
+	  if the product brings its own German, the fonts stay.
 
-config REINS_LANGUAGE_DEFAULT
-	string "Default language"
-	default "en"
-	help
-	  Code of the language if the user has not chosen one, or if the saved
-	  value cannot be used. The image must have this language.
-
+# The language is the only setting so far, so a fixed one leaves nothing to save.
 config REINS_SETTINGS_SAVE
 	bool
 	default y
+	depends on REINS_LANGUAGE_SWITCHABLE
 	depends on SETTINGS && !SETTINGS_NONE
 
 if REINS_SETTINGS_SAVE
@@ -105,8 +132,6 @@ config REINS_SETTINGS_STACK_SIZE
 	  priority. The stack has to fit the storage back-end of the settings.
 
 endif # REINS_SETTINGS_SAVE
-
-endif # REINS_SETTINGS
 
 # For the backend: it can move from one page to another, see
 # reins_backend::transition_start.

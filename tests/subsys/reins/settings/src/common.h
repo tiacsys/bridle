@@ -23,6 +23,13 @@ extern struct messages messages;
 /* The language that the home page has seen when it opened */
 extern char language_in_open[REINS_LANGUAGE_CODE_MAX + 1];
 
+/* How often the home page was told about the language */
+extern int language_updates;
+
+REINS_TEXT_DECLARE(hello_title);
+REINS_TEXT_DECLARE(hello_untranslated);
+REINS_TEXT_DECLARE(hello_news);
+
 /* Wait until Reins has published what there is to publish */
 void sync_ui(void);
 

@@ -11,6 +11,8 @@
 #ifndef BRIDLE_INCLUDE_BRIDLE_REINS_LANGUAGE_H_
 #define BRIDLE_INCLUDE_BRIDLE_REINS_LANGUAGE_H_
 
+#include <stdbool.h>
+
 #include <zephyr/sys/iterable_sections.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/zbus/zbus.h>
@@ -28,7 +30,10 @@ extern "C" {
  * @since    4.6
  * @version  0.1.0
  *
- * These need @kconfig{CONFIG_REINS_SETTINGS}.
+ * An image has either one fixed language, with @kconfig{CONFIG_REINS_LANGUAGE_FIXED}, or languages
+ * that change at run time, with @kconfig{CONFIG_REINS_LANGUAGE_SWITCHABLE}. The same code of an app
+ * compiles in both cases, if it follows the language with REINS_PAGE_WATCH_LANGUAGE() and
+ * REINS_LANGUAGE_LISTENER_DEFINE().
  *
  * @{
  */
@@ -77,7 +82,8 @@ struct reins_translation {
  * appears in English.
  *
  * The build fails if the language or the text does not exist, or if the image has two
- * translations of one text into one language.
+ * translations of one text into one language. With a fixed language, it only finds this for
+ * the language of the image.
  *
  * If the English text is a format string, the translation has to have the same conversions in
  * the same order, for example `%d` and `%s`. Otherwise Reins stays off, see
@@ -112,8 +118,68 @@ struct reins_language_msg {
  * Reins publishes on the UI thread, so listeners run there, without the lock of the toolkit.
  * Several fast changes can result in one message with the last language. Only Reins publishes
  * on this channel. Before the first change, the message has the default language.
+ *
+ * This channel needs @kconfig{CONFIG_REINS_LANGUAGE_SWITCHABLE}. The macros below work without it.
  */
+#if defined(CONFIG_REINS_LANGUAGE_SWITCHABLE) || defined(__DOXYGEN__)
 ZBUS_CHAN_DECLARE(reins_language_chan);
+#endif
+
+/**
+ * @brief Let a page watch the language
+ *
+ * After reins_page::open and after each change of the language, Reins calls
+ * reins_page::update, with a channel for which reins_is_language_chan() is true. This is
+ * REINS_PAGE_WATCH() for reins_language_chan. With a fixed language, it adds nothing to the
+ * image, and Reins does not make these calls. So format the texts in reins_page::open, too.
+ *
+ * @param _app  Name of the app, without quotes
+ * @param _page Name of the page, without quotes
+ */
+#if defined(CONFIG_REINS_LANGUAGE_SWITCHABLE) || defined(__DOXYGEN__)
+#define REINS_PAGE_WATCH_LANGUAGE(_app, _page) REINS_PAGE_WATCH(_app, _page, reins_language_chan)
+#else
+#define REINS_PAGE_WATCH_LANGUAGE(_app, _page) BUILD_ASSERT(true)
+#endif
+
+/**
+ * @brief Define a function that is called after each change of the language
+ *
+ * For code that is not a page, such as a service. This is a listener of reins_language_chan, so
+ * the function runs on the UI thread, without the lock of the toolkit. With a fixed language, it
+ * adds nothing to the image.
+ *
+ * @param _name     Name of the listener
+ * @param _callback Function, as for `ZBUS_LISTENER_DEFINE()`
+ */
+#if defined(CONFIG_REINS_LANGUAGE_SWITCHABLE) || defined(__DOXYGEN__)
+#define REINS_LANGUAGE_LISTENER_DEFINE(_name, _callback)                                           \
+	ZBUS_LISTENER_DEFINE(_name, _callback);                                                    \
+	ZBUS_CHAN_ADD_OBS(reins_language_chan, _name, 0)
+#else
+/* Uses the function, so that the compiler does not warn about it, and then drops both. */
+#define REINS_LANGUAGE_LISTENER_DEFINE(_name, _callback)                                           \
+	static void (*const _name)(const struct zbus_channel *) __maybe_unused = _callback
+#endif
+
+/**
+ * @brief Is this the channel of the language?
+ *
+ * For reins_page::update. With a fixed language, it is always false, and the compiler removes the
+ * code that depends on it.
+ *
+ * @param channel Channel, or NULL
+ */
+static inline bool reins_is_language_chan(const struct zbus_channel *channel)
+{
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
+	return channel == &reins_language_chan;
+#else
+	ARG_UNUSED(channel);
+
+	return false;
+#endif
+}
 
 /**
  * @brief Change the language
@@ -125,6 +191,8 @@ ZBUS_CHAN_DECLARE(reins_language_chan);
  * To save at once, for example before a restart, call settings_save_subtree() with "reins".
  *
  * @param code Code of a language of the image
+ *
+ * With a fixed language, only the code of this language succeeds.
  *
  * @retval 0       On success, also if this language is already the current one
  * @retval -EINVAL @p code is NULL

@@ -4,7 +4,8 @@
  */
 
 /*
- * The app and the languages of this test, and what both images share.
+ * The app, the languages and the translations of this test, which all images share. So the same
+ * code of an app builds with languages that change and with a fixed one.
  */
 
 #include <string.h>
@@ -28,6 +29,7 @@ REINS_LANGUAGE_DEFINE(de, "Deutsch");
 
 struct messages messages;
 char language_in_open[REINS_LANGUAGE_CODE_MAX + 1];
+int language_updates;
 
 static int page_open(struct reins_page_context *ctx)
 {
@@ -38,9 +40,30 @@ static int page_open(struct reins_page_context *ctx)
 	return 0;
 }
 
+/* The page also watches the language itself, as a page does that formats a text. */
+static int page_update(struct reins_page_context *ctx, const struct zbus_channel *channel)
+{
+	ARG_UNUSED(ctx);
+
+	if (reins_is_language_chan(channel)) {
+		language_updates++;
+	}
+
+	return 0;
+}
+
 REINS_TEXT_DEFINE(hello_title, "Hello");
+REINS_TEXT_DEFINE(hello_untranslated, "Only English");
+REINS_TEXT_DEFINE(hello_news, "%d new from %s");
+
+REINS_TRANSLATION_DEFINE(de, hello_title, "Hallo");
+REINS_TRANSLATION_DEFINE(de, hello_news, "%d neu von %s");
+REINS_TRANSLATION_DEFINE(pt_BR, hello_title, "Olá");
+
 REINS_APP_DEFINE(hello, &hello_title, "main", struct reins_no_state);
-REINS_PAGE_DEFINE(hello, main, &hello_title, struct reins_no_state, .open = page_open);
+REINS_PAGE_DEFINE(hello, main, &hello_title, struct reins_no_state, .open = page_open,
+		  .update = page_update);
+REINS_PAGE_WATCH_LANGUAGE(hello, main);
 REINS_PAGE_DEFINE(hello, other, &hello_title, struct reins_no_state, .open = page_open);
 
 static void language_changed(const struct zbus_channel *channel)
@@ -52,36 +75,9 @@ static void language_changed(const struct zbus_channel *channel)
 	strncpy(messages.thread, k_thread_name_get(k_current_get()), sizeof(messages.thread) - 1);
 }
 
-ZBUS_LISTENER_DEFINE(language_listener, language_changed);
-ZBUS_CHAN_ADD_OBS(reins_language_chan, language_listener, 0);
+REINS_LANGUAGE_LISTENER_DEFINE(language_listener, language_changed);
 
 void sync_ui(void)
 {
 	reins_dummy_sync();
 }
-
-/**
- * @brief The languages of the image, sorted by their code
- *
- * English is always there.
- *
- * @ingroup bridle_reins_settings_tests
- */
-ZTEST(reins_languages, test_list)
-{
-	const struct reins_language *first = reins_language_next(NULL);
-	const struct reins_language *second = reins_language_next(first);
-	const struct reins_language *third = reins_language_next(second);
-
-	zassert_str_equal(first->code, "de");
-	zassert_str_equal(second->code, "en");
-	zassert_str_equal(second->name, "English");
-	zassert_str_equal(third->code, "pt_BR");
-	zassert_is_null(reins_language_next(third));
-
-	zassert_equal_ptr(reins_language_find("de"), first);
-	zassert_is_null(reins_language_find("fr"));
-	zassert_is_null(reins_language_find(NULL));
-}
-
-ZTEST_SUITE(reins_languages, NULL, NULL, NULL, NULL, NULL);

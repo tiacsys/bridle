@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/* Translations, and what happens when the language changes while a page is visible */
+/* Languages and translations, and what happens when the language changes while a page is visible */
 
 #include <string.h>
 
@@ -15,13 +15,31 @@
 #include "reins_internal.h"
 #include "test_backend.h"
 
-REINS_TEXT_DECLARE(hello_title);
-REINS_TEXT_DEFINE(hello_untranslated, "Only English");
-REINS_TEXT_DEFINE(hello_news, "%d new from %s");
+/**
+ * @brief The languages of the image, sorted by their code
+ *
+ * English is always there.
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_languages, test_list)
+{
+	const struct reins_language *first = reins_language_next(NULL);
+	const struct reins_language *second = reins_language_next(first);
+	const struct reins_language *third = reins_language_next(second);
 
-REINS_TRANSLATION_DEFINE(de, hello_title, "Hallo");
-REINS_TRANSLATION_DEFINE(de, hello_news, "%d neu von %s");
-REINS_TRANSLATION_DEFINE(pt_BR, hello_title, "Olá");
+	zassert_str_equal(first->code, "de");
+	zassert_str_equal(second->code, "en");
+	zassert_str_equal(second->name, "English");
+	zassert_str_equal(third->code, "pt_BR");
+	zassert_is_null(reins_language_next(third));
+
+	zassert_equal_ptr(reins_language_find("de"), first);
+	zassert_is_null(reins_language_find("fr"));
+	zassert_is_null(reins_language_find(NULL));
+}
+
+ZTEST_SUITE(reins_languages, NULL, NULL, NULL, NULL, NULL);
 
 /* Changes of the display before the test */
 static int changes_before;
@@ -85,9 +103,11 @@ ZTEST(reins_translations, test_change)
 {
 	zassert_not_null(strstr(reins_dummy_status_bar(), "Hello"), "%s", reins_dummy_status_bar());
 
+	language_updates = 0;
 	set_language("de");
 
 	zassert_equal(changes(), 1);
+	zassert_equal(language_updates, 1);
 	/* The page stays as it is. */
 	zassert_str_equal(trace_get(), "");
 	zassert_not_null(strstr(reins_dummy_status_bar(), "Hallo"), "%s", reins_dummy_status_bar());
