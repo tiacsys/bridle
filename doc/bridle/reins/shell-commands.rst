@@ -34,6 +34,10 @@ They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
        only with :kconfig:option:`CONFIG_REINS_LANGUAGE_SWITCHABLE`
    * - ``reins capture <file>``
      - saves a screenshot on the PC, in the simple image format PPM
+   * - ``reins capture <file> <count> <ms>``
+     - saves ``<count>`` screenshots, one each ``<ms>`` milliseconds, as :file:`<file>-000.ppm`, :file:`<file>-001.ppm` and so on.
+       The command answers after the first one, so the next commands are visible in the series.
+       A series has 1 to 1000 files, one each 1 to 1000 ms, and ``<file>`` has at most 127 characters.
 
 The names of the actions are ``previous``, ``next``, ``up``, ``down``, ``left``, ``right``, ``select``, ``back`` and ``home``, and those that the product defines with :c:macro:`REINS_ACTION_DEFINE`.
 :ref:`reins_input_and_actions` explains what they do.

@@ -46,6 +46,11 @@ Select how pages change
 By default, pages slide in the simulator and change at once on a real device.
 A :term:`transition` draws the whole display several times, and not every display is fast enough for that.
 
+.. figure:: img/page-slide.webp
+   :alt: A page moves in from the right over the list of the gallery, and out again
+
+   The transition slide
+
 #. Select the transition in the :file:`prj.conf` of the product:
 
    .. code-block:: cfg
@@ -91,6 +96,18 @@ Chestnut has three effects for dialogs, each with its own option:
      - A part of the page shines through the box, but all texts keep the necessary contrast.
    * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR`
      - The page behind the dialog is blurred.
+
+.. figure:: img/dialog-plain.webp
+   :alt: A dialog opens as a plain box above a page that is a bit darker
+
+   A dialog without effects
+
+.. figure:: img/dialog-effects.webp
+   :alt: A dialog opens, the page around it is blurred, and very little of the page shines through the box
+
+   The same dialog with all three effects
+
+The gallery shows all effects, see :ref:`reins-gallery-sample`.
 
 #. Enable the effects in the :file:`prj.conf` of the product:
 
@@ -173,6 +190,18 @@ Chestnut can move both:
    * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE`
      - A bar moves to its new value.
        If another value comes during that time, the bar goes on from where it is.
+
+.. figure:: img/rolling-text.webp
+   :alt: The focus moves to a row, and its long title moves to its end
+
+   The title of the row with the focus moves
+
+.. figure:: img/gliding-bar.webp
+   :alt: A bar moves to a higher value and back when the user selects the buttons
+
+   A bar moves to its new value
+
+The gallery shows all effects, see :ref:`reins-gallery-sample`.
 
 #. Enable what you need in the :file:`prj.conf` of the product:
 
