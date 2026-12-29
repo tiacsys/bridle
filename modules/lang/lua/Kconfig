@@ -46,6 +46,10 @@ config LUA_LIB_UTF8
 
 config LUA_LIB_COROUTINE
 	bool "coroutine"
+	help
+	  This library is only for applications that call Lua directly. The
+	  script engine (SCRIPT) does not offer it to a script. There,
+	  spawn() and parallel() run functions side by side.
 
 config LUA_LIB_DEBUG
 	bool "debug"

@@ -51,8 +51,7 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 		TC_PRINT("%s ended after %d ms\n", script->name, duration);
 		zassert_true(duration < MAX_DURATION_MS, "%s: %d ms", script->name, duration);
 	}
-	zassert_equal(count, 42 + (IS_ENABLED(CONFIG_LUA_LIB_COROUTINE) ? 8 : 0) +
-				     IS_ENABLED(CONFIG_LUA_LIB_UTF8));
+	zassert_equal(count, 42 + IS_ENABLED(CONFIG_LUA_LIB_UTF8));
 }
 
 ZTEST(script, test_abort_always_wins)
@@ -78,56 +77,6 @@ ZTEST(script, test_stop_with_trace)
 	script_trace_set(true);
 	trace_delay = 10;
 	end_all(script_stop, SCRIPT_STOPPED, "ready\nteardown\n");
-}
-#endif
-
-#ifdef CONFIG_LUA_LIB_COROUTINE
-/* The stop interrupts a coroutine, and teardown() uses it again. */
-ZTEST(script, test_teardown_with_dead_coroutine)
-{
-	static const char *const names[] = {
-		"teardown_close",
-		"teardown_resume",
-		"teardown_self",
-		"teardown_wrap",
-	};
-
-	ARRAY_FOR_EACH(names, i) {
-		for (int with_abort = 0; with_abort < 2; with_abort++) {
-			output[0] = '\0';
-			zassert_ok(script_start(script_find(names[i])));
-			zassert_true(WAIT_FOR(output[0] != '\0', 5000000, k_msleep(1)));
-			k_msleep(100);
-			zassert_ok(script_stop());
-			if (with_abort) {
-				k_msleep(100);
-				zassert_ok(script_abort());
-			}
-			wait_for_end();
-			zassert_equal(report.result, SCRIPT_ABORTED, "%s", names[i]);
-			zassert_str_equal(output, "ready\nteardown\n", "%s", names[i]);
-			zassert_equal(message[0] == '\0', with_abort, "%s: %s", names[i], message);
-		}
-	}
-}
-
-/* A dead coroutine with an open __close, and no memory for the message of resume() */
-ZTEST(script, test_resume_with_full_heap)
-{
-	expect("local co = coroutine.create(function()\n"
-	       "local x <close> = setmetatable({}, {__close = function() while true do end; end})\n"
-	       "error('bad') end)\n"
-	       "coroutine.resume(co)\n"
-	       "local t = {}\n"
-	       "pcall(function() while true do t = {t} end; end)\n"
-	       "for i = 1, 20 do pcall(coroutine.resume, co) end\n"
-	       "t = nil print(coroutine.resume(co))",
-	       SCRIPT_DONE, "false\tcannot resume dead coroutine\n", "");
-	expect("coroutine.wrap(function() print(coroutine.resume(coroutine.running())) end)()",
-	       SCRIPT_DONE, "false\tcannot resume non-suspended coroutine\n", "");
-	expect("local co = coroutine.wrap(function(a) return a + coroutine.yield(1) end)\n"
-	       "print(co(2), co(3)) co()",
-	       SCRIPT_FAILED, "1\t5\n", "test:2: cannot resume dead coroutine");
 }
 #endif
 
@@ -188,20 +137,11 @@ ZTEST(script, test_removed_functions)
 {
 	expect("print(load, loadfile, dofile, require, io, os)", SCRIPT_DONE,
 	       "nil\tnil\tnil\tnil\tnil\tnil\n", "");
+	expect("print(coroutine)", SCRIPT_DONE, "nil\n", "");
 	expect("print(string.dump)", SCRIPT_DONE, "nil\n", "");
 	expect("for k in pairs(debug or {}) do assert(k == 'getinfo' or k == 'traceback') end",
 	       SCRIPT_DONE, "", "");
 }
-
-#if defined(CONFIG_LUA_LIB_DEBUG) && defined(CONFIG_LUA_LIB_COROUTINE)
-ZTEST(script, test_getinfo_of_coroutine)
-{
-	expect("local co = coroutine.create(print)\n"
-	       "print(debug.getinfo(co, print, 'S').what, debug.getinfo(1, 'L') ~= nil)\n"
-	       "debug.getinfo(co, print, 'L')",
-	       SCRIPT_FAILED, "C\ttrue\n", "test:3: the option 'L' does not work with another");
-}
-#endif
 
 /* Lua takes the memory for a long text directly from the heap. */
 ZTEST(script, test_long_texts)

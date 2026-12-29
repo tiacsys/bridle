@@ -129,6 +129,7 @@ ZTEST(script, test_repl)
 	      "bad argument #1 to 'sleep' (number expected, got no value)\n");
 	check("coroutine_yield()\r",
 	      "input:1: attempt to call a nil value (global 'coroutine_yield')\n");
+	check("coroutine\r", "nil\n");
 	check("x\r", "5\n");
 	leave();
 	zassert_str_equal(report.script->name, "repl");

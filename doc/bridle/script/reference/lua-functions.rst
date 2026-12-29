@@ -44,17 +44,18 @@ Functions that a script can call
        :ref:`script_howto_garbage_collection`.
    * - ``dofile``, ``load``, ``loadfile``, ``require``
      - Not available.
+   * - ``coroutine``
+     - Not available. Use ``parallel`` and ``spawn``.
    * - other functions of the base library
      - None.
    * - ``string``
      - ``string.dump`` is not available.
    * - ``table``, ``math``
      - None.
-   * - ``utf8``, ``coroutine``
+   * - ``utf8``
      - None. Off by default.
    * - ``debug``
      - Off by default. Only ``getinfo`` and ``traceback`` are available.
-       ``getinfo`` does not accept the option ``L`` for another coroutine.
 
 Functions that wait
 *******************
@@ -90,8 +91,6 @@ These rules apply:
 
 * A condition cannot call a function that waits. The same applies to functions that
   a library calls, for example in ``table.sort``.
-* A coroutine of the script cannot wait. ``coroutine.resume`` and
-  ``coroutine.close`` do not accept the coroutine of a function that the engine runs.
 * At the end of the outer lines, of ``setup()``, of ``main()`` and of
   ``teardown()``, all their background functions end too.
 * At most :kconfig:option:`CONFIG_SCRIPT_LUA_MAX_STRANDS` functions run at the same

@@ -287,8 +287,8 @@ static int hook_mask(void)
  *   the next instruction, until the error leaves the script.
  * - The error is a lack of memory, because Lua does not call the message handler
  *   of the script for it. The handler would run without hooks.
- * - A yield would also end the step. But lua_closethread() does not expect a yield,
- *   and teardown() could then resume a coroutine with a wrong state.
+ * - A yield would also end the step. But it is not possible in a function that a
+ *   library calls, for example in table.sort().
  */
 static void hook(lua_State *L, struct lua_Debug *ar)
 {
@@ -300,8 +300,8 @@ static void hook(lua_State *L, struct lua_Debug *ar)
 	}
 
 	/*
-	 * teardown() can use a coroutine that ran at the end of main(), and another
-	 * thread can switch the trace.
+	 * A service can use a coroutine of its own again in teardown(), and another thread
+	 * can switch the trace.
 	 */
 	if (lua_gethookcount(L) != CONFIG_SCRIPT_LUA_HOOK_INTERVAL ||
 	    (IS_ENABLED(CONFIG_SCRIPT_TRACE) && lua_gethookmask(L) != hook_mask())) {

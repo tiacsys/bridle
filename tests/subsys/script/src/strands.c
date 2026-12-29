@@ -271,52 +271,14 @@ ZTEST(script, test_wait_for_nothing)
 	}
 }
 
-#ifdef CONFIG_LUA_LIB_COROUTINE
-#define REFUSED "false\tthis coroutine belongs to the engine\n"
-
-ZTEST(script, test_coroutines)
+/* Scripts have no coroutines, but a C function of a service can use them. */
+ZTEST(script, test_coroutines_of_a_service)
 {
-	/* The coroutines of a script are independent of the engine. */
-	expect("for i in coroutine.wrap(function() for i = 1, 2 do coroutine.yield(i) end; end) "
-	       "do\n"
-	       "sleep(0) print(i) end",
-	       SCRIPT_DONE, "1\n2\n", "");
-	expect("coroutine.wrap(function() sleep(0) end)()", SCRIPT_FAILED, "",
-	       "test:1: test:1: sleep() does not work in a coroutine");
-	expect("spawn(function() coroutine.yield() end) sleep(0.1)", SCRIPT_FAILED, "",
-	       "test:1: coroutine.yield() outside a coroutine");
-
-	/* The coroutine of a function belongs to the engine, but only until its end. */
-	expect("print(pcall(coroutine.resume, coroutine.running()))\n"
-	       "print(pcall(coroutine.close, coroutine.running()))\n"
-	       "print(pcall(coroutine.close))",
-	       SCRIPT_DONE, REFUSED REFUSED REFUSED, "");
-	expect("local co\n"
-	       "local h = spawn(function() co = coroutine.running() sleep(0.03) end)\n"
-	       "sleep(0.01) print(pcall(coroutine.resume, co)) print(pcall(coroutine.close, co))\n"
-	       "h:join() print(coroutine.status(co), coroutine.close(co))",
-	       SCRIPT_DONE, REFUSED REFUSED "dead\ttrue\n", "");
-	expect("local co\n"
-	       "local h = spawn(function() co = coroutine.running() sleep(1) end)\n"
-	       "sleep(0.01) h:cancel() print(coroutine.resume(co))",
-	       SCRIPT_DONE, "false\ttest:2: sleep() does not work in a coroutine\n", "");
+	expect("thread.run(function() print(1) end) sleep(0) print(2)", SCRIPT_DONE, "1\n2\n", "");
+	expect("thread.run(function() sleep(0) end)", SCRIPT_FAILED, "",
+	       "test:1: sleep() does not work in a coroutine");
+	expect("thread.run(thread.yield)", SCRIPT_FAILED, "", "test:1: the function did not end");
+	expect("print(pcall(parallel, thread.yield)) thread.yield()", SCRIPT_FAILED,
+	       "false\ta C function called lua_yield()\n",
+	       "test:1: a C function called lua_yield()");
 }
-
-/* The engine gives a function the error of another one, while a third one interferes. */
-ZTEST(script, test_resume_in_parallel)
-{
-	expect("local co\n"
-	       "spawn(function() co = coroutine.running()\n"
-	       "parallel(function() sleep(0.05) error('bad') end) end)\n"
-	       "sleep(0.01) print(pcall(coroutine.resume, co)) sleep(1)",
-	       SCRIPT_FAILED, REFUSED, "test:3: test:3: bad");
-	expect("local co = coroutine.running()\n"
-	       "spawn(function() sleep(0.02) print(pcall(coroutine.resume, co)) end)\n"
-	       "print(pcall(parallel, function() sleep(0.05) error('bad') end))\n"
-	       "coroutine.yield()",
-	       SCRIPT_FAILED, REFUSED "false\ttest:3: bad\n",
-	       "test:4: coroutine.yield() outside a coroutine");
-	expect("print(pcall(parallel, coroutine.yield))", SCRIPT_DONE,
-	       "false\tcoroutine.yield() outside a coroutine\n", "");
-}
-#endif

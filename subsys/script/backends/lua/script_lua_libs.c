@@ -89,24 +89,6 @@ static const luaL_Reg base_funcs[] = {
 	{NULL, NULL},
 };
 
-/*
- * coroutine.resume() and coroutine.close(), but not for the coroutines of the engine.
- * The upvalue is the original function.
- */
-static int l_use_coroutine(lua_State *L)
-{
-	const lua_State *co = lua_isnone(L, 1) ? L : lua_tothread(L, 1);
-
-	if (co != NULL && script_lua_is_strand(co)) {
-		return luaL_error(L, "this coroutine belongs to the engine");
-	}
-
-	return lua_tocfunction(L, lua_upvalueindex(1))(L);
-}
-
-/* These functions change the state of a coroutine. */
-static const char *const coroutine_funcs[] = {"close", "resume"};
-
 /* A script gets its text only from the engine. */
 static const char *const removed[] = {"dofile", "load", "loadfile"};
 
@@ -129,7 +111,11 @@ static void remove_fields(lua_State *L, const char *const *names, size_t count)
 
 void script_lua_open_libs(lua_State *L)
 {
-	luaL_openlibs(L);
+	/*
+	 * A script could prevent its end with coroutines. It has spawn() and parallel()
+	 * instead.
+	 */
+	luaL_openselectedlibs(L, ~LUA_COLIBK, 0);
 #ifndef CONFIG_SCRIPT_LUA_GC_AUTOMATIC
 	lua_getglobal(L, "collectgarbage");
 	lua_pushcclosure(L, l_collectgarbage, 1);
@@ -150,15 +136,6 @@ void script_lua_open_libs(lua_State *L)
 			lua_setfield(L, -2, debug_funcs[i]);
 		}
 		lua_setfield(L, -3, LUA_DBLIBNAME);
-	}
-	lua_pop(L, 1);
-
-	if (lua_getfield(L, -1, LUA_COLIBNAME) == LUA_TTABLE) {
-		ARRAY_FOR_EACH(coroutine_funcs, i) {
-			lua_getfield(L, -1, coroutine_funcs[i]);
-			lua_pushcclosure(L, l_use_coroutine, 1);
-			lua_setfield(L, -2, coroutine_funcs[i]);
-		}
 	}
 	lua_pop(L, 1);
 

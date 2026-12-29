@@ -194,7 +194,10 @@ static bool runs_in(const struct strand *s)
 
 static int l_wait_until(lua_State *L);
 
-/* Raise an error if the function cannot wait here. */
+/*
+ * Raise an error if the function cannot wait here. The functions with the end of a wait
+ * check again, because a C function of a service could resume a strand itself.
+ */
 static void check_wait(lua_State *L, const char *name)
 {
 	lua_Debug ar;
@@ -501,7 +504,7 @@ static int resume(lua_State *L, struct strand *s)
 	current = NULL;
 
 	if (rc == LUA_YIELD && s->wait == WAIT_UNKNOWN) {
-		s->error = "coroutine.yield() outside a coroutine";
+		s->error = "a C function called lua_yield()";
 		return LUA_ERRRUN;
 	}
 	if (IS_ENABLED(CONFIG_SCRIPT_STATUS) && rc == LUA_YIELD) {
@@ -617,17 +620,6 @@ void script_lua_calculates(int line)
 	if (current != NULL) {
 		script_status_set(ARRAY_INDEX(strands, current), line, NULL);
 	}
-}
-
-bool script_lua_is_strand(const lua_State *co)
-{
-	ARRAY_FOR_EACH_PTR(strands, s) {
-		if (s->co == co) {
-			return true;
-		}
-	}
-
-	return false;
 }
 
 void script_lua_drop_strands(lua_State *L)

@@ -52,6 +52,7 @@ tests:
     extra_configs:
       - CONFIG_LUA_INTERRUPT=y
       - CONFIG_LUA_LIB_COROUTINE=y
+      - CONFIG_LUA_LIB_DEBUG=y
   bridle.modules.lua.limits:
     filter: CONFIG_ARCH_HAS_STACK_PROTECTION
     extra_configs:
