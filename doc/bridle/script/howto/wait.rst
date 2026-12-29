@@ -36,7 +36,11 @@ A command such as ``pump.move(5)`` starts something and returns at once.
   All parts must be true at the same moment. The engine does not remember that one
   part was true before. If a service reports a change while the function runs, the
   engine calls the function again. Thus this rule needs services that report their
-  changes. If the changes never stop, the engine accepts the tenth true result.
+  changes. If the changes never stop, the engine accepts the tenth true result. Thus
+  a service with very frequent reports makes each true condition run up to 10 times.
+
+  Other functions run before the first check. A condition that is true at the call can
+  be false after that. Then ``wait_until`` waits, or the timeout ends it.
 
   The function must only read the state. It must not change a variable.
 

@@ -15,6 +15,7 @@ target_sources_ifdef(CONFIG_SCRIPT_BACKEND_LUA app PRIVATE
 # Put the scripts into the firmware.
 bridle_script(
   scripts/background.lua
+  scripts/cycle.lua
   scripts/error.lua
   scripts/hang.lua
   scripts/hello.lua

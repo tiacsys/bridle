@@ -36,6 +36,8 @@ Engine
 * :c:func:`script_state_changed` tells the engine that a service has a new state.
 * :c:func:`script_running` returns the running script.
 * :c:func:`script_heap_get` returns the memory use.
+* :c:func:`script_status_get` returns the phase and the current lines.
+* :c:func:`script_trace_set` switches the trace of the lines.
 * :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
   the report :c:struct:`script_report`.
 

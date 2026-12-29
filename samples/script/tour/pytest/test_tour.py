@@ -3,6 +3,8 @@
 
 """Run the scripts of the tour from the shell."""
 
+import time
+
 import pytest
 from twister_harness import DeviceAdapter, Shell
 
@@ -41,6 +43,33 @@ def test_end(dut: DeviceAdapter, shell: Shell, command: str, end: str, teardown:
     assert any('hang (running)' in line for line in shell.exec_command('script list'))
     lines = run(dut, command, f'script hang: {end}')
     assert sum('[hang] power' in line for line in lines) == teardown
+
+
+def test_status(dut: DeviceAdapter, shell: Shell):
+    shell.exec_command('script start cycle')
+    # The script needs some time until it waits.
+    for _ in range(20):
+        lines = '\n'.join(shell.exec_command('script status'))
+        if 'wait_until' in lines:
+            break
+        time.sleep(0.1)
+    assert 'script cycle: main' in lines
+    assert 'line 21: waits in parallel' in lines
+    assert 'line 16: waits in wait_until' in lines
+    run(dut, 'stop', 'script cycle: stopped')
+
+
+def test_trace(dut: DeviceAdapter, shell: Shell):
+    shell.exec_command('script trace on')
+    lines = run(dut, 'start hello', 'script hello: done')
+    assert any('[hello] trace: line 4' in line for line in lines)
+
+    # The shell must stay usable while the trace prints all the time.
+    run(dut, 'start hang', r'\[hang\] trace: line 8')
+    run(dut, 'abort', 'script hang: aborted')
+    shell.exec_command('script trace off')
+    lines = run(dut, 'start hello', 'script hello: done')
+    assert not any('trace' in line for line in lines)
 
 
 def test_stop_while_waiting(dut: DeviceAdapter, shell: Shell):

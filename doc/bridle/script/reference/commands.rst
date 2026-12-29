@@ -21,9 +21,48 @@ the shell is enabled.
      - Interrupt the script and run its ``teardown()``.
    * - ``script abort``
      - Interrupt the script and do not run its ``teardown()``.
+   * - ``script status``
+     - Show the phase, the line of each function that runs side by side, and the memory
+       use. Needs :kconfig:option:`CONFIG_SCRIPT_STATUS`, which is on by default.
+   * - ``script trace on``, ``script trace off``
+     - Print the number of each line before it runs. The setting stays for the next
+       scripts. Needs :kconfig:option:`CONFIG_SCRIPT_TRACE`.
 
 The commands do not wait for the script. The output of the script and the report
 come later, in the shell with the last ``script start``.
+
+Status
+******
+
+.. code-block:: console
+
+   uart:~$ script status
+   script cycle: main
+     line 21: waits in parallel
+     line 7: waits in sleep
+     line 16: waits in wait_until
+   memory: 16456 of 32768 bytes used, highest use 16456 bytes
+
+The first line shows the phase: ``load``, ``setup``, ``main`` or ``teardown``. In the
+phase ``load``, the engine runs the lines outside of all functions. The text ``must
+end`` follows after a stop or an abort, until the script ends.
+
+Then comes one line for each function that runs side by side:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Text
+     - Meaning
+   * - ``waits in sleep``, ``waits in wait_until``, ``waits in parallel``, ``waits in join``
+     - The function waits in this line.
+   * - ``waits in start``
+     - The function did not start yet.
+   * - ``calculates``
+     - The function runs. The line can be 1000 instructions old.
+   * - ``C function``
+     - The function has no line, because it is a function of a service.
 
 Report
 ******

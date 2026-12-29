@@ -55,6 +55,7 @@ Write a script
 
       bridle_script(
         scripts/background.lua
+        scripts/cycle.lua
         scripts/error.lua
         scripts/first.lua
         ...
@@ -119,6 +120,7 @@ End a script that hangs
       uart:~$ script start first
       uart:~$ script list
       background
+      cycle
       error
       first (running)
       hang
