@@ -1,0 +1,10 @@
+Copyright (c) 2026 TiaC Systems
+SPDX-License-Identifier: Apache-2.0
+
+zcbor made this file, do not edit it. The command, in this folder:
+
+python3 ../../../../../../modules/lib/zcbor/zcbor/zcbor.py code --decode
+--cddl ../../../../../subsys/telemetry/telemetry.cddl
+--entry-types message --default-max-qty 8 --default-bit-size 64
+--output-c telemetry_decode.c --output-h telemetry_decode.h
+--output-h-types telemetry_decode_types.h --file-header "$(cat header.txt)"

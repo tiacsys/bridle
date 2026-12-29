@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - telemetry
+  timeout: 120
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  extra_configs:
+    # approximately 31 million instructions per second
+    - platform:mps2/an385:CONFIG_QEMU_ICOUNT_SHIFT=5
+    - arch:posix:CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME=n
+tests:
+  bridle.subsys.telemetry.default: {}
+  # With canonical CBOR, all lists have a definite length.
+  bridle.subsys.telemetry.canonical:
+    extra_configs:
+      - CONFIG_ZCBOR_CANONICAL=y
