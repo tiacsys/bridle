@@ -5,6 +5,7 @@
 # zephyr-keep-sorted-start
 add_subdirectory_ifdef(CONFIG_SCRIPT script)
 add_subdirectory_ifdef(CONFIG_SHELL shell)
+add_subdirectory_ifdef(CONFIG_TELEMETRY telemetry)
 # zephyr-keep-sorted-stop
 
 # Applications can call bridle_script() without the script engine too.
