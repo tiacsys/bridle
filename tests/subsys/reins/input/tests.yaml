@@ -15,4 +15,6 @@ common:
     - native_sim
     - native_sim/native/64
 tests:
-  bridle.reins.input: {}
+  bridle.reins.input:
+    tags:
+      - basic

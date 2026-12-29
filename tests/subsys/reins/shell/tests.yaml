@@ -10,6 +10,7 @@ common:
 tests:
   bridle.reins.shell:
     tags:
+      - basic
       - reins_core
     platform_allow:
       - native_sim

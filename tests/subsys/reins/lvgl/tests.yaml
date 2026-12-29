@@ -16,7 +16,9 @@ common:
   integration_platforms:
     - native_sim/native/64
 tests:
-  bridle.reins.lvgl: {}
+  bridle.reins.lvgl:
+    tags:
+      - basic
   bridle.reins.lvgl.manual_init:
     extra_configs:
       - CONFIG_LV_Z_AUTO_INIT=n

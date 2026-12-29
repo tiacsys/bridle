@@ -15,7 +15,9 @@ common:
     - native_sim
     - native_sim/native/64
 tests:
-  bridle.reins.startup: {}
+  bridle.reins.startup:
+    tags:
+      - basic
   # Every mistake that the check finds, all in one image
   bridle.reins.startup.all_errors:
     extra_configs:

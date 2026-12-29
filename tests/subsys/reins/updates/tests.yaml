@@ -9,6 +9,8 @@ common:
   sysbuild: false
 tests:
   bridle.reins.updates:
+    tags:
+      - basic
     platform_allow:
       - native_sim
       - native_sim/native/64

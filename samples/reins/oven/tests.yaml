@@ -53,6 +53,7 @@ tests:
       - native_sim/native/64
   bridle.sample.reins.oven.stories:
     tags:
+      - basic
       - reins_story
     required_snippets:
       - reins-sim
