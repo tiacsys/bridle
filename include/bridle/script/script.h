@@ -125,6 +125,11 @@ struct script_status {
 struct script_report {
 	/** The script that ended */
 	const struct script *script;
+	/**
+	 * The run was a prompt, see script_repl_start(). Then the script above is the one that
+	 * the prompt loaded. Without such a script, it is one with the name "repl" and no text.
+	 */
+	bool prompt;
 	/** Reason for the end */
 	enum script_result result;
 	/** Message of the first error, or an empty string */

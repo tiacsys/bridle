@@ -360,6 +360,7 @@ static void engine(void *p1, void *p2, void *p3)
 		run.number = starts;
 
 		report.script = script_running();
+		report.prompt = script_repl_is_open();
 		script_backend_run(report.script);
 
 		report.message = run.message;

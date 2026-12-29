@@ -41,7 +41,7 @@ Engine
 * :c:func:`script_repl_start` starts the prompt, and :c:func:`script_repl_input` gives it
   the bytes from a console.
 * :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
-  the report :c:struct:`script_report`.
+  the report :c:struct:`script_report`. The report also says if the run was a prompt.
 
 Functions of a service
 **********************
