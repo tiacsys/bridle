@@ -108,6 +108,8 @@ Run it
 
 Set the temperature, open :guilabel:`Time`, change the time and go back.
 :kbd:`Esc` does the same as :guilabel:`Back`.
+The status bar now has a house in front of the title.
+Reins has added it, because this is not the home page: a click on it leads there.
 The temperature is still there, and so is the time if you open the page again:
 
 .. code-block:: none

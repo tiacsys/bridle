@@ -19,6 +19,14 @@
 #define HAS_BACK IS_ENABLED(CONFIG_TEST_KEY_BACK)
 #define HAS_HOME IS_ENABLED(CONFIG_TEST_KEY_HOME)
 
+/* The control in the status bar */
+#define CONTROL_BACK IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_BACK)
+#define CONTROL_HOME IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_HOME)
+
+/* Either of them, on a page that does not hide the bar */
+#define WAY_BACK (HAS_BACK || CONTROL_BACK)
+#define WAY_HOME (HAS_HOME || CONTROL_HOME)
+
 #if DT_NODE_EXISTS(DT_NODELABEL(joystick))
 /* It only has to exist, this test does not use it. */
 DEVICE_DT_DEFINE(DT_NODELABEL(joystick), NULL, NULL, NULL, NULL, POST_KERNEL,
@@ -41,13 +49,16 @@ REINS_APP_DEFINE(house, &house_title, "hall", struct reins_no_state);
 REINS_PAGE_DEFINE(house, hall, &house_title, struct reins_no_state, .open = room_open);
 REINS_PAGE_DEFINE(house, kitchen, &house_title, struct reins_no_state, .open = room_open);
 REINS_PAGE_DEFINE(house, pantry, &house_title, struct reins_no_state, .open = room_open);
+REINS_PAGE_DEFINE(house, cellar, &house_title, struct reins_no_state, .open = room_open,
+		  .hide_status_bar = true);
 
 /**
  * @brief Verify that reins_can() knows which actions the user can trigger.
  *
  * @details
  * There is one image without back and home, one with each of them, and one with both. They come
- * from a key, a knob and an analog joystick.
+ * from a key, a knob and an analog joystick. Each of these exists without a status bar, with
+ * one that leads home, and with one that leads back.
  *
  * Arrange:
  * - The devicetree maps a key to select.
@@ -59,8 +70,8 @@ REINS_PAGE_DEFINE(house, pantry, &house_title, struct reins_no_state, .open = ro
  *
  * Assert:
  * - Select is there.
- * - Back and home are only there if the overlay maps them.
- * - The other two are not there.
+ * - Back and home are only there if the overlay maps them, or if the status bar has them.
+ * - The other two, and the number 0, are not there.
  *
  * @see reins_can()
  *
@@ -69,8 +80,9 @@ REINS_PAGE_DEFINE(house, pantry, &house_title, struct reins_no_state, .open = ro
 ZTEST(reins_way_back, test_can)
 {
 	zassert_true(reins_can(REINS_ACTION_SELECT));
-	zassert_equal(reins_can(REINS_ACTION_BACK), HAS_BACK);
-	zassert_equal(reins_can(REINS_ACTION_HOME), HAS_HOME);
+	zassert_equal(reins_can(REINS_ACTION_BACK), WAY_BACK);
+	zassert_equal(reins_can(REINS_ACTION_HOME), WAY_HOME);
+	zassert_false(reins_can(0));
 	zassert_false(reins_can(REINS_ACTION_UP));
 	zassert_false(reins_can(REINS_ACTION_PRODUCT));
 }
@@ -79,7 +91,7 @@ ZTEST(reins_way_back, test_can)
  * @brief Verify that a page shows a button only if there is no other way back.
  *
  * @details
- * Together, the four images check all combinations of keys and pages.
+ * Together, the images check all combinations of keys, control in the status bar, and pages.
  *
  * Arrange:
  * - The home page "house/hall" is open.
@@ -90,9 +102,10 @@ ZTEST(reins_way_back, test_can)
  *
  * Assert:
  * - The home page never needs the button.
- * - "house/kitchen" needs it if there is neither a key for back nor one for home. It makes no
- *   difference whether the user comes from the home page or from "house/pantry".
- * - "house/pantry" needs it if there is no key for back, because home would skip a page.
+ * - "house/kitchen" needs it if there is neither a key nor a control for back or home. It makes
+ *   no difference whether the user comes from the home page or from "house/pantry".
+ * - "house/pantry" needs it if there is no key and no control for back, because home would skip
+ *   a page.
  *
  * @see reins_needs_back_button()
  *
@@ -105,20 +118,56 @@ ZTEST(reins_way_back, test_needs_button)
 
 	zassert_ok(reins_open("house/kitchen", NULL, 0));
 	reins_dummy_sync();
-	zassert_equal(needs_button, !HAS_BACK && !HAS_HOME);
+	zassert_equal(needs_button, !WAY_BACK && !WAY_HOME);
 
 	zassert_ok(reins_open("house/pantry", NULL, 0));
 	reins_dummy_sync();
-	zassert_equal(needs_button, !HAS_BACK);
+	zassert_equal(needs_button, !WAY_BACK);
 
 	zassert_ok(reins_back());
 	reins_dummy_sync();
-	zassert_equal(needs_button, !HAS_BACK && !HAS_HOME);
+	zassert_equal(needs_button, !WAY_BACK && !WAY_HOME);
 
 	needs_button = true;
 	zassert_ok(reins_back());
 	reins_dummy_sync();
 	zassert_false(needs_button);
+}
+
+/**
+ * @brief Verify that the control does not count on a page that hides the status bar.
+ *
+ * @details
+ * Arrange:
+ * - "house/cellar" hides the status bar.
+ *
+ * Act:
+ * - Open it from the home page, go back, and open it from "house/kitchen".
+ *
+ * Assert:
+ * - Next to the home page, it needs the button if there is no key for back or home.
+ * - On top of "house/kitchen", it needs the button if there is no key for back.
+ *
+ * @see reins_page::hide_status_bar
+ *
+ * @ingroup bridle_reins_way_back_tests
+ */
+ZTEST(reins_way_back, test_hidden_status_bar)
+{
+	zassert_ok(reins_open("house/cellar", NULL, 0));
+	reins_dummy_sync();
+	zassert_equal(needs_button, !HAS_BACK && !HAS_HOME);
+
+	zassert_ok(reins_home());
+	reins_dummy_sync();
+	zassert_ok(reins_open("house/kitchen", NULL, 0));
+	reins_dummy_sync();
+	zassert_ok(reins_open("house/cellar", NULL, 0));
+	reins_dummy_sync();
+	zassert_equal(needs_button, !HAS_BACK);
+
+	zassert_ok(reins_home());
+	reins_dummy_sync();
 }
 
 ZTEST_SUITE(reins_way_back, NULL, NULL, NULL, NULL, NULL);

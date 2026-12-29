@@ -34,3 +34,69 @@ tests:
     extra_configs:
       - CONFIG_TEST_KEY_BACK=y
       - CONFIG_TEST_KEY_HOME=y
+  bridle.reins.way_back.none.control_home:
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
+  bridle.reins.way_back.back.control_home:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - back.overlay
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
+      - CONFIG_TEST_KEY_BACK=y
+  bridle.reins.way_back.home.control_home:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - home.overlay
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
+      - CONFIG_TEST_KEY_HOME=y
+  bridle.reins.way_back.both.control_home:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - both.overlay
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
+      - CONFIG_TEST_KEY_BACK=y
+      - CONFIG_TEST_KEY_HOME=y
+  bridle.reins.way_back.none.control_back:
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
+  bridle.reins.way_back.back.control_back:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - back.overlay
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
+      - CONFIG_TEST_KEY_BACK=y
+  bridle.reins.way_back.home.control_back:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - home.overlay
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
+      - CONFIG_TEST_KEY_HOME=y
+  bridle.reins.way_back.both.control_back:
+    extra_dtc_overlay_files:
+      - app.overlay
+      - both.overlay
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
+      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
+      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
+      - CONFIG_TEST_KEY_BACK=y
+      - CONFIG_TEST_KEY_HOME=y

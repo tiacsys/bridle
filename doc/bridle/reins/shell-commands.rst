@@ -66,10 +66,15 @@ The answer is one line, here it is shown on several:
 
    uart:~$ reins screen
    @reins {"ok":true,"page":"bake/time","settled":true,"elements":[
+      {"kind":"button","id":"status-home"},
+      {"kind":"text","id":"status-title","text":"Time"},
+      {"kind":"text","id":"status-clock","text":"--:--"},
       {"kind":"text","id":"baking-time","text":"30 min"},
       {"kind":"button","text":"-5","usable":true,"focused":true},
       {"kind":"button","text":"Back","usable":true},
       {"kind":"button","id":"longer","text":"+5","usable":true}]}
+
+The first three belong to the :ref:`status bar <reins_status_bar_reference>`.
 
 Answers
 *******
@@ -127,7 +132,7 @@ The list ``elements`` in the answer of ``reins screen`` has one entry for each e
    * - ``value``
      - only for ``value`` and ``switch``, which is 0 or 1
    * - ``usable``
-     - the user can operate it
+     - the user can operate it with keys, this is never the case in the status bar
    * - ``focused``
      - it has the :term:`focus`, and the user can see that
    * - ``editing``

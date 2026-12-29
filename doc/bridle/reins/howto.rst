@@ -13,6 +13,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    map-buttons
    change-the-look
    show-in-launcher
+   add-status-item
    reusable-app
    run-at-startup
    test-without-display

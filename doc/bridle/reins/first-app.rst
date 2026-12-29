@@ -63,6 +63,7 @@ At the end of the file, two macros register the app and its page:
 
 The app is called ``bake``, and its page ``main``.
 Together they are the full name of the page, ``bake/main``.
+The third parameter of :c:macro:`REINS_PAGE_DEFINE` is the title of the page.
 The third parameter of :c:macro:`REINS_APP_DEFINE` says which page opens when somebody only names the app, as :file:`prj.conf` does.
 
 ``struct reins_no_state`` means that neither of them has to remember anything yet.
@@ -77,7 +78,11 @@ Run it
 
    $ west build -b native_sim/native/64 -S reins-sim -t run bake
 
-A window opens and shows :guilabel:`Bake`.
+A window opens and shows :guilabel:`Bake` in the middle.
+The line above is the :term:`status bar`.
+Reins shows it on every page, with the title of the page and a clock.
+Nobody has told the device the time yet, so the clock shows ``--:--``.
+
 In the terminal, the log tells which page is open:
 
 .. code-block:: none

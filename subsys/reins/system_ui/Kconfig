@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# What Reins itself shows around or above a page.
+
+config REINS_TOUCH
+	bool "The device has a touch panel"
+	default y if LV_Z_POINTER_INPUT
+	help
+	  This is found out from the devicetree if LVGL uses the touch panel. Reins
+	  then offers a way home on the display. It does not change how touch works.
+
+choice REINS_STATUS_BAR_KIND
+	prompt "Status bar"
+	default REINS_STATUS_BAR_BRIDLE if REINS_BACKEND_LVGL
+	default REINS_STATUS_BAR_NONE
+	help
+	  The line at the top of the display, with the title of the page, a control
+	  that leads home or back, and items such as the clock.
+
+config REINS_STATUS_BAR_BRIDLE
+	bool "Bar of Bridle"
+	help
+	  It takes its colors and fonts from the theme.
+
+config REINS_STATUS_BAR_PRODUCT
+	bool "Bar of the product"
+	help
+	  The product draws the bar itself. With LVGL, it has to define
+	  reins_lvgl_status_bar, see <bridle/reins/backends/lvgl_status_bar.h>.
+
+config REINS_STATUS_BAR_NONE
+	bool "None"
+	help
+	  Every page gets the whole display.
+
+endchoice
+
+config REINS_STATUS_BAR
+	bool
+	default y if !REINS_STATUS_BAR_NONE
+
+if REINS_STATUS_BAR
+
+choice REINS_STATUS_BAR_CONTROL
+	prompt "Control at the start of the status bar"
+	default REINS_STATUS_BAR_CONTROL_HOME if REINS_TOUCH
+	default REINS_STATUS_BAR_CONTROL_NOTHING
+	help
+	  What happens if the user touches the start of the bar or the title. The
+	  home page never has a control. Keys do not reach it, because the status
+	  bar never takes the focus.
+
+config REINS_STATUS_BAR_CONTROL_HOME
+	bool "Home"
+	depends on REINS_TOUCH
+
+config REINS_STATUS_BAR_CONTROL_BACK
+	bool "Back"
+	depends on REINS_TOUCH
+
+config REINS_STATUS_BAR_CONTROL_NOTHING
+	bool "Nothing"
+
+endchoice
+
+config REINS_STATUS_BAR_HEIGHT
+	int "Height of the status bar in pixels"
+	default 24 if REINS_STATUS_BAR_CONTROL_NOTHING
+	default 32
+	range 16 128
+	help
+	  The pages get the rest of the display. The normal font of the theme has to
+	  fit in. With a control, the bar is higher by default, so that a finger can
+	  hit it.
+
+config REINS_STATUS_CLOCK
+	bool "Clock in the status bar"
+	default y
+	help
+	  Show the system time as 12:45, or --:-- as long as it is not set. After
+	  setting it, call reins_status_bar_refresh().
+
+config REINS_STATUS_CLOCK_PRIORITY
+	int "Priority of the clock"
+	default 100
+	range 0 65535
+	depends on REINS_STATUS_CLOCK
+	help
+	  Items with a higher number are more important. They are closer to the end
+	  of the bar, and disappear later if there is not enough space.
+
+endif # REINS_STATUS_BAR

@@ -3,8 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <string.h>
+
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/printk.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/toolchain.h>
 
@@ -94,6 +97,46 @@ static void dummy_action(reins_action_t action)
 	(void)reins_backend_action(action);
 }
 
+/* Longer texts are cut off. */
+static char status_line[128];
+
+#ifdef CONFIG_REINS_STATUS_BAR
+
+static void add_status(const char *format, const char *text)
+{
+	size_t used = strlen(status_line);
+
+	snprintk(&status_line[used], sizeof(status_line) - used, format, text);
+}
+
+static void dummy_status_bar_show(const struct reins_status *status)
+{
+	status_line[0] = '\0';
+	if (status == NULL) {
+		return;
+	}
+
+	if (status->control != 0) {
+		add_status("[%s] ", reins_action_name(status->control));
+	}
+	add_status("%s", status->title);
+
+	for (const struct reins_status_item *item = reins_status_item_next(NULL); item != NULL;
+	     item = reins_status_item_next(item)) {
+		const char *text = item->text();
+
+		if (text != NULL) {
+			add_status(" | %s", text);
+		}
+	}
+}
+
+#else
+
+#define dummy_status_bar_show NULL
+
+#endif /* CONFIG_REINS_STATUS_BAR */
+
 #define DUMMY_BACKEND                                                                              \
 	{                                                                                          \
 		.init = dummy_init,                                                                \
@@ -104,6 +147,7 @@ static void dummy_action(reins_action_t action)
 		.focus_get = dummy_focus_get,                                                      \
 		.focus_set = dummy_focus_set,                                                      \
 		.action = dummy_action,                                                            \
+		.status_bar_show = dummy_status_bar_show,                                          \
 	}
 
 const struct reins_backend reins_dummy_backend = DUMMY_BACKEND;
@@ -157,4 +201,9 @@ void reins_dummy_focus_set(uint16_t position)
 uint16_t reins_dummy_focus_get(void)
 {
 	return visible != NULL ? visible->focus : 0;
+}
+
+const char *reins_dummy_status_bar(void)
+{
+	return status_line;
 }

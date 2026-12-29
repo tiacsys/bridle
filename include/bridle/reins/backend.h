@@ -18,6 +18,7 @@
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/page.h>
+#include <bridle/reins/status_bar.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -74,6 +75,14 @@ struct reins_element {
 /** @brief Receives the elements, one after the other */
 typedef void (*reins_element_cb_t)(const struct reins_element *element, void *user_data);
 
+/** @brief What the status bar shows, apart from the items */
+struct reins_status {
+	/** Title of the page. It stays valid. */
+	const char *title;
+	/** #REINS_ACTION_HOME or #REINS_ACTION_BACK, or 0 if there is no control */
+	reins_action_t control;
+};
+
 /**
  * @brief A backend
  *
@@ -118,6 +127,20 @@ struct reins_backend {
 	void (*action)(reins_action_t action);
 
 	/**
+	 * @brief Show the status bar with this content, or hide it
+	 *
+	 * Optional. It is called before container_show(), and again when an item has
+	 * changed. The backend asks each item for its text, see reins_status_item_next().
+	 * If the user touches the control, it triggers the action of the control.
+	 *
+	 * The container of a page must leave space for the bar, unless the page hides it,
+	 * see reins_page::hide_status_bar.
+	 *
+	 * @param status What to show, only valid during the call. NULL hides the bar.
+	 */
+	void (*status_bar_show)(const struct reins_status *status);
+
+	/**
 	 * @brief Draw all changes
 	 *
 	 * Optional, only used by the shell commands. They call it again until it
@@ -156,6 +179,17 @@ extern const struct reins_backend reins_backend;
  *         up to the backend, for example to move the focus.
  */
 bool reins_backend_action(reins_action_t action);
+
+/**
+ * @brief Get the next item of the status bar, from the highest priority to the lowest
+ *
+ * Items with the same priority are sorted by their id.
+ *
+ * @param prev Previous item, or NULL to get the first one
+ *
+ * @return The next item, or NULL after the last one
+ */
+const struct reins_status_item *reins_status_item_next(const struct reins_status_item *prev);
 
 /** @} */
 

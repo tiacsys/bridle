@@ -4,8 +4,8 @@
  */
 
 /*
- * All pages are on one screen of LVGL. Each open page has a container there,
- * which is hidden until the page has opened without an error.
+ * All pages are on one screen of LVGL, below the status bar. Each open page has a
+ * container there, which is hidden until the page has opened without an error.
  */
 
 #include <errno.h>
@@ -86,6 +86,9 @@ static int lvgl_backend_init(void)
 	if (ret == 0) {
 		ret = reins_lvgl_focus_init(display);
 	}
+	if (ret == 0) {
+		ret = reins_lvgl_status_bar_init(display);
+	}
 	lvgl_unlock();
 	if (ret != 0) {
 		LOG_ERR("The LVGL backend does not start (%d)", ret);
@@ -150,6 +153,7 @@ static void *container_create(const struct reins_page *page)
 		reins_lvgl_theme.page(window->obj);
 	}
 	lv_obj_set_size(window->obj, LV_PCT(100), LV_PCT(100));
+	reins_lvgl_status_bar_leave_space(display, page, window->obj);
 	lv_obj_set_hidden(window->obj, true);
 	reins_lvgl_memory_created(window, other_window(window));
 	window->page = page;
@@ -218,6 +222,9 @@ const struct reins_backend reins_backend = {
 	.focus_get = focus_get,
 	.focus_set = focus_set,
 	.action = reins_lvgl_focus_action,
+#ifdef CONFIG_REINS_STATUS_BAR
+	.status_bar_show = reins_lvgl_status_bar_show,
+#endif
 #ifdef CONFIG_REINS_SHELL
 	.settle = reins_lvgl_settle,
 	.describe = reins_lvgl_describe,

@@ -9,4 +9,6 @@ zephyr_library_sources(
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK reins_lvgl_memory.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_lvgl_describe.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_BAR reins_lvgl_status_bar.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_BAR_BRIDLE status_bars/bridle.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LVGL_THEME_CHESTNUT themes/chestnut.c)

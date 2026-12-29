@@ -74,7 +74,9 @@ const char *reins_action_name(reins_action_t code);
  * @brief Does the device offer this action to the user?
  *
  * This is the case if an enabled node with the compatible `bridle,reins-actions`
- * maps an input to it. Touch does not count, because it has no actions.
+ * maps an input to it, or if it is the control of the status bar. A page can hide the
+ * bar, this does not change the answer. Any other touch does not count, because it has
+ * no actions.
  *
  * With this, a page can show a button only if the device has no key for the same
  * purpose. It can be called from any thread, and the answer never changes.
