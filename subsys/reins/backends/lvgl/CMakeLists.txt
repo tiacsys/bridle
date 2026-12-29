@@ -8,6 +8,7 @@ zephyr_library_sources(
   reins_lvgl_theme.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK reins_lvgl_memory.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_DIALOG reins_lvgl_dialog.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LVGL_CONTRAST reins_lvgl_contrast.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_lvgl_describe.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_BAR reins_lvgl_status_bar.c)

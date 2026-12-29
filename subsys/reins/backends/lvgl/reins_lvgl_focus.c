@@ -42,6 +42,12 @@ static lv_indev_data_t editor_data;
 
 /* The visible page, or NULL */
 static struct reins_lvgl_window *current;
+/* The visible dialog, or NULL. It gets the actions instead of the page. */
+#ifdef CONFIG_REINS_DIALOG
+static struct reins_lvgl_window *dialog;
+#else
+static struct reins_lvgl_window *const dialog;
+#endif
 
 /* The user moves the focus with an input device, so it has to be visible. */
 static bool focus_visible;
@@ -88,6 +94,11 @@ static void update_focus(lv_group_t *group)
 	}
 }
 
+static struct reins_lvgl_window *active(void)
+{
+	return dialog != NULL ? dialog : current;
+}
+
 static void touched(lv_event_t *event)
 {
 	ARG_UNUSED(event);
@@ -97,9 +108,9 @@ static void touched(lv_event_t *event)
 	}
 
 	focus_visible = false;
-	if (current != NULL) {
-		lv_group_set_editing(current->group, false);
-		update_focus(current->group);
+	if (active() != NULL) {
+		lv_group_set_editing(active()->group, false);
+		update_focus(active()->group);
 	}
 }
 
@@ -325,7 +336,7 @@ static lv_obj_t *find_nearest(const lv_group_t *group, lv_obj_t *root, const lv_
 }
 
 /* Show more of the page, or of the container that the widget is in. */
-static void scroll(lv_obj_t *from, const lv_obj_t *root, bool down)
+static bool scroll(lv_obj_t *from, const lv_obj_t *root, bool down)
 {
 	for (lv_obj_t *obj = from; obj != NULL; obj = lv_obj_get_parent(obj)) {
 		int32_t rest = down ? lv_obj_get_scroll_bottom(obj) : lv_obj_get_scroll_top(obj);
@@ -335,12 +346,14 @@ static void scroll(lv_obj_t *from, const lv_obj_t *root, bool down)
 			int32_t height = lv_obj_get_content_height(obj) * 2 / 3;
 
 			lv_obj_scroll_by_bounded(obj, 0, down ? -height : height, LV_ANIM_ON);
-			return;
+			return true;
 		}
 		if (obj == root) {
-			return;
+			break;
 		}
 	}
+
+	return false;
 }
 
 /*
@@ -369,8 +382,18 @@ static void move_focus(const struct reins_lvgl_window *window, reins_action_t di
 
 	/* There is nothing on this side, but maybe text that is not visible yet. */
 	if (direction == REINS_ACTION_UP || direction == REINS_ACTION_DOWN) {
-		scroll(from != NULL ? from : window->obj, window->obj,
-		       direction == REINS_ACTION_DOWN);
+		bool down = direction == REINS_ACTION_DOWN;
+
+		bool moved = scroll(from != NULL ? from : window->obj, window->obj, down);
+
+#ifdef CONFIG_REINS_DIALOG
+		/* The buttons of a dialog are not in the part that scrolls. */
+		if (!moved && window->text != NULL) {
+			(void)scroll(window->text, window->obj, down);
+		}
+#else
+		ARG_UNUSED(moved);
+#endif
 	}
 }
 
@@ -426,9 +449,13 @@ static bool edit(lv_group_t *group, reins_action_t action)
 
 void reins_lvgl_focus_action(reins_action_t action)
 {
-	if (current == NULL || edit(current->group, action) || reins_backend_action(action)) {
+	struct reins_lvgl_window *window = active();
+
+	if (window == NULL || edit(window->group, action) || reins_backend_action(action)) {
 		return;
 	}
+	/* The page or the core may have changed what is visible. */
+	window = active();
 
 	/* The rest is only for select and for movement. */
 	if (!IN_RANGE(action, REINS_ACTION_PREVIOUS, REINS_ACTION_SELECT) &&
@@ -438,24 +465,24 @@ void reins_lvgl_focus_action(reins_action_t action)
 
 	/* Do not use an element that the user cannot recognize. */
 	if (!focus_visible) {
-		show_focus(current, LV_ANIM_ON);
-		if (lv_group_get_focused(current->group) != NULL) {
+		show_focus(window, LV_ANIM_ON);
+		if (lv_group_get_focused(window->group) != NULL) {
 			return;
 		}
 	}
 
 	switch (action) {
 	case REINS_ACTION_PREVIOUS:
-		focus_neighbor(current, false);
+		focus_neighbor(window, false);
 		break;
 	case REINS_ACTION_NEXT:
-		focus_neighbor(current, true);
+		focus_neighbor(window, true);
 		break;
 	case REINS_ACTION_SELECT:
 		press();
 		break;
 	default:
-		move_focus(current, action);
+		move_focus(window, action);
 		break;
 	}
 }
@@ -509,8 +536,12 @@ void reins_lvgl_focus_show(struct reins_lvgl_window *window)
 	lv_obj_t *obj = lv_group_get_focused(window->group);
 
 	current = window;
-	lv_indev_set_group(editor, window->group);
 	lv_group_set_default(window->group);
+	if (dialog != NULL && window != dialog) {
+		/* The dialog keeps the actions, for example during a page change. */
+		return;
+	}
+	lv_indev_set_group(editor, window->group);
 
 	if (focus_visible) {
 		show_focus(window, LV_ANIM_OFF);
@@ -526,6 +557,35 @@ void reins_lvgl_focus_show(struct reins_lvgl_window *window)
 		obj = lv_obj_get_parent(obj);
 	}
 }
+
+#ifdef CONFIG_REINS_DIALOG
+void reins_lvgl_focus_dialog_show(struct reins_lvgl_window *window, uint16_t position)
+{
+	if (current != NULL) {
+		reins_lvgl_focus_hide(current);
+	}
+	dialog = window;
+	lv_indev_set_group(editor, window->group);
+	if (position > 0) {
+		reins_lvgl_focus_set(window, position);
+	} else if (window->text != NULL) {
+		/* A new dialog starts at the top. LVGL may have scrolled to the first answer. */
+		lv_obj_stop_scroll_anim(window->text);
+		lv_obj_scroll_to_y(window->text, 0, LV_ANIM_OFF);
+	}
+	if (focus_visible) {
+		show_focus(window, LV_ANIM_OFF);
+	}
+}
+
+void reins_lvgl_focus_dialog_hide(void)
+{
+	dialog = NULL;
+	if (current != NULL) {
+		reins_lvgl_focus_show(current);
+	}
+}
+#endif /* CONFIG_REINS_DIALOG */
 
 void reins_lvgl_focus_hide(struct reins_lvgl_window *window)
 {

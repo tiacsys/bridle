@@ -16,6 +16,9 @@
  * changes in the meantime, nobody can tell which one needs the memory. Then there is no
  * check at this page change.
  *
+ * The widgets of a dialog are not counted. While it is open, its widgets can need more, for
+ * example to scroll. So a page change in that time reports nothing.
+ *
  * Labels and some other widgets also add themselves to the list of events of the
  * display. LVGL does not release all of its memory when they are deleted, so
  * this list is left out.
@@ -36,6 +39,15 @@ LOG_MODULE_DECLARE(reins_lvgl, CONFIG_REINS_BACKEND_LVGL_LOG_LEVEL);
 static size_t baseline;
 /* Closed while no other page was open. It is checked when the next one opens. */
 static const struct reins_page *unchecked;
+/* What the open dialog needs, and what was in use before it */
+#ifdef CONFIG_REINS_DIALOG
+static size_t dialog_size;
+static size_t dialog_before;
+static bool dialog_open;
+#else
+#define dialog_size 0U
+#define dialog_open false
+#endif
 
 /*
  * How much an allocation adds to the statistics of the heap. It takes whole units
@@ -64,16 +76,35 @@ static size_t used(void)
 
 	(void)lvgl_heap_stats(&stats);
 
-	return stats.allocated_bytes - event_list_size();
+	return stats.allocated_bytes - event_list_size() - dialog_size;
 }
 
 static void compare(const struct reins_page *page, size_t now, size_t expected)
 {
-	if (now > expected) {
+	if (!dialog_open && now > expected) {
 		LOG_WRN("Page %s/%s has left %zu bytes of widget memory behind", page->app->name,
 			page->name, now - expected);
 	}
 }
+
+#ifdef CONFIG_REINS_DIALOG
+void reins_lvgl_memory_dialog_create(void)
+{
+	dialog_before = used();
+}
+
+void reins_lvgl_memory_dialog_created(void)
+{
+	dialog_size = used() - dialog_before;
+	dialog_open = true;
+}
+
+void reins_lvgl_memory_dialog_deleted(void)
+{
+	dialog_size = 0;
+	dialog_open = false;
+}
+#endif /* CONFIG_REINS_DIALOG */
 
 void reins_lvgl_memory_create(struct reins_lvgl_window *window)
 {

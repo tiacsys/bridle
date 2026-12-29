@@ -93,6 +93,9 @@ static int lvgl_backend_init(void)
 		ret = reins_lvgl_status_bar_init(display);
 	}
 	if (ret == 0) {
+		ret = reins_lvgl_dialog_init(display);
+	}
+	if (ret == 0) {
 		ret = reins_lvgl_transition_init(display);
 	}
 	lvgl_unlock();
@@ -255,6 +258,12 @@ const struct reins_backend reins_backend = {
 	.action = reins_lvgl_focus_action,
 #ifdef CONFIG_REINS_STATUS_BAR
 	.status_bar_show = reins_lvgl_status_bar_show,
+#endif
+#ifdef CONFIG_REINS_DIALOG
+	.dialog_show = reins_lvgl_dialog_show,
+	.dialog_hide = reins_lvgl_dialog_hide,
+	.dialog_focus_get = reins_lvgl_dialog_focus_get,
+	.dialog_fits = reins_lvgl_dialog_fits,
 #endif
 #ifdef CONFIG_REINS_SHELL
 	.settle = reins_lvgl_settle,

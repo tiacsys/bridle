@@ -41,6 +41,10 @@ struct reins_lvgl_window {
 	/** The page has opened without an error */
 	bool shown;
 	struct reins_lvgl_memory memory;
+#ifdef CONFIG_REINS_DIALOG
+	/** Scrolls if there is nothing else on the side of a direction, only in a dialog */
+	lv_obj_t *text;
+#endif
 };
 
 /**
@@ -83,6 +87,12 @@ uint16_t reins_lvgl_focus_get(const struct reins_lvgl_window *window);
 /** @brief Set the focus, to the last element if there are fewer */
 void reins_lvgl_focus_set(struct reins_lvgl_window *window, uint16_t position);
 
+/** @brief From now on the dialog gets the actions, not the page */
+void reins_lvgl_focus_dialog_show(struct reins_lvgl_window *window, uint16_t position);
+
+/** @brief The page gets the actions again */
+void reins_lvgl_focus_dialog_hide(void);
+
 /** @brief Handle an action of the user */
 void reins_lvgl_focus_action(reins_action_t action);
 
@@ -94,6 +104,45 @@ bool reins_lvgl_settle(void);
 
 /** @brief Report everything that the user sees */
 void reins_lvgl_describe(reins_element_cb_t callback, void *user_data);
+
+#ifdef CONFIG_REINS_DIALOG
+
+/**
+ * @brief Prepare the dialogs, before the transitions, so that those stay above them
+ *
+ * @retval 0       On success
+ * @retval -ENOMEM Not enough widget memory
+ */
+int reins_lvgl_dialog_init(lv_display_t *display);
+
+/** @brief See reins_backend::dialog_show */
+bool reins_lvgl_dialog_show(const struct reins_dialog_view *view);
+
+/** @brief See reins_backend::dialog_hide */
+void reins_lvgl_dialog_hide(void);
+
+/** @brief See reins_backend::dialog_focus_get */
+uint16_t reins_lvgl_dialog_focus_get(void);
+
+/** @brief See reins_backend::dialog_fits */
+bool reins_lvgl_dialog_fits(const struct reins_dialog_view *view);
+
+/** @brief Get the box of the visible dialog, or NULL */
+lv_obj_t *reins_lvgl_dialog_obj(void);
+
+#else
+
+static inline int reins_lvgl_dialog_init(lv_display_t *display)
+{
+	return 0;
+}
+
+static inline lv_obj_t *reins_lvgl_dialog_obj(void)
+{
+	return NULL;
+}
+
+#endif /* CONFIG_REINS_DIALOG */
 
 #ifdef CONFIG_REINS_STATUS_BAR
 
@@ -201,7 +250,28 @@ void reins_lvgl_memory_moved(struct reins_lvgl_window *window);
 void reins_lvgl_memory_deleted(const struct reins_lvgl_window *window,
 			       const struct reins_lvgl_window *other);
 
+/** @brief Call before a dialog is created. Its memory is not part of any page. */
+void reins_lvgl_memory_dialog_create(void);
+
+/** @brief Call after that */
+void reins_lvgl_memory_dialog_created(void);
+
+/** @brief Call after the dialog is deleted */
+void reins_lvgl_memory_dialog_deleted(void);
+
 #else
+
+static inline void reins_lvgl_memory_dialog_create(void)
+{
+}
+
+static inline void reins_lvgl_memory_dialog_created(void)
+{
+}
+
+static inline void reins_lvgl_memory_dialog_deleted(void)
+{
+}
 
 static inline void reins_lvgl_memory_create(struct reins_lvgl_window *window)
 {
