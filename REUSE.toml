@@ -57,6 +57,7 @@ path = [
     "doc/_doxygen/*.xml",
     "doc/_static/*.xml",
     "doc/bridle/images/*.gif",
+    "doc/bridle/telemetry/images/*.png",
     "scripts/rigc/**/*.md",
     "submanifests/**/*.txt",
     # zephyr-keep-sorted-stop
