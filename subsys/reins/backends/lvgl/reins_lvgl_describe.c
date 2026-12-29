@@ -18,34 +18,44 @@
 /* Longer choices are cut off. */
 #define CHOICE_SIZE 64
 
-/* An endless animation does not count, for example that of a spinner. */
+/*
+ * An endless animation does not count, for example that of a spinner, and also a text that rolls.
+ * The label has the whole text in the meantime.
+ */
 static bool is_moving(lv_obj_t *obj)
 {
 	const lv_anim_t *anim = lv_anim_get(obj, NULL);
 
-	return anim != NULL && lv_anim_get_repeat_count(anim) != LV_ANIM_REPEAT_INFINITE;
+	return anim != NULL && !reins_lvgl_is_rolling(obj) &&
+	       lv_anim_get_repeat_count(anim) != LV_ANIM_REPEAT_INFINITE;
+}
+
+/* Does anything move below this widget, or on it? A bar that glides is not a part of the answer. */
+static bool look(lv_obj_t *root, bool *gliding)
+{
+	for (lv_obj_t *obj = root; obj != NULL; obj = reins_lvgl_next_in_tree(obj, root)) {
+		if (is_moving(obj)) {
+			return true;
+		}
+		*gliding = *gliding || reins_lvgl_is_gliding(obj);
+	}
+
+	return false;
 }
 
 bool reins_lvgl_settle(void)
 {
 	lv_display_t *display = lv_display_get_default();
-	lv_obj_t *screen = lv_display_get_screen_active(display);
+	bool gliding = false;
+	bool moving;
 
 	lv_refr_now(display);
 
-	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
-		if (is_moving(obj)) {
-			return false;
-		}
-	}
-	screen = reins_lvgl_dialog_obj();
-	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
-		if (is_moving(obj)) {
-			return false;
-		}
-	}
+	moving = look(lv_display_get_screen_active(display), &gliding) ||
+		 look(reins_lvgl_dialog_obj(), &gliding);
 
-	return true;
+	/* The time to wait for a bar starts when nothing else moves. */
+	return !reins_lvgl_wait_for_glide(gliding && !moving) && !moving;
 }
 
 static bool is_label(const lv_obj_t *obj)
@@ -88,6 +98,20 @@ static lv_obj_t *find_label(const lv_obj_t *widget, int number)
 	}
 
 	return NULL;
+}
+
+/*
+ * A text that can roll shows its dots only for a while. So a story always gets the whole text.
+ * Call it again after the text was used.
+ */
+static void swap_dots(lv_obj_t *label, lv_obj_t *detail)
+{
+	if (label != NULL) {
+		reins_lvgl_swap_dots(label);
+	}
+	if (detail != NULL) {
+		reins_lvgl_swap_dots(detail);
+	}
 }
 
 static lv_obj_t *name_label(const lv_obj_t *widget)
@@ -169,6 +193,8 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 
 	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
 		struct reins_element element = {0};
+		lv_obj_t *label = NULL;
+		lv_obj_t *detail = NULL;
 		char choice[CHOICE_SIZE];
 
 		if (!lv_obj_is_visible(obj)) {
@@ -183,13 +209,13 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 				/* Already reported with the widget */
 				continue;
 			}
+			label = obj;
 			element.id = id_of(obj);
 			element.kind = REINS_ELEMENT_TEXT;
 			element.text = lv_label_get_text(obj);
 		} else {
-			const lv_obj_t *label = name_label(obj);
-			const lv_obj_t *detail = detail_label(obj);
-
+			label = name_label(obj);
+			detail = detail_label(obj);
 			element.id = id_of(obj);
 			find_kind(obj, &element, choice);
 			if (element.kind == REINS_ELEMENT_OTHER && element.id == NULL &&
@@ -211,6 +237,8 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 			element.focused = lv_obj_has_state(obj, LV_STATE_FOCUS_KEY);
 			element.editing = lv_obj_has_state(obj, LV_STATE_EDITED);
 		}
+		swap_dots(label, detail);
 		callback(&element, user_data);
+		swap_dots(label, detail);
 	}
 }

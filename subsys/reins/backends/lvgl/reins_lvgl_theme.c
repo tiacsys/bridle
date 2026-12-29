@@ -144,6 +144,7 @@ static void apply(lv_theme_t *theme, lv_obj_t *obj)
 	if (reins_lvgl_theme.apply != NULL) {
 		reins_lvgl_theme.apply(obj);
 	}
+	reins_lvgl_glide_add(obj);
 }
 
 int reins_lvgl_theme_init(lv_display_t *display)

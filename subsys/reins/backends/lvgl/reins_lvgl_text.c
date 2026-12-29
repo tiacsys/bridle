@@ -21,8 +21,12 @@ static void show(lv_obj_t *label, const struct reins_text *text)
 {
 	const char *string = reins_text(text);
 
-	/* LVGL writes the dots into the text, so it needs a copy of a constant one. */
-	if (lv_label_get_long_mode(label) != LV_LABEL_LONG_MODE_DOTS) {
+	/*
+	 * LVGL writes the dots into the text, so it needs a copy of a constant one. A text that
+	 * rolls gets its dots back later.
+	 */
+	if (lv_label_get_long_mode(label) != LV_LABEL_LONG_MODE_DOTS &&
+	    !reins_lvgl_is_rolling(label)) {
 		lv_label_set_text_static(label, string);
 	} else if (reins_lvgl_has_memory(strlen(string) + 1)) {
 		/* LVGL would delete the old text first. */

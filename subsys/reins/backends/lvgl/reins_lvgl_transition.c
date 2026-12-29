@@ -214,6 +214,7 @@ void reins_lvgl_transition_start(struct reins_lvgl_window *from, struct reins_lv
 		start_status_bar(bar, moving->page, from->page);
 	}
 
+	reins_lvgl_focus_roll(false);
 	block_touch();
 	start_animation(forward);
 	k_timer_start(&timer, K_MSEC(CONFIG_REINS_TRANSITION_DURATION), K_NO_WAIT);
@@ -239,6 +240,7 @@ void reins_lvgl_transition_end(void)
 	}
 	allow_touch();
 	transition.running = false;
+	reins_lvgl_focus_roll(false);
 }
 
 bool reins_lvgl_transition_is_running(void)

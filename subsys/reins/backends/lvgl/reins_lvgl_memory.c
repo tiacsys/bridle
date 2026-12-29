@@ -22,6 +22,9 @@
  * Labels and some other widgets also add themselves to the list of events of the
  * display. LVGL does not release all of its memory when they are deleted, so
  * this list is left out.
+ *
+ * If the theme lets texts roll or bars glide, animations start and end while a page is open, so
+ * they are left out, too.
  */
 
 #include <zephyr/logging/log.h>
@@ -70,13 +73,23 @@ static size_t event_list_size(void)
 	       events->size * heap_size(sizeof(lv_event_dsc_t));
 }
 
+/* What the animations need in the heap. Each one has two pointers to the others in the list. */
+static size_t animations_size(void)
+{
+	if (!IS_ENABLED(CONFIG_REINS_LVGL_TEXT_ROLL) && !IS_ENABLED(CONFIG_REINS_LVGL_BAR_GLIDE)) {
+		return 0;
+	}
+
+	return lv_anim_count_running() * heap_size(sizeof(lv_anim_t) + 2 * sizeof(void *));
+}
+
 static size_t used(void)
 {
 	struct sys_memory_stats stats = {0};
 
 	(void)lvgl_heap_stats(&stats);
 
-	return stats.allocated_bytes - event_list_size() - dialog_size;
+	return stats.allocated_bytes - event_list_size() - animations_size() - dialog_size;
 }
 
 static void compare(const struct reins_page *page, size_t now, size_t expected)

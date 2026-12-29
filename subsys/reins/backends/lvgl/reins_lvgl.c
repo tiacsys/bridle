@@ -166,6 +166,7 @@ static void activate(struct reins_lvgl_window *window)
 	lv_obj_set_hidden(window->obj, false);
 	window->shown = true;
 	reins_lvgl_focus_show(window);
+	reins_lvgl_focus_roll(true);
 	reins_lvgl_memory_shown(window);
 }
 

@@ -46,7 +46,9 @@ static bool rolls(const lv_obj_t *label)
 {
 	lv_label_long_mode_t mode = lv_label_get_long_mode(label);
 
-	return mode == LV_LABEL_LONG_MODE_SCROLL || mode == LV_LABEL_LONG_MODE_SCROLL_CIRCULAR;
+	/* Reins gives a text its dots back while another element has the focus. */
+	return mode == LV_LABEL_LONG_MODE_SCROLL || mode == LV_LABEL_LONG_MODE_SCROLL_CIRCULAR ||
+	       reins_lvgl_can_roll(label);
 }
 
 static bool has_dots(const lv_obj_t *label)
@@ -68,7 +70,12 @@ static lv_area_t text_area(const lv_obj_t *label)
 	int32_t space;
 
 	lv_obj_get_content_coords(label, &area);
-	if (rolls(label) || has_dots(label)) {
+	if (reins_lvgl_can_roll(label)) {
+		/* The size is that of all lines, but the text rolls as one line. */
+		size.x = LV_MIN(size.x, lv_area_get_width(&area));
+		size.y = LV_MIN(size.y, lv_font_get_line_height(
+						lv_obj_get_style_text_font(label, LV_PART_MAIN)));
+	} else if (rolls(label) || has_dots(label)) {
 		/* LVGL makes these fit. It never adds dots to a text of up to three characters. */
 		size.x = LV_MIN(size.x, lv_area_get_width(&area));
 		size.y = LV_MIN(size.y, lv_area_get_height(&area));
