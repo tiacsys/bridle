@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 #: Severity vocabulary, closed at the TYPE level: this is the module
@@ -74,6 +74,13 @@ def warning(code: str, message: str, refs: Sequence[SourceRef | None] = ()) -> D
 
 def has_errors(diags: Iterable[Diagnostic]) -> bool:
     return any(d.severity == ERROR for d in diags)
+
+
+def as_errors(diags: Iterable[Diagnostic]) -> list[Diagnostic]:
+    """`--strict`: the same findings in the same order, every warning
+    raised to an error. Returns a fresh list; the inputs are values and
+    stay as they are."""
+    return [replace(d, severity=ERROR) for d in diags]
 
 
 def anchor_path(path: str) -> str:

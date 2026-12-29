@@ -16,7 +16,16 @@ exercised with synthetic roots).
 
 from __future__ import annotations
 
-from rigc.diag import Diagnostic, SourceRef, anchor_path, error, has_errors, render
+from rigc.diag import (
+    Diagnostic,
+    SourceRef,
+    anchor_path,
+    as_errors,
+    error,
+    has_errors,
+    render,
+    warning,
+)
 
 # ------------------------------------------------ the frozen render format
 
@@ -64,6 +73,13 @@ def test_has_errors_distinguishes_severity() -> None:
     assert not has_errors([])
     assert not has_errors([warning])
     assert has_errors([warning, error("x-code", "m")])
+
+
+def test_as_errors_changes_the_severity_and_nothing_else() -> None:
+    ref = SourceRef("/f.yml", 3, "k")
+    found = [warning("a", "first", (ref,)), error("b", "second")]
+    assert as_errors(found) == [error("a", "first", (ref,)), error("b", "second")]
+    assert found[0].severity == "warning"
 
 
 # ------------------------------------------------- anchor-path rendering

@@ -22,6 +22,7 @@ from rigc.diag import SourceRef
 from rigc.loader.fragments import (
     FragmentPresence,
     check_fragment_presence,
+    combined_contribution_names,
     revision_contribution_names,
     variant_contribution_names,
 )
@@ -108,3 +109,24 @@ def test_contribution_names_are_the_single_stem_source() -> None:
         "r_b.1.yml",
     )
     assert revision_contribution_names("r", "1.5") == ("r_1_5_defconfig", "r_1_5.yml")
+    assert combined_contribution_names("r", "b.1", "1.5") == (
+        "r_b.1_1_5.overlay",
+        "r_b.1_1_5_defconfig",
+    )
+
+
+def test_a_combined_fragment_counts_for_both_axes() -> None:
+    """The build applies it for this selection. Without it, both findings
+    name it among the files looked for."""
+    rig = _rig(
+        variant="b",
+        revision="2",
+        variants=AxisDecl(values=["a", "b"], default="a"),
+        revisions=AxisDecl(values=["1", "2"], default="1"),
+    )
+    assert check_fragment_presence(rig, _SRC, FragmentPresence(combined=True)) == []
+    diags = check_fragment_presence(rig, _SRC, FragmentPresence())
+    assert [d.code for d in diags] == ["lang-variant", "lang-rev"]
+    for d in diags:
+        assert "r_b_2.overlay" in d.message
+        assert "r_b_2_defconfig" in d.message

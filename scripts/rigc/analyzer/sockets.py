@@ -135,9 +135,8 @@ def _compose_buses(
                     )
                 )
         else:  # new scope: ("scope", dev-label)
-            # A scope-creating exposed socket carries a shield,channel --
-            # it is what selects which downstream bus this composition
-            # creates -- so it is never None once this branch is reached.
+            # shield,channel selects which downstream bus this composition
+            # creates; loader/shields.py refuses a scope without one.
             assert exposed.channel is not None
             root = f"{carrier_name}_{marker[1]}"
             scope_path = socket_label  # per (carrier, channel); shared by co-plugged modules

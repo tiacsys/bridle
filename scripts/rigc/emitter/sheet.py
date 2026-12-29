@@ -23,7 +23,7 @@ from __future__ import annotations
 from ..analyzer import Solved
 from ..analyzer.socketmap import for_bus_device, for_ref, for_slot
 from ..dtsio import is_int_literal, resolve_token
-from ..model import BoardSocket, ConnectorType, Device, Instance, Rig, Strap
+from ..model import BoardSocket, ConnectorType, Device, Instance, Rig, Strap, Wire
 from .banner import GEN
 
 
@@ -177,11 +177,22 @@ def _channels_section(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> l
     return out
 
 
-def _wires_section(s: Solved) -> list[str]:
+def _route_position(rig: Rig, s: Solved, types: dict[str, ConnectorType], wire: Wire) -> str:
+    """The name printed on the header for a wire's resolved route. The
+    index would mislead at the bench: Arduino D7 is index 13. A route runs
+    through the FROM end's one plug, as analyzer/wires.py resolved it."""
+    inst = _find_instance(rig, wire.frm.instance_name)
+    socket = for_slot(s.sockets, inst, next(iter(inst.shield.plugs))) if inst is not None else None
+    if socket is None or not isinstance(wire.route, int):
+        return str(wire.route)  # never for an accepted rig; keeps this total
+    return types[socket.type_name].posname(wire.route)
+
+
+def _wires_section(rig: Rig, s: Solved, types: dict[str, ConnectorType]) -> list[str]:
     """The Wires section: one bullet per resolved wire, reading only
-    `s.wires` (never `rig.wires`, see the module docstring). s is
-    read-only; returns fresh lines the caller owns, empty when there are
-    no wires."""
+    `s.wires` (never `rig.wires`, see the module docstring). All arguments
+    are read-only; returns fresh lines the caller owns, empty when there
+    are no wires."""
     if not s.wires:
         return []
     out = ["", "## Wires", ""]
@@ -189,7 +200,7 @@ def _wires_section(s: Solved) -> list[str]:
         route = (
             "ad-hoc jumper wire (in no connector)"
             if w.route == "adhoc"
-            else f"via header position {w.route}"
+            else f"via header position {_route_position(rig, s, types, w)}"
         )
         out.append(
             f"- connect **{w.frm.instance_name}.{w.frm.node}** → "
@@ -238,7 +249,7 @@ def render_sheet(
     out += _socket_table(rig, s)
     out += _straps_section(rig, s, types)
     out += _channels_section(rig, s, types)
-    out += _wires_section(s)
+    out += _wires_section(rig, s, types)
     out += _cs_section(rig, s, types)
     out += _params_table(rig, workdir, include_dirs)
     return "\n".join(out) + "\n"

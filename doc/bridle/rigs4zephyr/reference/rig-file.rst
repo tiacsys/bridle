@@ -255,8 +255,10 @@ variant name), in this fixed naming scheme:
      - the selected revision's own content delta
    * - ``<name>_<norm-revision>_defconfig``
      - the selected revision's own Kconfig fragment
-   * - ``<name>_<variant>_<norm-revision>.yml``
-     - the combined (variant, revision) content delta — collected LAST
+   * - ``<name>_<variant>_<norm-revision>.overlay`` /
+       ``<name>_<variant>_<norm-revision>_defconfig``
+     - devicetree/Kconfig fragments for exactly this pair, collected LAST.
+       There is no combined content delta
 
 **A content delta (``.yml``) applies five operations, in this fixed
 order, every time:**
@@ -299,8 +301,8 @@ supply what an earlier one left unassigned, and a shield substituted
 mid-chain is re-checked against its own requirements immediately.
 
 **A selected non-default variant or revision that contributes nothing
-at all — no delta file, and (for a variant) no ``.overlay``/
-``_defconfig`` either — is refused** (``lang-variant`` / ``lang-rev``,
+at all — none of its own files above, and no combined fragment for the
+selected pair — is refused** (``lang-variant`` / ``lang-rev``,
 naming every filename that was looked for). The *declared default* of
 an axis is exempt: the base content file already **is** what the
 default means, so it needs no fragment of its own.

@@ -22,7 +22,7 @@ from ..deps import Deps, union
 from ..diag import Diagnostic, error
 from ..model import Instance, Shield, Wire, WireEnd
 from .binding import SocketBinding
-from .documents import Val, as_mapping, require
+from .documents import Val, as_mapping, as_sequence, as_text, require
 from .library import ShieldLibrary
 from .params import apply_config_block, apply_params_block, check_restate
 
@@ -67,8 +67,9 @@ def _build_plural_sockets_map(
     owns."""
     diags: list[Diagnostic] = []
     raw: dict[str, str] = {}
-    if sockets_v is not None and isinstance(sockets_v.value, dict):
-        for slot_name, slot_v in sockets_v.value.items():
+    if sockets_v is not None and sockets_v.value is not None:
+        slots = as_mapping(sockets_v, f"instance '{inst_name}': sockets")
+        for slot_name, slot_v in slots.items():
             if slot_name not in shield.plugs:
                 diags.append(
                     error(
@@ -80,7 +81,8 @@ def _build_plural_sockets_map(
                     )
                 )
                 continue
-            raw[slot_name] = slot_v.value
+            if slot_v.value is not None:
+                raw[slot_name] = as_text(slot_v, f"instance '{inst_name}': socket '{slot_name}'")
     return ({slot: binding.get(raw[slot]) if slot in raw else None for slot in shield.plugs}, diags)
 
 
@@ -157,9 +159,10 @@ def _parse_sockets_block(
     # rather than inventing a slot that does not exist.
     if not shield.plugs:
         return {}, diags
-    value = socket_v.value if socket_v is not None else None
     slot = next(iter(shield.plugs))
-    return {slot: binding.get(value) if value is not None else None}, diags
+    if socket_v is None or socket_v.value is None:
+        return {slot: None}, diags
+    return {slot: binding.get(as_text(socket_v, f"instance '{inst_name}': socket"))}, diags
 
 
 def parse_instance(
@@ -188,8 +191,9 @@ def parse_instance(
     diags += d
     if name_v is None or shield_v is None:
         return None, diags, frozenset()
-    name = str(name_v.value)
-    shield, d, deps = lib.resolve(shield_v.value, f"instance '{name}'", shield_v.src)
+    name = as_text(name_v, "instance: 'name'")
+    shield_ref = as_text(shield_v, f"instance '{name}': shield")
+    shield, d, deps = lib.resolve(shield_ref, f"instance '{name}'", shield_v.src)
     diags += d
     if shield is None:
         return None, diags, deps
@@ -256,7 +260,8 @@ def _apply_instance_patch(
     shield_changed = False
     if "shield" in item.value:
         shield_v = item.value["shield"]
-        new_shield, d, deps = lib.resolve(shield_v.value, f"instance '{inst.name}'", shield_v.src)
+        shield_ref = as_text(shield_v, f"instance '{inst.name}': shield")
+        new_shield, d, deps = lib.resolve(shield_ref, f"instance '{inst.name}'", shield_v.src)
         diags += d
         if new_shield is None:
             return inst, diags, deps
@@ -363,8 +368,8 @@ def resolve_dotted(
     Returns (end, diagnostics); end is None on every rejection shape."""
     if ref_v is None:
         return None, [error("lang-schema", f"wire: required key '{key}' is missing", ())]
-    ref = ref_v.value
-    if not isinstance(ref, str) or "." not in ref:
+    ref = as_text(ref_v, f"wire {key}:")
+    if "." not in ref:
         return None, [
             error(
                 "lang-wire-ref",
@@ -415,10 +420,11 @@ def parse_wire(
 
     Returns (wire, diagnostics); wire is None when an endpoint or the
     route was rejected. The caller owns the new Wire."""
-    frm, diags = resolve_dotted(item.value.get("from"), by_name, "from")
-    to, d = resolve_dotted(item.value.get("to"), by_name, "to")
+    wire = as_mapping(item, "a wires: entry")
+    frm, diags = resolve_dotted(wire.get("from"), by_name, "from")
+    to, d = resolve_dotted(wire.get("to"), by_name, "to")
     diags += d
-    route_v = item.value.get("route")
+    route_v = wire.get("route")
     if frm is None or to is None or route_v is None:
         if route_v is None:
             diags.append(error("lang-schema", "wire: required key 'route' is missing", (item.src,)))
@@ -432,9 +438,9 @@ def parse_wire(
                 )
             )
             return None, diags
-        route = via_v.value
+        route = as_text(via_v, "wire: route 'via'")
     else:
-        route = route_v.value
+        route = as_text(route_v, "wire: route")
     return Wire(frm=frm, to=to, route=route, src=item.src), diags
 
 
@@ -480,12 +486,12 @@ def _apply_instances_key(
     instances_v = doc.get("instances")
     if instances_v is None:
         return diags, deps
-    for item in instances_v.value:
+    for item in as_sequence(instances_v, f"{stage} instances:"):
         name_v, d = require(item, "name", f"{stage} instances:")
         diags += d
         if name_v is None:
             continue
-        name = name_v.value
+        name = as_text(name_v, f"{stage} instances: 'name'")
         inst = effective.get(name)
         if inst is None:
             diags.append(
@@ -529,7 +535,7 @@ def _apply_add_instances_key(
     add_v = doc.get("add-instances")
     if add_v is None:
         return diags, deps
-    for item in add_v.value:
+    for item in as_sequence(add_v, f"{stage} add-instances:"):
         added_inst, d, idep = parse_instance(item, binding, lib, rig_name, workdir, include_dirs)
         diags += d
         deps = union(deps, idep)
@@ -566,8 +572,8 @@ def _apply_remove_instances_key(
     remove_v = doc.get("remove-instances")
     if remove_v is None:
         return diags
-    for name_v in remove_v.value:
-        name = name_v.value
+    for name_v in as_sequence(remove_v, f"{stage} remove-instances:"):
+        name = as_text(name_v, f"{stage} remove-instances: entry")
         if name not in effective:
             prior = removed_by.get(name)
             hint = f" (variant '{prior}' already removed it)" if prior else ""
@@ -600,11 +606,11 @@ def _apply_remove_wires_key(
     remove_wires_v = doc.get("remove-wires")
     if remove_wires_v is None:
         return diags
-    for item in remove_wires_v.value:
-        frm_v = item.value.get("from")
-        to_v = item.value.get("to")
-        frm = frm_v.value if frm_v is not None else None
-        to = to_v.value if to_v is not None else None
+    for item in as_sequence(remove_wires_v, f"{stage} remove-wires:"):
+        wire = as_mapping(item, f"a {stage} remove-wires: entry")
+        frm_v, to_v = wire.get("from"), wire.get("to")
+        frm = as_text(frm_v, "wire from:") if frm_v is not None else None
+        to = as_text(to_v, "wire to:") if to_v is not None else None
         match = find_wire(wires, frm, to)
         if match is None:
             diags.append(
@@ -631,7 +637,7 @@ def _apply_add_wires_key(
     add_wires_v = doc.get("add-wires")
     if add_wires_v is None:
         return diags
-    for item in add_wires_v.value:
+    for item in as_sequence(add_wires_v, "add-wires:"):
         wire, d = parse_wire(item, effective)
         diags += d
         if wire is not None:

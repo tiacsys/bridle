@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Synthetic fixture: a connector type naming a position its header does
+# not define -- lang-connector-binding.
+rig:
+  name: connector_position_not_in_header

@@ -36,6 +36,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import yaml
+
 from .diag import SourceRef
 from .loader.library import load_shield_library
 from .loader.params import device_required_params
@@ -264,6 +266,13 @@ def parse_promotion_opts(
     plural = shield is not None and shield_is_multiplug(shield)
     for assignment in opts.split(":"):
         key, sep, value = assignment.partition("=")
+        for part in (*key.split(".", 1), value):
+            if part and not _is_plain_yaml_value(part):
+                return (
+                    f"'{target}': '{part}' in promotion option '{assignment}' is not "
+                    f"a plain value -- expected one name or number, such as "
+                    f"socket=<label> or <device>.<prop>=<value>"
+                )
         if not sep:
             return (
                 f"'{target}': promotion option '{assignment}' is not "
@@ -296,6 +305,23 @@ def parse_promotion_opts(
             return f"'{target}': promotion option '{key}=' has an empty value"
         fixed[key] = value
     return ParsedPromotionOpts(fixed=fixed, params=params, sockets=sockets, config=config)
+
+
+def _is_plain_yaml_value(text: str) -> bool:
+    """Whether `text` means itself once `_render_instance` has pasted it
+    into a YAML document: one scalar, read back unchanged. False for a
+    syntax error, for a list or mapping, for null (which the loader reads
+    as "not given"), and for text YAML would drop part of (a comment, a
+    tag, an anchor). A value in its own matching quotes is accepted."""
+    try:
+        node = yaml.compose(text, yaml.SafeLoader)
+    except yaml.YAMLError:
+        return False
+    if not isinstance(node, yaml.ScalarNode) or node.tag.endswith(":null"):
+        return False
+    if node.style in ("'", '"'):
+        return node.start_mark.index == 0 and node.end_mark.index == len(text)
+    return node.value == text
 
 
 def _route_dotted_promotion_assignment(
@@ -612,12 +638,12 @@ def resolve_for_promotion(
     library.py`) and answering "what are this shield's slots" needs the
     template's actual plug nodes.
 
-    Returns the resolved Shield, or None when resolution fails for any
-    reason (an unknown name, a malformed template) -- the caller's own
-    subsequent `promote_shield`/`loader.load` call is what surfaces the
-    real diagnostic; this function exists only to answer the slot
-    question cheaply and is not itself a diagnostic source. The caller
-    owns the returned Shield.
+    Returns the resolved Shield, or None for a name that resolves to no
+    template -- the caller's own subsequent `promote_shield`/`loader.load`
+    call is what surfaces the real diagnostic. Raises LoadError, with the
+    diagnostics to render, when a template exists but cannot be read (cpp
+    or dtlib fails): every front door (cli.py, list_rigs.py, `west rigs`)
+    reports that as a rejection. The caller owns the returned Shield.
 
     `types` is threaded to the scan exactly as in `discover_shields`: None
     takes `registry.load_types()`'s module-relative default, which only

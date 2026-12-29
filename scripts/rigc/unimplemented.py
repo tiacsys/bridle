@@ -10,9 +10,8 @@ never a traceback, and never a silent accept. Exit 2 stays argparse's own
 usage-error code, so the full exit vocabulary is 0 accept / 1 rejected
 input / 2 usage error / 3 not implemented.
 
-Nothing in the frozen corpus reaches it any more. What still does: an
-unreadable, empty or non-mapping YAML document (loader/documents.py),
-and cli.py's unreachable unknown-subcommand branch.
+Only cli.py's unreachable unknown-subcommand branch still raises it; the
+channel stays for the next feature that arrives in part.
 
 Raised anywhere inside the pipeline, caught ONCE in cli.main().
 """

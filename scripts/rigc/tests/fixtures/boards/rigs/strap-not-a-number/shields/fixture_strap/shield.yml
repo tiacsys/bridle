@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+shield:
+  name: fixture_strap
+  full_name: Strap-selectable I2C address fixture
+  vendor: none
+  template: true

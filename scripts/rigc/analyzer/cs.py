@@ -218,6 +218,7 @@ def _fold_cs_placements(
             socket=socket,
             position=placement.position,
             src=dev.src,
+            chip_select=True,
         )
         result.nets.setdefault(key, []).append(claim)
         seen.add(key)

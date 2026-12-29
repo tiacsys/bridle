@@ -90,13 +90,12 @@ from ..model import Board, BoardSocket, BusRef, ConnectorType, Rig
 #: leaves no "=" adjacent to any qualified-name-length match.
 _BUS_PROP_RE = re.compile(r'\bsocket,((?:i2c|spi|uart)(?:-\w+)?)\s*=')
 
-#: Every socket,*-compatible node in this tree is a childless leaf
-#: (properties only, no nested node) -- a brace-balanced regex is exact
-#: for that shape, and it tolerates a fragment referencing a node its own
-#: file never defines (lotus's `adc0: &adc {};`, which this pattern simply
-#: never matches: no compatible property to find inside "{}"), so this
-#: never needs a real dtlib parse.
-_SOCKET_NODE_RE = re.compile(r"(?P<labels>(?:\w+\s*:\s*)+)(?P<name>\w+)\s*\{(?P<body>[^{}]*)\}")
+#: The opening of a labelled node; `_own_text` finds where it ends. It
+#: tolerates a fragment referencing a node its own file never defines
+#: (lotus's `adc0: &adc {};`, which this pattern simply never matches: the
+#: `&`), so this never needs a real dtlib parse.
+_NODE_OPEN_RE = re.compile(r"(?P<labels>(?:\w+\s*:\s*)+)(?P<name>[\w,.+-]+(?:@[\w,.+-]+)?)\s*\{")
+_COMMENT_OR_STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*', re.S)
 _COMPAT_RE = re.compile(r'compatible\s*=\s*"socket,([\w-]+)"')
 
 
@@ -121,6 +120,32 @@ class SocketNode:
     line: int
 
 
+def _blank(text: str) -> str:
+    """`text` as spaces, newlines kept: offsets and line numbers survive."""
+    return re.sub(r"[^\n]", " ", text)
+
+
+def _own_text(text: str, braces: str, start: int) -> str | None:
+    """The part of `text` belonging to the node whose body starts at
+    `start` itself, its child nodes left out. `braces` is `text` with its
+    strings blanked, so every brace in it is structure. None when the body
+    never closes."""
+    depth, own, since = 1, [], start
+    for m in re.compile(r"[{}]").finditer(braces, start):
+        if m.group() == "{":
+            if depth == 1:
+                own.append(text[since : m.start()])
+            depth += 1
+            continue
+        depth -= 1
+        if depth == 0:
+            own.append(text[since : m.start()])
+            return "".join(own)
+        if depth == 1:
+            since = m.end()
+    return None
+
+
 def scan_socket_nodes(filename: str, text: str) -> Iterator[SocketNode]:
     """Every socket,*-compatible node `text` (one *.dts/*.dtsi fragment's
     full contents, `filename` its path for source anchors only) declares.
@@ -130,12 +155,17 @@ def scan_socket_nodes(filename: str, text: str) -> Iterator[SocketNode]:
     underscores `type_name` itself, for that one label-comparison, never
     here) -- ONE scanner for the node shape, never a second regex
     restating it."""
-    for m in _SOCKET_NODE_RE.finditer(text):
-        compat = _COMPAT_RE.search(m.group("body"))
-        if compat is None:
+    text = _COMMENT_OR_STRING_RE.sub(
+        lambda m: m.group() if m.group().startswith('"') else _blank(m.group()), text
+    )
+    braces = _COMMENT_OR_STRING_RE.sub(lambda m: _blank(m.group()), text)
+    for m in _NODE_OPEN_RE.finditer(braces):
+        body = _own_text(text, braces, m.end())
+        compat = _COMPAT_RE.search(body) if body is not None else None
+        if body is None or compat is None:
             continue
         labels = [lbl.strip() for lbl in m.group("labels").split(":") if lbl.strip()]
-        buses = [bm.group(1) for bm in _BUS_PROP_RE.finditer(m.group("body"))]
+        buses = [bm.group(1) for bm in _BUS_PROP_RE.finditer(body)]
         line = text.count("\n", 0, m.start()) + 1
         yield SocketNode(
             labels=labels,

@@ -20,12 +20,13 @@ EDT (the unit tests' path, no cpp). `census.census_boards`/`boards_for`
 serve the `--boards-for` query and never touch a real devicetree."""
 
 from .census import boards_for, census_boards
-from .edt_build import BuildRecipe, recipe_from_build_info
+from .edt_build import BuildRecipe, EdtBuildError, recipe_from_build_info
 from .project import project_edt
 from .resolve import load_board
 
 __all__ = [
     "BuildRecipe",
+    "EdtBuildError",
     "boards_for",
     "census_boards",
     "load_board",

@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Fixture shield: a config element that declares no domain.
+ */
+
+/ {
+	shield-templates {
+		fixture_no_domain: fixture_no_domain {
+			fs_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "grove";
+
+				i2c {
+					fs_sensor: sensor@addr_strap {
+						compatible = "vnd,fixture-sensor";
+						shield,addr-from = <&fs_addr>;
+					};
+				};
+			};
+
+			config {
+				fs_addr: addr-strap {
+					shield,sheet-label = "ADDR";
+				};
+			};
+		};
+	};
+};

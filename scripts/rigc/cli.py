@@ -67,9 +67,9 @@ import shutil
 import sys
 
 from . import analyzer, loader, promote
-from .board import BuildRecipe, load_board, recipe_from_build_info
+from .board import BuildRecipe, EdtBuildError, load_board, recipe_from_build_info
 from .deps import union as deps_union
-from .diag import Diagnostic, LoadError, has_errors, render
+from .diag import Diagnostic, LoadError, as_errors, has_errors, render
 from .diag import error as diag_error
 from .emitter import context, emit, write_artifacts
 from .model import ConnectorType
@@ -240,6 +240,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="NAME",
         help="the selected variant axis value",
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="treat every warning as an error, so a rig with one is rejected",
     )
     p.add_argument("--out-dir", required=True, help="directory to write the emitted artifacts into")
     p.add_argument(
@@ -447,9 +452,8 @@ def _expand(args: argparse.Namespace) -> int:
             + [
                 diag_error(
                     "phys-board",
-                    f"rig '{rig.name}': no board given -- a rig has no board "
-                    "of its own any more (board: left rig.yml's grammar "
-                    "entirely); pass --board <name>",
+                    f"rig '{rig.name}': no board given -- a rig does not name "
+                    "its board, so every run has to: pass --board <name>",
                 )
             ]
         )
@@ -459,7 +463,10 @@ def _expand(args: argparse.Namespace) -> int:
     # they simply extend the diags list gathered so far: a rejection
     # here is never a reason to drop the loader's own (empty, since
     # has_errors already returned above) findings.
-    recipe = _resolve_recipe(args.include_dirs, args.bindings_dirs, args.build_info)
+    try:
+        recipe = _resolve_recipe(args.include_dirs, args.bindings_dirs, args.build_info)
+    except EdtBuildError as e:
+        return _reject(diags + [diag_error("phys-board", f"--build-info: {e}")])
     board, board_diags, board_deps = load_board(
         rig.board, workdir, board_dts=board_dts, recipe=recipe
     )
@@ -471,6 +478,10 @@ def _expand(args: argparse.Namespace) -> int:
     # addresses, CS, wires, labels.
     solved, analyzer_diags = analyzer.analyze(rig, board, types)
     diags += analyzer_diags
+    # Raised here, once, after the last stage that can still find anything:
+    # an earlier rejection already is one, whatever its warnings are called.
+    if args.strict:
+        diags = as_errors(diags)
     if has_errors(diags):
         return _reject(diags)
 
@@ -496,7 +507,16 @@ def _expand(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not os.environ.get("ZEPHYR_BASE"):
+        # Nothing about the input is wrong, so not a rejection: like a
+        # missing option, it is the invocation that is incomplete.
+        parser.error(
+            "$ZEPHYR_BASE is not set -- it locates zephyr's devicetree library "
+            "and includes; export ZEPHYR_BASE=<zephyr tree> (a build passes it "
+            "automatically)"
+        )
     _configure_logging(getattr(args, "verbose", 0))
     log.info("argv: %s", vars(args))
     try:

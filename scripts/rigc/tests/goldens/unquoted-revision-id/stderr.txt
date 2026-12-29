@@ -1,0 +1,4 @@
+error[lang-schema]: rig revision: revision id '010' must be a quoted string -- an unquoted id can parse as a YAML number and silently change value
+    at tests/fixtures/boards/rigs/unquoted-revision-id/rig.yml:14 (rig.revision.revisions[1].name)
+error[lang-schema]: rig revision: revision id '1.10' must be a quoted string -- an unquoted id can parse as a YAML number and silently change value
+    at tests/fixtures/boards/rigs/unquoted-revision-id/rig.yml:15 (rig.revision.revisions[2].name)

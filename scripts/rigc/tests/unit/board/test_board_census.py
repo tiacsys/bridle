@@ -222,6 +222,40 @@ def test_scan_socket_nodes_yields_only_socket_compatible_nodes() -> None:
     assert [n.labels[0] for n in scan_socket_nodes("f.dtsi", text)] == ["real_sock"]
 
 
+def test_scan_socket_nodes_reads_past_comments_strings_and_child_nodes() -> None:
+    """Each of these used to drop the socket without a word, so the board
+    vanished from `--boards-for`. A commented-out property or socket must
+    not count either, and a child's properties are not the socket's."""
+    text = textwrap.dedent("""\
+        / {
+            /* old_sock: gone { compatible = "socket,grove"; }; */
+            a_sock: connector-a@0 {
+                /* routed as { D0, D1 } */
+                compatible = "socket,arduino-r3"; // not a }
+                description = "a { in /* text";
+                socket,i2c = <&i2c1>;
+                /* socket,uart = <&uart1>; */
+                child {
+                    socket,spi = <&spi1>;
+                };
+            };
+            outer: holder {
+                compatible = "simple-bus";
+                b_sock: connector_b {
+                    compatible = "socket,grove";
+                };
+            };
+        };
+        """)
+    found = [
+        (n.labels, n.name, n.type_name, n.buses, n.line) for n in scan_socket_nodes("f.dtsi", text)
+    ]
+    assert found == [
+        (["a_sock"], "connector-a@0", "arduino-r3", ["i2c"], 3),
+        (["b_sock"], "connector_b", "grove", [], 15),
+    ]
+
+
 def test_census_board_collects_sockets_across_several_fragments() -> None:
     boards = census_board(
         _BOARD_YML_ONE_VARIANT, [("a.dtsi", _FRAGMENT_A), ("b.dtsi", _FRAGMENT_B)]

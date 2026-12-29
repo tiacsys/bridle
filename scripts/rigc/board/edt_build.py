@@ -47,6 +47,12 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+class EdtBuildError(RuntimeError):
+    """A board devicetree, or the build record naming its recipe, that
+    cannot be read. Its text is the whole explanation; this layer knows
+    no product diagnostics, so the caller turns it into one."""
+
+
 def ensure_devicetree_on_path() -> None:
     """Put zephyr's python-devicetree source on sys.path, locating it via
     $ZEPHYR_BASE. Idempotent; safe to call from a caller (project.py)
@@ -54,10 +60,9 @@ def ensure_devicetree_on_path() -> None:
     ever runs."""
     zephyr_base = os.environ.get("ZEPHYR_BASE")
     if not zephyr_base:
-        raise RuntimeError(
-            "edt_build: $ZEPHYR_BASE is not set -- it is required to locate "
-            "zephyr's devicetree library (scripts/dts/python-devicetree/"
-            "src). Export it (the zephyr-rigs tree) before building an EDT."
+        raise EdtBuildError(
+            "$ZEPHYR_BASE is not set -- it is required to locate zephyr's "
+            "devicetree library (scripts/dts/python-devicetree/src)"
         )
     dt_src = os.path.join(zephyr_base, "scripts", "dts", "python-devicetree", "src")
     if dt_src not in sys.path:
@@ -101,17 +106,30 @@ def recipe_from_build_info(build_info_path: str) -> BuildRecipe:
     to resolve -- this is the standalone-read analog of cmake/modules/dts.cmake
     appending the same BOARD_DIRECTORIES list to rigc's
     --include-dir args for the in-build path.
+
+    Raises EdtBuildError when the file cannot be read or records no
+    devicetree directories.
     """
-    with open(build_info_path) as f:
-        doc = yaml.safe_load(f)
-    devicetree = doc["cmake"]["devicetree"]
+    try:
+        with open(build_info_path) as f:
+            doc = yaml.safe_load(f)
+    except OSError as e:
+        raise EdtBuildError(f"cannot read {build_info_path}: {e.strerror}") from e
+    except (UnicodeDecodeError, yaml.YAMLError) as e:
+        raise EdtBuildError(f"{build_info_path} is not valid YAML: {e}") from e
+    try:
+        devicetree = doc["cmake"]["devicetree"]
+        include_dirs = list(devicetree["include-dirs"])
+        bindings_dirs = list(devicetree["bindings-dirs"])
+    except (KeyError, TypeError) as e:
+        raise EdtBuildError(
+            f"{build_info_path} records no cmake.devicetree include-dirs and "
+            "bindings-dirs -- it is not the build_info.yml of a configured build"
+        ) from e
     board_paths = doc["cmake"].get("board", {}).get("path", [])
     if isinstance(board_paths, str):
         board_paths = [board_paths]
-    return BuildRecipe(
-        include_dirs=list(devicetree["include-dirs"]) + list(board_paths),
-        bindings_dirs=list(devicetree["bindings-dirs"]),
-    )
+    return BuildRecipe(include_dirs=include_dirs + list(board_paths), bindings_dirs=bindings_dirs)
 
 
 def preprocess(dts_path: str, include_dirs: list[str], out_path: str) -> None:
@@ -119,7 +137,8 @@ def preprocess(dts_path: str, include_dirs: list[str], out_path: str) -> None:
     standard include path, one -isystem per include_dirs entry, and
     -D__DTS__ (the sole macro Zephyr's own board-DTS cpp step defines).
 
-    Writes the preprocessed text to out_path and returns None."""
+    Writes the preprocessed text to out_path and returns None; raises
+    EdtBuildError carrying cpp's own output when it fails."""
     cmd = ["gcc", "-E", "-x", "assembler-with-cpp", "-nostdinc"]
     for include_dir in include_dirs:
         cmd += ["-isystem", include_dir]
@@ -127,7 +146,7 @@ def preprocess(dts_path: str, include_dirs: list[str], out_path: str) -> None:
     log.debug("cpp argv: %s", shlex.join(cmd))
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
-        raise RuntimeError(f"cpp failed on {dts_path}:\n{result.stderr}")
+        raise EdtBuildError(f"cpp failed on {dts_path}:\n{result.stderr}")
 
 
 def build_edt(dts_path: str, recipe: BuildRecipe, workdir: str) -> edtlib.EDT:
@@ -140,17 +159,21 @@ def build_edt(dts_path: str, recipe: BuildRecipe, workdir: str) -> edtlib.EDT:
     what a normal Zephyr configure does for the same board.
 
     Returns a fresh edtlib.EDT over the preprocessed devicetree;
-    workdir receives the intermediate file."""
+    workdir receives the intermediate file. Raises EdtBuildError when
+    the source does not preprocess, parse, or match its bindings."""
     ensure_devicetree_on_path()
-    from devicetree import edtlib
+    from devicetree import dtlib, edtlib
 
     os.makedirs(workdir, exist_ok=True)
     pre = os.path.join(workdir, os.path.basename(dts_path) + ".pre")
     log.debug("TU: %s (board dts %s)", pre, dts_path)
     preprocess(dts_path, recipe.include_dirs, pre)
-    return edtlib.EDT(
-        pre,
-        recipe.bindings_dirs,
-        default_prop_types=True,
-        infer_binding_for_paths=["/zephyr,user", "/cpus"],
-    )
+    try:
+        return edtlib.EDT(
+            pre,
+            recipe.bindings_dirs,
+            default_prop_types=True,
+            infer_binding_for_paths=["/zephyr,user", "/cpus"],
+        )
+    except (dtlib.DTError, edtlib.EDTError) as e:
+        raise EdtBuildError(f"cannot read the devicetree {dts_path}:\n{e}") from e

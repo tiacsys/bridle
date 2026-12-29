@@ -55,6 +55,21 @@ def test_a_wire_between_one_driver_and_one_listener_is_legal() -> None:
     assert resolved == [wire]
 
 
+def test_a_pad_is_found_by_its_label_not_its_node_name() -> None:
+    """The loader resolves a wire end by label, so the analyzer must too.
+    The data logger's `dl_sq: sq` is such a pad."""
+    from rigc.analyzer.wires import check_wires
+
+    shield = Shield(name="sh", label="sh", plugs={"plug": "t"})
+    shield.pads["sq"] = Pad(name="sq", label="dl_sq", role="driver", of=None)
+    a = _inst("a", shield)
+    b = _inst("b", _shield_with_pads(in_="listener"))
+    for name, codes in (("dl_sq", []), ("sq", ["phys-wire"])):
+        wire = Wire(frm=_end("a", name), to=_end("b", "in_"), route="adhoc", src=_SRC)
+        _, diags = check_wires(Rig(name="r", instances=[a, b], wires=[wire]), {}, {})
+        assert [d.code for d in diags] == codes
+
+
 def test_wire_endpoint_that_is_not_a_pad_is_phys_wire() -> None:
     from rigc.analyzer.wires import check_wires
 

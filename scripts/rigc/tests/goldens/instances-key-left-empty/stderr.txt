@@ -1,0 +1,2 @@
+error[lang-schema]: instances: must be a list -- write [] for an empty list
+    at tests/fixtures/boards/rigs/instances-key-left-empty/instances_key_left_empty.yml:6 (instances)

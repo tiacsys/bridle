@@ -32,22 +32,32 @@ _SRC = SourceRef("f.yml", 1, "k")
 
 
 def test_wires_section_shows_solveds_resolved_route_not_rigs_raw_one() -> None:
-    """Same endpoints, two Wire values: rig.wires carries the raw `via
-    D7` name (route="D7"); solved.wires carries the analyzer's own
-    resolved position INDEX (route=7). The rendered sheet must show the
-    RESOLVED form."""
+    """Same endpoints, two Wire values: rig.wires carries a raw name
+    (route="D2"); solved.wires carries the analyzer's own resolved position
+    INDEX (route=13). The sheet must show the RESOLVED one, by the name
+    printed on the header: index 13 is D7, not D13."""
     frm = WireEnd(instance_name="a", node="x", src=_SRC)
     to = WireEnd(instance_name="b", node="y", src=_SRC)
-    raw_wire = Wire(frm=frm, to=to, route="D7", src=_SRC)
-    resolved_wire = Wire(frm=frm, to=to, route=7, src=_SRC)
+    raw_wire = Wire(frm=frm, to=to, route="D2", src=_SRC)
+    resolved_wire = Wire(frm=frm, to=to, route=13, src=_SRC)
 
-    rig = Rig(name="r", instances=[], wires=[raw_wire])
-    s = Solved(wires=[resolved_wire])
+    shield = Shield(name="sh", label="sh", plugs={"plug": "t"})
+    inst = Instance(name="a", shield=shield, sockets={"plug": "sock"})
+    socket = BoardSocket(label="sock", path="/sock", type_name="t", gpio_map={}, buses={})
+    ctype = ConnectorType(
+        name="t",
+        positions={},
+        index2name={8: "D2", 13: "D7", 19: "D13"},
+        bus_proxies=[],
+        stackable=False,
+        cs_pool={},
+    )
+    rig = Rig(name="r", instances=[inst], wires=[raw_wire])
+    s = Solved(wires=[resolved_wire], sockets={"a": {"plug": socket}})
 
-    text = render_sheet(rig, s, {}, workdir="/does-not-matter")
+    text = render_sheet(rig, s, {"t": ctype}, workdir="/does-not-matter")
 
-    assert "via header position 7" in text
-    assert "via header position D7" not in text
+    assert "— via header position D7\n" in text
 
 
 def test_no_wires_section_when_solved_carries_none() -> None:

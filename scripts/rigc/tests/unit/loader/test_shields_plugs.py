@@ -576,3 +576,30 @@ def test_plural_shield_routing_jumper_is_rejected(tmp_path) -> None:
     assert diags[0].code == "lang-shield-plurality"
     assert "jumper" in diags[0].message
     assert shields["fx"].jumpers == {}
+
+
+# ------------------------------------------------- content beside the templates
+
+
+def test_content_outside_shield_templates_is_a_warning(tmp_path) -> None:
+    """Named and located, one each; the shield itself still loads."""
+    path = tmp_path / "f.dts"
+    path.write_text(
+        """/dts-v1/;
+/ {
+\tmodel = "x";
+\taliases { led0 = &fx; };
+\tshield-templates {
+\t\tfx: fx {
+\t\t\tplug: plug { compatible = "shield,plug"; shield,plugs = "fixture-type"; };
+\t\t};
+\t};
+};
+"""
+    )
+    shields, diags = parse_shields(get_dtlib().DT(str(path)), _TYPES)
+    assert set(shields) == {"fx"}
+    assert [(d.severity, d.code) for d in diags] == [("warning", "lang-shield-unread")] * 2
+    assert "'/model'" in diags[0].message
+    assert "'/aliases'" in diags[1].message
+    assert [ref.line for d in diags for ref in d.refs if ref] == [3, 4]

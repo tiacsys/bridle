@@ -27,7 +27,8 @@
 include_guard(GLOBAL)
 
 if(DEFINED RIG)
-  # SHIELD/BOARD exclusivity
+  # SHIELD/RIG exclusivity
+  #
   # zephyr_get(SHIELD) (not a bare if(DEFINED SHIELD)) catches every
   # form the real shields.cmake itself would honor -- -DSHIELD on the
   # command line, a value already sitting in CACHE from an earlier
@@ -38,9 +39,11 @@ if(DEFINED RIG)
   if(DEFINED SHIELD)
     message(FATAL_ERROR
       "Rig: -DSHIELD=${SHIELD} was given alongside -DRIG=${RIG}. Shields in "
-      "a rig build come from the rig itself -- add an instance naming the "
-      "shield, or (for a shield the rig template can't yet express) the "
-      "rig folder's own hand-authored <rig-name>.overlay escape hatch. If "
+      "a rig build come from the rig itself, which checks their pins, "
+      "addresses and chip selects against each other -- add an instance "
+      "naming the shield to the rig, or name several shields as one target, "
+      "-DRIG='<shield>;<shield>'. A shield that has no .shield template yet "
+      "cannot take part in a rig build: build it with --shield and no rig. If "
       "this build directory was previously configured with --shield, "
       "pristine it (-p always): the cached SHIELD value is what tripped "
       "this guard.")

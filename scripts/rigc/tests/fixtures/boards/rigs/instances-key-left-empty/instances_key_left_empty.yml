@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Synthetic fixture: every entry commented out leaves instances: without a
+# value, which YAML reads as null, not as an empty list -- lang-schema.
+instances:
+#  - name: temp
+#    shield: i2c_sensor

@@ -45,6 +45,9 @@ class ConnectorType:
     # "spi-sensors"/"spi-motors" once a type offers more than one SPI
     # bus); only spi-kind buses ever populate this, i2c/uart never read it
     cs_pool: dict[str, list[int]]
+    # qualified bus name -> the header indices that bus runs on, claimable or
+    # not; a bus the type says nothing about is simply absent
+    bus_positions: dict[str, list[int]] = field(default_factory=dict)
 
     def posname(self, index: int) -> str:
         return self.index2name.get(index, f"position {index}")

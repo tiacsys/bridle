@@ -37,7 +37,7 @@ from ..diag import Diagnostic, LoadError, anchor_path, error
 from ..dtsio import MODULE_ROOT
 from ..model import Board
 from . import project
-from .edt_build import BuildRecipe
+from .edt_build import BuildRecipe, EdtBuildError
 
 log = logging.getLogger(__name__)
 
@@ -109,6 +109,11 @@ def load_board(
         # raises are caught at THEIR boundary (loader/library.py,
         # loader/__init__.py).
         return None, list(e.diags), deps
+    except EdtBuildError as e:
+        # The generic reader under project.load_board knows no product
+        # diagnostics (its license boundary, see edt_build.py), so its one
+        # failure type becomes a phys-board finding here.
+        return None, [error("phys-board", f"board '{name}': {e}")], deps
     if not board.sockets:
         return (
             None,

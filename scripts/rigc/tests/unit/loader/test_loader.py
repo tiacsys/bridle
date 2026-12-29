@@ -241,6 +241,23 @@ def test_gather_content_a_nondefault_variant_contributing_nothing_is_rejected(
     assert "contributes nothing" in diags[0].message
 
 
+def test_gather_content_accepts_a_combined_fragment_as_the_only_contribution(
+    tmp_path: Path,
+) -> None:
+    rig = _rig(
+        variant="b",
+        revision="1.5",
+        variants=AxisDecl(values=["a", "b"], default="a"),
+        revisions=AxisDecl(values=["1", "1.5"], default="1"),
+    )
+    _write(tmp_path, "r.yml", "instances: []\n")
+    _content, diags, _deps = _gather_content(rig, str(tmp_path))
+    assert [d.code for d in diags] == ["lang-variant", "lang-rev"]
+    _write(tmp_path, "r_b_1_5_defconfig", "CONFIG_X=y\n")
+    _content, diags, _deps = _gather_content(rig, str(tmp_path))
+    assert diags == []
+
+
 def test_gather_content_finds_and_carries_the_variant_delta_fragment(tmp_path: Path) -> None:
     content_path = _write(
         tmp_path,

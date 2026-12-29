@@ -361,6 +361,45 @@ def test_socket_assignment_parses() -> None:
     )
 
 
+def test_a_value_yaml_would_not_read_back_unchanged_is_refused() -> None:
+    """The value is pasted into a YAML document nobody but rigc ever sees,
+    so anything YAML reads as something else must be refused here, naming
+    what the user typed: a syntax error would point into that document, and
+    a comment or a null would silently lose the value."""
+    bad = ["[1", "[a]", "{a", '"x', "'x' y", "@x", "`x", "*x", "&x", "&x y", "!t y"]
+    bad += ["- a", "# c", "grove_d2 #x", "null", "~", "a\n b", " ", "|", "'x' #c"]
+    for value in bad:
+        for key in ("socket", "socket.left", "config.jmp", "dev.prop"):
+            err = parse_promotion_opts(f"{key}={value}", "t")
+            assert isinstance(err, str), (key, value)
+            assert f"'{value}' in promotion option '{key}={value}'" in err
+
+
+def test_a_key_yaml_would_not_read_back_unchanged_is_refused() -> None:
+    for key in ("config.#jmp", "@dev.prop", "dev.[p"):
+        err = parse_promotion_opts(f"{key}=1", "t")
+        assert isinstance(err, str), key
+        assert "is not a plain value" in err
+
+
+def test_ordinary_value_spellings_are_kept_as_typed() -> None:
+    for value in (
+        "INPUT_KEY_0",
+        "0x10",
+        "010",
+        "1.50",
+        "-1",
+        "yes",
+        "D2",
+        "<1 2>",
+        "(1 << 2)",
+        "'x'",
+    ):
+        parsed = parse_promotion_opts(f"dev.zephyr,code={value}", "t")
+        assert isinstance(parsed, ParsedPromotionOpts), value
+        assert parsed.params == {"dev": {"zephyr,code": value}}
+
+
 def test_a_bare_word_is_refused_rather_than_read_as_a_socket() -> None:
     """Explicit `key=value` only. `flash_click:quail_sock1`
     is the shorthand deliberately NOT adopted -- a positional rule would

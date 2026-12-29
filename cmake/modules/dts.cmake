@@ -11,7 +11,7 @@
 # every other build behaves exactly as upstream.
 #
 # Rig build (-DRIG set): this is where the whole rig story lives — expand
-# the rig into a devicetree overlay (+ Kconfig fragment), resolve the
+# the rig into a devicetree overlay, resolve the
 # shields it instantiated, and hand both off to the REAL dts.cmake, which
 # this file includes as its own last act (zephyr_default.cmake then calls
 # the real module's own dts_init, as usual — this fork never wraps
@@ -548,6 +548,10 @@ else()
   if(_rig_variant)
     list(APPEND _rig_debug_argv --variant "${_rig_variant}")
   endif()
+  # -DRIG_STRICT=ON: rigc's warnings reject the rig instead of only being shown.
+  if(RIG_STRICT)
+    list(APPEND _rig_debug_argv --strict)
+  endif()
   set(_rig_cmd "${CMAKE_COMMAND}" -E env ${_rig_debug_env} ${_rig_debug_argv})
 endif()
 
@@ -569,23 +573,24 @@ message(VERBOSE "Rig: expand command:\n${_rig_expand_render}")
 # wrong module if RIGC_COMPILE is ever overridden -- a rerun script naming
 # the wrong module would be worse than no rerun script at all.
 set(_rig_rerun_script "${_rig_out_dir}/rerun-expand.sh")
-set(_rig_rerun_lines
-  "#!/bin/sh"
-  "# regenerate: this file is rewritten on every configure -- edits here do not persist."
-  "# Re-runs cmake/modules/dts.cmake's pass-1 invocation standalone (e.g. under"
-  "# a debugger: copy the env + argv below into 'python3 -m pdb -m ${RIGC_COMPILE} expand ...')."
-  "set -e")
+# One string, never a list joined afterwards: the argv may carry a `;` (a
+# list promotion target), at which a list would be split.
+string(CONCAT _rig_rerun_content
+  "#!/bin/sh\n"
+  "# regenerate: this file is rewritten on every configure -- edits here do not persist.\n"
+  "# Re-runs cmake/modules/dts.cmake's pass-1 invocation standalone (e.g. under\n"
+  "# a debugger: copy the env + argv below into 'python3 -m pdb -m ${RIGC_COMPILE} expand ...').\n"
+  "set -e\n")
 foreach(_rig_env_pair ${_rig_debug_env})
   string(FIND "${_rig_env_pair}" "=" _rig_eq_pos)
   string(SUBSTRING "${_rig_env_pair}" 0 ${_rig_eq_pos} _rig_env_name)
   math(EXPR _rig_val_start "${_rig_eq_pos} + 1")
   string(SUBSTRING "${_rig_env_pair}" ${_rig_val_start} -1 _rig_env_value)
   _rig_shell_quote_token(_rig_env_value_render "${_rig_env_value}")
-  list(APPEND _rig_rerun_lines "export ${_rig_env_name}=${_rig_env_value_render}")
+  string(APPEND _rig_rerun_content "export ${_rig_env_name}=${_rig_env_value_render}\n")
 endforeach()
-list(APPEND _rig_rerun_lines "exec ${_rig_expand_argv_render} \"$@\"")
-list(JOIN _rig_rerun_lines "\n" _rig_rerun_content)
-file(WRITE "${_rig_rerun_script}" "${_rig_rerun_content}\n")
+string(APPEND _rig_rerun_content "exec ${_rig_expand_argv_render} \"$@\"\n")
+file(WRITE "${_rig_rerun_script}" "${_rig_rerun_content}")
 file(CHMOD "${_rig_rerun_script}" PERMISSIONS
   OWNER_READ OWNER_WRITE OWNER_EXECUTE
   GROUP_READ GROUP_EXECUTE
@@ -608,7 +613,13 @@ if(NOT _rig_result EQUAL 0)
     "--- command ---\n${_rig_cmd}\n"
     "--- stdout ---\n${_rig_stdout}\n--- stderr ---\n${_rig_stderr}")
 endif()
-if(_rig_stdout OR _rig_stderr)
+# A STATUS line drowns in a configure log, so a run that warned says so as a
+# cmake warning.
+if(_rig_stderr MATCHES "(^|\n)warning\\[")
+  message(WARNING
+    "Rig: ${RIGC_COMPILE} accepted -DRIG=${RIG} with warnings "
+    "(-DRIG_STRICT=ON makes them errors):\n${_rig_stdout}${_rig_stderr}")
+elseif(_rig_stdout OR _rig_stderr)
   message(STATUS "Rig: ${RIGC_COMPILE} output:\n${_rig_stdout}${_rig_stderr}")
 endif()
 if(NOT EXISTS "${_rig_overlay}")
@@ -852,6 +863,12 @@ foreach(s ${RIG_SHIELDS})
   set(_rig_shield_rev "")
   foreach(_rig_sr ${RIG_SHIELD_REVISIONS})
     string(FIND "${_rig_sr}" "@" _rig_sr_at)
+    if(_rig_sr_at EQUAL -1)
+      message(FATAL_ERROR
+        "Rig: RIG_SHIELD_REVISIONS entry '${_rig_sr}' is not "
+        "<shield>@<revision>. ${RIGC_COMPILE} wrote it, so this is a bug "
+        "there and not in the rig.")
+    endif()
     string(SUBSTRING "${_rig_sr}" 0 ${_rig_sr_at} _rig_sr_name)
     if(_rig_sr_name STREQUAL s)
       math(EXPR _rig_sr_rev_start "${_rig_sr_at} + 1")
@@ -981,12 +998,11 @@ endif()
 set(EXTRA_DTC_OVERLAY_FILE ${_rig_overlay_files} ${EXTRA_DTC_OVERLAY_FILE})
 
 # shield_conf_files handoff: rigc's generated fragment (${_rig_conf},
-# e.g. Kconfig facts derived from the topology) first, then the rig folder's
+# e.g. Kconfig facts derived from the topology; no rigc writes one yet, so
+# its absence is not worth a line in the log) first, then the rig folder's
 # own hand-authored <RIG>_defconfig
 if(EXISTS "${_rig_conf}")
   list(APPEND shield_conf_files "${_rig_conf}")
-else()
-  message(STATUS "Rig: no Kconfig fragment produced")
 endif()
 
 if(EXISTS "${_rig_conf_file}")

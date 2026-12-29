@@ -99,6 +99,31 @@ def test_exposed_socket_new_scope_on_a_device(tmp_path) -> None:
     assert exp.channel == 0
 
 
+def test_exposed_socket_new_scope_without_a_channel_is_rejected(tmp_path) -> None:
+    _shields, diags = _one_shield(
+        tmp_path,
+        """
+\t\tfx: fx {
+\t\t\tplug: plug {
+\t\t\t\tcompatible = "shield,plug";
+\t\t\t\tshield,plugs = "fixture-type";
+
+\t\t\t\ti2c {
+\t\t\t\t\tmux: mux@70 { compatible = "vnd,mux"; reg = <0x70>; };
+\t\t\t\t};
+\t\t\t};
+\t\t\tch0: ch0 {
+\t\t\t\tcompatible = "socket,i2c-port";
+\t\t\t\tsocket,i2c = <&mux>;
+\t\t\t};
+\t\t};
+""",
+    )
+    assert [d.code for d in diags] == ["lang-exposed"]
+    assert "'ch0'" in diags[0].message
+    assert "shield,channel" in diags[0].message
+
+
 def test_exposed_socket_bus_prop_must_be_plug_or_device(tmp_path) -> None:
     _shields, diags = _one_shield(
         tmp_path,

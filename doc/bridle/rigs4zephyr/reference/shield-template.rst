@@ -365,10 +365,9 @@ absence of ``shield,position-domain``.
 :Type: an array of ``(address, strap-state)`` ``<u32>`` pairs —
    ``<addr0 state0>, <addr1 state1>, ...``.
 :Required or optional: required to make the node parse as a strap at all;
-   a config child authoring neither ``shield,domain`` nor
-   ``shield,position-domain`` is not a documented shape (see the note
-   below).
-:Refuses: nothing named — see the note below.
+   a config child must author either this or ``shield,position-domain``.
+:Refuses: ``lang-shield-config`` (a config child authoring neither
+   property, or a domain that is not complete pairs).
 
 Example — ``boards/shields/temp_click/temp_click.shield`` (a
 strap-selectable I2C address, referenced by ``shield,addr-from`` above):
@@ -379,17 +378,6 @@ strap-selectable I2C address, referenced by ``shield,addr-from`` above):
            shield,domain = <0x48 0>, <0x49 1>;  /* (address, strap) */
            shield,sheet-label = "ADDR jumper";
    };
-
-.. note::
-
-   A real defect found while re-deriving this page, reported rather than
-   fixed (this is a docs slice): ``scripts/rigc/loader/shields.py::_parse_strap``
-   reads ``node.props["shield,domain"]`` unconditionally, with no presence
-   check. A config-group child authoring neither
-   ``shield,position-domain`` nor ``shield,domain`` is routed to
-   ``_parse_strap`` (the "else" branch of the jumper/strap dispatch in
-   ``_parse_shield``) and raises a raw ``KeyError`` there instead of a
-   ``Diagnostic`` — a crash, not a rejected rig.
 
 ``shield,position-domain`` (config jumper)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -404,7 +392,8 @@ strap-selectable I2C address, referenced by ``shield,addr-from`` above):
    outright** — the position domain has no plug axis to resolve through,
    so a jumper only makes sense where there is exactly one plug.
 :Refuses: ``lang-shield-plurality`` (a shield with two or more plugs
-   declares a routing jumper).
+   declares a routing jumper); ``lang-shield-config`` (a domain that is
+   not complete pairs).
 
    A jumper is also the one node in a template that legitimately declares
    a cell count: ``#gpio-cells = <1>``, because it supplies the position

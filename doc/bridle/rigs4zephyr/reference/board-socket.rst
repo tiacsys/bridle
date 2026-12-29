@@ -407,6 +407,29 @@ Example — ``dts/bindings/connectors/mikrobus.yaml``:
      PWM: {function: gpio, optional: true}
      INT: {function: gpio}
 
+``plug,bus-positions``
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:Where: a connector-type binding's top level.
+:Type: a mapping of bus name → list of position names. The positions need
+   not be claimable; the type's index header must define them.
+:Required or optional: optional. It says where each bus conventionally
+   runs. Once a device uses a bus, a claim on one of its pins is reported
+   (``phys-bus-pin``, a warning). The pin behind a position comes from the
+   socket's ``gpio-map``, so a bus position the board does not map is only
+   compared within that socket. Without this key nothing is reported.
+:Refuses: nothing by itself; a name the header does not define is a defect
+   of the binding (``lang-connector-binding``).
+
+Example — ``arduino-r3.yaml``:
+
+.. code-block:: yaml
+
+   plug,bus-positions:
+     i2c: [D14, D15]
+     spi: [D11, D12, D13]
+     uart: [D0, D1]
+
 ``plug,bus-proxies``
 ~~~~~~~~~~~~~~~~~~~~~~~
 

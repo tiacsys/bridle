@@ -32,6 +32,7 @@
 # (Imports PyYAML like list_shields.py does — the same Zephyr venv dependency.)
 
 import argparse
+import contextlib
 import json
 import re
 import sys
@@ -64,8 +65,11 @@ RIG_YML = 'rig.yml'
 # `:` and not `,` as the separator is forced, not chosen: devicetree
 # property names contain commas (`zephyr,code`), and this grammar is
 # meant to grow the `<device>.<prop>=<value>` parameter form next.
-# The name stays `[^@/:]+`, so a `:` can never be read as part of it.
-_RIG_TARGET_RE = re.compile(r'^([^@/:]+)(@[^@/:]+)?(/([^:]+))?(:(.+))?$')
+# The name stays `[^@/:]+`, so a `:` can never be read as part of it. The
+# variant excludes `@` too: the revision belongs to the name, as in a board
+# target, so `rig/variant@2` is refused rather than read as a variant
+# called `variant@2`.
+_RIG_TARGET_RE = re.compile(r'^([^@/:]+)(@[^@/:]+)?(/([^@:]+))?(:(.+))?$')
 
 
 @dataclass(frozen=True)
@@ -133,8 +137,15 @@ def find_rigs(args):
 
 
 def _load_rig(rig_dir, rig_yml):
-    data = yaml.load(rig_yml.read_text(), Loader=SafeLoader) or {}
-    rig_data = data.get('rig') or {}
+    # Every rig.yml of every board root is read to find one rig, so a broken
+    # one stops the search for any other: say which file it is.
+    try:
+        data = yaml.load(rig_yml.read_text(), Loader=SafeLoader) or {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        sys.exit(f'ERROR: cannot read {rig_yml.as_posix()}: {e}')
+    rig_data = (data.get('rig') or {}) if isinstance(data, dict) else {}
+    if not isinstance(rig_data, dict):
+        sys.exit(f'ERROR: rig: is not a mapping: {rig_yml.as_posix()}')
     name = rig_data.get('name')
     if not name:
         sys.exit(f'ERROR: rig has no rig.name: {rig_yml.as_posix()}')
@@ -202,7 +213,8 @@ def parse_rig_target(target):
     m = _RIG_TARGET_RE.match(target)
     if not m:
         sys.exit(
-            f"ERROR: invalid rig target syntax: {target!r} (expected name[@rev][/variant][:opts])"
+            f"ERROR: invalid rig target syntax: {target!r}. "
+            f"Valid format is: name[@rev][/variant][:opts]"
         )
     name = m.group(1)
     revision = m.group(2)[1:] if m.group(2) else None
@@ -441,6 +453,21 @@ def include_dirs(dts_roots):
     return [str(d) for d in dirs if d.is_dir()]
 
 
+@contextlib.contextmanager
+def rigc_rejections():
+    """Exit with rigc's own diagnostics when the enclosed calls hit a
+    shield, shield.yml or connector type rigc cannot load (`LoadError`),
+    as every other failure in this module exits: a message on stderr and
+    status 1, no traceback. Shared with `west rigs`. rigc is imported here,
+    not at the top, because a bare listing never needs it."""
+    from rigc.diag import LoadError, render
+
+    try:
+        yield
+    except LoadError as e:
+        sys.exit(render(e.diags))
+
+
 def _promotion_inputs(args):
     """The (types, include_dirs) pair a shield scan and a promotion
     resolution need, built from `args.dts_roots` (`--dts-root`). With no
@@ -599,6 +626,17 @@ def _resolve_list_target(target, args):
 def parse_args():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     add_args(parser)
+    # Not in add_args, which `west rigs` shares: that command resolves a
+    # target through --explain.
+    parser.add_argument(
+        "--rig",
+        dest='rig',
+        default=None,
+        help='resolve a single rig target '
+        '(name[@rev][/variant][:opts]) instead of listing '
+        'every rig; prints via --cmakeformat if given, '
+        'else just the resolved name',
+    )
     add_args_formatting(parser)
     return parser.parse_args()
 
@@ -621,15 +659,6 @@ def add_args(parser):
         help='add a devicetree root whose dts/bindings/connectors and '
         'include/ supply the connector types a promotion target is '
         'resolved against, may be given more than once',
-    )
-    parser.add_argument(
-        "--rig",
-        dest='rig',
-        default=None,
-        help='resolve a single rig target '
-        '(name[@rev][/variant][:opts]) instead of listing '
-        'every rig; prints via --cmakeformat if given, '
-        'else just the resolved name',
     )
 
 
@@ -733,6 +762,8 @@ def dump_rig_target(resolved, args):
 if __name__ == '__main__':
     args = parse_args()
     if args.rig is not None:
-        dump_rig_target(resolve_target(args.rig, args), args)
+        with rigc_rejections():
+            rig_target = resolve_target(args.rig, args)
+        dump_rig_target(rig_target, args)
     else:
         dump_rigs(find_rigs(args), args)
