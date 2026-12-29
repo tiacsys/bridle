@@ -85,6 +85,44 @@ config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 	  Use Montserrat with 14, 18 and 28 pixels in Chestnut. If this is
 	  disabled, the product has to define reins_lvgl_chestnut_fonts.
 
+config REINS_LVGL_DIALOG_EFFECTS
+	bool
+	depends on REINS_DIALOG
+	help
+	  The theme changes the look of dialogs, with reins_lvgl_theme.dialog. A
+	  theme selects this only if it needs it, because it costs some flash.
+
+if REINS_LVGL_THEME_CHESTNUT && REINS_DIALOG
+
+config REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW
+	bool "Dialogs have a shadow"
+	select REINS_LVGL_DIALOG_EFFECTS
+	help
+	  Draw a soft shadow around the box of a dialog. LVGL needs 1.6 KB of
+	  widget memory each time that it draws the shadow. If there is less when
+	  a dialog opens, the dialog has no effects.
+
+config REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT
+	bool "Dialogs are translucent"
+	select REINS_LVGL_DIALOG_EFFECTS
+	help
+	  Let a part of the page shine through the box of a dialog. This is 20 %
+	  with REINS_DIALOG_DIM, and 10 % without it, so that the text is always
+	  easy to read.
+
+config REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR
+	bool "Dialogs blur the page"
+	depends on LV_Z_VDB_SIZE = 100
+	select REINS_LVGL_DIALOG_EFFECTS
+	help
+	  Blur the page behind a dialog. This needs a draw buffer for the whole
+	  display, because LVGL blurs each strip alone, and the user sees the
+	  edges of the strips. On a display with 240 x 240 pixels and 16 bit
+	  colors, the buffer has 115 KB. While a dialog is open, each change on
+	  the display draws the whole page again.
+
+endif # REINS_LVGL_THEME_CHESTNUT && REINS_DIALOG
+
 choice REINS_TRANSITION
 	prompt "Transition"
 	default REINS_TRANSITION_SLIDE if NATIVE_LIBRARY

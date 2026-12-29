@@ -37,3 +37,6 @@ tests:
       # nothing may need this font
       - CONFIG_LV_FONT_MONTSERRAT_14=n
       - CONFIG_MEADOW_THEME=y
+      - CONFIG_MEADOW_DIALOG_FRAME=y
+      - CONFIG_REINS_DIALOG=y
+      - CONFIG_REINS_ELEMENT_IDS=y

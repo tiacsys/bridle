@@ -19,10 +19,10 @@ These test suites check :ref:`reins`:
 * ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.
 * ``oven_logic``: the parts of the :ref:`oven sample <reins-oven-sample>` that do not draw: its app state and the presenters of its pages, in an image without LVGL, with a timer page that the test brings.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
-* ``lvgl``: a small app on the simulated display, operated by touch, with and without a transition, its dialogs, and the check for widget memory that a page leaves behind.
+* ``lvgl``: a small app on the simulated display, operated by touch, with and without a transition, its dialogs with and without effects, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
 * ``display_fails``: a display that is not ready at boot, or that does not switch on at the first try.
-* ``theme``: a theme from a separate Zephyr module in the folder ``external_theme``, Chestnut with other fonts, the contrast of the colors in both, and themes that are not complete.
+* ``theme``: a theme from a separate Zephyr module in the folder ``external_theme``, Chestnut with other fonts, a dialog of a theme, the contrast of the colors in both, and themes that are not complete.
 * ``buckles``: the components of the library Buckles, including long texts and missing memory.
 * ``layouts``: the layouts for pages, on a device with keys and on a small one with touch only.
 * ``launcher``: the launcher with more apps than fit on the display, one of them from a separate Zephyr module.

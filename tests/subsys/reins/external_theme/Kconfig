@@ -12,3 +12,8 @@ config MEADOW_THEME
 	  A black theme with green buttons.
 
 endchoice
+
+config MEADOW_DIALOG_FRAME
+	bool "Dialogs have a green frame"
+	depends on MEADOW_THEME && REINS_DIALOG
+	select REINS_LVGL_DIALOG_EFFECTS

@@ -100,6 +100,15 @@ static void meadow_page(lv_obj_t *container)
 	lv_obj_set_style_pad_left(container, 7, LV_PART_MAIN);
 }
 
+#ifdef CONFIG_MEADOW_DIALOG_FRAME
+static void meadow_dialog(lv_obj_t *cover, lv_obj_t *box)
+{
+	LV_UNUSED(cover);
+
+	lv_obj_set_style_border_color(box, reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY), 0);
+}
+#endif
+
 const struct reins_lvgl_theme reins_lvgl_theme = {
 	.colors = colors,
 	.fonts = fonts,
@@ -107,4 +116,7 @@ const struct reins_lvgl_theme reins_lvgl_theme = {
 	.init = meadow_init,
 	.apply = meadow_apply,
 	.page = meadow_page,
+#ifdef CONFIG_MEADOW_DIALOG_FRAME
+	.dialog = meadow_dialog,
+#endif
 };

@@ -16,6 +16,7 @@
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/backends/lvgl_theme.h>
+#include <bridle/reins/dialog.h>
 #include <bridle/reins/reins.h>
 
 /**
@@ -342,6 +343,52 @@ ZTEST(reins_theme, test_own_theme)
 
 	zassert_equal(read_pixel(319, 239), 0x0000);
 	zassert_equal(read_pixel(area.x1 + 2, area.y2 - 2), 0x07e0);
+}
+
+/**
+ * @brief Verify that a theme of the product can change the look of dialogs.
+ *
+ * @details
+ * Meadow has an option for a green frame. The frame of Reins has the color of less important
+ * text.
+ *
+ * Arrange:
+ * - The option of the theme is enabled.
+ *
+ * Act:
+ * - Open a dialog, and read a pixel in the middle of its upper frame.
+ *
+ * Assert:
+ * - The pixel is green.
+ *
+ * @see reins_lvgl_theme::dialog
+ *
+ * @ingroup bridle_reins_theme_tests
+ */
+ZTEST(reins_theme, test_own_dialog)
+{
+	static const struct reins_dialog message = {.text = "The paint is dry."};
+	lv_area_t area = {0};
+	lv_obj_t *box;
+	uint16_t pixel;
+	int id;
+
+	k_sleep(SETTLE);
+	id = reins_dialog_open_system(&message, 0);
+	zassert_true(id > 0, "%d", id);
+	k_sleep(SETTLE);
+
+	lvgl_lock();
+	box = lv_obj_find_by_name(lv_layer_top(), "dialog");
+	if (box != NULL) {
+		lv_obj_get_coords(box, &area);
+	}
+	lvgl_unlock();
+	zassert_not_null(box);
+	pixel = read_pixel((area.x1 + area.x2) / 2, area.y1);
+	zassert_ok(reins_dialog_close(id));
+
+	zassert_equal(pixel, 0x07e0);
 }
 
 #endif

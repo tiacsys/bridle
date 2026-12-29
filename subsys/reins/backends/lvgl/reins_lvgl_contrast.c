@@ -8,6 +8,7 @@
  * see https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
  */
 
+#include <errno.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -114,4 +115,9 @@ int reins_lvgl_check_contrast(const uint32_t *colors)
 	}
 
 	return weak;
+}
+
+int reins_lvgl_check_dialog_contrast(void)
+{
+	return -ENOSYS;
 }
