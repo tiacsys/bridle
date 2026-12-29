@@ -1,0 +1,110 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file
+ * @brief What a page needs to draw with LVGL.
+ */
+
+#ifndef BRIDLE_INCLUDE_BRIDLE_REINS_BACKENDS_LVGL_H_
+#define BRIDLE_INCLUDE_BRIDLE_REINS_BACKENDS_LVGL_H_
+
+#include <lvgl.h>
+
+#include <bridle/reins/page.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief    Drawing pages with LVGL
+ * @defgroup reins_backend_lvgl LVGL backend
+ * @ingroup  reins_backend
+ * @since    4.6
+ * @version  0.1.0
+ *
+ * Only call these functions, and those of LVGL, on the UI thread. The callbacks
+ * of a page and the event callbacks of LVGL always run there.
+ * @{
+ */
+
+/**
+ * @brief What a color is used for
+ *
+ * Use these instead of fixed colors, so that the page fits to every theme.
+ */
+enum reins_lvgl_color_role {
+	/** Background of a page */
+	REINS_LVGL_COLOR_BACKGROUND,
+	/** Background of something that stands out from the page, such as a card */
+	REINS_LVGL_COLOR_SURFACE,
+	/** Text on the background or on a surface */
+	REINS_LVGL_COLOR_TEXT,
+	/** Less important text on the background or on a surface */
+	REINS_LVGL_COLOR_TEXT_MUTED,
+	/** Buttons, and everything else that the user should notice first */
+	REINS_LVGL_COLOR_PRIMARY,
+	/** Text on the primary color */
+	REINS_LVGL_COLOR_ON_PRIMARY,
+	/** Text and symbols for errors, on the background or on a surface */
+	REINS_LVGL_COLOR_ERROR,
+
+	/** @cond INTERNAL_HIDDEN */
+	REINS_LVGL_COLOR_COUNT,
+	/** @endcond */
+};
+
+/** @brief What a text size is used for */
+enum reins_lvgl_font_role {
+	/** Additional information, such as a unit */
+	REINS_LVGL_FONT_SMALL,
+	/** Everything else, this is the default on a page */
+	REINS_LVGL_FONT_NORMAL,
+	/** The one thing that matters most on a page, such as a temperature */
+	REINS_LVGL_FONT_LARGE,
+
+	/** @cond INTERNAL_HIDDEN */
+	REINS_LVGL_FONT_COUNT,
+	/** @endcond */
+};
+
+/**
+ * @brief Get the container of a page
+ *
+ * It is as large as the area for pages. Create all widgets in it. Reins deletes
+ * it after `close`, together with everything in it.
+ *
+ * @param ctx The open page
+ *
+ * @return The container, never NULL
+ */
+lv_obj_t *reins_lvgl_container(const struct reins_page_context *ctx);
+
+/**
+ * @brief Get a color of the current theme
+ *
+ * @param role What the color is used for
+ *
+ * @return The color
+ */
+lv_color_t reins_lvgl_color(enum reins_lvgl_color_role role);
+
+/**
+ * @brief Get a font of the current theme
+ *
+ * @param role What the text size is used for
+ *
+ * @return The font, never NULL
+ */
+const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role);
+
+/** @} */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BRIDLE_INCLUDE_BRIDLE_REINS_BACKENDS_LVGL_H_ */

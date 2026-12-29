@@ -1,0 +1,115 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file
+ * @brief What a theme for the LVGL backend has to provide.
+ */
+
+#ifndef BRIDLE_INCLUDE_BRIDLE_REINS_BACKENDS_LVGL_THEME_H_
+#define BRIDLE_INCLUDE_BRIDLE_REINS_BACKENDS_LVGL_THEME_H_
+
+#include <stdint.h>
+
+#include <lvgl.h>
+
+#include <bridle/reins/backends/lvgl.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief    Writing a theme, not meant for apps
+ * @defgroup reins_lvgl_theme LVGL themes
+ * @ingroup  reins_backend_lvgl
+ * @since    4.6
+ * @version  0.1.0
+ * @{
+ */
+
+/**
+ * @brief Color of a theme
+ *
+ * It also marks the color as set, so that Reins can find forgotten ones.
+ *
+ * @param rgb Color as 0xRRGGBB
+ */
+#define REINS_LVGL_RGB(rgb) (UINT32_C(0xff000000) | (rgb))
+
+/**
+ * @brief A theme
+ *
+ * It needs a color and a font for each role. If one is missing, Reins writes an
+ * error to the log at startup and stays off.
+ *
+ * All functions are optional. They run on the UI thread, apart from `init`.
+ */
+struct reins_lvgl_theme {
+	/**
+	 * Array with one color for each role, of the size #REINS_LVGL_COLOR_COUNT, made
+	 * with REINS_LVGL_RGB()
+	 */
+	const uint32_t *colors;
+
+	/** Array with one font for each role, of the size #REINS_LVGL_FONT_COUNT */
+	const lv_font_t *const *fonts;
+
+	/**
+	 * @brief Prepare the styles, called once before any widget is styled
+	 *
+	 * To build on a theme of LVGL, make it the parent of `theme` with
+	 * lv_theme_set_parent().
+	 *
+	 * @param display The display
+	 * @param theme   The LVGL theme that calls `apply`
+	 *
+	 * @return 0 on success, or a negative error code. Reins then stays off.
+	 */
+	int (*init)(lv_display_t *display, lv_theme_t *theme);
+
+	/**
+	 * @brief Add styles to a new widget, after those of the parent theme
+	 *
+	 * This includes the styles for its states, such as `LV_STATE_PRESSED`. How
+	 * the user sees which widget is active is also up to the theme, with
+	 * the states `LV_STATE_FOCUS_KEY` and `LV_STATE_EDITED`.
+	 *
+	 * @param obj The widget. A screen has no parent.
+	 */
+	void (*apply)(lv_obj_t *obj);
+
+	/**
+	 * @brief Style the container of a page, after `apply`
+	 *
+	 * Reins sets the size of the container after that.
+	 *
+	 * @param container The container
+	 */
+	void (*page)(lv_obj_t *container);
+};
+
+/**
+ * @brief The theme of this image
+ *
+ * Each theme defines this symbol, so there is always exactly one.
+ */
+extern const struct reins_lvgl_theme reins_lvgl_theme;
+
+/**
+ * @brief The fonts of Chestnut
+ *
+ * The product defines them if it disables
+ * `CONFIG_REINS_LVGL_THEME_CHESTNUT_MONTSERRAT`.
+ */
+extern const lv_font_t *const reins_lvgl_chestnut_fonts[REINS_LVGL_FONT_COUNT];
+
+/** @} */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BRIDLE_INCLUDE_BRIDLE_REINS_BACKENDS_LVGL_THEME_H_ */

@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+    - snippets
+  sysbuild: false
+  required_snippets:
+    - reins-sim
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  bridle.reins.theme.chestnut_fonts:
+    extra_configs:
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_MONTSERRAT=n
+      # nothing may need this font
+      - CONFIG_LV_FONT_MONTSERRAT_14=n
+      - CONFIG_LV_FONT_UNSCII_8=y
+      - CONFIG_LV_FONT_UNSCII_16=y
+  bridle.reins.theme.incomplete:
+    extra_configs:
+      - CONFIG_TEST_THEME=y
+      - CONFIG_TEST_THEME_INCOMPLETE=y
+  bridle.reins.theme.no_fonts:
+    extra_configs:
+      - CONFIG_TEST_THEME=y
+      - CONFIG_TEST_THEME_INCOMPLETE=y
+      - CONFIG_TEST_THEME_NO_FONTS=y
+  bridle.reins.theme.own:
+    extra_configs:
+      # nothing may need this font
+      - CONFIG_LV_FONT_MONTSERRAT_14=n
+      - CONFIG_TEST_THEME=y
