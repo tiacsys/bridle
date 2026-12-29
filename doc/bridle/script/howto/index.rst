@@ -9,6 +9,7 @@ How-to guides
    end-script
    wait
    watch-script
+   prompt
    service-functions
    lua-library
    lua-tests

@@ -135,6 +135,19 @@ The loop runs 300000 lines:
 The shell commands need 0.7 KB of flash more. With the status, each wait also costs
 some time: 2000 calls of ``parallel()`` need 0.58 s instead of 0.50 s.
 
+How the prompt works
+********************
+
+The prompt is a script that waits for input. It keeps the same Lua state for all inputs.
+Each input runs in the same way as ``main()``, so it can wait and use ``parallel``.
+
+:kbd:`Ctrl+C` uses the same means as a stop, but only for the current input. ``script
+stop`` from another shell ends the prompt and calls ``teardown()``, if this function
+exists. :kbd:`Ctrl+D` does not call it.
+
+While an input runs, 4 KB of the heap stay free. The engine needs them to load the next
+input.
+
 Why the stack is safe
 *********************
 

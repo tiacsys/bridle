@@ -38,6 +38,8 @@ Engine
 * :c:func:`script_heap_get` returns the memory use.
 * :c:func:`script_status_get` returns the phase and the current lines.
 * :c:func:`script_trace_set` switches the trace of the lines.
+* :c:func:`script_repl_start` starts the prompt, and :c:func:`script_repl_input` gives it
+  the bytes from a console.
 * :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
   the report :c:struct:`script_report`.
 
