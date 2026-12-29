@@ -5,6 +5,7 @@
 
 #include <string.h>
 
+#include <zephyr/sys/__assert.h>
 #include <zephyr/sys/util.h>
 
 #include "reins_back_stack.h"
@@ -21,6 +22,18 @@ void reins_back_stack_push(const struct reins_record *record)
 
 	records[count] = *record;
 	count++;
+}
+
+size_t reins_back_stack_count(void)
+{
+	return count;
+}
+
+const struct reins_record *reins_back_stack_at(size_t index)
+{
+	__ASSERT_NO_MSG(index < count);
+
+	return &records[index];
 }
 
 const struct reins_record *reins_back_stack_top(void)

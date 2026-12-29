@@ -72,8 +72,13 @@ int reins_replace(const char *name, const void *args, size_t args_size);
 /**
  * @brief Go back to the previous page
  *
- * This does not ask the page, unlike #REINS_ACTION_BACK. If the back stack is
- * empty, the home page opens. On the home page, nothing happens.
+ * This does not ask the page, unlike #REINS_ACTION_BACK. On the home page, nothing
+ * happens.
+ *
+ * If the back stack is empty, the page was opened from the home page or directly, for
+ * example by a service. Then the default page of its app opens without arguments, and
+ * from there back leads to the home page. If the page is the default page itself, or
+ * @kconfig{CONFIG_REINS_BACK_TO_OPENER} is enabled, the home page opens at once.
  *
  * @retval 0       The request is stored
  * @retval -ENODEV Reins has not started yet, or it is off because of an error
@@ -92,7 +97,7 @@ int reins_home(void);
  * @brief Does a page have to show a button that leads back?
  *
  * The answer is false if there is another way back: the page is the home page, the
- * device offers #REINS_ACTION_BACK, or the previous page is the home page and the
+ * device offers #REINS_ACTION_BACK, or back leads to the home page and the
  * device offers #REINS_ACTION_HOME. The control of the status bar only counts if the page
  * does not hide the bar.
  *

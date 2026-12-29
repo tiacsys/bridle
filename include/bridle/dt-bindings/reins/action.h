@@ -22,7 +22,7 @@
 #define REINS_ACTION_NEXT     0x0002
 /** Use the element that has the focus, or start and end editing its value */
 #define REINS_ACTION_SELECT   0x0003
-/** End editing, or go back to the previous page */
+/** End editing, or go back as reins_back() does, unless the page handles it */
 #define REINS_ACTION_BACK     0x0004
 /** Go to the home page, a page never receives this action */
 #define REINS_ACTION_HOME     0x0005

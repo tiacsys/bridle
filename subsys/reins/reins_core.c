@@ -277,13 +277,75 @@ static void go_home(void)
 	}
 }
 
+/*
+ * Where back leads from a page if the back stack is empty: to the default page of its app. NULL
+ * if it leads to the home page instead, because the page is the default page itself, or because
+ * the home page is the default page of this app.
+ */
+static const struct reins_page *main_page(const struct reins_record *record)
+{
+	const struct reins_page *page;
+
+	if (IS_ENABLED(CONFIG_REINS_BACK_TO_OPENER) || is_home(record)) {
+		return NULL;
+	}
+
+	/* The name of the app alone means its default page. */
+	page = reins_page_find(record->page->app->name);
+
+	return page == record->page || page == home.page ? NULL : page;
+}
+
+/* Steps back to the home page from a page with nothing below it on the back stack */
+static uint8_t depth_alone(const struct reins_record *record)
+{
+	return main_page(record) != NULL ? 2 : 1;
+}
+
+/* Steps back to the home page from a page that is about to open on top of this one */
+static uint8_t depth_above(const struct reins_record *current)
+{
+	size_t count = reins_back_stack_count();
+
+	if (count < CONFIG_REINS_BACK_STACK_SIZE) {
+		return current->depth + 1;
+	}
+
+	/* The oldest page is going to be dropped, so back can lead another way at the end. */
+	return count + depth_alone(count > 1 ? reins_back_stack_at(1) : current);
+}
+
+/* The page was opened directly, so the user has not seen the default page of its app yet. */
+static void go_to_main_page(const struct reins_page *page)
+{
+	const struct reins_record target = {.page = page, .depth = 1};
+
+	switch (change_page(&target, false)) {
+	case OUTCOME_TARGET:
+		LOG_INF("Back: %s/%s", page->app->name, page->name);
+		break;
+	case OUTCOME_PREVIOUS:
+		/* Otherwise the user could never leave the page with back. */
+		go_home();
+		break;
+	default:
+		break;
+	}
+}
+
 static void go_back(void)
 {
 	const struct reins_record *top = reins_back_stack_top();
 	struct reins_record target;
 
 	if (top == NULL) {
-		go_home();
+		const struct reins_page *page = main_page(&visible->record);
+
+		if (page != NULL) {
+			go_to_main_page(page);
+		} else {
+			go_home();
+		}
 		return;
 	}
 
@@ -315,12 +377,13 @@ static void go_to(struct reins_record target, bool keep_current)
 		return;
 	}
 
-	if (!keep_current) {
-		/* Back from here leads to the home page, also if this replaces it. */
-		target.depth = MAX(current.depth, 1);
+	if (keep_current && !is_home(&current)) {
+		target.depth = depth_above(&current);
+	} else if (reins_back_stack_count() == 0) {
+		/* On top of the home page, or instead of it */
+		target.depth = depth_alone(&target);
 	} else {
-		/* If the back stack is full, it is going to drop a page. */
-		target.depth = MIN(current.depth, CONFIG_REINS_BACK_STACK_SIZE) + 1;
+		target.depth = current.depth;
 	}
 
 	switch (change_page(&target, false)) {
