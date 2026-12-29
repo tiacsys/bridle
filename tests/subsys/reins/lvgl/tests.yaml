@@ -22,3 +22,5 @@ tests:
   bridle.reins.lvgl.manual_init:
     extra_configs:
       - CONFIG_LV_Z_AUTO_INIT=n
+      # The other image has the default of the simulator, slide.
+      - CONFIG_REINS_TRANSITION_NONE=y

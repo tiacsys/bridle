@@ -107,6 +107,7 @@ DEVICE_DT_DEFINE(DT_CHOSEN(zephyr_display), test_display_init, NULL, NULL, NULL,
  */
 
 static int opened;
+static int closed;
 
 REINS_TEXT_DEFINE(lamp_title, "Lamp");
 
@@ -119,9 +120,18 @@ static int page_open(struct reins_page_context *ctx)
 	return 0;
 }
 
+static void page_close(struct reins_page_context *ctx)
+{
+	ARG_UNUSED(ctx);
+
+	closed++;
+}
+
 REINS_APP_DEFINE(lamp, &lamp_title, "main", struct reins_no_state);
-REINS_PAGE_DEFINE(lamp, main, &lamp_title, struct reins_no_state, .open = page_open);
-REINS_PAGE_DEFINE(lamp, other, &lamp_title, struct reins_no_state, .open = page_open);
+REINS_PAGE_DEFINE(lamp, main, &lamp_title, struct reins_no_state, .open = page_open,
+		  .close = page_close);
+REINS_PAGE_DEFINE(lamp, other, &lamp_title, struct reins_no_state, .open = page_open,
+		  .close = page_close);
 
 #ifndef CONFIG_TEST_DISPLAY_NOT_READY
 
@@ -149,6 +159,8 @@ static void open_page(const char *name)
  *   attempt.
  * - The display is on after "lamp/other" has opened, at the second attempt.
  * - There is no further attempt after that.
+ * - Only the second page change has a transition: the first one happens while the display is
+ *   off, so the old page closes at once.
  *
  * @see display_blanking_off()
  * @see reins_open()
@@ -168,10 +180,15 @@ ZTEST(reins_display_fails, test_blanking)
 	zassert_equal(opened, 2);
 	zassert_equal(attempts, 2);
 	zassert_true(display_on);
+	/* Without a transition, because nobody would see it. */
+	zassert_equal(closed, 1);
 
 	zassert_ok(reins_home());
 	k_work_queue_drain(lvgl_get_workqueue(), false);
 	zassert_equal(opened, 3);
+	zassert_equal(closed, 1);
+	k_sleep(K_MSEC(CONFIG_REINS_TRANSITION_DURATION + 10));
+	zassert_equal(closed, 2);
 	zassert_equal(attempts, 2);
 }
 

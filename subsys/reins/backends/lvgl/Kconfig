@@ -78,6 +78,7 @@ config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 
 choice REINS_TRANSITION
 	prompt "Transition"
+	default REINS_TRANSITION_SLIDE if NATIVE_LIBRARY
 	default REINS_TRANSITION_NONE
 	help
 	  What the user sees when the page changes. If there is not enough memory

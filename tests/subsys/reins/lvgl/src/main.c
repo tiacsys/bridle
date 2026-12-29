@@ -34,16 +34,34 @@
 /* Longer than LVGL needs to read the input devices and to draw */
 #define SETTLE K_MSEC(150)
 
+/* A page change with its transition, and a bit more */
+#ifdef CONFIG_REINS_TRANSITION_DURATION
+#define TRANSITION K_MSEC(CONFIG_REINS_TRANSITION_DURATION + 10)
+#else
+#define TRANSITION K_NO_WAIT
+#endif
+
 #define WARM_UP_CHANGES 10
 #define PAGE_CHANGES    100
 
 static const struct device *const display = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
 static const struct device *const touch = DEVICE_DT_GET(DT_CHOSEN(zephyr_touch));
+static const struct device *const keys = DEVICE_DT_GET(DT_NODELABEL(reins_sim_keys));
 
 /* The page that has opened last, and its container */
 static const struct reins_page *current;
 static lv_obj_t *current_container;
 static lv_obj_t *button;
+
+/* On "bench/second" */
+static lv_obj_t *slider;
+
+/* What all buttons have received */
+static int clicks;
+static int long_presses;
+
+/* Actions that "bench/second" has received */
+static int second_actions;
 
 /* Created by "bench/hungry" */
 static int widgets;
@@ -112,6 +130,7 @@ static void open_clicked(lv_event_t *event)
 {
 	ARG_UNUSED(event);
 
+	clicks++;
 	reins_open("bench/second", NULL, 0);
 }
 
@@ -119,7 +138,15 @@ static void back_clicked(lv_event_t *event)
 {
 	ARG_UNUSED(event);
 
+	clicks++;
 	reins_back();
+}
+
+static void long_pressed(lv_event_t *event)
+{
+	ARG_UNUSED(event);
+
+	long_presses++;
 }
 
 static void add_button(struct reins_page_context *ctx, const char *text, lv_event_cb_t clicked)
@@ -132,6 +159,7 @@ static void add_button(struct reins_page_context *ctx, const char *text, lv_even
 	button = lv_button_create(current_container);
 	lv_obj_center(button);
 	lv_obj_add_event_cb(button, clicked, LV_EVENT_CLICKED, NULL);
+	lv_obj_add_event_cb(button, long_pressed, LV_EVENT_LONG_PRESSED, NULL);
 
 	label = lv_label_create(button);
 	lv_label_set_text(label, text);
@@ -146,13 +174,21 @@ static int first_open(struct reins_page_context *ctx)
 
 static int second_open(struct reins_page_context *ctx)
 {
-	lv_obj_t *slider;
-
 	add_button(ctx, "Back", back_clicked);
 	slider = lv_slider_create(current_container);
 	lv_obj_align(slider, LV_ALIGN_BOTTOM_MID, 0, -20);
 
 	return 0;
+}
+
+static bool second_action(struct reins_page_context *ctx, reins_action_t action)
+{
+	ARG_UNUSED(ctx);
+	ARG_UNUSED(action);
+
+	second_actions++;
+
+	return false;
 }
 
 /* LVGL keeps a list of all labels, which must not be mistaken for a leak. */
@@ -200,6 +236,37 @@ static int hungry_open(struct reins_page_context *ctx)
 	return -ENOMEM;
 }
 
+/* Creates a widget again and again while it is open */
+struct busy_state {
+	lv_obj_t *container;
+	lv_timer_t *timer;
+};
+
+static void create_label(lv_timer_t *timer)
+{
+	struct busy_state *busy = lv_timer_get_user_data(timer);
+
+	lv_label_create(busy->container);
+}
+
+static int busy_open(struct reins_page_context *ctx)
+{
+	struct busy_state *busy = ctx->state;
+
+	add_button(ctx, "Back", back_clicked);
+	busy->container = current_container;
+	busy->timer = lv_timer_create(create_label, 20, busy);
+
+	return busy->timer != NULL ? 0 : -ENOMEM;
+}
+
+static void busy_close(struct reins_page_context *ctx)
+{
+	struct busy_state *busy = ctx->state;
+
+	lv_timer_delete(busy->timer);
+}
+
 /* Needs no widget memory besides the container */
 static int empty_open(struct reins_page_context *ctx)
 {
@@ -216,7 +283,10 @@ struct large_state {
 
 REINS_APP_DEFINE(bench, &bench_title, "first", struct reins_no_state);
 REINS_PAGE_DEFINE(bench, first, &bench_title, struct reins_no_state, .open = first_open);
-REINS_PAGE_DEFINE(bench, second, &bench_title, struct reins_no_state, .open = second_open);
+REINS_PAGE_DEFINE(bench, second, &bench_title, struct reins_no_state, .open = second_open,
+		  .action = second_action);
+REINS_PAGE_DEFINE(bench, busy, &bench_title, struct busy_state, .open = busy_open,
+		  .close = busy_close);
 REINS_PAGE_DEFINE(bench, large, &bench_title, struct large_state, .open = second_open);
 REINS_PAGE_DEFINE(bench, labels, &bench_title, struct reins_no_state, .open = labels_open);
 REINS_PAGE_DEFINE(bench, leaky, &bench_title, struct reins_no_state, .open = leaky_open);
@@ -228,10 +298,18 @@ REINS_PAGE_DEFINE(bench, empty, &bench_title, struct reins_no_state, .open = emp
  * Helpers
  */
 
-/* Wait for the page change, but not until it is drawn. */
-static void sync(void)
+/* Wait for the page change, but not for its transition, and not until the page is drawn. */
+static void sync_start(void)
 {
 	k_work_queue_drain(lvgl_get_workqueue(), false);
+}
+
+/* Wait for the page change and its transition. */
+static void sync(void)
+{
+	sync_start();
+	k_sleep(TRANSITION);
+	sync_start();
 }
 
 static void open_page(const char *name)
@@ -269,21 +347,43 @@ static size_t used(void)
 	return stats.allocated_bytes;
 }
 
+/* All buttons are in the middle of their page. */
+static void press_button(void)
+{
+	input_report_abs(touch, INPUT_ABS_X, 160, false, K_FOREVER);
+	input_report_abs(touch, INPUT_ABS_Y, 120, false, K_FOREVER);
+	input_report_key(touch, INPUT_BTN_TOUCH, 1, true, K_FOREVER);
+}
+
+static void release_button(void)
+{
+	input_report_key(touch, INPUT_BTN_TOUCH, 0, true, K_FOREVER);
+}
+
 static void tap_button(void)
 {
-	lv_area_t area;
+	press_button();
+	k_sleep(SETTLE);
+	release_button();
+	k_sleep(SETTLE);
+	sync();
+}
+
+static void key(uint16_t code)
+{
+	zassert_ok(input_report_key(keys, code, 1, true, K_FOREVER));
+	zassert_ok(input_report_key(keys, code, 0, true, K_FOREVER));
+}
+
+static bool has_state(lv_obj_t *obj, lv_state_t state)
+{
+	bool result;
 
 	lvgl_lock();
-	lv_obj_update_layout(button);
-	lv_obj_get_coords(button, &area);
+	result = lv_obj_has_state(obj, state);
 	lvgl_unlock();
 
-	input_report_abs(touch, INPUT_ABS_X, (area.x1 + area.x2) / 2, false, K_FOREVER);
-	input_report_abs(touch, INPUT_ABS_Y, (area.y1 + area.y2) / 2, false, K_FOREVER);
-	input_report_key(touch, INPUT_BTN_TOUCH, 1, true, K_FOREVER);
-	k_sleep(SETTLE);
-	input_report_key(touch, INPUT_BTN_TOUCH, 0, true, K_FOREVER);
-	k_sleep(SETTLE);
+	return result;
 }
 
 static uint16_t read_pixel(uint16_t x, uint16_t y)
@@ -757,20 +857,35 @@ ZTEST(reins_lvgl, test_out_of_memory)
  * Assert:
  * - It opens every time. If there is no memory for two pages, the old one closes first.
  * - Its container is as wide as the display and ends at the bottom.
+ * - With little memory, there is no transition, so the old page is gone at once. This needs less
+ *   memory, because LVGL does not draw while both pages are open.
+ * - If there is a transition, the memory is enough for it.
  *
  * @see reins_open()
+ * @see CONFIG_REINS_TRANSITION_SLIDE
  *
  * @ingroup bridle_reins_lvgl_tests
  */
 ZTEST(reins_lvgl, test_little_memory_for_container)
 {
-	for (size_t size = 0; size <= 2048; size += 16) {
+	int transitions = 0;
+
+	for (size_t size = 0; size <= 8192; size += size < 2048 ? 16 : 128) {
+		uint32_t containers;
 		lv_area_t area;
 
 		lvgl_lock();
 		widget_memory_leave(size);
 		lvgl_unlock();
-		open_page("bench/empty");
+		zassert_ok(reins_open("bench/empty", NULL, 0));
+		sync_start();
+		lvgl_lock();
+		containers = lv_obj_get_child_count(lv_screen_active());
+		lvgl_unlock();
+		if (containers == 2) {
+			transitions++;
+			sync();
+		}
 		lvgl_lock();
 		widget_memory_release();
 		lv_obj_update_layout(current_container);
@@ -783,9 +898,354 @@ ZTEST(reins_lvgl, test_little_memory_for_container)
 		zassert_equal(area.y2, lv_display_get_vertical_resolution(NULL) - 1,
 			      "%zu bytes: ends at %d", size, (int)area.y2);
 
+		zassert_equal(containers, transitions > 0 ? 2 : 1, "%zu bytes", size);
 		zassert_ok(reins_home());
 		sync();
 	}
+
+	zassert_equal(transitions > 0, !IS_ENABLED(CONFIG_REINS_TRANSITION_NONE));
+}
+
+/*
+ * Transition
+ */
+
+/* What the display shows at one moment */
+struct picture {
+	int32_t old_x;
+	int32_t new_x;
+	/* Next to the left edge of a button in the middle, and at the lower edge */
+	uint16_t button;
+	bool bottom_is_empty;
+	uint32_t containers;
+};
+
+static int32_t left_edge(const lv_obj_t *obj)
+{
+	lv_area_t area;
+
+	lv_obj_get_coords(obj, &area);
+
+	return area.x1;
+}
+
+static struct picture take_picture(lv_obj_t *old, lv_obj_t *new)
+{
+	uint16_t background = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_BACKGROUND));
+	struct picture picture = {.old_x = -1};
+
+	lvgl_lock();
+	/* This also moves the pages to their place at this time. */
+	lv_refr_now(NULL);
+	picture.containers = lv_obj_get_child_count(lv_screen_active());
+	if (picture.containers == 2) {
+		picture.old_x = left_edge(old);
+	}
+	picture.new_x = left_edge(new);
+	picture.button = read_pixel(130, 120);
+	picture.bottom_is_empty = true;
+	for (uint16_t y = 225; y < 240; y++) {
+		picture.bottom_is_empty &= read_pixel(40, y) == background;
+	}
+	lvgl_unlock();
+
+	return picture;
+}
+
+/* Skip a test if this image changes pages at once. */
+static void need_transition(void)
+{
+	if (IS_ENABLED(CONFIG_REINS_TRANSITION_NONE)) {
+		ztest_test_skip();
+	}
+}
+
+/**
+ * @brief Verify that a new page moves in over the old one, and moves out again on the way back.
+ *
+ * @details
+ * "bench/first" has a button in the middle, and "bench/empty" has nothing, not even a background.
+ * The button must not be visible through it.
+ *
+ * Arrange:
+ * - The home page "bench/first" is open and drawn.
+ *
+ * Act:
+ * - Open "bench/empty", and look at the display every 20 ms. Go back, and do the same.
+ *
+ * Assert:
+ * - On the way forward, the old page keeps its place. The new page is further to the left each
+ *   time, until it is at the left edge.
+ * - On the way back, the new page keeps its place, and the old one moves to the right.
+ * - The button is only visible where "bench/empty" does not cover it. Both cases occur.
+ * - Nothing is visible at the lower edge, for example a scrollbar of the screen.
+ * - At the end, only the new page is left.
+ *
+ * @see CONFIG_REINS_TRANSITION_SLIDE
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_slide)
+{
+	uint16_t background = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_BACKGROUND));
+	uint16_t primary = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
+
+	need_transition();
+
+	for (int forward = 1; forward >= 0; forward--) {
+		lv_obj_t *old = current_container;
+		int32_t last = forward ? 320 : 0;
+		int covered = 0;
+		int visible = 0;
+		struct picture picture;
+
+		zassert_ok(forward ? reins_open("bench/empty", NULL, 0) : reins_back());
+		k_sleep(K_MSEC(10));
+		while (true) {
+			int32_t x;
+
+			picture = take_picture(old, current_container);
+			if (picture.containers == 1) {
+				break;
+			}
+
+			x = forward ? picture.new_x : picture.old_x;
+			zassert_equal(forward ? picture.old_x : picture.new_x, 0);
+			zassert_true(forward ? x <= last : x >= last, "%d after %d", x, last);
+			zassert_true(IN_RANGE(x, 0, 320));
+			last = x;
+			if (x <= 130) {
+				zassert_equal(picture.button, background, "Visible at %d", x);
+				covered++;
+			} else {
+				zassert_equal(picture.button, primary, "Hidden at %d", x);
+				visible++;
+			}
+			zassert_true(picture.bottom_is_empty);
+			k_sleep(K_MSEC(20));
+		}
+
+		zassert_true(covered > 0 && visible > 0, "%d, %d", covered, visible);
+		zassert_equal(picture.new_x, 0);
+		zassert_equal(picture.button, forward ? background : primary);
+	}
+}
+
+/**
+ * @brief Verify that touch has no effect while a page change is running.
+ *
+ * @details
+ * The buttons of "bench/first" and "bench/second" are at the same place.
+ *
+ * Act:
+ * - Open "bench/second", and tap in the middle of the display during the transition. At its start,
+ *   the old button is there, and later the new one.
+ * - Open it again, touch the display during the transition, and release it 800 ms later.
+ * - Open it again with a finger on the button of "bench/first", and release it later.
+ * - Do the same, but release it during the transition.
+ * - Tap during the transition while LVGL does not run its timers.
+ *
+ * Assert:
+ * - "bench/second" stays open each time, and no button gets a click or a long press.
+ * - After that, a tap on its button goes back.
+ *
+ * @see CONFIG_REINS_TRANSITION_SLIDE
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_slide_touch)
+{
+	static const struct {
+		const char *name;
+		/* In milliseconds, the page change starts at 0 */
+		int press;
+		int release;
+		bool paused;
+	} cases[] = {
+		{"tap on the old page", 10, 60, false}, {"tap on the new page", 120, 180, false},
+		{"release later", 120, 1000, false},    {"press before", -100, 1000, false},
+		{"only release", -100, 100, false},     {"timers paused", 120, 180, true},
+	};
+
+	need_transition();
+
+	ARRAY_FOR_EACH_PTR(cases, c) {
+		clicks = 0;
+		long_presses = 0;
+		if (c->press < 0) {
+			press_button();
+			k_sleep(K_MSEC(-c->press));
+		}
+		if (c->paused) {
+			lvgl_timer_handler_pause();
+		}
+		zassert_ok(reins_open("bench/second", NULL, 0));
+		if (c->press > 0) {
+			k_sleep(K_MSEC(c->press));
+			press_button();
+		}
+		k_sleep(K_MSEC(c->release - MAX(c->press, 0)));
+		release_button();
+		k_sleep(K_MSEC(1200 - c->release));
+		if (c->paused) {
+			/* Otherwise the button can still be without a position, and gets no click.
+			 */
+			lvgl_lock();
+			lv_obj_update_layout(lv_screen_active());
+			lvgl_unlock();
+			lvgl_timer_handler_resume();
+			k_sleep(SETTLE);
+		}
+		zassert_equal_ptr(current, reins_page_find("bench/second"), "%s", c->name);
+		zassert_equal(clicks, 0, "%s", c->name);
+		zassert_equal(long_presses, 0, "%s", c->name);
+
+		tap_button();
+		zassert_equal_ptr(current, reins_page_find("bench/first"), "%s", c->name);
+	}
+}
+
+/**
+ * @brief Verify that only the new page shows a focus during a transition, and that it gets the
+ * actions afterwards.
+ *
+ * @details
+ * Something else than the user opens the page, while the user edits a value.
+ *
+ * Arrange:
+ * - Open "bench/second" with a key, and edit its slider.
+ *
+ * Act:
+ * - Open "bench/first" with an argument, so that it is another page than the home page.
+ * - During the transition, look at the focus, and press Esc.
+ * - Wait, and look at the focus again.
+ *
+ * Assert:
+ * - During the transition, the slider has no frame any more, and the button of the new page has
+ *   one. Nothing happens with the key.
+ * - After the transition, the key goes back to "bench/second". The slider has the focus again, and
+ *   the user does not edit it.
+ * - The old page has not received any action.
+ *
+ * @see REINS_ACTION_BACK
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_slide_focus)
+{
+	int arg = 1;
+	lv_obj_t *old_slider;
+	bool old_focus;
+	bool new_focus;
+
+	need_transition();
+
+	/* The first key shows the focus, the others go to the slider and edit it. */
+	open_page("bench/second");
+	key(INPUT_KEY_DOWN);
+	key(INPUT_KEY_DOWN);
+	key(INPUT_KEY_ENTER);
+	k_sleep(SETTLE);
+	zassert_true(has_state(slider, LV_STATE_FOCUS_KEY | LV_STATE_EDITED));
+	old_slider = slider;
+	second_actions = 0;
+
+	zassert_ok(reins_open("bench/first", &arg, sizeof(arg)));
+	k_sleep(K_MSEC(50));
+	assert_visible("bench/first");
+	lvgl_lock();
+	old_focus = lv_obj_has_state(old_slider, LV_STATE_FOCUS_KEY) ||
+		    lv_obj_has_state(old_slider, LV_STATE_EDITED);
+	new_focus = lv_obj_has_state(button, LV_STATE_FOCUS_KEY);
+	lvgl_unlock();
+	zassert_false(old_focus, "The old page still has a frame");
+	zassert_true(new_focus);
+
+	key(INPUT_KEY_ESC);
+	k_sleep(K_MSEC(50));
+	assert_visible("bench/first");
+	sync();
+	sync();
+	assert_visible("bench/second");
+	zassert_true(has_state(slider, LV_STATE_FOCUS_KEY));
+	zassert_false(has_state(slider, LV_STATE_EDITED));
+	zassert_equal(second_actions, 0);
+
+	/* The other tests do not expect a focus. */
+	tap_button();
+}
+
+/**
+ * @brief Verify that a page change comes to its end while LVGL does not run its timers.
+ *
+ * @details
+ * A product can pause them while the display is off. The animation then stops.
+ *
+ * Arrange:
+ * - The timer handler of LVGL is off.
+ *
+ * Act:
+ * - Open "bench/empty", wait for the time of the transition, and go back.
+ *
+ * Assert:
+ * - The old page is gone each time, and the new one is at its place.
+ *
+ * @see CONFIG_REINS_TRANSITION_DURATION
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_slide_timers_paused)
+{
+	struct picture pictures[2];
+
+	need_transition();
+
+	lvgl_timer_handler_pause();
+	open_page("bench/empty");
+	pictures[0] = take_picture(NULL, current_container);
+	go_back();
+	pictures[1] = take_picture(NULL, current_container);
+	lvgl_timer_handler_resume();
+
+	ARRAY_FOR_EACH(pictures, i) {
+		zassert_equal(pictures[i].containers, 1);
+		zassert_equal(pictures[i].new_x, 0);
+	}
+	assert_visible("bench/first");
+}
+
+/**
+ * @brief Verify that the memory check has no false alarm if a page changes during a transition.
+ *
+ * @details
+ * "bench/busy" creates a label every 20 ms, so both pages of the page change can need more memory
+ * than at its start.
+ *
+ * Act:
+ * - Open "bench/busy" from the home page, and from there "bench/second". Go back twice.
+ * - Open "bench/leaky", which leaves memory behind, and go back.
+ *
+ * Assert:
+ * - There is no warning for "bench/busy" and the pages next to it.
+ * - The check still works after that, so there is one warning for "bench/leaky".
+ *
+ * @see CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_memory_page_changes)
+{
+	open_page("bench/busy");
+	k_sleep(SETTLE);
+	open_page("bench/second");
+	go_back();
+	go_back();
+	k_sleep(SETTLE);
+	zassert_equal(atomic_get(&warnings), 0, "%s", last_warning);
+
+	open_page("bench/leaky");
+	go_back();
+	zassert_equal(atomic_get(&warnings), 1);
 }
 
 ZTEST_SUITE(reins_lvgl, NULL, NULL, before, NULL, NULL);

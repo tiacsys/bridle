@@ -26,6 +26,8 @@ tests:
       - EXTRA_CONF_FILE=display.conf
     extra_dtc_overlay_files:
       - small.overlay
+    extra_configs:
+      - CONFIG_REINS_TRANSITION_SLIDE=y
     platform_allow:
       - native_sim
       - native_sim/native/64
