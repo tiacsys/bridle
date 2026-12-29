@@ -9,51 +9,11 @@ on:
     - cron: "0 2 * * *"
       timezone: 'Europe/Berlin'
   workflow_dispatch: # And manually on button click
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      # detect changes in code
-      - 'applications/**'
-      - 'arch/**'
-      - 'boards/**'
-      - 'drivers/**'
-      - 'include/**'
-      - 'lib/**'
-      - 'samples/**'
-      - 'soc/**'
-      - 'subsys/**'
-      - 'tests/**'
-      # detect changes in parameter sets
-      - '**_defconfig'
-      - '**.conf'
-      - '**.dts*'
-      - '**.overlay'
-      # detect changes in meta models
-      - 'dts/**'
-      - '**/Kconfig*'
-      - '**.yaml'
-      # detect changes in build system
-      - 'cmake/**'
-      - 'modules/**'
-      - '**/CMakeLists.txt'
-      - 'zephyr/requirements-*'
-      - 'zephyr/requirements.txt'
-      # detect changes in manifest
-      - 'submanifests/*.yml'
-      - 'west.yml'
-      # detect changes in workflow
-      - '.github/workflows/qa-acceptance.yml'
-      - '.github/workflows/qa-integration-apps.yml'
-      - '.github/workflows/qa-integration-hil.yml'
-      - '.github/workflows/qa-integration.yml'
-      # not intended for documentation
-      - '!docs/**'
-      - '!**.rst*'
 
 jobs:
   qa-shield-integration:
     name: Run integration tests for shields
-    if: ${{ github.repository_owner == 'tiacsys' && !github.event.pull_request.draft }}
+    if: ${{ github.repository_owner == 'tiacsys' }}
     runs-on: [self-hosted, ci-32g-x8, linux, x64, container, for-zephyr-qa]
     container:
       image: ghcr.io/zephyrproject-rtos/ci:v0.29.4
