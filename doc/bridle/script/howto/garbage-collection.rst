@@ -129,6 +129,31 @@ collection, thus its pause depends on the script.
 Compiled scripts create the same garbage while they run. They only need less memory to
 load.
 
+Free memory for a large table
+*****************************
+
+If the heap is nearly full, a script can fail with ``not enough memory`` while a table
+grows, although a complete collection would free enough memory. This happens mostly after
+the script created texts that are longer than :kconfig:option:`CONFIG_LUA_BUFFER_SIZE`, for
+example with ``string.format``. When the heap is full, Lua collects, but it does not free
+the memory that such a text needed during its creation. With very little free memory, it
+also happens without long texts.
+
+The safe solution is a larger heap. If this is not possible, collect twice directly before
+the script fills the table. Then the failure is much less likely, but still possible:
+
+.. code-block:: lua
+
+   collectgarbage()
+   collectgarbage()
+   local t = {}
+   for i = 1, 200 do t[i] = i end
+
+We measured this on an emulated Cortex-M3 with a heap of 32 KB, long texts, and 230 other
+tables with two values each. Without the two calls, 46 of 100 tries failed, and with them 3.
+
+If the garbage collection is off, ``collectgarbage`` does not help. Use a larger heap.
+
 Choose the size of the heap
 ***************************
 

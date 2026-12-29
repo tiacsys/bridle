@@ -50,6 +50,10 @@ copy the sample :ref:`script-led-sample`, see :ref:`script_tutorial_own_binding`
 Obey these rules in the C functions:
 
 * Do not wait. The engine cannot interrupt a C function.
+* Do not call ``lua_yield()``. The engine then raises an error.
+* Do not call ``lua_closethread()``. After an error in this coroutine, Lua runs its
+  ``__close`` functions without the checks of the engine. If one of them is endless,
+  neither a stop nor an abort ends the script.
 * Use less than 1 KB of stack. If a function needs more, increase
   :kconfig:option:`CONFIG_LUA_STACK_RESERVE` and
   :kconfig:option:`CONFIG_SCRIPT_STACK_SIZE`.

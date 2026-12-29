@@ -26,6 +26,8 @@ Libraries
 * The libraries ``io``, ``os`` and ``package`` are not available. Thus a script
   cannot use ``require``.
 * The libraries ``utf8``, ``coroutine`` and ``debug`` are off by default.
+  The script engine never offers ``coroutine`` to a script. Use ``parallel`` and
+  ``spawn`` instead, see :ref:`script_howto_wait`.
 * The functions ``dofile`` and ``loadfile`` do not work yet, because Lua has no
   access to the file system. ``dofile`` raises an error. ``loadfile`` returns
   ``nil`` and the error message, as in standard Lua.
