@@ -24,6 +24,7 @@ You write no translations for it.
    Then select the language with :c:func:`reins_language_set`, or in the shell with ``reins language qps_ploc``.
 
 #. Open each page and each dialog, on the smallest display of the product.
+   If you have stories, they do this for you and :ref:`find most of these texts <reins_texts_that_fit>`.
 
 #. Look for these signs:
 

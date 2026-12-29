@@ -19,6 +19,8 @@ They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
      - Effect
    * - ``reins screen``
      - tells what the user sees
+   * - ``reins fit``
+     - finds texts that the user cannot read completely
    * - ``reins open <app>[/<page>]``
      - opens a page, like :c:func:`reins_open` without arguments
    * - ``reins action <name>``
@@ -26,6 +28,10 @@ They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
    * - ``reins language [<code>]``
      - tells the current :ref:`language <reins_settings_reference>` and those of the image,
        with a code it selects one, only with :kconfig:option:`CONFIG_REINS_LANGUAGE_SWITCHABLE`
+   * - ``reins preview [<code>]``
+     - shows another language without choosing it, so it is not saved;
+       without a code, it shows the chosen language again,
+       only with :kconfig:option:`CONFIG_REINS_LANGUAGE_SWITCHABLE`
    * - ``reins capture <file>``
      - saves a screenshot on the PC, in the simple image format PPM
 
@@ -105,7 +111,7 @@ This is the answer if a command is not possible:
    * - ``settled``
      - ``false`` if something was still moving when the command answered
    * - ``language``, ``languages``
-     - only for ``reins language``: the current code, and a list with the ``code`` and ``name`` of each language
+     - only for ``reins language``, ``reins preview`` and ``reins fit``: the current code, and a list with the ``code`` and ``name`` of each language
    * - ``dialog``
      - only while a :term:`dialog` is visible: its ``kind`` (``message``, ``confirm`` or ``choice``),
        and ``system``, which is ``true`` for a :term:`system dialog`.
@@ -151,3 +157,53 @@ The list ``elements`` in the answer of ``reins screen`` has one entry for each e
 The last three only appear if they are ``true``.
 Elements that are hidden, or outside of the visible part of the page, are not in the list.
 The :ref:`dummy backend <reins_test_without_display>` does not draw anything, so its list is always empty.
+
+.. _reins_shell_fit:
+
+Texts that do not fit
+*********************
+
+``reins fit`` looks at the visible page, the status bar and the dialog.
+Its answer has an entry in the list ``findings`` for each text that the user cannot read completely:
+
+.. code-block:: none
+
+   uart:~$ reins fit
+   @reins {"ok":true,"page":"shop/cart","settled":true,"language":"de",
+      "languages":[{"code":"de","name":"Deutsch"},{"code":"en","name":"English"}],
+      "width":240,"height":240,"findings":[
+      {"problem":"shortened","text":"Einkaufsw...","id":"open-cart"}]}
+
+If all texts fit, the list is empty.
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``problem``
+     - Meaning
+   * - ``cut``
+     - the text is larger than its space, and the user cannot scroll to the rest
+   * - ``shortened``
+     - the text ends in dots, because there is not enough space
+   * - ``covered``
+     - something else lies over the text
+
+The ``id`` is that of the text, or of the closest element around it that has one.
+``width`` and ``height`` are the size of the display.
+
+These are no findings:
+
+* a hidden text, or one that the user can reach by scrolling up or down
+* a text to the side, if its container only scrolls to the side or snaps from page to page
+* a text that moves, so that the user sees all of it after some time
+* the page below a dialog, because the dialog covers it on purpose
+
+The command compares areas, not pixels.
+So it can report a text that only touches a picture with a transparent edge.
+A floating button over a list covers the text below it, although the user can scroll the list.
+The command only knows labels, and not the texts that other widgets draw themselves, such as the list of a dropdown.
+
+LVGL lets the user scroll most widgets in every direction, but nobody expects a list to move to the side.
+So a text that is too wide for such a widget is ``cut``.
+
+A backend that cannot check this answers with ``ok`` and ``supported``, which are both ``false``.

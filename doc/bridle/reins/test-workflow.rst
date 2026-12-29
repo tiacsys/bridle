@@ -125,4 +125,64 @@ Tell the check how long it may take, or how long the value has to stay:
    :start-at: The oven heats up to
    :end-before: The baking time on the
 
+.. _reins_texts_that_fit:
+
+Texts that do not fit
+*********************
+
+A text can be too long for its place, mostly in another language or on a smaller display.
+Your stories find such texts without an extra step.
+When a story sees a new page, a new dialog or a new text, the keywords also check that the user can read all of it.
+A text that does not fit is a warning in the report, and the story goes on:
+
+.. code-block:: none
+
+   [ WARN ] Page shop/cart, language de, 240x240: the text "Einkaufsw..." [open-cart] is shortened
+
+A text is ``cut``, ``shortened`` or ``covered``, :ref:`reins_shell_fit` explains the difference.
+To solve it, give the text more space, let it use several lines, or choose a shorter one.
+
+Two variables change the check:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Variable
+     - Values
+   * - ``FIT_CHECK``
+     - ``warn`` is the default, ``fail`` lets the story fail, ``off`` does not check
+   * - ``FIT_LANGUAGES``
+     - ``current`` is the default, ``all`` looks at everything in each language of the image
+
+With ``all``, the check shows each language for a moment, and then goes back to the one of the story.
+So the story itself needs no other texts, and the device does not save these languages.
+An app that watches the language gets each of these changes, too.
+The time for the check does not count when a story waits for something.
+But the device goes on during the check, so a baking time still counts down.
+Add the :ref:`artificial language <reins_find_tight_places>` to the image, and you also find places that are too small for a future translation.
+
+Set the variables with ``--variable``, for example in the file for twister:
+
+.. literalinclude:: ../../../samples/reins/oven/tests.yaml
+   :language: yaml
+   :start-at: bridle.sample.reins.oven.stories:
+   :end-before: platform_allow:
+
+Some findings are intended, such as a long name that ends in dots, and some can be wrong.
+As a warning, you can leave them as they are.
+If ``FIT_CHECK`` is ``fail``, let each story that opens this page only warn:
+
+.. code-block:: robotframework
+
+   The User Sees A Long Name
+       VAR    ${FIT_CHECK}    warn    scope=TEST
+       Open Page    shop/customer
+
+A backend that cannot look for such texts does not disturb the stories, only the keyword ``Check That Texts Fit`` fails.
+
+All findings are also in the file ``fit.jsonl`` in the output folder.
+Each line is a JSON object with the ``suite`` and ``story``, the ``page``, ``language``, ``width`` and ``height``, the ``dialog`` as in ``reins screen`` if there is one, and the ``problem``, ``text`` and ``id``.
+The file has each finding only once, and it is empty if all texts fit.
+With ``-M``, twister deletes the file if the stories pass, unless you add ``--keep-artifacts fit.jsonl``.
+
 All keywords are in :ref:`reins_story_keywords`.

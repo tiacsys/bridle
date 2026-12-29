@@ -33,6 +33,7 @@ Select the bar
 
 A product with its own bar defines :c:struct:`reins_lvgl_status_bar`.
 Reins decides when the bar is visible and what it has to show, and the product draws it.
+If your bar shortens a text itself, tell this with ``has_shortened``, so that your stories :ref:`find it <reins_texts_that_fit>`.
 
 :kconfig:option:`CONFIG_REINS_STATUS_BAR_HEIGHT` is the height in pixels.
 The default is 24, or 32 if the bar has a control, so that a finger can hit it.

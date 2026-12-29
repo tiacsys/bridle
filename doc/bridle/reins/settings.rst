@@ -50,7 +50,7 @@ This does not need :kconfig:option:`CONFIG_REINS_SETTINGS`.
 * The build drops :c:macro:`REINS_LANGUAGE_DEFINE` and :c:macro:`REINS_TRANSLATION_DEFINE` for all other languages.
 * :c:func:`reins_language_get` returns this language, and :c:func:`reins_language_next` lists only this one.
 * :c:func:`reins_language_set` returns ``-ENOENT`` for all other languages, also for English.
-* The channel :c:var:`reins_language_chan` and the shell command ``reins language`` do not exist.
+* The channel :c:var:`reins_language_chan` and the shell commands ``reins language`` and ``reins preview`` do not exist.
   :c:macro:`REINS_PAGE_WATCH_LANGUAGE` and :c:macro:`REINS_LANGUAGE_LISTENER_DEFINE` add nothing to the image.
 
 A change
