@@ -151,10 +151,4 @@ Next
 ****
 
 You now know the most important parts of Reins.
-From here, you can go on with:
-
-* the sample :ref:`reins-oven-sample`, which has a second app with a curve of the temperature
-* :ref:`reins_presentation_only`, to understand why the heater is not a part of the app
-* :ref:`reins_data_updates`, for the exact rules of ``update``
-* :ref:`reins_map_buttons`, to use the buttons or the knob of a real device
-* :ref:`reins_apps_pages_state`, to learn more about page changes and where to keep which data
+In :ref:`reins_real_board`, the app runs on a small display instead of a PC.
