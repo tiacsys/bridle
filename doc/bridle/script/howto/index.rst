@@ -7,6 +7,7 @@ How-to guides
    :maxdepth: 1
 
    end-script
+   wait
    service-functions
    lua-library
    lua-tests

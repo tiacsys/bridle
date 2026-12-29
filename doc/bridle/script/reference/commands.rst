@@ -31,7 +31,7 @@ Report
 .. code-block:: console
 
    error:7: attempt to perform arithmetic on a nil value (field 'high')
-   script error: failed after 10 ms, highest memory use 12064 bytes
+   script error: failed after 60 ms, highest memory use 13332 bytes
 
 The first line shows the name of the script, the line number, and the message. It
 comes only after an error. The second line shows one of these results:

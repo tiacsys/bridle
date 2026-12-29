@@ -57,3 +57,39 @@ Obey these rules in the C functions:
 * If a function returns a userdata with a metatable, set the field ``__metatable``
   in it. Without this field, a script could set the finalizer ``__gc`` and prevent
   its end.
+
+Let scripts wait for the service
+********************************
+
+A script waits with ``wait_until`` and a function that returns the state of the
+service, for example ``pump.finished``. The code below comes from the same sample.
+
+#. Write a function that starts the work and does not wait, and a function that
+   returns the state:
+
+   .. literalinclude:: ../../../../samples/script/tour/src/pump_lua.c
+      :language: c
+      :start-at: static int l_move
+      :end-before: static const luaL_Reg
+
+#. Call :c:func:`script_state_changed` after each change of the state. A callback of
+   the service is a good place, so that the service itself does not know the engine:
+
+   .. literalinclude:: ../../../../samples/script/tour/src/pump_lua.c
+      :language: c
+      :start-at: /* A script that waits
+
+   You can call this function from each thread and from interrupts. Without it, the
+   script sees the change only at the next regular check, see
+   :kconfig:option:`CONFIG_SCRIPT_LUA_CHECK_INTERVAL_MS`.
+
+Obey these rules:
+
+* A command changes the state before it returns. Directly after ``pump.move(5)``,
+  ``pump.finished()`` must return false. If it returned the old state, a script would
+  not wait for the end of the movement.
+* If another thread executes the command, that thread changes the state too late. Give
+  each command a number, and let the thread report the number of the last command that
+  it completed. The work is complete only if this number is equal to the number of the
+  last command that you sent. If the service rejects a command, do not count it.
+* Change the state first, then call :c:func:`script_state_changed`.

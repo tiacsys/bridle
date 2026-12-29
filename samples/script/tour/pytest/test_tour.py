@@ -20,6 +20,10 @@ def run(dut: DeviceAdapter, command: str, end: str) -> list[str]:
         ('error', 'failed', 'error:7: attempt to perform arithmetic on a nil value'),
         ('teardown', 'failed', 'teardown:10: the test failed'),
         ('teardown', 'failed', '[teardown] power\t0'),
+        ('wait', 'failed', '[wait] ready'),
+        ('wait', 'failed', 'wait:12: timeout after 1 s'),
+        ('parallel', 'done', '[parallel] both ready'),
+        ('background', 'done', '[background] ready\ttrue'),
     ],
 )
 def test_script(dut: DeviceAdapter, shell: Shell, name: str, end: str, expected: str):
@@ -37,3 +41,9 @@ def test_end(dut: DeviceAdapter, shell: Shell, command: str, end: str, teardown:
     assert any('hang (running)' in line for line in shell.exec_command('script list'))
     lines = run(dut, command, f'script hang: {end}')
     assert sum('[hang] power' in line for line in lines) == teardown
+
+
+def test_stop_while_waiting(dut: DeviceAdapter, shell: Shell):
+    run(dut, 'start wait', 'moves 100 ml')
+    assert any('wait (running)' in line for line in shell.exec_command('script list'))
+    run(dut, 'stop', 'script wait: stopped')
