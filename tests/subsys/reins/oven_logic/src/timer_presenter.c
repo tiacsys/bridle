@@ -4,11 +4,12 @@
  */
 
 /*
- * The presenter of the timer page with a view that only records what the presenter says.
+ * The presenter of the timer page, with a page in custom_timer.c that only records what the
+ * presenter says.
  *
- * Reins runs with the dummy backend, and the test brings pages of its own for the oven app. So
- * the page changes and the dialogs are the real ones. The baking time is not: this file defines
- * the functions of the service, and publishes what a test needs.
+ * Reins runs with the dummy backend, so the page changes and the dialogs are the real ones. The
+ * baking time is not: this file defines the functions of the service, and publishes what a test
+ * needs.
  */
 
 #include <stdio.h>
@@ -23,19 +24,9 @@
 #include <bridle/reins/backends/dummy.h>
 #include <bridle/reins/reins.h>
 
+#include "custom_timer.h"
 #include "oven_app.h"
-#include "pages/timer_presenter.h"
 #include "service/baking.h"
-
-struct timer_view {
-	int minutes;
-	const struct reins_text *button;
-};
-
-static struct timer_view view;
-
-/* What the action next sets, as if the cook moved a slider */
-static int wanted;
 
 /*
  * The log
@@ -119,15 +110,15 @@ void baking_stop(void)
  * The pages
  */
 
-void timer_view_show_minutes(struct timer_view *v, int minutes)
-{
-	v->minutes = minutes;
-}
-
-void timer_view_show_button(struct timer_view *v, const struct reins_text *text)
-{
-	v->button = text;
-}
+/*
+ * The image has the German texts of the oven, but not its main page and its alarm. These are the
+ * texts of the two. The timer page has none of its own, because the German texts also have to
+ * link if a product brings this page.
+ */
+REINS_TEXT_DEFINE(oven_target, "Target %d °C");
+REINS_TEXT_DEFINE(oven_left, "%d min left");
+REINS_TEXT_DEFINE(alarm_title, "Oven");
+REINS_TEXT_DEFINE(alarm_over, "The baking time of %d min is over.");
 
 static int main_open(struct reins_page_context *ctx)
 {
@@ -136,53 +127,7 @@ static int main_open(struct reins_page_context *ctx)
 	return 0;
 }
 
-static int timer_open(struct reins_page_context *ctx)
-{
-	view = (struct timer_view){0};
-	timer_presenter_init(ctx->state, &view, ctx);
-
-	return 0;
-}
-
-static int timer_update(struct reins_page_context *ctx, const struct zbus_channel *channel)
-{
-	struct baking_status status;
-	int ret = zbus_chan_read(channel, &status, K_NO_WAIT);
-
-	if (ret == 0) {
-		timer_presenter_update(ctx->state, &status);
-	}
-
-	return ret;
-}
-
-/* The presenter runs on the UI thread, as in the sample. So actions stand for the widgets. */
-static bool timer_action(struct reins_page_context *ctx, reins_action_t action)
-{
-	switch (action) {
-	case REINS_ACTION_SELECT:
-		timer_presenter_start_or_stop(ctx->state);
-		return true;
-	case REINS_ACTION_NEXT:
-		timer_presenter_set_minutes(ctx->state, wanted);
-		return true;
-	case REINS_ACTION_PREVIOUS:
-		timer_presenter_back(ctx->state);
-		return true;
-	default:
-		return false;
-	}
-}
-
-static void timer_close(struct reins_page_context *ctx)
-{
-	timer_presenter_close(ctx->state);
-}
-
 REINS_PAGE_DEFINE(oven, main, &oven_title, struct reins_no_state, .open = main_open);
-REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_presenter, .open = timer_open,
-		  .update = timer_update, .action = timer_action, .close = timer_close);
-REINS_PAGE_WATCH(oven, timer, baking_channel);
 
 /*
  * Helpers
@@ -196,7 +141,7 @@ static void open_timer(void)
 
 static void set_minutes(int minutes)
 {
-	wanted = minutes;
+	custom_timer_wanted = minutes;
 	zassert_true(reins_dummy_action(REINS_ACTION_NEXT));
 }
 
@@ -215,8 +160,8 @@ static void expect_page(const char *name)
 
 static void expect_button(const char *english)
 {
-	zassert_not_null(view.button, "The button has no text");
-	zassert_str_equal(view.button->english, english);
+	zassert_not_null(custom_timer_view.button, "The button has no text");
+	zassert_str_equal(custom_timer_view.button->english, english);
 }
 
 /* The timer page is open, something bakes, and the page asks whether to stop. */
@@ -260,21 +205,39 @@ static void before(void *fixture)
 ZTEST(reins_timer_presenter, test_minutes)
 {
 	open_timer();
-	zassert_equal(view.minutes, 30);
+	zassert_equal(custom_timer_view.minutes, 30);
 
 	set_minutes(45);
-	zassert_equal(view.minutes, 45);
+	zassert_equal(custom_timer_view.minutes, 45);
 	set_minutes(1000);
-	zassert_equal(view.minutes, OVEN_MINUTES_MAX);
+	zassert_equal(custom_timer_view.minutes, OVEN_MINUTES_MAX);
 	set_minutes(0);
-	zassert_equal(view.minutes, OVEN_MINUTES_MIN);
+	zassert_equal(custom_timer_view.minutes, OVEN_MINUTES_MIN);
 
 	set_minutes(50);
 	zassert_ok(reins_back());
 	reins_dummy_sync();
 	open_timer();
-	zassert_equal(view.minutes, 50);
+	zassert_equal(custom_timer_view.minutes, 50);
 	zassert_equal(starts, 0, "Nobody has pressed the button");
+}
+
+/**
+ * @brief The view shows the baking time after each step
+ *
+ * @ingroup bridle_reins_oven_logic_tests
+ */
+ZTEST(reins_timer_presenter, test_steps)
+{
+	open_timer();
+	zassert_true(reins_dummy_action(REINS_ACTION_RIGHT));
+	zassert_equal(custom_timer_view.minutes, 35);
+	zassert_true(reins_dummy_action(REINS_ACTION_LEFT));
+	zassert_true(reins_dummy_action(REINS_ACTION_LEFT));
+	zassert_equal(custom_timer_view.minutes, 25);
+
+	press_button();
+	zassert_equal(started, 25);
 }
 
 /**

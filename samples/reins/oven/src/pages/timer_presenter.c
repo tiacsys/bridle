@@ -50,6 +50,16 @@ void timer_presenter_set_minutes(struct timer_presenter *presenter, int minutes)
 	timer_view_show_minutes(presenter->view, presenter->oven->minutes);
 }
 
+void timer_presenter_shorter(struct timer_presenter *presenter)
+{
+	ARG_UNUSED(presenter);
+}
+
+void timer_presenter_longer(struct timer_presenter *presenter)
+{
+	ARG_UNUSED(presenter);
+}
+
 /* [confirm] */
 static void stop_answered(int answer, void *user_data)
 {

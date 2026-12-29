@@ -17,7 +17,7 @@ These test suites check :ref:`reins`:
 * ``status_bar``: the status bar, its items and the clock, without a display, on a small one with touch for each kind of control, and with a bar of the product.
 * ``updates``: pages and status bar items that watch ``zbus`` channels, and a stress test with several senders, also with the address sanitizer.
 * ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.
-* ``oven_logic``: the parts of the :ref:`oven sample <reins-oven-sample>` that do not draw: its app state and the presenters of its pages, in an image without LVGL.
+* ``oven_logic``: the parts of the :ref:`oven sample <reins-oven-sample>` that do not draw: its app state and the presenters of its pages, in an image without LVGL, with a timer page that the test brings.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
 * ``lvgl``: a small app on the simulated display, operated by touch, with and without a transition, its dialogs, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.

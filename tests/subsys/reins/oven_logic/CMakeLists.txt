@@ -13,7 +13,9 @@ target_sources(app PRIVATE
   src/oven_app.c
   src/timer_presenter.c
   ${oven_dir}/oven_app.c
+  ${oven_dir}/oven_de.c
   ${oven_dir}/pages/monitor_presenter.c
   ${oven_dir}/pages/timer_presenter.c
   )
+target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_CUSTOM app PRIVATE src/custom_timer.c)
 target_include_directories(app PRIVATE ${oven_dir})

@@ -52,6 +52,12 @@ void timer_presenter_update(struct timer_presenter *presenter, const struct baki
 /** @brief The cook wants another baking time */
 void timer_presenter_set_minutes(struct timer_presenter *presenter, int minutes);
 
+/** @brief The cook wants a shorter baking time, one step less */
+void timer_presenter_shorter(struct timer_presenter *presenter);
+
+/** @brief The cook wants a longer baking time, one step more */
+void timer_presenter_longer(struct timer_presenter *presenter);
+
 /** @brief The cook has pressed the button that starts or stops */
 void timer_presenter_start_or_stop(struct timer_presenter *presenter);
 

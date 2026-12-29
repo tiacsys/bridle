@@ -59,4 +59,36 @@ ZTEST(reins_oven_app, test_limits)
 	}
 }
 
+/**
+ * @brief A step is small for short baking times, and the steps stop at the limits
+ *
+ * Above 10 minutes, a step leads to a multiple of 5 minutes, also if another page has set a baking
+ * time in between.
+ *
+ * @ingroup bridle_reins_oven_logic_tests
+ */
+ZTEST(reins_oven_app, test_steps)
+{
+	static const struct {
+		int minutes;
+		int shorter;
+		int longer;
+	} cases[] = {
+		{1, 1, 2},    {2, 1, 3},    {9, 8, 10},   {10, 9, 15},     {11, 10, 15},
+		{15, 10, 20}, {30, 25, 35}, {32, 30, 35}, {118, 115, 120}, {120, 115, 120},
+	};
+
+	ARRAY_FOR_EACH_PTR(cases, c) {
+		struct oven oven = {.minutes = c->minutes};
+
+		oven_step_minutes(&oven, false);
+		zassert_equal(oven.minutes, c->shorter, "%d, shorter than %d", oven.minutes,
+			      c->minutes);
+		oven.minutes = c->minutes;
+		oven_step_minutes(&oven, true);
+		zassert_equal(oven.minutes, c->longer, "%d, longer than %d", oven.minutes,
+			      c->minutes);
+	}
+}
+
 ZTEST_SUITE(reins_oven_app, NULL, NULL, NULL, NULL, NULL);

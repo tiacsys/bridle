@@ -16,11 +16,12 @@ target_sources(app PRIVATE
   ${oven_dir}/pages/main.c
   ${oven_dir}/pages/monitor.c
   ${oven_dir}/pages/monitor_presenter.c
-  ${oven_dir}/pages/timer.c
   ${oven_dir}/pages/timer_presenter.c
   ${oven_dir}/service/baking.c
   ${oven_dir}/service/heater.c
   )
+target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_BUTTONS app PRIVATE ${oven_dir}/pages/timer_buttons.c)
+target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_SLIDER app PRIVATE ${oven_dir}/pages/timer_slider.c)
 target_include_directories(app PRIVATE ${oven_dir})
 include(../widget_memory/widget_memory.cmake)
 

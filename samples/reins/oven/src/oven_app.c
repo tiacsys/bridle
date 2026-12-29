@@ -24,6 +24,12 @@ void oven_set_minutes(struct oven *oven, int minutes)
 	oven->minutes = CLAMP(minutes, OVEN_MINUTES_MIN, OVEN_MINUTES_MAX);
 }
 
+void oven_step_minutes(struct oven *oven, bool longer)
+{
+	ARG_UNUSED(oven);
+	ARG_UNUSED(longer);
+}
+
 static void oven_init(void *state)
 {
 	oven_set_minutes(state, DEFAULT_MINUTES);
