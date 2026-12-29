@@ -67,6 +67,25 @@ ZTEST(script, test_shell_stop)
 	ZASSERT_CONTAINS(execute("script stop", -ESRCH), "no script runs");
 }
 
+ZTEST(script, test_shell_status)
+{
+	const char *text;
+
+	execute("script start waiting", 0);
+	k_msleep(100);
+	text = execute("script status", 0);
+	ZASSERT_CONTAINS(text, "script waiting: main\r\n");
+	ZASSERT_CONTAINS(text, "  line 7: waits in parallel\r\n");
+	ZASSERT_CONTAINS(text, "  line 10: waits in sleep\r\n");
+	ZASSERT_CONTAINS(text, "  line 14: calculates\r\n");
+	ZASSERT_CONTAINS(text, "  C function: waits in start\r\n");
+	ZASSERT_CONTAINS(text, " bytes used, ");
+	execute("script abort", 0);
+	result();
+
+	ZASSERT_CONTAINS(execute("script status", 0), "no script runs");
+}
+
 ZTEST(script, test_shell_abort)
 {
 	const char *text;

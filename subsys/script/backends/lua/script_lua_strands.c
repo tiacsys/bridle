@@ -100,12 +100,41 @@ static void drop(lua_State *L, struct strand *s)
 	lua_pushboolean(L, 0);
 	set_anchor(L, s);
 	s->co = NULL;
+	script_status_clear(ARRAY_INDEX(strands, s));
 
 	ARRAY_FOR_EACH_PTR(strands, child) {
 		if (child->co != NULL && child->parent == s) {
 			drop(L, child);
 		}
 	}
+}
+
+/* What a strand waits for, for the status */
+static const char *wait_name(const struct strand *s)
+{
+	static const char *const names[] = {
+		[WAIT_START] = "start",
+		[WAIT_TIME] = "sleep",
+		[WAIT_CONDITION] = "wait_until",
+		[WAIT_CHILDREN] = "parallel",
+		[WAIT_JOIN] = "join",
+	};
+
+	return names[s->wait];
+}
+
+/* The line with the start of a function, or 0 for a C function */
+static int get_first_line(lua_State *L, int index)
+{
+	lua_Debug ar = {0};
+
+	if (IS_ENABLED(CONFIG_SCRIPT_STATUS)) {
+		lua_pushvalue(L, index);
+		lua_getinfo(L, ">S", &ar);
+	}
+
+	/* The lines outside of all functions belong to a function that starts at line 0. */
+	return ar.linedefined == 0 ? 1 : MAX(ar.linedefined, 0);
 }
 
 /*
@@ -146,6 +175,7 @@ static void start(lua_State *L, int first, struct strand *parent)
 		script_lua_set_hook(s->co);
 		lua_pushvalue(L, i + count);
 		set_anchor(L, s);
+		script_status_set(ARRAY_INDEX(strands, s), get_first_line(L, i), wait_name(s));
 	}
 	lua_pop(L, count);
 }
@@ -251,9 +281,11 @@ static int check_condition(lua_State *L, int status, lua_KContext context)
 		}
 	}
 	if (is_true) {
+		script_lua_calculates(0);
 		return 0;
 	}
 	if (expired) {
+		script_lua_calculates(0);
 		return luaL_error(L, "timeout after %s s", luaL_tolstring(L, 2, NULL));
 	}
 
@@ -456,6 +488,11 @@ static int resume(lua_State *L, struct strand *s)
 	int values = s->values;
 	int rc;
 
+	/* During the check of a condition, the function still waits. */
+	if (s->wait != WAIT_CONDITION) {
+		script_status_set(ARRAY_INDEX(strands, s), 0, NULL);
+	}
+
 	s->values = 0;
 	s->same_wait = false;
 	s->wait = WAIT_UNKNOWN;
@@ -466,6 +503,9 @@ static int resume(lua_State *L, struct strand *s)
 	if (rc == LUA_YIELD && s->wait == WAIT_UNKNOWN) {
 		s->error = "coroutine.yield() outside a coroutine";
 		return LUA_ERRRUN;
+	}
+	if (IS_ENABLED(CONFIG_SCRIPT_STATUS) && rc == LUA_YIELD) {
+		script_status_set(ARRAY_INDEX(strands, s), script_lua_line(s->co), wait_name(s));
 	}
 
 	return rc;
@@ -568,6 +608,13 @@ int script_lua_run(lua_State *L, struct script_lua_error *error)
 	}
 
 	return SCRIPT_LUA_INTERRUPTED;
+}
+
+void script_lua_calculates(int line)
+{
+	if (current != NULL) {
+		script_status_set(ARRAY_INDEX(strands, current), line, NULL);
+	}
 }
 
 bool script_lua_is_strand(const lua_State *co)

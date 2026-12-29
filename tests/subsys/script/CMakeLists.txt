@@ -14,6 +14,7 @@ target_sources(app PRIVATE
   src/strands.c
   src/wait.c
 )
+target_sources_ifdef(CONFIG_SCRIPT_STATUS app PRIVATE src/status.c)
 target_sources_ifdef(CONFIG_SHELL app PRIVATE src/shell.c)
 
 bridle_script(
@@ -61,6 +62,7 @@ bridle_script(
   src/heat.lua
   src/same-name.lua
   src/same_name.lua
+  src/waiting.lua
 )
 
 if(CONFIG_LUA_LIB_COROUTINE)

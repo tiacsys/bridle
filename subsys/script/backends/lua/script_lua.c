@@ -84,6 +84,24 @@ bool lua_interrupted(void)
 	return step != NULL && check_interrupt(1);
 }
 
+/* Keep the line for the status, but not at each call of the hook. */
+static void look_at_line(lua_State *L, lua_Debug *ar)
+{
+#ifdef CONFIG_SCRIPT_STATUS
+	static uint32_t instructions;
+
+	instructions += CONFIG_SCRIPT_LUA_HOOK_INTERVAL;
+	if (instructions >= CONFIG_SCRIPT_STATUS_INTERVAL) {
+		instructions = 0;
+		lua_getinfo(L, "l", ar);
+		script_lua_calculates(ar->currentline);
+	}
+#else
+	ARG_UNUSED(L);
+	ARG_UNUSED(ar);
+#endif
+}
+
 /*
  * End the current step. The script must not be able to prevent this:
  *
@@ -96,22 +114,37 @@ bool lua_interrupted(void)
  */
 static void hook(lua_State *L, struct lua_Debug *ar)
 {
-	ARG_UNUSED(ar);
-
 	if (check_interrupt(100)) {
 		lua_sethook(L, hook, LUA_MASKCOUNT, 1);
 		lua_raise_memory_error(L);
 	} else if (lua_gethookcount(L) != CONFIG_SCRIPT_LUA_HOOK_INTERVAL) {
 		/* teardown() uses a coroutine that ran at the end of main(). */
 		lua_sethook(L, hook, LUA_MASKCOUNT, CONFIG_SCRIPT_LUA_HOOK_INTERVAL);
+	} else {
+		look_at_line(L, ar);
 	}
+}
+
+/* Some functions on the stack have no line, because they are C functions. */
+int script_lua_line(lua_State *co)
+{
+	lua_Debug ar;
+
+	for (int level = 0; lua_getstack(co, level, &ar) != 0; level++) {
+		lua_getinfo(co, "l", &ar);
+		if (ar.currentline > 0) {
+			return ar.currentline;
+		}
+	}
+
+	return 0;
 }
 
 /* Without a text, the error is on the stack of L. This function needs no Lua memory. */
 static void report_error(const struct script *script, lua_State *L, const char *text)
 {
 	size_t length = strlen(script->name);
-	lua_Debug ar;
+	int line;
 
 	if (text == NULL && lua_type(L, -1) == LUA_TSTRING) {
 		text = lua_tostring(L, -1);
@@ -127,14 +160,12 @@ static void report_error(const struct script *script, lua_State *L, const char *
 	}
 
 	/* Some errors come without a line, for example a lack of memory. */
-	for (int level = 0; lua_getstack(L, level, &ar) != 0; level++) {
-		lua_getinfo(L, "l", &ar);
-		if (ar.currentline > 0) {
-			script_fail("%s:%d: %s", script->name, ar.currentline, text);
-			return;
-		}
+	line = script_lua_line(L);
+	if (line > 0) {
+		script_fail("%s:%d: %s", script->name, line, text);
+	} else {
+		script_fail("%s: %s", script->name, text);
 	}
-	script_fail("%s: %s", script->name, text);
 }
 
 void script_lua_set_hook(lua_State *co)
@@ -251,10 +282,12 @@ static int run_script(lua_State *L)
 	}
 	if (has_setup) {
 		lua_insert(L, -2);
+		script_status_phase(SCRIPT_PHASE_SETUP);
 		if (!run_step(L, script)) {
 			return 0;
 		}
 	}
+	script_status_phase(SCRIPT_PHASE_MAIN);
 	run_step(L, script);
 
 	return 0;
