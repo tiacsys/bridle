@@ -96,4 +96,6 @@ module = TELEMETRY
 module-str = telemetry
 source "subsys/logging/Kconfig.template.log_config"
 
+rsource "websocket/Kconfig"
+
 endif # TELEMETRY

@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig TELEMETRY_WEBSOCKET
+	bool "Telemetry over a WebSocket"
+	depends on NETWORKING
+	select HTTP_SERVER
+	select HTTP_SERVER_WEBSOCKET
+	help
+	  Send the messages of the telemetry to one reader, for example to a
+	  browser. The path of the WebSocket is "/telemetry". There is no login
+	  and no encryption: everybody who reaches the port can read the data.
+
+if TELEMETRY_WEBSOCKET
+
+config TELEMETRY_WEBSOCKET_HOST
+	string "IP address of the server"
+	default "127.0.0.1" if NET_NATIVE_OFFLOADED_SOCKETS
+	default ""
+	help
+	  The server accepts connections only at this IP address of the
+	  device. A name such as "localhost" is an error, and the service does
+	  not start. An empty string means all addresses. The default for the
+	  sockets of the PC lets only programs on the same PC connect. This
+	  includes each page that is open in a browser there.
+
+config TELEMETRY_WEBSOCKET_PORT
+	int "Port of the server"
+	default 8080
+	range 1 65535
+
+config TELEMETRY_WEBSOCKET_SEND_TIMEOUT_MS
+	int "Time limit to send a message in milliseconds"
+	default 5000
+	range 100 60000
+	help
+	  If the reader does not accept a message in this time, the device
+	  closes the connection. The next reader can then connect.
+
+config TELEMETRY_WEBSOCKET_ALIVE_MS
+	int "Time between two checks of the reader in milliseconds"
+	default 5000
+	range 100 60000
+	help
+	  The device sends a ping to the reader after each of these times. If
+	  the reader sends nothing for three of these times, the device closes
+	  the connection. Keep this below 20000: after a network failure, the
+	  page of the telemetry waits only 60 s until the device does this.
+
+config TELEMETRY_WEBSOCKET_STACK_SIZE
+	int "Stack size of the thread"
+	default 4096 if 64BIT || NO_OPTIMIZATIONS
+	default 2048
+
+config TELEMETRY_WEBSOCKET_THREAD_PRIORITY
+	int "Priority of the thread"
+	default 13
+	range 0 NUM_PREEMPT_PRIORITIES
+	help
+	  Preemptive priority of the thread that sends the messages. With the
+	  default, it can interrupt a script (priority 14). Thus the live view
+	  continues while a script calculates. While a reader is connected,
+	  each message takes some time from the threads with a lower priority.
+
+# A second reader needs a WebSocket until it knows that the device is busy.
+configdefault WEBSOCKET_MAX_CONTEXTS
+	default 2
+
+# A browser opens more connections than it uses.
+configdefault HTTP_SERVER_MAX_CLIENTS
+	default 8 if NET_NATIVE_OFFLOADED_SOCKETS
+	default 4
+
+endif # TELEMETRY_WEBSOCKET

@@ -7,3 +7,5 @@ zephyr_library_sources(telemetry.c telemetry_message.c)
 zephyr_linker_sources(SECTIONS telemetry.ld)
 zephyr_iterable_section(NAME telemetry_group KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME telemetry_state KVMA RAM_REGION GROUP RODATA_REGION)
+
+add_subdirectory_ifdef(CONFIG_TELEMETRY_WEBSOCKET websocket)

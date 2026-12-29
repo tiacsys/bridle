@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - telemetry
+    - net
+  min_flash: 256
+  min_ram: 256
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+tests:
+  bridle.subsys.telemetry.websocket: {}
+  bridle.subsys.telemetry.websocket.host:
+    platform_allow: native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+    extra_configs:
+      - CONFIG_TELEMETRY_WEBSOCKET_HOST="localhost"
