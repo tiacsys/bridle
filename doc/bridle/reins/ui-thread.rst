@@ -12,7 +12,7 @@ One thread for everything
 LVGL is not made for several threads: while one of them draws, no other one may change a widget.
 Your app does not need a lock for this, which would be easy to forget.
 There is a simple rule instead: only the UI thread uses LVGL.
-The function ``lvgl_lock()`` of Zephyr does not replace this rule, because Reins changes pages without this lock.
+If other code in your product cannot follow this rule, see :ref:`reins_lvgl_lock`.
 
 It is the work queue of Zephyr's LVGL integration.
 All of this runs there, one after the other:
@@ -64,6 +64,35 @@ Submit a work item to the queue of LVGL:
 
    The page can be closed by the time the work item runs.
    Do not keep pointers to widgets or to the page state outside the page.
+
+.. _reins_lvgl_lock:
+
+The lock of LVGL
+================
+
+Sometimes other code has to use LVGL on a thread of its own, for example a library that you cannot change.
+Then it must hold the lock of LVGL:
+
+.. code-block:: c
+
+   lvgl_lock();
+   /* Here this thread can use LVGL. */
+   lvgl_unlock();
+
+LVGL and Reins take the same lock for all their work on the UI thread: drawing, callbacks, page changes, actions and the status bar.
+Callbacks of pages and widgets already run with the lock, so they do not have to take it.
+Only a :term:`startup handler` runs without it.
+
+The lock has a price, therefore the UI thread is still the better place:
+
+* While another thread holds the lock, the display stops.
+  Hold it only for a short time.
+* The other thread does not know which page is open.
+  A page change deletes the widgets of the old page.
+* A thread that holds the lock must not wait for the UI thread, or for a thread that needs the lock.
+  Otherwise all of them wait forever.
+  For example, do not run a :ref:`shell command of Reins <reins_shell_commands>` and do not wait for the work queue of LVGL.
+  :c:func:`reins_open` and the other navigation functions do not wait, so they are safe.
 
 Showing new values on an open page
 **********************************
