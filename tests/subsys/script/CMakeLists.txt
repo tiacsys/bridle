@@ -6,19 +6,25 @@ find_package(Bridle REQUIRED HINTS $ENV{BRIDLE_BASE})
 project(script_engine)
 
 target_sources(app PRIVATE
+  src/event_lua.c
   src/heater_lua.c
   src/lifecycle.c
   src/limits.c
   src/main.c
+  src/strands.c
+  src/wait.c
 )
 target_sources_ifdef(CONFIG_SHELL app PRIVATE src/shell.c)
 
 bridle_script(
   src/endless/endless_add.lua
+  src/endless/endless_cancel.lua
   src/endless/endless_close.lua
   src/endless/endless_collect.lua
   src/endless/endless_compare.lua
   src/endless/endless_concat.lua
+  src/endless/endless_condition.lua
+  src/endless/endless_conditions.lua
   src/endless/endless_equal.lua
   src/endless/endless_find.lua
   src/endless/endless_find_text.lua
@@ -27,6 +33,7 @@ bridle_script(
   src/endless/endless_format.lua
   src/endless/endless_gsub.lua
   src/endless/endless_handler.lua
+  src/endless/endless_join.lua
   src/endless/endless_loop.lua
   src/endless/endless_max.lua
   src/endless/endless_memory.lua
@@ -35,13 +42,19 @@ bridle_script(
   src/endless/endless_nested.lua
   src/endless/endless_next.lua
   src/endless/endless_packsize.lua
+  src/endless/endless_parallel.lua
   src/endless/endless_pattern.lua
   src/endless/endless_pcall.lua
   src/endless/endless_set.lua
   src/endless/endless_set_fail.lua
+  src/endless/endless_sleep.lua
   src/endless/endless_sort.lua
+  src/endless/endless_spawn.lua
+  src/endless/endless_strand_close.lua
+  src/endless/endless_strand_memory.lua
   src/endless/endless_tonumber.lua
   src/endless/endless_tostring.lua
+  src/endless/endless_true.lua
   src/endless/endless_weak.lua
   src/endless/endless_xpcall.lua
   src/endless/endless_zeros.lua
@@ -54,6 +67,7 @@ if(CONFIG_LUA_LIB_COROUTINE)
   bridle_script(
     src/endless/endless_co_close.lua
     src/endless/endless_co_self.lua
+    src/endless/endless_co_strand.lua
     src/endless/endless_co_wrap.lua
     src/endless/endless_co_yield.lua
     src/endless/endless_dead.lua

@@ -6,7 +6,7 @@ function teardown()
     print("teardown")
 end
 
-local text = (" "):rep(8000) .. "1"
+local text = (" "):rep(6000) .. "1"
 print("ready")
 while true do
     local x = text + 1, text + 1, text + 1, text + 1, text + 1, text + 1

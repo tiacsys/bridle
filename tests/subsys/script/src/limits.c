@@ -42,7 +42,7 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 		zassert_true(duration < MAX_DURATION_MS, "%s: %d ms", script->name, duration);
 		count++;
 	}
-	zassert_equal(count, 31 + (IS_ENABLED(CONFIG_LUA_LIB_COROUTINE) ? 7 : 0) +
+	zassert_equal(count, 41 + (IS_ENABLED(CONFIG_LUA_LIB_COROUTINE) ? 8 : 0) +
 				     IS_ENABLED(CONFIG_LUA_LIB_UTF8));
 }
 
@@ -98,8 +98,8 @@ ZTEST(script, test_resume_with_full_heap)
 	       "for i = 1, 20 do pcall(coroutine.resume, co) end\n"
 	       "t = nil print(coroutine.resume(co))",
 	       SCRIPT_DONE, "false\tcannot resume dead coroutine\n", "");
-	expect("print(coroutine.resume(coroutine.running()))", SCRIPT_DONE,
-	       "false\tcannot resume non-suspended coroutine\n", "");
+	expect("coroutine.wrap(function() print(coroutine.resume(coroutine.running())) end)()",
+	       SCRIPT_DONE, "false\tcannot resume non-suspended coroutine\n", "");
 	expect("local co = coroutine.wrap(function(a) return a + coroutine.yield(1) end)\n"
 	       "print(co(2), co(3)) co()",
 	       SCRIPT_FAILED, "1\t5\n", "test:2: cannot resume dead coroutine");

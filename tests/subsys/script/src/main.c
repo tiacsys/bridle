@@ -55,7 +55,7 @@ void expect(const char *text, enum script_result result, const char *lines, cons
 	wait_for_end();
 	zassert_equal(report.result, result, "%s: %s (%s)", text, script_result_name(report.result),
 		      message);
-	zassert_str_equal(output, lines, "%s", text);
+	zassert_str_equal(output, lines, "%s: %s", text, output);
 	zassert_equal(strncmp(message, error, strlen(error)), 0, "%s: %s", text, message);
 	zassert_equal(message[0] == '\0', error[0] == '\0', "%s: %s", text, message);
 }
