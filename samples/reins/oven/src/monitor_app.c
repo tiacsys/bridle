@@ -181,7 +181,7 @@ static int monitor_open(struct reins_page_context *ctx)
 	}
 
 	lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
-	lv_obj_set_style_pad_row(content, 4, 0);
+	lv_obj_set_style_pad_row(content, reins_lvgl_spacing(REINS_LVGL_SPACING_SMALL), 0);
 	lv_obj_set_style_text_font(page->temperature, reins_lvgl_font(REINS_LVGL_FONT_LARGE), 0);
 	lv_obj_set_style_text_color(page->temperature, reins_lvgl_color(REINS_LVGL_COLOR_TEXT), 0);
 	lv_obj_set_style_text_font(page->state, reins_lvgl_font(REINS_LVGL_FONT_NORMAL), 0);

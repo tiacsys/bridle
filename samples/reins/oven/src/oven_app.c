@@ -191,7 +191,7 @@ static lv_obj_t *add_settings(lv_obj_t *parent)
 		lv_obj_remove_style_all(row);
 		lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
 		lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-		lv_obj_set_style_pad_column(row, 16, 0);
+		lv_obj_set_style_pad_column(row, reins_lvgl_spacing(REINS_LVGL_SPACING_LARGE), 0);
 	}
 
 	return row;
@@ -207,6 +207,10 @@ static lv_obj_t *add_mark(lv_obj_t *bar)
 		lv_obj_set_size(mark, MARK_WIDTH, LV_PCT(100));
 		lv_obj_set_style_bg_color(mark, reins_lvgl_color(REINS_LVGL_COLOR_TEXT), 0);
 		lv_obj_set_style_bg_opa(mark, LV_OPA_COVER, 0);
+		/* The mark has too little contrast to the filled part, so it has a dark edge. */
+		lv_obj_set_style_outline_color(mark, reins_lvgl_color(REINS_LVGL_COLOR_BACKGROUND),
+					       0);
+		lv_obj_set_style_outline_width(mark, 1, 0);
 		/* The right side of the mark is the target, so it is still visible at the end. */
 		lv_obj_set_style_translate_x(mark, -MARK_WIDTH, 0);
 	}
