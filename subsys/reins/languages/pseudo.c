@@ -4,8 +4,8 @@
  */
 
 /*
- * An artificial language. REINS_TEXT_DEFINE() makes its translations. The Unicode CLDR has no code
- * for it, but some systems use "qps-ploc", from the range for private use.
+ * An artificial language. REINS_TEXT_DEFINE() makes its translations. Some systems use the code
+ * "qps-ploc" for such a language, from the range for private use.
  */
 
 #include <bridle/reins/language.h>
