@@ -592,11 +592,11 @@ static void work_handler(struct k_work *item)
 
 static int reins_init(void)
 {
-	int ret = reins_registry_check();
+	int ret;
 
-	if (ret != 0) {
+	if (reins_registry_check() > 0) {
 		LOG_ERR("Reins stays off, because its configuration has errors");
-		return ret;
+		return -EINVAL;
 	}
 
 	ret = reins_backend.init();

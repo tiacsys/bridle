@@ -6,7 +6,7 @@ Reins Testing
 These test suites check :ref:`reins`:
 
 * ``registry``: listing and finding apps and pages, including an app from a separate Zephyr module in the folder ``external_app``.
-* ``startup``: check of the configuration and startup handlers, with one image for each possible error.
+* ``startup``: check of the configuration and startup handlers, with all possible errors in one image.
 * ``navigation``: page changes in all variants, including pages that fail to open and requests from several threads.
 * ``core_parts``: back stack and page pool on their own.
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.

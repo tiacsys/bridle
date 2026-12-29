@@ -18,13 +18,11 @@
 /**
  * @brief Check the configuration of the image
  *
- * Logs every error, not only the first one.
+ * Logs every error, not only the first one: a missing home page or default page, an app or
+ * page without a title, a page without an open callback, a page that watches a channel without
+ * an update callback, and two actions with the same code.
  *
- * @retval 0       No errors
- * @retval -ENOENT The home page or the default page of an app is missing
- * @retval -EINVAL A page has no open callback, or watches a channel without an update
- *                 callback
- * @retval -EEXIST Two actions have the same code
+ * @return Number of errors
  */
 int reins_registry_check(void);
 
