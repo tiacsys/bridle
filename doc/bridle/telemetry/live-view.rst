@@ -82,7 +82,7 @@ The service starts the HTTP server of Zephyr at the port
 :kconfig:option:`CONFIG_TELEMETRY_WEBSOCKET_PORT`. The path of the WebSocket is
 ``/telemetry``.
 
-The page needs approximately 54 KB of flash. If your device has less, disable
+The page needs approximately 59 KB of flash. If your device has less, disable
 :kconfig:option:`CONFIG_TELEMETRY_WEBSOCKET_PAGE`. Then open the page as a file on
 the PC:
 
@@ -162,6 +162,56 @@ the recording. If you connect again, a new recording starts.
    longer than before when the page connects again, an opened file shows both
    starts as one.
 
+.. _telemetry_compare:
+
+Compare two runs
+****************
+
+The page can draw a second run over the first one, and show how the times of the
+events differ.
+
+#. Open the first recording, or connect to a device.
+#. Click :guilabel:`Open second recording`. The page compares the newest complete runs
+   of the same script in both recordings.
+#. Choose other runs under :guilabel:`Run` and :guilabel:`Compare with`. Both can be
+   from the same recording.
+
+The first run is A, the second one is B. The curves of B are dashed, and its events
+are dotted lines. The labels above the plots are the events of A. Channels that
+only one run has are listed above the plots.
+
+.. figure:: images/compare.png
+   :alt: Two runs in the same plots, and a table with the times of their events
+
+   Two runs of the same script
+
+Both runs have the time 0 at the start of the script. Under :guilabel:`Align at` you
+can choose any event that both runs have, if it is certain.
+
+The table shows each event with its time in both runs, and the difference. A
+positive difference means that the event was later in B. An event without a time is
+missing in this run. :guilabel:`Save table as CSV` saves all rows with six digits
+after the decimal point.
+
+An event is the same in both runs if its source and its text are equal. If a text
+appears more than once, the first one belongs to the first one, the second one to
+the second one, and so on. The page compares numbers with all digits, but the labels
+above the plots are rounded. Therefore:
+
+* Use the same text for the same step in each run: ``print("fill")``.
+* Do not put a measured value into this text. ``print("fill at 64.8")`` is another
+  event in each run.
+
+If events can be missing in a run, a note above the table says when and why: events
+were lost, there was no connection, or the page connected after the start. From this
+time on, nobody knows which events belong together. The table then shows ``?`` and
+no difference, and such an event cannot align the runs. Only the start and the end of
+a script are always certain, because each run has one of them.
+
+If you compare all data instead of a run of a script, each event has a ``?``: the
+page does not know what happened before the connection. The time 0 is then the
+connection.
+
 Export to a spreadsheet
 ***********************
 
@@ -193,11 +243,13 @@ that the page shows:
 
    $ python3 bridle/scripts/telemetry/check_page.py
 
-A second script does the same for recordings and the CSV file:
+Two more scripts do the same for recordings and the CSV file, and for the
+comparison:
 
 .. code-block:: console
 
    $ python3 bridle/scripts/telemetry/check_recording.py
+   $ python3 bridle/scripts/telemetry/check_compare.py
 
 With the address of a device, the first script watches the live view for some time. It
 fails if data is lost, or if the delay increases:
@@ -206,5 +258,5 @@ fails if data is lost, or if the delay increases:
 
    $ python3 bridle/scripts/telemetry/check_page.py --device localhost:8080 --time 600
 
-The figure on this page comes from the same script, with the option
+The figures on this page come from the first and the last script, with the option
 ``--screenshot``.

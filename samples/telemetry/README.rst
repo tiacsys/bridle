@@ -90,6 +90,10 @@ Building and Running
   :ref:`script_howto_telemetry`. The sample then needs approximately 143 KB of flash and
   69 KB of RAM on |zephyr:board:mps2|.
 
+* With a script and the live view: add ``-DEXTRA_CONF_FILE="websocket.conf;script.conf"``
+  to the build for |zephyr:board:native_sim|. In the browser, you can then
+  :ref:`compare two runs of the script <telemetry_compare>`.
+
 Sample Output
 =============
 
