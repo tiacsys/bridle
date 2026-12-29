@@ -44,14 +44,45 @@ The parts of the product
 * :bridle_file:`samples/reins/oven/src/alarm.c` is the bridge from this service to Reins.
   It listens to the channel and opens the system dialog.
   It is not a part of the service, which has to work without a display, and not a part of a page, because a page only exists while it is visible.
-* :bridle_file:`samples/reins/oven/src/pages/main.c` and :bridle_file:`samples/reins/oven/src/pages/monitor.c` only present the data.
-  The pages :term:`watch` the channels of the services, and do not know about each other.
-  The baking time is in the :term:`app state`, so it survives a page change.
-  Pointers to widgets and the points of the curve are in the :term:`page state`.
+* The apps ``oven`` and ``monitor`` only present the data, see below.
+  Their pages :term:`watch` the channels of the services, and the two apps do not know about each other.
 
 There is no ``main()``, because all parts start by themselves.
 
-Monitor has its decisions in a presenter, which does not know LVGL, see :ref:`reins_app_structure`.
+The files of the apps
+=====================
+
+The app ``oven`` has two pages, and each page has a file of its own:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - File in :bridle_file:`samples/reins/oven/src`
+     - Content
+   * - ``oven_app.c`` and ``oven_app.h``
+     - The :term:`app state` with its start value and its limits, and the texts that several files need.
+       The state survives a page change.
+   * - ``pages/main.c``
+     - The page ``oven/main``, which draws and decides in one file.
+   * - ``pages/timer.c``
+     - The widgets of the page ``oven/timer``.
+   * - ``pages/timer_presenter.c``
+     - The decisions of this page, for example when it asks before it stops.
+   * - ``oven_widgets.c``
+     - The widgets that both pages use, and their places.
+   * - ``oven_de.c``
+     - The German texts of both apps.
+
+The pages read the app state directly, but only change it with the functions of ``oven_app.h``.
+So the limits of the baking time are in one place.
+
+The app ``monitor`` has a single page, with its widgets in ``pages/monitor.c`` and its decisions in ``pages/monitor_presenter.c``.
+The points of the curve are in the :term:`page state`, so the curve starts again each time the page opens.
+
+``oven_app.c`` and the presenters do not know LVGL.
+The test suite :bridle_file:`tests/subsys/reins/oven_logic` builds them without it.
+When a presenter is worth the effort is in :ref:`reins_app_structure`.
 
 Requirements
 ************

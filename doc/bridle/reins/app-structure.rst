@@ -34,6 +34,9 @@ Reins calls ``update`` of the page on the :term:`UI thread`, see :ref:`reins_dat
 One file
    ``update`` compares the new status with the old one, and changes the widgets.
 
+   Monitor does not exist in this version any more.
+   The main page of the oven has the same structure: :bridle_file:`samples/reins/oven/src/pages/main.c`
+
 Model, view and presenter (MVP)
    ``update`` passes the status to the presenter.
    The presenter decides what to show, and calls functions of the view, for example to show a text or to extend the curve.
