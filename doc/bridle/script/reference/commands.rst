@@ -59,6 +59,7 @@ Status
      line 21: waits in parallel
      line 7: waits in sleep
      line 16: waits in wait_until
+   garbage collection: 1 complete, longest pause 362 us
    memory: 16456 of 32768 bytes used, highest use 16456 bytes
 
 The first line shows the phase: ``load``, ``setup``, ``main``, ``teardown`` or
@@ -82,6 +83,9 @@ Then comes one line for each function that runs side by side:
      - The function runs. The line can be 1000 instructions old.
    * - ``C function``
      - The function has no line, because it is a function of a service.
+
+The line ``garbage collection`` shows the number of complete collections and the longest
+time that a collection delayed the script, see :ref:`script_howto_garbage_collection`.
 
 Report
 ******

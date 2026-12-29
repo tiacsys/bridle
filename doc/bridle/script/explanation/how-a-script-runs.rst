@@ -50,6 +50,8 @@ does not count. If a condition is true only for a short time, the engine can mis
 Each function that waits lets all others run once, also if there is nothing to wait
 for.
 
+.. _script_end_time:
+
 Why a script cannot prevent its end
 ***********************************
 
@@ -81,6 +83,11 @@ script ends. These are the worst cases that we found, on an emulated Cortex-M3 w
    * - 100 instructions that read a table, with a very long text as the key
      - 0.14 s
      - 0.46 s
+
+The first row is a complete collection of a full heap. It is possible in the modes
+automatic and while waiting. If the garbage collection is off, a similar script ended after
+0.01 s with 32 KB, and after 0.05 s with 128 KB. The engine needs this time to free all
+objects.
 
 The time of the garbage collector can grow with the square of the heap size. Choose a
 small heap if a script must end fast.
