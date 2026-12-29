@@ -7,6 +7,7 @@ zephyr_library_sources_ifdef(CONFIG_SCRIPT_PRINTK script_printk.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_REPL script_repl.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_SHELL script_shell.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_STATUS script_status.c)
+zephyr_library_sources_ifdef(CONFIG_SCRIPT_FS script_fs.c)
 
 zephyr_linker_sources(SECTIONS script.ld)
 zephyr_iterable_section(NAME script KVMA RAM_REGION GROUP RODATA_REGION)

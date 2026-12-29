@@ -126,6 +126,11 @@ static inline void script_trace_line(int line)
 }
 #endif
 
+#ifdef CONFIG_SCRIPT_FS
+/* Like script_fs_start(), but also writes the number of the run, see script_start_run() */
+int script_fs_start_run(const char *name, uint32_t *number);
+#endif
+
 #ifdef CONFIG_SCRIPT_REPL
 /* The script of a prompt without a script. It has no text. */
 extern const struct script script_repl_script;

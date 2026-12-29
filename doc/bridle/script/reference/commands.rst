@@ -13,8 +13,9 @@ the shell is enabled.
    * - Command
      - Effect
    * - ``script list``
-     - Show all scripts of the firmware, mark the running script, and show the
-       memory use.
+     - Show all scripts, mark the running script, and show the memory use. With
+       :kconfig:option:`CONFIG_SCRIPT_FS`, it also shows the source of each
+       script.
    * - ``script start <name>``
      - Start a script. Only one script runs at a time.
    * - ``script stop``
@@ -30,6 +31,16 @@ the shell is enabled.
    * - ``script repl``, ``script repl <name>``
      - Open a prompt for Lua, see :ref:`script_howto_prompt`. With a name, first load
        this script: its lines outside of functions run at once. Needs :kconfig:option:`CONFIG_SCRIPT_REPL`.
+
+With :kconfig:option:`CONFIG_SCRIPT_FS`, ``script list`` shows the sources:
+
+.. code-block:: console
+
+   blink (firmware, hidden by a file)
+   blink (file)
+
+``script start`` uses the file if there is one. The tab key completes only the
+names of the scripts of the firmware.
 
 The commands do not wait for the script. The output of the script and the report
 come later, in the shell that started the script. For scripts that the firmware starts,
