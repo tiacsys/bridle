@@ -26,7 +26,35 @@ static int open_in_handler = -1;
 static const char *visible_in_handler;
 static bool locked_in_handler;
 
+/* What the init callback of the app has seen */
+static struct {
+	int calls;
+	int handler_calls;
+	int start;
+	const char *visible;
+	bool locked;
+	const void *state;
+} in_init;
+static int start_in_open;
+
 REINS_TEXT_DEFINE(plain_title, "Plain");
+
+struct plain {
+	int start;
+};
+
+static void init_plain(void *state)
+{
+	struct plain *plain = state;
+
+	in_init.calls++;
+	in_init.handler_calls = good_calls + failing_calls;
+	in_init.start = plain->start;
+	in_init.visible = test_backend_visible();
+	in_init.locked = test_backend_is_locked();
+	in_init.state = state;
+	plain->start = 7;
+}
 
 static int open_page(struct reins_page_context *ctx)
 {
@@ -35,8 +63,17 @@ static int open_page(struct reins_page_context *ctx)
 	return 0;
 }
 
-REINS_APP_DEFINE(plain, &plain_title, "main", struct reins_no_state);
-REINS_PAGE_DEFINE(plain, main, &plain_title, struct reins_no_state, .open = open_page);
+static int open_main(struct reins_page_context *ctx)
+{
+	const struct plain *plain = ctx->app_state;
+
+	start_in_open = plain->start;
+
+	return 0;
+}
+
+REINS_APP_DEFINE(plain, &plain_title, "main", struct plain, .init = init_plain);
+REINS_PAGE_DEFINE(plain, main, &plain_title, struct reins_no_state, .open = open_main);
 REINS_PAGE_DEFINE(plain, setup, &plain_title, struct reins_no_state, .open = open_page);
 
 #if defined(CONFIG_TEST_BROKEN_ENTRIES)
@@ -44,7 +81,10 @@ struct level {
 	int value;
 };
 
-/* Each entry has a single mistake, and there is one for each kind. */
+/*
+ * Each entry has a single mistake, and there is one for each kind. Another one is in Kconfig: the
+ * app garage expects that the product brings the page garage/light, which nobody does.
+ */
 REINS_APP_DEFINE(no_default, &plain_title, "missing", struct reins_no_state);
 REINS_PAGE_DEFINE(no_default, main, &plain_title, struct reins_no_state, .open = open_page);
 
@@ -64,7 +104,7 @@ REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
 REINS_LANGUAGE_DEFINE(de, "Deutsch");
 REINS_TRANSLATION_DEFINE(de, plain_title, "Einfach %s");
 
-#define BROKEN_ENTRIES 7
+#define BROKEN_ENTRIES 8
 #else
 #define BROKEN_ENTRIES 0
 #endif
@@ -132,7 +172,8 @@ static int expected_errors(void)
  * Arrange:
  * - One image has an entry for each kind of mistake: a missing default page, an app and a page
  *   without a title, a page without an open callback, a page that watches a channel without an
- *   update callback, and two actions with the same code. Its home page and its default language
+ *   update callback, two actions with the same code, and a page that the product has to bring,
+ *   but does not. Its home page and its default language
  *   do not exist either.
  * - In another image, the only mistake is that no home page is set.
  *
@@ -190,6 +231,38 @@ ZTEST(reins_startup, test_handlers)
 	if (starts()) {
 		zassert_str_equal(visible_in_handler, "");
 		zassert_false(locked_in_handler);
+	}
+}
+
+/**
+ * @brief Verify that an app sets the start values of its state before any page opens.
+ *
+ * @details
+ * Arrange:
+ * - The app of the home page has an init callback, which changes the app state.
+ *
+ * Act:
+ * - Start Reins.
+ *
+ * Assert:
+ * - The callback runs once, but not at all if Reins does not start.
+ * - It gets the zeroed app state, and it holds the lock of the toolkit.
+ * - It runs after the startup handlers, and no page is visible yet.
+ * - The home page sees the new value when it opens.
+ *
+ * @ingroup bridle_reins_startup_tests
+ */
+ZTEST(reins_startup, test_app_init)
+{
+	zassert_equal(in_init.calls, starts() ? 1 : 0);
+
+	if (starts()) {
+		zassert_equal_ptr(in_init.state, reins_page_find("plain")->app->state);
+		zassert_equal(in_init.start, 0);
+		zassert_true(in_init.locked);
+		zassert_equal(in_init.handler_calls, 2);
+		zassert_str_equal(in_init.visible, "");
+		zassert_equal(start_in_open, 7);
 	}
 }
 

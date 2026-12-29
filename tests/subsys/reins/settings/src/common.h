@@ -23,6 +23,9 @@ extern struct messages messages;
 /* The language that the home page has seen when it opened */
 extern char language_in_open[REINS_LANGUAGE_CODE_MAX + 1];
 
+/* The language that the init callback of the app has seen */
+extern char language_in_init[REINS_LANGUAGE_CODE_MAX + 1];
+
 /* How often the home page was told about the language */
 extern int language_updates;
 

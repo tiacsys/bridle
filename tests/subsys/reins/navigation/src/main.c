@@ -8,6 +8,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/ztest.h>
+#include <zephyr/ztest_error_hook.h>
 
 #include <bridle/reins/backends/dummy.h>
 #include <bridle/reins/reins.h>
@@ -27,6 +28,9 @@
 struct yard_state {
 	int visits;
 };
+
+/* Usually in a header of the app */
+REINS_APP_DECLARE(yard, struct yard_state);
 
 struct page_state {
 	int touched;
@@ -1163,6 +1167,60 @@ ZTEST(reins_navigation, test_threads)
 	check_visible("yard/c");
 	home();
 	check_visible("yard/gate");
+}
+
+/**
+ * @brief Verify that a page gets the state of its app with the right type.
+ *
+ * @details
+ * Arrange:
+ * - The type of the app state is declared.
+ *
+ * Act:
+ * - Get the app state for a page of this app.
+ *
+ * Assert:
+ * - It is the state of the app, and a pointer to the declared type.
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_app_state)
+{
+	const struct reins_page *page = reins_page_find("yard/a");
+	const struct reins_page_context context = {.page = page, .app_state = page->app->state};
+	const struct reins_page_context *ctx = &context;
+
+	/* A void pointer would hide a wrong type. */
+	BUILD_ASSERT(__builtin_types_compatible_p(__typeof__(REINS_APP_STATE(yard, ctx)),
+						  struct yard_state *));
+	zassert_equal_ptr(REINS_APP_STATE(yard, ctx), page->app->state);
+}
+
+/**
+ * @brief Verify that a page cannot take the state of another app.
+ *
+ * @details
+ * Arrange:
+ * - The page belongs to the app shed.
+ *
+ * Act:
+ * - Ask for the state of the app yard.
+ *
+ * Assert:
+ * - An assertion fails, which ends the test. If not, the test itself reports the error.
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_app_state_of_another_app)
+{
+	const struct reins_page *page = reins_page_find("shed/tools");
+	const struct reins_page_context ctx = {.page = page, .app_state = page->app->state};
+	const struct yard_state *yard;
+
+	ztest_set_assert_valid(true);
+	yard = REINS_APP_STATE(yard, &ctx);
+	ztest_set_assert_valid(false);
+	zassert_unreachable("Got %p, the state of another app", yard);
 }
 
 ZTEST_SUITE(reins_navigation, NULL, NULL, before, NULL, NULL);

@@ -17,6 +17,7 @@
 
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/iterable_sections.h>
+#include <zephyr/sys/util.h>
 #include <zephyr/toolchain.h>
 #ifdef CONFIG_REINS_WATCH
 #include <zephyr/zbus/zbus.h>
@@ -142,6 +143,32 @@ struct reins_page {
 	 */
 	void (*close)(struct reins_page_context *ctx);
 };
+
+/** @cond INTERNAL_HIDDEN */
+
+static inline void *z_reins_app_state(const struct reins_app *app,
+				      const struct reins_page_context *ctx)
+{
+	ARG_UNUSED(app);
+
+	return ctx->app_state;
+}
+
+/** @endcond */
+
+/**
+ * @brief Get the app state with its type
+ *
+ * The app needs REINS_APP_DECLARE(). With @kconfig{CONFIG_ASSERT}, an assertion fails if
+ * the page belongs to another app.
+ *
+ * @param _app Name of the app, without quotes
+ * @param _ctx The open page, a pointer to struct reins_page_context
+ *
+ * @return Pointer to the app state
+ */
+#define REINS_APP_STATE(_app, _ctx)                                                                \
+	((_reins_app_state_type_##_app *)z_reins_app_state(&_reins_app_##_app, _ctx))
 
 /** Alignment of the page state in bytes */
 #define REINS_PAGE_STATE_ALIGN 8

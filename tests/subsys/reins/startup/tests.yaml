@@ -22,6 +22,8 @@ tests:
   bridle.reins.startup.all_errors:
     extra_configs:
       - CONFIG_REINS_HOME="cellar"
+      - CONFIG_GARAGE=y
+      - CONFIG_GARAGE_PAGE_LIGHT_CUSTOM=y
       - CONFIG_ZBUS=y
       - CONFIG_REINS_SETTINGS=y
       - CONFIG_REINS_LANGUAGE_DEFAULT="xx"
@@ -30,6 +32,8 @@ tests:
   bridle.reins.startup.all_errors.fixed_language:
     extra_configs:
       - CONFIG_REINS_HOME="cellar"
+      - CONFIG_GARAGE=y
+      - CONFIG_GARAGE_PAGE_LIGHT_CUSTOM=y
       - CONFIG_ZBUS=y
       - CONFIG_REINS_LANGUAGE_DEFAULT="de"
       - CONFIG_REINS_LANGUAGE_DE=n

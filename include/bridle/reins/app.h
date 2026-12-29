@@ -48,13 +48,44 @@ struct reins_app {
 	uint16_t order;
 	/** Do not show the app in the launcher */
 	bool hidden;
+
+	/**
+	 * @brief Set the start values of the app state, optional
+	 *
+	 * Reins calls this once on the UI thread, after the startup handlers and
+	 * before the first page opens. The settings of Reins, such as the language,
+	 * are already loaded. It must not block, and it does not run if Reins stays
+	 * off.
+	 *
+	 * The order of several apps is not defined, so do not use another app here.
+	 *
+	 * @param state App state, zeroed
+	 */
+	void (*init)(void *state);
 };
+
+/**
+ * @brief Declare an app and the type of its state
+ *
+ * Put this into a header of the app if its pages are in several files. A page
+ * then gets the state with REINS_APP_STATE().
+ *
+ * Include the header also in the file with REINS_APP_DEFINE(). Then another type
+ * there does not compile.
+ *
+ * @param _name       Name of the app, without quotes
+ * @param _state_type Type of the app state
+ */
+#define REINS_APP_DECLARE(_name, _state_type)                                                      \
+	extern const Z_DECL_ALIGN(struct reins_app) _reins_app_##_name;                            \
+	typedef _state_type _reins_app_state_type_##_name
 
 /**
  * @brief Define an app
  *
  * The app state is zeroed at boot and survives page changes. Reins never
- * resets it. Only access it on the UI thread.
+ * resets it. Set other start values in reins_app::init. Only access the state on
+ * the UI thread.
  *
  * The name is a global symbol, so two apps with the same name do not link.
  *
@@ -62,11 +93,12 @@ struct reins_app {
  * @param _title        Pointer to the title, see REINS_TEXT_DEFINE()
  * @param _default_page Name of the default page, as a string
  * @param _state_type   Type of the app state, or `struct reins_no_state`
- * @param ...           Optional members, such as `.order = CONFIG_BAKE_ORDER`
+ * @param ...           Optional members, such as `.order = CONFIG_BAKE_ORDER` or `.init`
  */
 #define REINS_APP_DEFINE(_name, _title, _default_page, _state_type, ...)                           \
+	/* Does not compile if REINS_APP_DECLARE() has another type */                             \
+	REINS_APP_DECLARE(_name, _state_type);                                                     \
 	static _state_type _reins_app_state_##_name;                                               \
-	extern const Z_DECL_ALIGN(struct reins_app) _reins_app_##_name;                            \
 	const STRUCT_SECTION_ITERABLE(reins_app,                                                   \
 				      _reins_app_##_name) = {.name = #_name,                       \
 							     .title = _title,                      \

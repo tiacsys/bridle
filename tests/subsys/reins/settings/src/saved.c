@@ -65,7 +65,7 @@ static const char *current(void)
 }
 
 /**
- * @brief The saved language applies before the first page opens
+ * @brief The saved language applies before the first page opens, and before the init of an app
  *
  * The storage holds "de" at boot. Reins loads its own settings only.
  *
@@ -74,6 +74,7 @@ static const char *current(void)
 ZTEST(reins_saved, test_loaded_at_start)
 {
 	zassert_str_equal(boot.language_in_open, "de");
+	zassert_str_equal(language_in_init, "de");
 	zassert_equal(boot.messages.count, 1);
 	zassert_str_equal(boot.messages.last, "de");
 	zassert_equal(boot.others_loaded, 0);
