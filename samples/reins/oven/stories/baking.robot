@@ -38,6 +38,22 @@ The Cook Stops Baking Only After A Question
     When the cook wants to stop baking and confirms it
     Then the oven does not bake any more
 
+A Cook Changes To German In The Middle Of Setting The Timer
+    Given the cook is on the timer page of the oven
+    And the cook sets the baking time on the timer page to 45 min
+    When the cook changes the language to German
+    Then the timer page speaks German and is still half set
+    When the cook starts to bake in German
+    Then the main page tells in German how long the oven bakes
+
+A Question Changes To German And The Cook Can Still Answer It
+    Given the cook has started to bake
+    And the cook wants to stop baking
+    When the cook changes the language to German
+    Then the question is in German
+    When the cook answers the question in German with yes
+    Then the oven does not bake any more
+
 *** Keywords ***
 The cook is on the ${page} page of the oven
     Open Page    oven/${page}
@@ -132,3 +148,40 @@ The oven still bakes
 
 The oven does not bake any more
     Element Should Show    id:baking-time    30 min
+
+The cook changes the language to German
+    Change Language    de
+
+The timer page speaks German and is still half set
+    Page Should Be    oven/timer
+    Screen Should Show    Zurück
+    Element Should Show    id:baking-time    45 min
+    Element Should Show    id:baking-time-control    45
+    ${screen} =    Get Screen
+    ${focused} =    Evaluate    [e.get('id') for e in $screen['elements'] if e.get('focused')]
+    Should Be Equal    ${focused}[0]    baking-time-control
+
+The cook starts to bake in German
+    Choose    id:start
+
+The main page tells in German how long the oven bakes
+    Page Should Be    oven/main
+    Element Should Show    id:status-title    Ofen
+    Element Should Show    id:target    Ziel 180 °C
+    Element Should Show    id:baking-time    Noch 45 min
+
+The cook wants to stop baking
+    Open Page    oven/timer
+    Choose    id:start
+    Dialog Should Be Open    confirm
+
+The question is in German
+    Dialog Should Be Open    confirm
+    Screen Should Show    Backen beenden?
+    Screen Should Show    Die restliche Zeit geht verloren.
+    Screen Should Show    Nein
+
+The cook answers the question in German with yes
+    Choose    Ja
+    No Dialog Should Be Open
+    Go Back To    oven/main

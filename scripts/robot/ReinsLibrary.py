@@ -47,6 +47,11 @@ class ReinsLibrary:
         """Go directly to a page, for example ``bake/time``."""
         self._command(f'open {page}')
 
+    @keyword
+    def change_language(self, code):
+        """Change the language of the device, for example to ``de``."""
+        self._command(f'language {code}')
+
     # Read
 
     @keyword
