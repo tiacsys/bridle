@@ -6,8 +6,8 @@
 "use strict";
 
 /*
- * The data of one run, built from the messages of the telemetry. This part does not know the
- * page, so a page can hold more than one run.
+ * The data between two starts of the device, built from the messages of the telemetry. This part
+ * does not know the page, so a page can hold more than one run.
  *
  * All times are microseconds since the start of the device, except `time` of a group: it is in
  * seconds, as the plots need it.
@@ -71,7 +71,23 @@ function itemEnd(bytes, pos) {
 	}
 }
 
-class VersionError extends Error {}
+/* The shortest text of a number. A float32 such as 0.1 is not 0.10000000149011612 then. */
+function shortText(value) {
+	if (Number.isInteger(value) || Math.fround(value) !== value) {
+		return String(value);
+	}
+	for (let digits = 1; digits < 9; digits++) {
+		const short = Number(value.toPrecision(digits));
+
+		if (Math.fround(short) === value) {
+			return String(short);
+		}
+	}
+	return String(Number(value.toPrecision(9)));
+}
+
+/* The page understands the hello message, but it cannot use it. */
+class HelloError extends Error {}
 
 function toTime(value) {
 	if (typeof value !== "number" && typeof value !== "bigint") {
@@ -86,6 +102,8 @@ class Run {
 		this.groups = [];
 		this.events = [];	/* { time, source, kind, value }, sorted by time */
 		this.states = new Map();	/* the newest event of each state */
+		this.initial = [];	/* the states at the start of the run */
+		this.withValue = new Set();	/* the events that had a value */
 		this.losses = [];	/* { first, last, group, count }, group null: events */
 		this.breaks = [];	/* { first, last }: no connection in this time */
 		this.messages = [];	/* all messages, unchanged */
@@ -135,9 +153,14 @@ class Run {
 		const now = toTime(hello.now);
 
 		if (hello.version !== TELEMETRY_VERSION) {
-			throw new VersionError(
+			throw new HelloError(
 				`The device sends version ${hello.version} of the telemetry. ` +
 				`This page can read version ${TELEMETRY_VERSION}.`);
+		}
+		for (const { name, channels } of hello.groups) {
+			if (channels.length === 0) {
+				throw new HelloError(`The group "${name}" has no channels.`);
+			}
 		}
 		if (this.start === null) {
 			this.start = now;
@@ -145,6 +168,11 @@ class Run {
 			this.layout = JSON.stringify(hello.groups);
 			this.groups = hello.groups.map((group) => ({
 				...group,
+				channels: group.channels.map((channel) => ({
+					...channel,
+					scale: Number(shortText(channel.scale)),
+					offset: Number(shortText(channel.offset)),
+				})),
 				time: [],
 				values: group.channels.map(() => []),
 				last: null,	/* time of the newest sample */
@@ -164,6 +192,9 @@ class Run {
 	addState(event) {
 		const before = this.breaks.at(-1)?.first;
 
+		if (before === undefined) {
+			this.initial.push(event);
+		}
 		/* A change while there was no connection belongs to the events. */
 		if (event.time > before && event.value !== null) {
 			this.insertEvent(event);
@@ -245,9 +276,15 @@ class Run {
 		if (this.states.has(key)) {
 			this.states.set(key, event);
 		}
-		/* A state without a value is only a reset. Any other event can have no value. */
-		if (value !== null || !this.states.has(key)) {
+		/*
+		 * A state without a value is only a reset, also if the hello did not contain the
+		 * state. Any other event can have no value.
+		 */
+		if (value !== null || !(this.states.has(key) || this.withValue.has(key))) {
 			this.insertEvent(event);
+		}
+		if (value !== null) {
+			this.withValue.add(key);
 		}
 		this.end = Math.max(this.end, event.time);
 	}
@@ -283,47 +320,5 @@ class Run {
 		if (row > 0 && group.values[0][row - 1] !== null && group.values[0][row] !== null) {
 			this.interrupt(group, row, seconds);
 		}
-	}
-
-	/*
-	 * Read a recording: all messages, one after the other. If a part of the file is damaged, use
-	 * the messages before it.
-	 */
-	static fromRecording(bytes) {
-		let run = new Run();
-		let restarted = false;
-
-		for (let pos = 0; pos < bytes.length;) {
-			try {
-				const end = itemEnd(bytes, pos);
-				const message = bytes.subarray(pos, end);
-				const [type, hello] = CBOR.decode(message);
-				const next = type === 0 && !run.continuedBy(hello) ? new Run() : run;
-
-				next.add(message);
-				restarted ||= next !== run;
-				run = next;
-				pos = end;
-			} catch (error) {
-				const isVersion = error instanceof VersionError;
-
-				if (run.start === null) {
-					throw isVersion ? error :
-					      new Error("The file does not start with a hello message.");
-				}
-				run.problems.add(
-					`${isVersion ? error.message : "The recording is damaged or not complete."}` +
-					` The page shows the data before byte ${pos}.`);
-				break;
-			}
-		}
-		if (run.start === null) {
-			throw new Error("The file does not start with a hello message.");
-		}
-		if (restarted) {
-			run.problems.add("The device started again during the recording. The page " +
-					 "shows the data after the last start.");
-		}
-		return run;
 	}
 }

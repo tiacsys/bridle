@@ -326,18 +326,6 @@ def check_late_states(page: Firefox, check: Checks):
     check('the same after a second hello', found == good, found)
 
 
-def check_restart(page: Firefox, check: Checks):
-    def part(now: int, value: int) -> bytes:
-        block = [1, 0, now, SECOND, 0, struct.pack('<h', value)]
-        return small_hello(now) + cbor(block) + cbor([2, now + SECOND, 'a', 'b', value])
-
-    load(page, part(100 * SECOND, 7) + part(5 * SECOND, 8))
-    found = page.evaluate('[view.run.groups[0].time, view.run.groups[0].values, view.run.breaks]')
-    check('the data after a restart of the device', found == [[5], [[8]], []], found)
-    text = page.evaluate("$('problem').textContent")
-    check('the page tells the restart', 'started again' in text, text)
-
-
 def check_version(page: Firefox, check: Checks):
     other = small_hello(9 * SECOND, version=2)
     text = base64.b64encode(other).decode()
@@ -475,7 +463,6 @@ def main():
             else:
                 check_recording(page, check)
                 check_late_states(page, check)
-                check_restart(page, check)
                 check_version(page, check)
                 check_labels(page, check)
                 check_lost_connection(page, check)

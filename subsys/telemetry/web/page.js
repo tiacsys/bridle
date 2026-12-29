@@ -16,6 +16,7 @@ const AXIS_WIDTH = 70;		/* the same for all plots, so that their times are in li
 const PLOT_HEIGHT = 170;
 const SERIES_COLORS = 8;
 const EVENTS_IN_LIST = 500;
+const RECORDING_LIMIT = 128e6;	/* bytes. In the memory, the data needs several times more. */
 const STRIP_ROW_HEIGHT = 17;
 const LABEL_MIN_WIDTH = 20;
 /* With a code from here on, the device tells a reason. */
@@ -31,17 +32,21 @@ const DRAWING_PART = 0.25;
 
 const $ = (id) => document.getElementById(id);
 
-/* What the page shows. `fixed` is a range in seconds, or null to follow the newest data. */
-const view = { run: null, panels: [], fixed: null, dirty: false, eventsShown: null, colors: {},
-	       drawAt: 0 };
+/*
+ * What the page shows: a section of a run of a recording. `fixed` is a range in seconds, or null
+ * to follow the newest data.
+ */
+const view = { recording: null, section: null, run: null, choices: null,
+	       panels: [], fixed: null, dirty: false, eventsShown: null, colors: {}, drawAt: 0,
+	       notice: "" };
 
 /*
  * The connection. `lost` says that it ended without a reason, and `busyUntil` how long the page
  * waits for the place after that. `offset` is the time of this PC minus the time of the device,
  * in us.
  */
-const link = { run: null, socket: null, wanted: false, retry: null, offset: null, helloAt: 0,
-	       heard: 0, live: false, lost: false, busyUntil: null };
+const link = { recording: null, limit: RECORDING_LIMIT, socket: null, wanted: false, retry: null,
+	       offset: null, helloAt: 0, heard: 0, live: false, lost: false, busyUntil: null };
 
 /* A CSS color with light-dark() is only usable in a canvas after the browser resolved it. */
 function readColors() {
@@ -91,7 +96,7 @@ function deviceNow() {
 	const run = view.run;
 
 	/* While the connection is good, the time goes on, also without data. */
-	if (link.live && link.offset !== null) {
+	if (link.live && run === link.recording.run) {
 		return Math.max(performance.now() * 1e3 - link.offset, run.end) / 1e6;
 	}
 	return run.end / 1e6;
@@ -103,6 +108,11 @@ function shownRange() {
 	}
 	if (!view.run) {
 		return [0, 1];
+	}
+	if (view.section.name !== null) {
+		const { first, last } = view.section;
+
+		return [first / 1e6, Math.max(last, first + 1e6) / 1e6];
 	}
 
 	const end = deviceNow();
@@ -127,7 +137,7 @@ function drawBand(u, first, last, fill, text) {
 		return;
 	}
 	u.ctx.fillStyle = fill;
-	u.ctx.fillRect(from, top, Math.max(to - from, 2), height);
+	u.ctx.fillRect(from, top, Math.max(to - from, 5 * devicePixelRatio), height);
 	if (to - from > u.ctx.measureText(text).width + 8) {
 		u.ctx.fillStyle = view.colors["ink-2"];
 		u.ctx.textAlign = "center";
@@ -145,8 +155,8 @@ function drawBehindCurves(u, number) {
 		drawBand(u, first, last, view.colors.away, "not connected");
 	}
 	for (const { first, last, group } of run.losses) {
-		if (group === number) {
-			drawBand(u, first, last, view.colors.lost, "lost");
+		if (group === number || group === null) {
+			drawBand(u, first, last, view.colors.lost, group === null ? "events lost" : "lost");
 		}
 	}
 	u.ctx.restore();
@@ -328,8 +338,9 @@ function showStrip() {
 }
 
 function showEvents() {
-	const { events, states } = view.run;
-	const newest = events[events.length - 1];
+	const { states } = view.run;
+	const events = eventsOf(view.section);
+	const newest = events.at(-1);
 
 	$("states").replaceChildren(...[...states.values()].flatMap(({ source, kind, value }) => {
 		const name = document.createElement("dt");
@@ -363,9 +374,17 @@ function showState(state, text) {
 	$("state").textContent = text;
 }
 
-function showProblem(text) {
+/* The last message for the user, and the problems of the data */
+function showProblems() {
+	const text = [view.notice, ...(view.run?.problems ?? [])].filter(Boolean).join("\n");
+
 	$("problem").textContent = text;
 	$("problem").hidden = !text;
+}
+
+function showProblem(text) {
+	view.notice = text;
+	showProblems();
 }
 
 function setFixed(range) {
@@ -375,10 +394,62 @@ function setFixed(range) {
 	view.dirty = true;
 }
 
-function showRun(run) {
+/* ---- the choice of a run ---- */
+
+/* The data of each start of the device, and then the runs of the scripts in it */
+function sectionsOf(recording) {
+	const { runs } = recording;
+
+	return runs.flatMap((run, i) => [wholeSection(run), ...scriptSections(run)].map((section) => {
+		const number = section.number === null ? "" : `${section.number}: `;
+		const text = section.name === null ? "All data" :
+			     `${number}${section.name}, at ${formatTime(section.zero / 1e6)}`;
+		const device = runs.length > 1 ? `, start ${i + 1} of the device` : "";
+		const isRunning = link.live && run === link.recording.run && section.last === run.end;
+		const status = statusOf(section, isRunning);
+
+		return { ...section, text: `${text}${device}${status ? ` (${status})` : ""}` };
+	}));
+}
+
+/* The same section with the data that came in the meantime */
+function findSection(sections, wanted) {
+	return sections.find(({ run, name, zero }) =>
+		run === wanted.run && zero === wanted.zero && (name === null) === (wanted.name === null));
+}
+
+function showChoices() {
+	const sections = sectionsOf(view.recording);
+	const texts = sections.map(({ text }) => text);
+
+	if (JSON.stringify(texts) !== view.choices) {
+		view.choices = JSON.stringify(texts);
+		$("run").replaceChildren(...texts.map((text, i) => new Option(text, i)));
+	}
+	$("run").value = sections.indexOf(findSection(sections, view.section));
+}
+
+function chooseRun(index) {
+	showProblem("");
+	showSection(sectionsOf(view.recording)[index]);
+}
+
+function showRecording(recording) {
+	view.recording = recording;
+	view.choices = null;
+	$("save").disabled = false;
+	showSection(wholeSection(recording.run));
+}
+
+function showSection(section) {
+	const { run } = section;
+
+	view.section = section;
 	view.run = run;
 	view.eventsShown = null;
 	setFixed(null);
+	/* A run of a script always fills the plots. */
+	$("window").disabled = section.name !== null;
 	$("empty").hidden = true;
 	$("device").textContent = run.device;
 	document.title = `${run.device} – Telemetry`;
@@ -405,11 +476,14 @@ function render() {
 
 	const started = performance.now();
 
+	view.section = findSection(sectionsOf(view.recording), view.section);
 	for (const { group, indexes, plot } of view.panels) {
 		plot.setData([group.time, ...indexes.map((i) => group.values[i])]);
 	}
 	showStrip();
 	showEvents();
+	showChoices();
+	$("size").textContent = `${(view.recording.size / 1e6).toFixed(1)} MB`;
 
 	const lost = run.losses.reduce((sum, { group, count }) => {
 		sum[group === null ? "events" : "samples"] += count;
@@ -418,9 +492,7 @@ function render() {
 
 	$("lost").hidden = run.losses.length === 0;
 	$("lost").textContent = `Lost: ${lost.samples} samples, ${lost.events} events`;
-	if (run.problems.size > 0) {
-		showProblem([...run.problems].join("\n"));
-	}
+	showProblems();
 
 	/* The plots draw after this function, but before the next one of these. */
 	queueMicrotask(() => {
@@ -444,28 +516,49 @@ function receive(bytes) {
 		const sameClock = Math.abs(offset - link.offset) < slack;
 
 		/* After a restart, the time of the device starts again: this is a new run. */
-		if (!link.run || !sameClock || !link.run.continuedBy(hello)) {
-			link.run = new Run();
-		}
-		link.run.add(bytes);
+		link.recording ??= new Recording();
+
+		const before = link.recording.run;
+
+		link.recording.add(bytes, !sameClock);
 		link.offset = offset;
 		link.helloAt = now;
 		link.live = true;
 		link.lost = false;
 		link.busyUntil = null;
-		if (view.run !== link.run) {
-			showRun(link.run);
+		if (view.recording !== link.recording || link.recording.run !== before) {
+			showRecording(link.recording);
 		}
 	} else {
-		link.run.add(bytes);
+		link.recording.add(bytes);
 	}
 	view.dirty = true;
+	if (link.recording.size > link.limit) {
+		disconnect();
+		showProblem("The recording is full, so the page closed the connection. Save the " +
+			    "recording. If you connect again, a new recording starts.");
+	}
+}
+
+/* The recording is only in the memory of the browser. */
+function isUnsaved() {
+	return link.recording !== null && link.recording.size > link.recording.savedSize;
+}
+
+function mayDiscard() {
+	return !isUnsaved() || confirm("The data of the device is not saved. Do you want to discard it?");
 }
 
 function connect() {
 	const address = $("address").value.trim();
 	let socket;
 
+	if (link.recording?.size > link.limit) {
+		if (!mayDiscard()) {
+			return;
+		}
+		link.recording = null;
+	}
 	clearTimeout(link.retry);
 	showProblem("");
 	link.wanted = true;
@@ -531,15 +624,54 @@ function disconnect() {
 /* ---- recordings ---- */
 
 function openRecording(bytes, name = "") {
+	/* A file that is not a recording changes nothing. */
+	const recording = Recording.fromFile(bytes, name);
+
+	if (!mayDiscard()) {
+		return;
+	}
 	disconnect();
 	showProblem("");
-
-	const run = Run.fromRecording(bytes);
-
-	link.run = null;
+	link.recording = null;
 	$("window").value = "0";
-	showRun(run);
+	showRecording(recording);
 	showState("off", `Recording ${name}`);
+}
+
+async function readFile({ target }, open) {
+	const [file] = target.files;
+
+	target.value = "";
+	if (!file) {
+		return;
+	}
+	showProblem("");
+	try {
+		open(new Uint8Array(await file.arrayBuffer()), file.name);
+	} catch (error) {
+		showProblem(`${file.name}: ${error.message}`);
+	}
+}
+
+/* A large file can need more memory than the browser has. */
+function save(extension, getParts) {
+	showProblem("");
+	try {
+		saveFile(getParts(), view.run.device, extension);
+		return true;
+	} catch (error) {
+		showProblem(`The page cannot save this file: ${error.message}`);
+		return false;
+	}
+}
+
+function saveRecording() {
+	const { recording } = view;
+	const { size } = recording;
+
+	if (save("cbor", () => recording.messages)) {
+		recording.savedSize = size;
+	}
 }
 
 $("connect").addEventListener("submit", (event) => {
@@ -552,18 +684,13 @@ $("connect").addEventListener("submit", (event) => {
 });
 $("live").addEventListener("click", () => setFixed(null));
 $("window").addEventListener("change", () => setFixed(null));
+$("run").addEventListener("change", ({ target }) => chooseRun(Number(target.value)));
+$("save").addEventListener("click", saveRecording);
 $("open").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", async ({ target }) => {
-	const [file] = target.files;
-
-	target.value = "";
-	if (!file) {
-		return;
-	}
-	try {
-		openRecording(new Uint8Array(await file.arrayBuffer()), file.name);
-	} catch (error) {
-		showProblem(`${file.name}: ${error.message}`);
+$("file").addEventListener("change", (event) => readFile(event, openRecording));
+window.addEventListener("beforeunload", (event) => {
+	if (isUnsaved()) {
+		event.preventDefault();
 	}
 });
 window.addEventListener("resize", () => {

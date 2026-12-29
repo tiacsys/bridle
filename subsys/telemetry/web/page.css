@@ -36,6 +36,8 @@ h2 { font-size: 13px; margin: 0 0 6px; color: var(--ink-2); }
 form { display: flex; gap: 8px; align-items: center; margin-left: auto; }
 label { color: var(--ink-2); }
 input, select, button { font: inherit; }
+#choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px 0; }
+#size { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 #state::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px;
 		 border-radius: 50%; background: var(--ink-2); }
