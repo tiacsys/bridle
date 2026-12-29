@@ -142,18 +142,25 @@ static void answer_handler(struct k_work *work)
 	reins_ui_unlock();
 }
 
-static int answer(struct job *job)
+/* Run the handler again and again until it has answered. It must do so at the last try. */
+static int repeat(struct job *job, k_work_handler_t handler)
 {
 	k_timepoint_t end = sys_timepoint_calc(K_MSEC(CONFIG_REINS_SHELL_TIMEOUT));
 
+	job->answered = false;
 	while (true) {
 		job->last_try = sys_timepoint_expired(end);
-		run_on_ui_thread(job, answer_handler);
+		run_on_ui_thread(job, handler);
 		if (job->answered) {
 			return job->ret;
 		}
 		k_sleep(POLL_INTERVAL);
 	}
+}
+
+static int answer(struct job *job)
+{
+	return repeat(job, answer_handler);
 }
 
 static int check_on(const struct shell *sh)
@@ -244,10 +251,22 @@ static int cmd_open(const struct shell *sh, size_t argc, char **argv)
 	return answer(&job);
 }
 
+/* Like the action of a key, it waits for the new page if the page is about to change. */
+static void try_to_trigger(struct job *job)
+{
+	if (reins_core_is_idle()) {
+		job->answered = true;
+		reins_core_trigger(job->action);
+	} else if (job->last_try) {
+		job->answered = true;
+		job->ret = fail(job->sh, -EBUSY, "The page change takes too long", job->name);
+	}
+}
+
 static void action_handler(struct k_work *work)
 {
 	reins_ui_lock();
-	reins_core_trigger(CONTAINER_OF(work, struct job, work)->action);
+	try_to_trigger(CONTAINER_OF(work, struct job, work));
 	reins_ui_unlock();
 }
 
@@ -263,10 +282,10 @@ static int cmd_action(const struct shell *sh, size_t argc, char **argv)
 
 	STRUCT_SECTION_FOREACH(reins_action, action) {
 		if (strcmp(action->name, argv[1]) == 0) {
-			struct job job = {.sh = sh, .action = action->code};
+			struct job job = {.sh = sh, .name = action->name, .action = action->code};
 
-			run_on_ui_thread(&job, action_handler);
-			return answer(&job);
+			ret = repeat(&job, action_handler);
+			return ret != 0 ? ret : answer(&job);
 		}
 	}
 

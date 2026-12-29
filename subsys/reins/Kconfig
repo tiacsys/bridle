@@ -3,6 +3,7 @@
 
 menuconfig REINS
 	bool "Reins, a small GUI environment"
+	select SMF
 	help
 	  Reins manages apps and their pages on devices with a small display.
 
@@ -54,6 +55,11 @@ config REINS_PAGE_POOL_CHECK
 	  at the next page change. This finds code that writes to the state of a
 	  page after it has closed. It is not needed with the address sanitizer
 	  (ASAN), which reports such a mistake at once.
+
+# For the backend: it can move from one page to another, see
+# reins_backend::transition_start.
+config REINS_PAGE_TRANSITIONS
+	bool
 
 config REINS_WATCH
 	bool "Pages and status bar items can watch zbus channels"
