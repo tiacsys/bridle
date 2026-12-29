@@ -16,18 +16,22 @@ The firmware contains these scripts:
 * :file:`wait.lua` waits for a pump, first with success and then with a timeout.
 * :file:`parallel.lua` controls the pump and the heater side by side.
 * :file:`background.lua` switches the heater on and off while the pump moves.
-* :file:`hang.lua` runs until you end it.
+* :file:`cycle.lua` controls the pump and the heater until you end it.
+* :file:`hang.lua` calculates until you end it.
 
 The heater is a variable in :file:`src/heater.c`. The pump in :file:`src/pump.c`
 needs 100 ms for each ml. The files :file:`src/heater_lua.c` and
 :file:`src/pump_lua.c` make them available to the scripts.
+
+The commands ``script status`` and ``script trace on`` show what a script does, see
+:ref:`script_howto_watch`.
 
 The tutorial :ref:`script_tutorial_first_script` uses this sample.
 
 Requirements
 ************
 
-The sample needs approximately 163 KB of flash and 52 KB of RAM on
+The sample needs approximately 165 KB of flash and 52 KB of RAM on
 |zephyr:board:mps2|. It uses no peripherals except the console.
 
 The automatic tests use the following platforms (located
@@ -101,6 +105,15 @@ On |zephyr:board:mps2|:
    [background] ready	true
    [background] power	0
    script background: done after 570 ms, highest memory use 15924 bytes
+   uart:~$ script start cycle
+   uart:~$ script status
+   script cycle: main
+     line 21: waits in parallel
+     line 7: waits in sleep
+     line 16: waits in wait_until
+   memory: 16456 of 32768 bytes used, highest use 16456 bytes
+   uart:~$ script stop
+   script cycle: stopped after 2000 ms, highest memory use 16456 bytes
    uart:~$ script start hang
    [hang] power	20
    uart:~$ script stop
