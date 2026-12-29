@@ -16,7 +16,8 @@
 #include "script_backend.h"
 #include "script_lua.h"
 
-int script_lua_print(lua_State *L)
+/* Write all values on the stack as one line. */
+static const char *push_line(lua_State *L)
 {
 	int count = lua_gettop(L);
 	luaL_Buffer line;
@@ -30,7 +31,20 @@ int script_lua_print(lua_State *L)
 		luaL_addvalue(&line);
 	}
 	luaL_pushresult(&line);
-	script_output(lua_tostring(L, -1));
+
+	return lua_tostring(L, -1);
+}
+
+static int l_print(lua_State *L)
+{
+	script_print(push_line(L));
+
+	return 0;
+}
+
+int script_lua_show(lua_State *L)
+{
+	script_output(push_line(L));
 
 	return 0;
 }
@@ -84,7 +98,7 @@ static int l_collectgarbage(lua_State *L)
 #endif
 
 static const luaL_Reg base_funcs[] = {
-	{"print", script_lua_print},
+	{"print", l_print},
 	{"setmetatable", l_setmetatable},
 	{NULL, NULL},
 };

@@ -36,6 +36,9 @@ End a script that hangs
 From C code, call :c:func:`script_stop` or :c:func:`script_abort`. If the function returns
 0, the report never says ``done``. If it returns an error, the script already ended.
 
-If the script does not end, a C function of a service waits for something. The
-engine cannot interrupt a C function. Correct this function, see
-:ref:`script_howto_service_functions`.
+If the script does not end, a C function waits for something. The engine cannot interrupt a
+C function. Correct this function. It belongs to one of these:
+
+* a service, see :ref:`script_howto_service_functions`
+* a listener, for example for the output or for each ``print``, see
+  :c:struct:`script_listener`

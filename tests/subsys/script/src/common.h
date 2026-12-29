@@ -14,6 +14,9 @@
 /* All output of the last script, each line ends with "\n" */
 extern char output[256];
 
+/* The lines of all print() calls of the last script, each ends with "\n" */
+extern char prints[128];
+
 /* Number of lines from the trace. They are not part of the output. */
 extern int trace_count;
 

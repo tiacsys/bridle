@@ -67,8 +67,11 @@ bool script_teardown_begin(void);
 /* The script has an error. The first message becomes part of the report. */
 void __printf_like(1, 2) script_fail(const char *fmt, ...);
 
-/* The script wrote a line of text. */
+/* The script wrote a line of text, but not with print(). */
 void script_output(const char *line);
+
+/* The script called print(). This includes script_output(). */
+void script_print(const char *line);
 
 /* Protects the running script and its status */
 extern struct k_spinlock script_lock;
