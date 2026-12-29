@@ -186,6 +186,15 @@ jobs:
           name: twister-acceptance.xml
           path: workspace/twister-out/twister.xml
 
+      # Also after a failed test: a report with failures is the interesting one.
+      - name: Upload full twister report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: twister-acceptance.json
+          path: workspace/twister-out/twister.json
+          if-no-files-found: ignore
+
 #     - name: Convert integration test reports to annotations
 #       if: always()
 #       uses: mikepenz/action-junit-report@v6

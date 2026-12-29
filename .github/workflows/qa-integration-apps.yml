@@ -135,6 +135,7 @@ jobs:
           west twister --verbose --jobs 4 \
             --retry-failed 5 --retry-interval 60 \
             --outdir twister-out --no-clean --inline-logs \
+            --enable-size-report --footprint-from-buildlog \
             --alt-config-root bridle/zephyr/alt-config/cannectivity \
             --integration --no-detailed-test-id \
             --testsuite-root cannectivity \
@@ -151,6 +152,15 @@ jobs:
         with:
           name: twister-samples.xml
           path: workspace/twister-out/twister.xml
+
+      # Also after a failed test: a report with failures is the interesting one.
+      - name: Upload full twister report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: twister-samples.json
+          path: workspace/twister-out/twister.json
+          if-no-files-found: ignore
 
 #     - name: Convert integration test reports to annotations
 #       if: always()
