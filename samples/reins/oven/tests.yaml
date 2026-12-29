@@ -32,6 +32,8 @@ tests:
   bridle.sample.reins.oven.program:
     required_snippets:
       - reins-sim
+    # Also the image with one fixed language, without settings
+    extra_args: EXTRA_CONF_FILE=german_only.conf
     extra_configs:
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
       - CONFIG_HEATER_PROGRAM=y
@@ -40,6 +42,7 @@ tests:
       type: multi_line
       ordered: true
       regex:
+        - "Started: launcher/main"
         - "Target reached, 180 °C"
         - "Cooling down"
         - "Target reached, 100 °C"

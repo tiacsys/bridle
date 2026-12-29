@@ -183,9 +183,8 @@ static int main_update(struct reins_page_context *ctx, const struct zbus_channel
 	struct heater_status status;
 	int ret;
 
-#ifdef CONFIG_REINS_SETTINGS
 	/* The page formats some texts itself, so it formats them again in the new language. */
-	if (channel == &reins_language_chan) {
+	if (reins_is_language_chan(channel)) {
 		page->shown_target = -1;
 		page->shown_left = -1;
 		ret = show_baking(page);
@@ -194,7 +193,6 @@ static int main_update(struct reins_page_context *ctx, const struct zbus_channel
 		}
 		channel = &heater_channel;
 	}
-#endif
 
 	if (channel == &baking_channel) {
 		return show_baking(page);
@@ -476,9 +474,7 @@ REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
 		  .update = main_update);
 REINS_PAGE_WATCH(oven, main, heater_channel);
 REINS_PAGE_WATCH(oven, main, baking_channel);
-#ifdef CONFIG_REINS_SETTINGS
-REINS_PAGE_WATCH(oven, main, reins_language_chan);
-#endif
+REINS_PAGE_WATCH_LANGUAGE(oven, main);
 REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open,
 		  .update = timer_update, .close = timer_close);
 REINS_PAGE_WATCH(oven, timer, baking_channel);
