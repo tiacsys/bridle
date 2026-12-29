@@ -39,6 +39,9 @@ Functions that a script can call
      - The text goes to the shell or to the console, with the name of the script.
    * - ``setmetatable(t, mt)``
      - Raises an error if ``mt`` has the field ``__gc``.
+   * - ``collectgarbage(...)``
+     - Restricted if the mode is not automatic, see
+       :ref:`script_howto_garbage_collection`.
    * - ``dofile``, ``load``, ``loadfile``, ``require``
      - Not available.
    * - other functions of the base library

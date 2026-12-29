@@ -16,6 +16,7 @@ sample :ref:`script-tour-sample`:
      line 21: waits in parallel
      line 7: waits in sleep
      line 16: waits in wait_until
+   garbage collection: 1 complete, longest pause 362 us
    memory: 16456 of 32768 bytes used, highest use 16456 bytes
 
 ``main()`` waits in line 21 for two functions. One of them sleeps, for example
@@ -26,6 +27,7 @@ in line 7, the other one waits for the pump. If a script hangs, the status shows
    uart:~$ script status
    script hang: main
      line 8: calculates
+   garbage collection: 1 complete, longest pause 362 us
    memory: 14560 of 32768 bytes used, highest use 14560 bytes
 
 If a C function of a service blocks, the script is perhaps already some lines after the

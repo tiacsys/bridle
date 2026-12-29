@@ -118,6 +118,7 @@ On |zephyr:board:mps2|:
      line 21: waits in parallel
      line 7: waits in sleep
      line 16: waits in wait_until
+   garbage collection: 1 complete, longest pause 362 us
    memory: 16456 of 32768 bytes used, highest use 16456 bytes
    uart:~$ script stop
    script cycle: stopped after 2000 ms, highest memory use 16456 bytes

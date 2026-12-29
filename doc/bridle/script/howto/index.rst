@@ -13,6 +13,7 @@ How-to guides
    wait
    watch-script
    prompt
+   garbage-collection
    service-functions
    lua-library
    lua-tests
