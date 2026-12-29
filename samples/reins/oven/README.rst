@@ -85,6 +85,8 @@ In German
 Type ``reins language de`` in the terminal.
 The oven speaks German, see :ref:`reins_add_language`.
 
+With ``german_only.conf`` instead, the oven always speaks German, and the image is smaller.
+
 With touch only
 ===============
 
