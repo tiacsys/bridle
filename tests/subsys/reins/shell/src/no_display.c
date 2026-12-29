@@ -226,6 +226,19 @@ ZTEST(reins_shell, test_dialog)
 }
 
 /**
+ * @brief Without a way to look at texts, the command says so
+ *
+ * An empty list of findings would mean that all texts fit.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_fit_not_supported)
+{
+	run("reins fit", -ENOTSUP);
+	expect("\"ok\":false,\"supported\":false");
+}
+
+/**
  * @brief Show and change the language
  *
  * The answer has the current language and those of the image.
@@ -248,6 +261,29 @@ ZTEST(reins_shell, test_language)
 	zassert_str_equal(reins_language_get()->code, "de");
 
 	run("reins language en", 0);
+}
+
+/**
+ * @brief Show another language for a moment
+ *
+ * A test program can look at a page in all languages, and nothing is left of it.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_preview)
+{
+	run("reins preview de", 0);
+	expect("\"language\":\"de\"");
+	run("reins preview", 0);
+	expect("\"language\":\"en\"");
+
+	run("reins preview fr", -ENOENT);
+	expect("\"ok\":false,\"error\":\"Language does not exist\",\"name\":\"fr\"");
+
+	/* A choice ends it. */
+	run("reins preview de", 0);
+	run("reins language en", 0);
+	expect("\"language\":\"en\"");
 }
 
 ZTEST_SUITE(reins_shell, NULL, wait_for_shell, before, NULL, NULL);

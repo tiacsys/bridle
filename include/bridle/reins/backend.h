@@ -77,6 +77,32 @@ struct reins_element {
 /** @brief Receives the elements, one after the other */
 typedef void (*reins_element_cb_t)(const struct reins_element *element, void *user_data);
 
+/** @brief Why the user cannot read a text completely */
+enum reins_fit_problem {
+	/** It is larger than its space, and the user cannot scroll to the rest */
+	REINS_FIT_CUT,
+	/** It ends in dots */
+	REINS_FIT_SHORTENED,
+	/** Something else lies over it */
+	REINS_FIT_COVERED,
+};
+
+/** @brief A text that the user cannot read completely */
+struct reins_fit_finding {
+	/** Reason */
+	enum reins_fit_problem problem;
+	/**
+	 * Id for tests of the text, or of the closest element around it, or NULL if there is none.
+	 * Only valid in the callback.
+	 */
+	const char *id;
+	/** Text as the user sees it, with the dots. Only valid in the callback. */
+	const char *text;
+};
+
+/** @brief Receives the findings, one after the other */
+typedef void (*reins_fit_cb_t)(const struct reins_fit_finding *finding, void *user_data);
+
 /** @brief What the status bar shows, apart from the items */
 struct reins_status {
 	/** Title of the page. It stays valid. */
@@ -277,6 +303,14 @@ struct reins_backend {
 	 * Optional, only used by the shell commands.
 	 */
 	void (*describe)(reins_element_cb_t callback, void *user_data);
+
+	/**
+	 * @brief Report every visible text that the user cannot read completely
+	 *
+	 * Optional, only used by the shell commands. A text that the user can reach by scrolling is
+	 * complete. While a dialog is visible, this is only about the dialog.
+	 */
+	void (*check_fit)(reins_fit_cb_t callback, void *user_data);
 };
 
 /**

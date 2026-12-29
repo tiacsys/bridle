@@ -64,6 +64,16 @@ struct reins_lvgl_status_bar {
 	 * @param status What to show, only valid during the call
 	 */
 	void (*show)(lv_obj_t *bar, const struct reins_status *status);
+
+	/**
+	 * @brief Tell whether the bar itself has shortened the text of a label
+	 *
+	 * Optional, only for the shell command `reins fit`. It already notices a text that LVGL
+	 * shortens, and one that is cut off. Reins calls this on the UI thread.
+	 *
+	 * @param label A label of the bar
+	 */
+	bool (*has_shortened)(const lv_obj_t *label);
 };
 
 /** @brief The status bar of this image */

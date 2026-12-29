@@ -28,6 +28,7 @@
  */
 
 REINS_TEXT_DEFINE(shop_title, "Shop");
+REINS_TEXT_DEFINE(long_title, "A title that is much too long for the status bar of this display");
 
 static void open_clicked(lv_event_t *event)
 {
@@ -164,13 +165,161 @@ static int endless_open(struct reins_page_context *ctx)
 	return add_moving(ctx, LV_ANIM_REPEAT_INFINITE);
 }
 
+static lv_obj_t *add_text(lv_obj_t *parent, const char *text, int32_t x, int32_t y)
+{
+	lv_obj_t *label = lv_label_create(parent);
+
+	lv_label_set_text(label, text);
+	lv_obj_set_pos(label, x, y);
+
+	return label;
+}
+
+static lv_obj_t *add_box(lv_obj_t *parent, int32_t x, int32_t y, int32_t width, int32_t height)
+{
+	lv_obj_t *box = lv_obj_create(parent);
+
+	lv_obj_set_pos(box, x, y);
+	lv_obj_set_size(box, width, height);
+	lv_obj_set_style_pad_all(box, 0, 0);
+	lv_obj_set_style_border_width(box, 0, 0);
+	lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
+
+	return box;
+}
+
+/* Each text with a problem says which one. The page does not scroll, so what is outside is lost. */
+static int tight_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *container = reins_lvgl_container(ctx);
+	lv_obj_t *obj;
+
+	lv_obj_set_scrollable(container, false);
+
+	obj = add_text(container, "Cut by its own height", 0, 0);
+	lv_obj_set_size(obj, 60, 20);
+	reins_lvgl_set_id(obj, "low");
+
+	obj = add_button(container, "Cut by the button", NULL);
+	lv_obj_set_pos(obj, 80, 0);
+	lv_obj_set_size(obj, 60, 30);
+	reins_lvgl_set_id(obj, "narrow");
+
+	add_text(container, "Cut by the page", -20, 40);
+
+	obj = add_text(container, "Ends in dots because it is long", 160, 40);
+	lv_label_set_long_mode(obj, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_size(obj, 100, lv_font_get_line_height(lv_obj_get_style_text_font(obj, 0)));
+
+	/* LVGL has no dots for such a short text, it only shows the first line. */
+	obj = add_text(container, "180", 280, 40);
+	lv_label_set_long_mode(obj, LV_LABEL_LONG_MODE_DOTS);
+	lv_obj_set_size(obj, 15, lv_font_get_line_height(lv_obj_get_style_text_font(obj, 0)));
+
+	/* LVGL would let the user scroll to the side, but nobody expects this. */
+	add_text(add_box(container, 0, 120, 100, 40), "Too wide for this list", 0, 0);
+
+	add_text(container, "Covered by a box", 0, 80);
+	add_box(container, 40, 80, 40, 20);
+
+	add_text(container, "Covered by a text", 160, 80);
+	add_text(container, "On top", 200, 85);
+
+	return 0;
+}
+
+/* The only page of this suite with a status bar */
+static int titled_open(struct reins_page_context *ctx)
+{
+	ARG_UNUSED(ctx);
+
+	return 0;
+}
+
+/* Texts that look suspicious, but the user can read all of them. */
+static int roomy_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *container = reins_lvgl_container(ctx);
+	lv_obj_t *obj;
+
+	/* A list */
+	obj = add_box(container, 0, 0, 100, 60);
+	for (int i = 0; i < LIST_LENGTH; i++) {
+		add_text(obj, "Line", 0, 25 * i);
+	}
+
+	/* A box that only scrolls to the side, and one that snaps from page to page */
+	obj = add_box(container, 0, 180, 100, 30);
+	lv_obj_set_scroll_dir(obj, LV_DIR_HOR);
+	add_text(obj, "This is longer than the box", 0, 0);
+	obj = add_box(container, 120, 180, 100, 30);
+	lv_obj_set_scroll_snap_x(obj, LV_SCROLL_SNAP_START);
+	add_text(obj, "First", 0, 0);
+	add_text(obj, "Second", 100, 0);
+
+#if LV_USE_TEXTAREA
+	/* The user moves the cursor to see the rest. */
+	obj = lv_textarea_create(container);
+	lv_textarea_set_one_line(obj, true);
+	lv_textarea_set_text(obj, "This is longer than the text area");
+	lv_obj_set_pos(obj, 230, 180);
+	lv_obj_set_width(obj, 80);
+#endif
+
+	/* Hidden texts, and boxes over a text that are hidden, empty or nearly transparent */
+	lv_obj_set_hidden(add_text(container, "Hidden text", -50, 100), true);
+	add_text(container, "Below nothing", 0, 100);
+	lv_obj_set_hidden(add_box(container, 0, 100, 80, 20), true);
+	lv_obj_set_style_bg_opa(add_box(container, 0, 100, 80, 20), LV_OPA_TRANSP, 0);
+	lv_obj_set_style_opa(add_box(container, 0, 100, 80, 20), LV_OPA_TRANSP, 0);
+	lv_obj_set_style_opa(add_box(container, 0, 100, 80, 20), LV_OPA_20, 0);
+
+	/* The lines of a font have some empty space, so a missing pixel hides nothing. */
+	obj = add_text(container, "Tight", 240, 60);
+	lv_obj_set_height(obj, lv_font_get_line_height(lv_obj_get_style_text_font(obj, 0)) - 1);
+
+	/* An icon on a button, next to the text */
+	obj = add_button(container, "Save", NULL);
+	lv_obj_set_pos(obj, 120, 0);
+	lv_obj_set_flex_flow(obj, LV_FLEX_FLOW_ROW);
+	lv_label_set_text(lv_label_create(obj), LV_SYMBOL_SAVE);
+
+	/* Dots that are not needed, and dots that belong to the text */
+	obj = add_text(container, "Wait...", 120, 60);
+	lv_label_set_long_mode(obj, LV_LABEL_LONG_MODE_DOTS);
+
+	/* A text that moves */
+	obj = add_text(container, "This text rolls from its start to its end", 180, 100);
+	lv_label_set_long_mode(obj, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+	lv_obj_set_width(obj, 80);
+
+	/* The parent shows what is outside of it. */
+	obj = add_box(container, 0, 140, 20, 20);
+	lv_obj_set_scrollable(obj, false);
+	lv_obj_set_overflow_visible(obj, true);
+	add_text(obj, "Longer than the box", 0, 0);
+
+	return 0;
+}
+
 REINS_APP_DEFINE(shop, &shop_title, "main", struct reins_no_state);
-REINS_PAGE_DEFINE(shop, main, &shop_title, struct reins_no_state, .open = main_open);
-REINS_PAGE_DEFINE(shop, widgets, &shop_title, struct reins_no_state, .open = widgets_open);
-REINS_PAGE_DEFINE(shop, looks, &shop_title, struct reins_no_state, .open = looks_open);
-REINS_PAGE_DEFINE(shop, cart, &shop_title, struct reins_no_state, .open = cart_open);
-REINS_PAGE_DEFINE(shop, slow, &shop_title, struct reins_no_state, .open = slow_open);
-REINS_PAGE_DEFINE(shop, endless, &shop_title, struct reins_no_state, .open = endless_open);
+REINS_PAGE_DEFINE(shop, main, &shop_title, struct reins_no_state, .open = main_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, widgets, &shop_title, struct reins_no_state, .open = widgets_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, looks, &shop_title, struct reins_no_state, .open = looks_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, tight, &shop_title, struct reins_no_state, .open = tight_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, roomy, &shop_title, struct reins_no_state, .open = roomy_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, cart, &shop_title, struct reins_no_state, .open = cart_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, titled, &long_title, struct reins_no_state, .open = titled_open);
+REINS_PAGE_DEFINE(shop, slow, &shop_title, struct reins_no_state, .open = slow_open,
+		  .hide_status_bar = true);
+REINS_PAGE_DEFINE(shop, endless, &shop_title, struct reins_no_state, .open = endless_open,
+		  .hide_status_bar = true);
 
 static void before(void *fixture)
 {
@@ -433,6 +582,102 @@ ZTEST(reins_shell_display, test_capture)
 	zassert_equal(fread(pixel, 1, sizeof(pixel), file), sizeof(pixel));
 	zassert_true(memcmp(pixel, expected, sizeof(pixel)) != 0);
 	zassert_ok(fclose(file));
+}
+
+/**
+ * @brief Find each text that the user cannot read completely
+ *
+ * The page has one text for each kind of problem, and for each place that can cut a text. The
+ * answer also tells the language and the size of the display, because a finding depends on them.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_fit_problems)
+{
+	int count = 0;
+
+	run("reins open shop/tight", 0);
+
+	for (const char *at = run("reins fit", 0); (at = strstr(at, "\"problem\"")) != NULL; at++) {
+		count++;
+	}
+
+	expect("\"language\":\"en\",\"languages\":[{\"code\":\"en\",\"name\":\"English\"}],"
+	       "\"width\":320,\"height\":240,");
+	expect("{\"problem\":\"cut\",\"text\":\"Cut by its own height\"");
+	expect("{\"problem\":\"cut\",\"text\":\"Cut by the button\"");
+	expect("{\"problem\":\"cut\",\"text\":\"Cut by the page\"");
+	expect("{\"problem\":\"shortened\",\"text\":\"Ends in ");
+	expect("{\"problem\":\"covered\",\"text\":\"Covered by a box\"");
+	expect("{\"problem\":\"covered\",\"text\":\"Covered by a text\"");
+	expect("{\"problem\":\"cut\",\"text\":\"180\"");
+	expect("{\"problem\":\"cut\",\"text\":\"Too wide for this list\"");
+	zassert_equal(count, 8, "%d findings", count);
+
+	if (IS_ENABLED(CONFIG_REINS_ELEMENT_IDS)) {
+		expect("\"text\":\"Cut by its own height\",\"id\":\"low\"}");
+		/* A button has the id, not its text. */
+		expect("\"text\":\"Cut by the button\",\"id\":\"narrow\"}");
+	}
+}
+
+/**
+ * @brief Do not report a text that the user can read
+ *
+ * The page has texts in boxes that scroll, hidden texts and boxes, an icon on a button, dots
+ * that belong to the text, a text that moves, and a parent that does not cut its children.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_fit_no_problems)
+{
+	run("reins open shop/roomy", 0);
+	run("reins fit", 0);
+	expect("\"findings\":[]");
+}
+
+/**
+ * @brief Only look at the dialog while one is visible
+ *
+ * The page below has problems, too, but the dialog covers it on purpose.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_fit_dialog)
+{
+	static const struct reins_dialog dialog = {
+		.kind = REINS_DIALOG_CONFIRM,
+		.title = "Sure?",
+		.yes = "Yes, and never ask me this question again",
+		.no = "No",
+	};
+	int id;
+
+	run("reins open shop/tight", 0);
+	id = reins_dialog_open_system(&dialog, 0);
+	zassert_true(id > 0);
+
+	run("reins fit", 0);
+	expect("\"dialog\":{\"kind\":\"confirm\",\"system\":true}");
+	expect("\"findings\":[{\"problem\":\"shortened\",\"text\":\"Yes, ");
+	expect_not("Sure?");
+	expect_not("Cut by");
+
+	zassert_ok(reins_dialog_close(id));
+}
+
+/**
+ * @brief Find a title that the status bar has shortened
+ *
+ * The status bar adds the dots itself, so LVGL does not know about them.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_fit_status_bar)
+{
+	run("reins open shop/titled", 0);
+	run("reins fit", 0);
+	expect("\"findings\":[{\"problem\":\"shortened\",\"text\":\"A title that ");
 }
 
 /**
