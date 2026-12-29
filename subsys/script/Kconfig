@@ -130,6 +130,7 @@ config SCRIPT_PRINTK
 	help
 	  Write the output and the end of each script to the console.
 
+rsource "Kconfig.fs"
 rsource "backends/lua/Kconfig.options"
 
 endif # SCRIPT

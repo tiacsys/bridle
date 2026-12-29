@@ -3,6 +3,9 @@
 
 if SCRIPT_BACKEND_LUA
 
+configdefault SCRIPT_FS_EXTENSION
+	default ".lua"
+
 config SCRIPT_LUA_HEAP_SIZE
 	int "Heap size for Lua scripts"
 	default 40960 if 64BIT && SCRIPT_REPL
