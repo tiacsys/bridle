@@ -13,6 +13,14 @@ menuconfig TELEMETRY_WEBSOCKET
 
 if TELEMETRY_WEBSOCKET
 
+config TELEMETRY_WEBSOCKET_PAGE
+	bool "Send the page of the telemetry"
+	default y
+	help
+	  Send a page that shows the telemetry to a browser that opens the
+	  address of the device. The page needs approximately 49 KB of flash.
+	  Without this option, open the page as a file on the PC.
+
 config TELEMETRY_WEBSOCKET_HOST
 	string "IP address of the server"
 	default "127.0.0.1" if NET_NATIVE_OFFLOADED_SOCKETS

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+Copyright (c) 2026 TiaC Systems
+SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemetry</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="uplot/uPlot.min.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+<h1 id="device">Telemetry</h1>
+<span id="state" role="status" data-state="off">Not connected</span>
+<span id="lost" hidden></span>
+<form id="connect">
+<label>Device <input id="address" size="18" spellcheck="false" autocomplete="off"></label>
+<button id="toggle">Connect</button>
+</form>
+<label>Show
+<select id="window">
+<option value="10">10 s</option>
+<option value="30" selected>30 s</option>
+<option value="120">2 min</option>
+<option value="600">10 min</option>
+<option value="0">all</option>
+</select>
+</label>
+<button id="live" type="button" disabled>Follow</button>
+<button id="open" type="button">Open recording</button>
+<input id="file" type="file" hidden>
+</header>
+<p id="problem" role="alert" hidden></p>
+<main>
+<section id="plots" aria-label="Curves">
+<div id="strip" aria-hidden="true"></div>
+<div id="panels"></div>
+<p id="empty">Connect to a device, or open a recording.</p>
+</section>
+<aside>
+<h2>States</h2>
+<dl id="states"></dl>
+<h2>Events</h2>
+<ol id="events"></ol>
+</aside>
+</main>
+<script src="uplot/uPlot.iife.min.js"></script>
+<script src="cbor-x/index-no-eval.min.js"></script>
+<script src="run.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

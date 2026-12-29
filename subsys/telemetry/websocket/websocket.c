@@ -239,3 +239,20 @@ static struct http_resource_detail_websocket socket_detail = {
 };
 
 HTTP_RESOURCE_DEFINE(telemetry_socket, telemetry_service, "/telemetry", &socket_detail);
+
+#if defined(CONFIG_TELEMETRY_WEBSOCKET_PAGE)
+static const uint8_t page[] = {
+#include "telemetry_page.inc"
+};
+
+static struct http_resource_detail_static page_detail = {
+	.common.type = HTTP_RESOURCE_TYPE_STATIC,
+	.common.bitmask_of_supported_http_methods = BIT(HTTP_GET),
+	.common.content_encoding = "gzip",
+	.common.content_type = "text/html",
+	.static_data = page,
+	.static_data_len = sizeof(page),
+};
+
+HTTP_RESOURCE_DEFINE(telemetry_page, telemetry_service, "/", &page_detail);
+#endif /* CONFIG_TELEMETRY_WEBSOCKET_PAGE */

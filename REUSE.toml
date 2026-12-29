@@ -130,6 +130,35 @@ Bridle-Origin = "https://github.com/jothepro/doxygen-awesome-css"
 [[annotations]]
 path = [
     # zephyr-keep-sorted-start
+    "subsys/telemetry/web/uplot/LICENSE",
+    "subsys/telemetry/web/uplot/uPlot.iife.min.js",
+    "subsys/telemetry/web/uplot/uPlot.min.css",
+    # zephyr-keep-sorted-stop
+]
+SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = "2022 Leon Sorokin"
+SPDX-FileComment = "Version 1.6.32, unchanged from the npm package. Runs in the browser. The firmware contains it as a part of the compressed page."
+Bridle-Description = "uPlot, Curves in the Page of the Telemetry"
+Bridle-Origin = "https://github.com/leeoniya/uPlot"
+Bridle-Kconfig-Condition = "CONFIG_TELEMETRY_WEBSOCKET_PAGE"
+
+[[annotations]]
+path = [
+    # zephyr-keep-sorted-start
+    "subsys/telemetry/web/cbor-x/LICENSE",
+    "subsys/telemetry/web/cbor-x/index-no-eval.min.js",
+    # zephyr-keep-sorted-stop
+]
+SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = "2020 Kris Zyp"
+SPDX-FileComment = "Version 1.6.12, unchanged from the npm package. Runs in the browser. The firmware contains it as a part of the compressed page."
+Bridle-Description = "cbor-x, CBOR Decoder in the Page of the Telemetry"
+Bridle-Origin = "https://github.com/kriszyp/cbor-x"
+Bridle-Kconfig-Condition = "CONFIG_TELEMETRY_WEBSOCKET_PAGE"
+
+[[annotations]]
+path = [
+    # zephyr-keep-sorted-start
     "doc/bridle/images/counterfeited_stm32.webp",
     # zephyr-keep-sorted-stop
 ]
