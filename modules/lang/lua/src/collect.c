@@ -7,6 +7,22 @@
 #include <lua_limits.h>
 
 #include "lauxlib_collect.h"
+#undef lua_gc
+
+#include "lgc.h"
+#include "lstate.h"
+
+void lua_emergency_gc_set(lua_State *L, bool on)
+{
+	G(L)->gcstopem = !on;
+}
+
+#ifdef CONFIG_LUA_GC_TRACE
+void lua_gc_trace(lua_State *L, int begin)
+{
+	lua_gc_step(begin != 0, G(L)->gcstate == GCSpause);
+}
+#endif
 
 /*
  * For all other objects, lmem.c starts an emergency collection. It does not run finalizers,
@@ -27,7 +43,8 @@ void *lua_alloc_or_collect(lua_State *L, lua_Alloc alloc, void *ud, void *ptr, s
 	}
 
 	mem = alloc(ud, ptr, old_size, new_size);
-	if (mem != NULL || new_size == 0) {
+	/* See lua_emergency_gc_set(). */
+	if (mem != NULL || new_size == 0 || G(L)->gcstopem != 0) {
 		return mem;
 	}
 
@@ -48,4 +65,12 @@ void *lua_alloc_or_collect(lua_State *L, lua_Alloc alloc, void *ud, void *ptr, s
 	}
 
 	return mem;
+}
+
+/* LUA_GCSTEP also works after LUA_GCSTOP, and it allows the emergency collection again. */
+void lua_collect_after_text(lua_State *L, size_t size)
+{
+	if (lua_gc(L, LUA_GCISRUNNING) != 0) {
+		lua_gc(L, LUA_GCSTEP, size);
+	}
 }

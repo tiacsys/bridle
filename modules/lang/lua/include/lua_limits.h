@@ -33,6 +33,32 @@ extern "C" {
  */
 bool lua_interrupted(void);
 
+/**
+ * @brief Tell the application about the garbage collector
+ *
+ * With @kconfig{CONFIG_LUA_GC_TRACE}, the application implements this function. Lua
+ * calls it for each step of the garbage collector. A complete collection without
+ * interruption, for example with a full heap, is one step. The function must not use Lua.
+ *
+ * @param begin true at the start of a step, false at its end
+ * @param complete At the end of a step: true if the collection is complete
+ */
+void lua_gc_step(bool begin, bool complete);
+
+struct lua_State;
+
+/**
+ * @brief Allow or forbid the emergency collection
+ *
+ * If the heap is full, Lua runs a complete collection, also after LUA_GCSTOP. Without this
+ * collection, the script gets the error "not enough memory". Lua allows it again after
+ * each collection that lua_gc() starts. Before such a call, allow it here.
+ *
+ * @param L Lua state
+ * @param on true to allow it
+ */
+void lua_emergency_gc_set(struct lua_State *L, bool on);
+
 /** @cond INTERNAL_HIDDEN */
 
 /* Limit for nested C calls, now is their current number. */
@@ -41,7 +67,8 @@ int lua_nested_calls_limit(unsigned int now);
 /* True if a pattern search must end. */
 bool lua_pattern_must_end(void);
 
-struct lua_State;
+/* Call lua_gc_step(). */
+void lua_gc_trace(struct lua_State *L, int begin);
 
 /* Raise an error if the stack has less free space than the reserve. */
 void lua_check_c_stack(struct lua_State *L);

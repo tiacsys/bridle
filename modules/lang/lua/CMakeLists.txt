@@ -110,6 +110,15 @@ if(CONFIG_LUA_STACK_CHECK OR CONFIG_LUA_INTERRUPT)
   )
 endif()
 
+if(CONFIG_LUA_GC_TRACE)
+  set_property(SOURCE ${LUA_DIR}/lapi.c ${LUA_DIR}/lgc.c ${LUA_DIR}/lmem.c APPEND PROPERTY
+    COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/gc_trace.h"
+  )
+  set_property(SOURCE ${LUA_DIR}/lgc.c APPEND PROPERTY
+    COMPILE_DEFINITIONS BRIDLE_GC_TRACE_STEP
+  )
+endif()
+
 if(CONFIG_LUA_STACK_CHECK)
   set_property(SOURCE
     ${LUA_DIR}/ldump.c
