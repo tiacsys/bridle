@@ -54,6 +54,7 @@ zephyr_library_sources(
   ${LUA_DIR}/lundump.c
   ${LUA_DIR}/lvm.c
   ${LUA_DIR}/lzio.c
+  src/constants.c
   src/error.c
   src/files.c
   src/libs.c

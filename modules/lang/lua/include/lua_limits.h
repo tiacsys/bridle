@@ -55,6 +55,12 @@ void lua_count_steps(struct lua_State *L, size_t steps);
  */
 FUNC_NORETURN void lua_raise_memory_error(struct lua_State *L);
 
+/*
+ * True if the Lua function on the top of the stack uses this text as a constant. The name
+ * of a global variable is also a constant. This does not look into nested functions.
+ */
+bool lua_function_has_text(struct lua_State *L, const char *text);
+
 /** @endcond */
 
 #ifdef __cplusplus
