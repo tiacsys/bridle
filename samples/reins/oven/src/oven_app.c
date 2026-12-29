@@ -268,33 +268,12 @@ static void slider_moved(lv_event_t *event)
 	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
 }
 
-/*
- * The timer page belongs to the main page. If something else has opened it directly, there is
- * no main page to go back to, but this is still where the user wants to be.
- */
-static void leave_timer(const struct reins_page_context *ctx)
-{
-	if (ctx->depth > 1) {
-		reins_back();
-	} else {
-		reins_replace("oven/main", NULL, 0);
-	}
-}
-
 static void back(lv_event_t *event)
 {
+	ARG_UNUSED(event);
+
 	LOG_INF("Button Back");
-	leave_timer(lv_event_get_user_data(event));
-}
-
-static bool timer_action(struct reins_page_context *ctx, reins_action_t action)
-{
-	if (action != REINS_ACTION_BACK) {
-		return false;
-	}
-	leave_timer(ctx);
-
-	return true;
+	reins_back();
 }
 
 static int timer_open(struct reins_page_context *ctx)
@@ -311,7 +290,7 @@ static int timer_open(struct reins_page_context *ctx)
 	set_grid(container, rows);
 	page->minutes = add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT);
 	slider = lv_slider_create(container);
-	button = add_button(container, "Back", back, ctx);
+	button = add_button(container, "Back", back, NULL);
 	if (page->minutes == NULL || slider == NULL || button == NULL) {
 		return -ENOMEM;
 	}
@@ -347,4 +326,4 @@ REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
 		  .update = main_update);
 REINS_PAGE_WATCH(oven, main, heater_channel);
 REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open,
-		  .action = timer_action, .close = timer_close);
+		  .close = timer_close);

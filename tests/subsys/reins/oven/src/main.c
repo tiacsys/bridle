@@ -373,6 +373,8 @@ ZTEST(reins_oven, test_target_mark)
 /**
  * @brief Back leads from the timer page to the main page, however the timer page was opened
  *
+ * The app has no code for this, Reins opens the default page of an app first.
+ *
  * @ingroup bridle_reins_oven_tests
  */
 ZTEST(reins_oven, test_back_from_timer)
