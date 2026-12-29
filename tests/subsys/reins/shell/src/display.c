@@ -102,6 +102,20 @@ static int widgets_open(struct reins_page_context *ctx)
 	return 0;
 }
 
+/* A page that only shows what the states look like. The slider is not in a group. */
+static int looks_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *container = start_page(ctx);
+	lv_obj_t *obj = lv_slider_create(container);
+
+	lv_group_remove_obj(obj);
+	lv_obj_add_state(obj, LV_STATE_FOCUS_KEY | LV_STATE_EDITED);
+	lv_slider_set_value(obj, 70, LV_ANIM_OFF);
+	add_button(container, "Buy", NULL);
+
+	return 0;
+}
+
 /* Longer than the display, so the focus has to scroll. */
 static int cart_open(struct reins_page_context *ctx)
 {
@@ -153,6 +167,7 @@ static int endless_open(struct reins_page_context *ctx)
 REINS_APP_DEFINE(shop, &shop_title, "main", struct reins_no_state);
 REINS_PAGE_DEFINE(shop, main, &shop_title, struct reins_no_state, .open = main_open);
 REINS_PAGE_DEFINE(shop, widgets, &shop_title, struct reins_no_state, .open = widgets_open);
+REINS_PAGE_DEFINE(shop, looks, &shop_title, struct reins_no_state, .open = looks_open);
 REINS_PAGE_DEFINE(shop, cart, &shop_title, struct reins_no_state, .open = cart_open);
 REINS_PAGE_DEFINE(shop, slow, &shop_title, struct reins_no_state, .open = slow_open);
 REINS_PAGE_DEFINE(shop, endless, &shop_title, struct reins_no_state, .open = endless_open);
@@ -340,6 +355,24 @@ ZTEST(reins_shell_display, test_editing)
 	run("reins action right", 0);
 	run("reins screen", 0);
 	expect("\"value\":41,\"usable\":true,\"focused\":true,\"editing\":true}");
+}
+
+/**
+ * @brief Do not take the look of a state for the focus
+ *
+ * A page can give a widget the look of the focus, for example to show a theme. The user
+ * cannot reach this widget. If it was reported as focused or edited, a test program would
+ * not find the real focus.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_look_without_focus)
+{
+	run("reins open shop/looks", 0);
+	run("reins screen", 0);
+	expect("\"text\":\"Buy\",\"usable\":true,\"focused\":true}");
+	expect("\"value\":70}");
+	expect_not("editing");
 }
 
 /**
