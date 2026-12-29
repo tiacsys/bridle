@@ -19,6 +19,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    change-language
    add-language
    reusable-app
+   page-versions
    run-at-startup
    test-without-display
    test-workflow
