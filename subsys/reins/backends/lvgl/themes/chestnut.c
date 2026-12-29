@@ -5,7 +5,7 @@
 
 /*
  * Chestnut, a dark theme in the colors of a brown horse. It takes the shapes of
- * the default theme of LVGL and only changes the colors and fonts.
+ * the default theme of LVGL and only changes the colors, the fonts and the states.
  */
 
 #include <errno.h>
@@ -31,7 +31,24 @@ static struct {
 	lv_style_t button;
 	lv_style_t focused;
 	lv_style_t edited;
+	lv_style_t edited_knob;
+	lv_style_t pressed;
+	lv_style_t disabled;
+	lv_style_t disabled_indicator;
+	lv_style_t disabled_knob;
 } styles;
+
+/* How much a pressed widget becomes lighter, about 15 % */
+#define LIGHTER 38
+
+static void init_frame(lv_style_t *style, lv_color_t color, int32_t width, int32_t pad)
+{
+	lv_style_init(style);
+	lv_style_set_outline_color(style, color);
+	lv_style_set_outline_opa(style, LV_OPA_COVER);
+	lv_style_set_outline_width(style, width);
+	lv_style_set_outline_pad(style, pad);
+}
 
 static void init_styles(void)
 {
@@ -48,20 +65,45 @@ static void init_styles(void)
 	lv_style_set_text_color(&styles.button, reins_lvgl_color(REINS_LVGL_COLOR_ON_PRIMARY));
 
 	/*
-	 * The active widget has a frame. Widgets are often in the primary color, so
-	 * the frame needs another one.
+	 * The active widget has a frame. Widgets are often in the primary color, so the
+	 * frame needs another one. While the user changes a value, the knob is a ring, so
+	 * that the difference is not only the color of the frame.
 	 */
-	lv_style_init(&styles.focused);
-	lv_style_set_outline_color(&styles.focused, reins_lvgl_color(REINS_LVGL_COLOR_FOCUS));
-	lv_style_set_outline_opa(&styles.focused, LV_OPA_COVER);
-	lv_style_set_outline_width(&styles.focused, 3);
-	lv_style_set_outline_pad(&styles.focused, 3);
+	init_frame(&styles.focused, reins_lvgl_color(REINS_LVGL_COLOR_FOCUS), 3, 3);
+	init_frame(&styles.edited, reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY), 3, 3);
 
-	lv_style_init(&styles.edited);
-	lv_style_set_outline_color(&styles.edited, reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
-	lv_style_set_outline_opa(&styles.edited, LV_OPA_COVER);
-	lv_style_set_outline_width(&styles.edited, 3);
-	lv_style_set_outline_pad(&styles.edited, 3);
+	lv_style_init(&styles.edited_knob);
+	lv_style_set_bg_color(&styles.edited_knob, reins_lvgl_color(REINS_LVGL_COLOR_BACKGROUND));
+	lv_style_set_border_width(&styles.edited_knob, 4);
+	lv_style_set_border_color(&styles.edited_knob, reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
+
+	/* The theme of LVGL makes it darker, which nobody sees on a surface. */
+	lv_style_init(&styles.pressed);
+	lv_style_set_recolor(&styles.pressed, reins_lvgl_color(REINS_LVGL_COLOR_TEXT));
+	lv_style_set_recolor_opa(&styles.pressed, LIGHTER);
+
+	/*
+	 * A widget that is disabled is empty, with a thin line at its edge. The theme of LVGL
+	 * turns everything gray instead, and then the text is hard to read. The line is an
+	 * outline, because a border would move the text.
+	 */
+	init_frame(&styles.disabled, reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED), 1, -1);
+	lv_style_set_recolor_opa(&styles.disabled, LV_OPA_TRANSP);
+	lv_style_set_bg_opa(&styles.disabled, LV_OPA_TRANSP);
+	lv_style_set_shadow_width(&styles.disabled, 0);
+	lv_style_set_text_color(&styles.disabled, reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED));
+
+	/* The knob covers the bar below it. */
+	lv_style_init(&styles.disabled_knob);
+	lv_style_set_bg_color(&styles.disabled_knob, reins_lvgl_color(REINS_LVGL_COLOR_BACKGROUND));
+	lv_style_set_border_width(&styles.disabled_knob, 1);
+	lv_style_set_border_color(&styles.disabled_knob,
+				  reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED));
+
+	lv_style_init(&styles.disabled_indicator);
+	lv_style_set_recolor_opa(&styles.disabled_indicator, LV_OPA_TRANSP);
+	lv_style_set_bg_color(&styles.disabled_indicator,
+			      reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED));
 }
 
 static int chestnut_init(lv_display_t *display, lv_theme_t *theme)
@@ -88,6 +130,17 @@ static void chestnut_apply(lv_obj_t *obj)
 		lv_obj_add_style(obj, &styles.card, LV_PART_MAIN);
 	} else if (lv_obj_check_type(obj, &lv_button_class)) {
 		lv_obj_add_style(obj, &styles.button, LV_PART_MAIN);
+		lv_obj_add_style(obj, &styles.pressed, LV_STATE_PRESSED);
+		lv_obj_add_style(obj, &styles.disabled, LV_STATE_DISABLED);
+#ifdef CONFIG_LV_USE_SLIDER
+	} else if (lv_obj_check_type(obj, &lv_slider_class)) {
+		lv_obj_add_style(obj, &styles.edited_knob, LV_PART_KNOB | LV_STATE_EDITED);
+		lv_obj_add_style(obj, &styles.pressed, LV_PART_KNOB | LV_STATE_PRESSED);
+		lv_obj_add_style(obj, &styles.disabled, LV_STATE_DISABLED);
+		lv_obj_add_style(obj, &styles.disabled_indicator,
+				 LV_PART_INDICATOR | LV_STATE_DISABLED);
+		lv_obj_add_style(obj, &styles.disabled_knob, LV_PART_KNOB | LV_STATE_DISABLED);
+#endif
 	}
 
 	if (lv_obj_is_group_def(obj)) {
