@@ -267,6 +267,12 @@ static bool load(lua_State *L, const struct script *script)
 	struct reader reader = {.text = script->text, .left = script->size};
 	int rc;
 
+	/* Some editors write a byte order mark at the start of UTF-8 text. */
+	if (reader.left >= 3 && memcmp(reader.text, "\xef\xbb\xbf", 3) == 0) {
+		reader.text += 3;
+		reader.left -= 3;
+	}
+
 	/* A first line with "#!" is for a PC. Its line end stays, for the line numbers. */
 	if (reader.left > 0 && reader.text[0] == '#') {
 		while (reader.left > 0 && reader.text[0] != '\n') {

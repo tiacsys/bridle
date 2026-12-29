@@ -29,7 +29,8 @@ the shell is enabled.
        scripts. Needs :kconfig:option:`CONFIG_SCRIPT_TRACE`.
 
 The commands do not wait for the script. The output of the script and the report
-come later, in the shell with the last ``script start``.
+come later, in the shell that started the script. For scripts that the firmware starts,
+enable :kconfig:option:`CONFIG_SCRIPT_PRINTK` or register a listener.
 
 Status
 ******

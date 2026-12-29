@@ -161,3 +161,13 @@ ZTEST(script, test_start_from_listener)
 	zassert_str_equal(output, "run\nrun\nrun\n");
 	zassert_is_null(script_running());
 }
+
+ZTEST(script, test_byte_order_mark)
+{
+	expect("\xef\xbb\xbfprint('a')\nerror('b')", SCRIPT_FAILED, "a\n", "test:2: b");
+	expect("\xef\xbb\xbf#!/usr/bin/lua\nerror('b')", SCRIPT_FAILED, "", "test:2: b");
+	expect("\xef\xbb\xbf", SCRIPT_DONE, "", "");
+	expect("\xef\xbb", SCRIPT_FAILED, "", "test:1: ");
+	/* Bytecode is not a script, also after the mark. */
+	expect("\xef\xbb\xbf\x1bLua", SCRIPT_FAILED, "", "test: ");
+}
