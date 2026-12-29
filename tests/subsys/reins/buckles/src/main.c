@@ -130,14 +130,18 @@ static bool fits_finger(const lv_obj_t *obj)
 	return lv_obj_get_width(obj) >= FINGER && lv_obj_get_height(obj) >= FINGER;
 }
 
-/* The tests draw into the open page. The lock keeps LVGL from doing it at the same time. */
+/*
+ * The tests use LVGL on their own thread, so the UI thread must not do that meanwhile. They do
+ * not hold the lock of LVGL for this, because after() runs on another thread than the test and
+ * could not release it.
+ */
 static void before(void *fixture)
 {
 	ARG_UNUSED(fixture);
 
 	zassert_ok(reins_home());
+	lvgl_timer_handler_pause();
 	sync();
-	lvgl_lock();
 	clicks = 0;
 }
 
@@ -146,7 +150,7 @@ static void after(void *fixture)
 	ARG_UNUSED(fixture);
 
 	lv_obj_clean(container);
-	lvgl_unlock();
+	lvgl_timer_handler_resume();
 }
 
 /**
@@ -255,14 +259,12 @@ ZTEST(reins_buckles, test_select_row)
 		zassert_not_null(row);
 		clicks = 0;
 		lv_obj_send_event(row, LV_EVENT_CLICKED, NULL);
-		lvgl_unlock();
 		sync();
 		zassert_equal(clicks, cases[i].clicks, "%d clicks for %s", clicks, title);
 		zassert_equal_ptr(current, reins_page_find(cases[i].page), "%s for %s",
 				  current->name, title);
 		zassert_ok(reins_home());
 		sync();
-		lvgl_lock();
 		lv_obj_clean(container);
 	}
 }

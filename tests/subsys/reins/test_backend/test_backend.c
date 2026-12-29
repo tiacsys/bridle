@@ -15,6 +15,7 @@
 
 #include "test_backend.h"
 
+static K_MUTEX_DEFINE(mutex);
 static int containers;
 static int failing_creates;
 
@@ -69,6 +70,28 @@ void test_backend_fail_create(int calls)
 	failing_creates = calls;
 }
 
+bool test_backend_is_locked(void)
+{
+	return mutex.owner == k_current_get();
+}
+
+static void test_lock(void)
+{
+	(void)k_mutex_lock(&mutex, K_FOREVER);
+}
+
+static void test_unlock(void)
+{
+	zassert_ok(k_mutex_unlock(&mutex));
+}
+
+/* Reins has to be on the UI thread and to hold the lock whenever it uses the toolkit. */
+static void check_context(void)
+{
+	zassert_equal(k_current_get(), k_work_queue_thread_get(reins_dummy_backend.work_queue()));
+	zassert_true(test_backend_is_locked(), "Reins has not locked the toolkit");
+}
+
 static int test_init(void)
 {
 	return IS_ENABLED(CONFIG_TEST_BROKEN_BACKEND) ? -EIO : reins_dummy_backend.init();
@@ -83,7 +106,7 @@ static void *test_container_create(const struct reins_page *page)
 {
 	void *container;
 
-	zassert_equal(k_current_get(), k_work_queue_thread_get(test_work_queue()));
+	check_context();
 
 	if (failing_creates > 0) {
 		failing_creates--;
@@ -99,12 +122,14 @@ static void *test_container_create(const struct reins_page *page)
 
 static void test_container_show(void *container)
 {
+	check_context();
 	reins_dummy_backend.container_show(container);
 	trace_add("show:%s", test_backend_visible());
 }
 
 static void test_container_delete(void *container)
 {
+	check_context();
 	zassert_true(containers > 0);
 	containers--;
 	trace_add("delete");
@@ -113,27 +138,41 @@ static void test_container_delete(void *container)
 
 static uint16_t test_focus_get(void *container)
 {
+	check_context();
 	return reins_dummy_backend.focus_get(container);
 }
 
 static void test_focus_set(void *container, uint16_t position)
 {
+	check_context();
 	reins_dummy_backend.focus_set(container, position);
 }
 
 static void test_action(reins_action_t action)
 {
+	check_context();
 	reins_dummy_backend.action(action);
 }
 
 static void test_status_bar_show(const struct reins_status *status)
 {
+	check_context();
 	reins_dummy_backend.status_bar_show(status);
+}
+
+/* Only the shell commands ask for this. */
+static bool test_settle(void)
+{
+	check_context();
+
+	return true;
 }
 
 const struct reins_backend reins_backend = {
 	.init = test_init,
 	.work_queue = test_work_queue,
+	.lock = test_lock,
+	.unlock = test_unlock,
 	.container_create = test_container_create,
 	.container_show = test_container_show,
 	.container_delete = test_container_delete,
@@ -141,4 +180,5 @@ const struct reins_backend reins_backend = {
 	.focus_set = test_focus_set,
 	.action = test_action,
 	.status_bar_show = test_status_bar_show,
+	.settle = test_settle,
 };

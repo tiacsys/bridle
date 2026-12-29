@@ -9,3 +9,4 @@ project(bridle_reins_input)
 target_sources(app PRIVATE
   src/main.c
   )
+include(../test_backend/test_backend.cmake)

@@ -433,6 +433,43 @@ ZTEST(reins_navigation, test_last_request_wins)
 }
 
 /**
+ * @brief Verify that a page change waits while another thread uses the toolkit.
+ *
+ * @details
+ * The backend of this test has a lock, like the one for LVGL. It also checks before each
+ * call that Reins holds the lock, so all other tests check that, too.
+ *
+ * Arrange:
+ * - The home page "yard/gate" is open.
+ * - The thread of the test takes the lock.
+ *
+ * Act:
+ * - Open "yard/a", give the UI thread time to work, and open "yard/b".
+ * - Release the lock.
+ *
+ * Assert:
+ * - Nothing happens until the lock is released.
+ * - Then only "yard/b" opens, because the last request wins.
+ *
+ * @see reins_backend::lock
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_lock)
+{
+	reins_backend.lock();
+	zassert_ok(reins_open("yard/a", NULL, 0));
+	k_sleep(K_MSEC(20));
+	zassert_ok(reins_open("yard/b", NULL, 0));
+	k_sleep(K_MSEC(20));
+	CHECK_TRACE("");
+	reins_backend.unlock();
+
+	reins_dummy_sync();
+	CHECK_TRACE("open:b show:yard/b close:gate delete");
+}
+
+/**
  * @brief A page can open another page from its own callback
  *
  * @ingroup bridle_reins_navigation_tests

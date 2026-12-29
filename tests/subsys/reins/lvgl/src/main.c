@@ -420,6 +420,51 @@ ZTEST(reins_lvgl, test_touch)
 }
 
 /**
+ * @brief Verify that a page change waits while another thread holds the lock of LVGL.
+ *
+ * @details
+ * The timer handler of LVGL takes the same lock on the UI thread. It is off during this test.
+ * Otherwise it could keep the UI thread waiting, and Reins would not even get to its own lock.
+ *
+ * Arrange:
+ * - The home page "bench/first" is open and drawn.
+ * - The timer handler of LVGL is off, and the thread of the test holds the lock.
+ *
+ * Act:
+ * - Open "bench/second", and give the UI thread time to work.
+ * - Release the lock.
+ *
+ * Assert:
+ * - "bench/first" stays open until the lock is released, and its container is visible.
+ * - Then "bench/second" is open.
+ *
+ * @see reins_open()
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_lock)
+{
+	const struct reins_page *page;
+	bool hidden;
+
+	lvgl_timer_handler_pause();
+	sync();
+
+	lvgl_lock();
+	zassert_ok(reins_open("bench/second", NULL, 0));
+	k_sleep(SETTLE);
+	page = current;
+	hidden = lv_obj_is_hidden(current_container);
+	lvgl_unlock();
+	sync();
+	lvgl_timer_handler_resume();
+
+	zassert_equal_ptr(page, reins_page_find("bench/first"), "The page change did not wait");
+	zassert_false(hidden);
+	assert_visible("bench/second");
+}
+
+/**
  * @brief Verify that widget memory is back at its starting level after 100 page changes.
  *
  * @details

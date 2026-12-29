@@ -627,6 +627,55 @@ ZTEST(reins_status_bar_display, test_memory)
 }
 
 /**
+ * @brief Verify that the bar does not change while another thread holds the lock of LVGL.
+ *
+ * @details
+ * The timer handler of LVGL takes the same lock on the UI thread. It is off during this test.
+ * Otherwise it could keep the UI thread waiting, and Reins would not even get to its own lock.
+ *
+ * Arrange:
+ * - The first item shows "Old".
+ * - The timer handler of LVGL is off, and the thread of the test holds the lock.
+ *
+ * Act:
+ * - Give the item the text "New", request a refresh, and give the UI thread time to work.
+ * - Release the lock.
+ *
+ * Assert:
+ * - The item shows "Old" until the lock is released, and then "New".
+ *
+ * @see reins_status_bar_refresh()
+ *
+ * @ingroup bridle_reins_status_bar_tests
+ */
+ZTEST(reins_status_bar_display, test_lock)
+{
+	bool old;
+	bool new;
+
+	texts[0] = "Old";
+	refresh();
+	lvgl_timer_handler_pause();
+	sync();
+
+	lvgl_lock();
+	texts[0] = "New";
+	reins_status_bar_refresh();
+	k_sleep(SETTLE);
+	old = is_shown(find_item(0), "Old");
+	lvgl_unlock();
+	sync();
+
+	lvgl_lock();
+	new = is_shown(find_item(0), "New");
+	lvgl_unlock();
+	lvgl_timer_handler_resume();
+
+	zassert_true(old, "The status bar did not wait");
+	zassert_true(new);
+}
+
+/**
  * @brief Verify that creating the bar without enough memory fails, and does not stop the device.
  *
  * @details

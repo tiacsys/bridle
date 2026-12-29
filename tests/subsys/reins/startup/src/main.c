@@ -24,6 +24,7 @@ static int good_calls;
 static int failing_calls;
 static int open_in_handler = -1;
 static const char *visible_in_handler;
+static bool locked_in_handler;
 
 REINS_TEXT_DEFINE(plain_title, "Plain");
 
@@ -94,6 +95,7 @@ static int good_handler(void)
 {
 	good_calls++;
 	visible_in_handler = test_backend_visible();
+	locked_in_handler = test_backend_is_locked();
 	open_in_handler = reins_open("plain/setup", NULL, 0);
 
 	return 0;
@@ -167,6 +169,8 @@ static bool starts(void)
 /**
  * @brief Every startup handler runs once before the home page, but only without an error
  *
+ * Reins does not lock the toolkit meanwhile, because a handler can take long.
+ *
  * @ingroup bridle_reins_startup_tests
  */
 ZTEST(reins_startup, test_handlers)
@@ -176,6 +180,7 @@ ZTEST(reins_startup, test_handlers)
 
 	if (starts()) {
 		zassert_str_equal(visible_in_handler, "");
+		zassert_false(locked_in_handler);
 	}
 }
 
