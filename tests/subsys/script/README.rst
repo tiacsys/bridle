@@ -13,6 +13,7 @@ cover:
 * the functions of a service
 * functions that wait, run side by side, or run in the background
 * the status of a script, also from an interrupt
+* the trace, also with a slow console
 * the shell commands
 
 .. code-block:: console

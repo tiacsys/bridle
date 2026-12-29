@@ -72,6 +72,14 @@ config SCRIPT_STATUS_STRANDS
 	default SCRIPT_LUA_MAX_STRANDS
 	depends on SCRIPT_STATUS
 
+config SCRIPT_TRACE
+	bool "Trace of the lines"
+	help
+	  Print the number of each line that a script runs. You switch the
+	  trace on and off at runtime, for example with the shell command
+	  script trace. While it is on, a script runs only as fast as the
+	  console can print.
+
 config SCRIPT_SHELL
 	bool "Shell commands for scripts"
 	default y

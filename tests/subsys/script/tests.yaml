@@ -29,6 +29,9 @@ tests:
       - CONFIG_LUA_LIB_COROUTINE=y
       - CONFIG_LUA_LIB_DEBUG=y
       - CONFIG_LUA_LIB_UTF8=y
+      # The trace of the endless scripts has more than 100000 lines.
+      - CONFIG_SCRIPT_PRINTK=n
+      - CONFIG_SCRIPT_TRACE=y
   bridle.subsys.script.64bit:
     extra_configs:
       - CONFIG_LUA_INTEGER_64BIT=y
@@ -42,6 +45,9 @@ tests:
       - CONFIG_LUA_LIB_COROUTINE=y
       - CONFIG_MAIN_STACK_SIZE=4096
       - CONFIG_NO_OPTIMIZATIONS=y
+      # The trace of the endless scripts has more than 100000 lines.
+      - CONFIG_SCRIPT_PRINTK=n
+      - CONFIG_SCRIPT_TRACE=y
   bridle.subsys.script.stack_protection:
     filter: CONFIG_ARCH_HAS_STACK_PROTECTION
     extra_configs:
@@ -49,6 +55,7 @@ tests:
       - CONFIG_HW_STACK_PROTECTION=y
   bridle.subsys.script.shell:
     extra_configs:
+      - CONFIG_SCRIPT_TRACE=y
       - CONFIG_SHELL=y
       - CONFIG_SHELL_BACKEND_DUMMY=y
       - CONFIG_SHELL_BACKEND_DUMMY_BUF_SIZE=2048
@@ -57,6 +64,7 @@ tests:
     filter: CONFIG_ARCH_HAS_STACK_PROTECTION
     extra_configs:
       - CONFIG_HW_STACK_PROTECTION=y
+      - CONFIG_SCRIPT_TRACE=y
       - CONFIG_SHELL=y
       - CONFIG_SHELL_BACKEND_DUMMY=y
       - CONFIG_SHELL_BACKEND_DUMMY_BUF_SIZE=2048

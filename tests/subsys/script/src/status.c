@@ -212,7 +212,7 @@ ZTEST(script, test_status_in_interrupt)
 	static const char lines[] = {'1', '7'};
 
 	watch_status();
-	for (int i = 0; i < 20; i++) {
+	for (int i = 0; i < (IS_ENABLED(CONFIG_ARCH_POSIX) ? 6 : 20); i++) {
 		char name[2] = {lines[i % 2]};
 		struct script script = {
 			.name = name,

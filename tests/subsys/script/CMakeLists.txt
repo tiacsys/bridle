@@ -15,6 +15,7 @@ target_sources(app PRIVATE
   src/wait.c
 )
 target_sources_ifdef(CONFIG_SCRIPT_STATUS app PRIVATE src/status.c)
+target_sources_ifdef(CONFIG_SCRIPT_TRACE app PRIVATE src/trace.c)
 target_sources_ifdef(CONFIG_SHELL app PRIVATE src/shell.c)
 
 bridle_script(

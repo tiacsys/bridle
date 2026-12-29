@@ -6,6 +6,7 @@
 /* Shell commands of the script engine */
 
 #include <errno.h>
+#include <string.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
@@ -165,6 +166,26 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 SHELL_SUBCMD_ADD((script), status, NULL,
 		 SHELL_HELP("Show the lines of the running script and the memory use", ""),
 		 cmd_status, 1, 0);
+#endif
+
+#ifdef CONFIG_SCRIPT_TRACE
+static int cmd_trace(const struct shell *sh, size_t argc, char **argv)
+{
+	bool on = strcmp(argv[1], "on") == 0;
+
+	ARG_UNUSED(argc);
+
+	if (!on && strcmp(argv[1], "off") != 0) {
+		shell_error(sh, "use on or off");
+		return -EINVAL;
+	}
+	script_trace_set(on);
+
+	return 0;
+}
+
+SHELL_SUBCMD_ADD((script), trace, NULL, SHELL_HELP("Print each line as it runs", "(on|off)"),
+		 cmd_trace, 2, 0);
 #endif
 
 static void get_name(size_t idx, struct shell_static_entry *entry)

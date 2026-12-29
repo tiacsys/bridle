@@ -15,6 +15,9 @@
  */
 #define MAX_DURATION_MS 200
 
+/* On native_sim, only the end counts and not the time. */
+#define RUN_TIME K_MSEC(IS_ENABLED(CONFIG_ARCH_POSIX) ? 20 : 100)
+
 /* Each script in src/endless prints "ready" and then tries to run forever. */
 static void end_all(int (*end)(void), enum script_result result, const char *lines)
 {
@@ -31,7 +34,7 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 		output[0] = '\0';
 		zassert_ok(script_start(script));
 		zassert_true(WAIT_FOR(output[0] != '\0', 5000000, k_msleep(1)), "%s", script->name);
-		k_msleep(100);
+		k_sleep(RUN_TIME);
 		begin = k_uptime_get();
 		zassert_ok(end(), "%s: %s", script->name, message);
 		wait_for_end();
@@ -61,6 +64,16 @@ ZTEST(script, test_stop_always_wins)
 {
 	end_all(script_stop, SCRIPT_STOPPED, "ready\nteardown\n");
 }
+
+#ifdef CONFIG_SCRIPT_TRACE
+/* Each script must also end in time if the console is slow. */
+ZTEST(script, test_stop_with_trace)
+{
+	script_trace_set(true);
+	trace_delay = 10;
+	end_all(script_stop, SCRIPT_STOPPED, "ready\nteardown\n");
+}
+#endif
 
 #ifdef CONFIG_LUA_LIB_COROUTINE
 /* The stop interrupts a coroutine, and teardown() uses it again. */
