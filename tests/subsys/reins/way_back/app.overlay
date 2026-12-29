@@ -7,7 +7,7 @@
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 
 / {
-	/* Every variant has these two, but only the first one is part of the device. */
+	/* Every image has these two, but only the first one is part of the device. */
 	select-actions {
 		compatible = "bridle,reins-actions";
 		key-codes = <INPUT_KEY_ENTER>;

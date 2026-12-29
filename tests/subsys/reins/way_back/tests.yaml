@@ -13,75 +13,22 @@ common:
   integration_platforms:
     - native_sim
     - native_sim/native/64
+# Each way back is in one image. The test of the decision covers all combinations.
 tests:
   bridle.reins.way_back.none: {}
-  bridle.reins.way_back.back:
+  bridle.reins.way_back.key_back:
     extra_dtc_overlay_files:
       - app.overlay
       - back.overlay
     extra_configs:
       - CONFIG_TEST_KEY_BACK=y
-  bridle.reins.way_back.home:
-    extra_dtc_overlay_files:
-      - app.overlay
-      - home.overlay
-    extra_configs:
-      - CONFIG_TEST_KEY_HOME=y
-  bridle.reins.way_back.both:
-    extra_dtc_overlay_files:
-      - app.overlay
-      - both.overlay
-    extra_configs:
-      - CONFIG_TEST_KEY_BACK=y
-      - CONFIG_TEST_KEY_HOME=y
-  bridle.reins.way_back.none.control_home:
+  bridle.reins.way_back.control_home:
     extra_configs:
       - CONFIG_REINS_TOUCH=y
       - CONFIG_REINS_STATUS_BAR_BRIDLE=y
       - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
-  bridle.reins.way_back.back.control_home:
-    extra_dtc_overlay_files:
-      - app.overlay
-      - back.overlay
-    extra_configs:
-      - CONFIG_REINS_TOUCH=y
-      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
-      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
-      - CONFIG_TEST_KEY_BACK=y
-  bridle.reins.way_back.home.control_home:
-    extra_dtc_overlay_files:
-      - app.overlay
-      - home.overlay
-    extra_configs:
-      - CONFIG_REINS_TOUCH=y
-      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
-      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
-      - CONFIG_TEST_KEY_HOME=y
-  bridle.reins.way_back.both.control_home:
-    extra_dtc_overlay_files:
-      - app.overlay
-      - both.overlay
-    extra_configs:
-      - CONFIG_REINS_TOUCH=y
-      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
-      - CONFIG_REINS_STATUS_BAR_CONTROL_HOME=y
-      - CONFIG_TEST_KEY_BACK=y
-      - CONFIG_TEST_KEY_HOME=y
-  bridle.reins.way_back.none.control_back:
-    extra_configs:
-      - CONFIG_REINS_TOUCH=y
-      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
-      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
-  bridle.reins.way_back.back.control_back:
-    extra_dtc_overlay_files:
-      - app.overlay
-      - back.overlay
-    extra_configs:
-      - CONFIG_REINS_TOUCH=y
-      - CONFIG_REINS_STATUS_BAR_BRIDLE=y
-      - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
-      - CONFIG_TEST_KEY_BACK=y
-  bridle.reins.way_back.home.control_back:
+  # A page that hides the status bar has only the knob, and that skips pages.
+  bridle.reins.way_back.knob_home.control_back:
     extra_dtc_overlay_files:
       - app.overlay
       - home.overlay
@@ -90,7 +37,8 @@ tests:
       - CONFIG_REINS_STATUS_BAR_BRIDLE=y
       - CONFIG_REINS_STATUS_BAR_CONTROL_BACK=y
       - CONFIG_TEST_KEY_HOME=y
-  bridle.reins.way_back.both.control_back:
+  # Two ways back. A page that hides the status bar shows that the joystick works, too.
+  bridle.reins.way_back.joystick_both.control_back:
     extra_dtc_overlay_files:
       - app.overlay
       - both.overlay

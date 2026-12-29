@@ -9,6 +9,8 @@
 #include <bridle/reins/backends/dummy.h>
 #include <bridle/reins/reins.h>
 
+#include "reins_internal.h"
+
 /**
  * @defgroup bridle_reins_way_back_tests Reins Way Back Tests
  * @ingroup  all_tests
@@ -56,9 +58,8 @@ REINS_PAGE_DEFINE(house, cellar, &house_title, struct reins_no_state, .open = ro
  * @brief Verify that reins_can() knows which actions the user can trigger.
  *
  * @details
- * There is one image without back and home, one with each of them, and one with both. They come
- * from a key, a knob and an analog joystick. Each of these exists without a status bar, with
- * one that leads home, and with one that leads back.
+ * Each image offers back and home in another way: not at all, back with a key, home with a knob,
+ * both with an analog joystick, home or back with the control in the status bar.
  *
  * Arrange:
  * - The devicetree maps a key to select.
@@ -88,11 +89,53 @@ ZTEST(reins_way_back, test_can)
 }
 
 /**
+ * @brief Verify the decision whether a page needs a button, for all combinations.
+ *
+ * @details
+ * The other tests check that the decision gets the right inputs. They only see the
+ * combinations that their image offers.
+ *
+ * Act:
+ * - Ask for the home page, the page next to it, and pages further away. Ask for each of them
+ *   with and without back, and with and without home.
+ *
+ * Assert:
+ * - The home page never needs the button, and no page needs it if the device offers back.
+ * - Home is enough for the page next to the home page, but not for the others.
+ *
+ * @see reins_needs_back_button()
+ *
+ * @ingroup bridle_reins_way_back_tests
+ */
+ZTEST(reins_way_back, test_decision)
+{
+	static const struct {
+		uint8_t depth;
+		bool offers_back;
+		bool offers_home;
+		bool needed;
+	} cases[] = {
+		{0, false, false, false},       {0, false, true, false},
+		{0, true, false, false},        {0, true, true, false},
+		{1, false, false, true},        {1, false, true, false},
+		{1, true, false, false},        {1, true, true, false},
+		{2, false, false, true},        {2, false, true, true},
+		{2, true, false, false},        {2, true, true, false},
+		{UINT8_MAX, false, true, true}, {UINT8_MAX, true, false, false},
+	};
+
+	ARRAY_FOR_EACH_PTR(cases, c) {
+		zassert_equal(
+			reins_core_back_button_needed(c->depth, c->offers_back, c->offers_home),
+			c->needed, "depth %u, back %d, home %d", c->depth, c->offers_back,
+			c->offers_home);
+	}
+}
+
+/**
  * @brief Verify that a page shows a button only if there is no other way back.
  *
  * @details
- * Together, the images check all combinations of keys, control in the status bar, and pages.
- *
  * Arrange:
  * - The home page "house/hall" is open.
  *

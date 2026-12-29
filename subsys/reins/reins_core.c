@@ -459,15 +459,22 @@ bool reins_can(reins_action_t action)
 	return offers(action, true);
 }
 
+bool reins_core_back_button_needed(uint8_t depth, bool offers_back, bool offers_home)
+{
+	if (depth == 0 || offers_back) {
+		return false;
+	}
+
+	/* Home only replaces back if no page is skipped. */
+	return depth > 1 || !offers_home;
+}
+
 bool reins_needs_back_button(const struct reins_page_context *ctx)
 {
 	bool has_status_bar = !ctx->page->hide_status_bar;
 
-	if (ctx->depth == 0 || offers(REINS_ACTION_BACK, has_status_bar)) {
-		return false;
-	}
-
-	return ctx->depth > 1 || !offers(REINS_ACTION_HOME, has_status_bar);
+	return reins_core_back_button_needed(ctx->depth, offers(REINS_ACTION_BACK, has_status_bar),
+					     offers(REINS_ACTION_HOME, has_status_bar));
 }
 
 bool reins_backend_action(reins_action_t action)
