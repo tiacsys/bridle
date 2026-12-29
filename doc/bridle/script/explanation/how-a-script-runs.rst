@@ -85,6 +85,10 @@ script ends. These are the worst cases that we found, on an emulated Cortex-M3 w
 The time of the garbage collector can grow with the square of the heap size. Choose a
 small heap if a script must end fast.
 
+A text that does not fit into the heap starts up to two of these runs. With many weak
+keys, this took 26 ms with 32 KB and 1.73 s with 128 KB. With an empty heap, it took
+1.2 ms.
+
 One limit stays: the engine cannot interrupt a C function of a service.
 
 A variable with the attribute ``close`` does not run its ``__close`` function after

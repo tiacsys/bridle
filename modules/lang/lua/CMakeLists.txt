@@ -54,6 +54,7 @@ zephyr_library_sources(
   ${LUA_DIR}/lundump.c
   ${LUA_DIR}/lvm.c
   ${LUA_DIR}/lzio.c
+  src/collect.c
   src/constants.c
   src/error.c
   src/files.c
@@ -85,6 +86,16 @@ set_property(SOURCE ${LUA_DIR}/lauxlib.c APPEND PROPERTY
 # function in src/error.c raises an error instead.
 set_property(SOURCE ${LUA_DIR}/lauxlib.c APPEND PROPERTY
   COMPILE_DEFINITIONS lua_pushvfstring=lua_pushvfstring_or_throw
+)
+
+# With a full heap, a long text ends the script, although garbage uses the heap. The
+# macro in this header needs the name of a variable in lauxlib.c.
+file(STRINGS ${LUA_DIR}/lauxlib.c allocf_calls REGEX "= allocf\\(ud, ")
+if(NOT allocf_calls)
+  message(FATAL_ERROR "lauxlib.c has no call of allocf(). Update src/lauxlib_collect.h.")
+endif()
+set_property(SOURCE ${LUA_DIR}/lauxlib.c APPEND PROPERTY
+  COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/lauxlib_collect.h"
 )
 
 # The search for patterns has its own limit for nested calls in lstrlib.c.
