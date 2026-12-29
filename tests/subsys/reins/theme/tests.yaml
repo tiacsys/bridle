@@ -5,6 +5,7 @@ common:
   tags:
     - bridle
     - reins
+    - reins_lvgl
     - snippets
   sysbuild: false
   required_snippets:

@@ -5,6 +5,7 @@ common:
   tags:
     - bridle
     - reins
+    - reins_sample
   sysbuild: false
 tests:
   bridle.reins.heater:

@@ -8,6 +8,8 @@ common:
   sysbuild: false
 tests:
   bridle.reins.status_bar:
+    tags:
+      - reins_core
     extra_configs:
       - CONFIG_REINS_TOUCH=y
     platform_allow:
@@ -18,6 +20,8 @@ tests:
       - native_sim/native/64
       - qemu_cortex_m3
   bridle.reins.status_bar.display.home:
+    tags:
+      - reins_lvgl
     extra_args:
       - EXTRA_CONF_FILE=display.conf
     extra_dtc_overlay_files:
@@ -28,6 +32,8 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.reins.status_bar.display.back:
+    tags:
+      - reins_lvgl
     extra_args:
       - EXTRA_CONF_FILE=display.conf
     extra_dtc_overlay_files:
@@ -40,6 +46,8 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.reins.status_bar.display.nothing:
+    tags:
+      - reins_lvgl
     extra_args:
       - EXTRA_CONF_FILE=display.conf
     extra_dtc_overlay_files:
@@ -52,6 +60,8 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.reins.status_bar.display.product:
+    tags:
+      - reins_lvgl
     extra_args:
       - EXTRA_CONF_FILE=display.conf
     extra_dtc_overlay_files:
