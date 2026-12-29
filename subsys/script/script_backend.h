@@ -126,4 +126,54 @@ static inline void script_trace_line(int line)
 }
 #endif
 
+#ifdef CONFIG_SCRIPT_REPL
+/* The script of a prompt without a script. It has no text. */
+extern const struct script script_repl_script;
+
+/* script.c calls this for each new script, with NULL if the script has no prompt. */
+void script_repl_open(script_repl_write_t write);
+
+/* True if the running script is a prompt */
+bool script_repl_is_open(void);
+
+/* Like script_start_run(), but for script_repl_start() */
+int script_repl_start_run(const struct script *script, script_repl_write_t write, uint32_t *number);
+
+/* True after script_stop() or script_abort() */
+bool script_end_requested(void);
+
+/* True after Ctrl+C, until the next call of script_repl_read() */
+bool script_repl_cancelled(void);
+
+/*
+ * Read a line for the prompt. With more, the line continues the last input. The result is
+ * the complete input, each line ends with "\n". It is NULL if the prompt must end.
+ */
+const char *script_repl_read(bool more, const char *prompt, const char *next_prompt, size_t *size);
+
+/* After an error, forget what already arrived, for example the rest of a paste. */
+void script_repl_drop_input(void);
+
+/* Ignore all input until Ctrl+C, script_stop() or script_abort(), and tell this to the user. */
+void script_repl_lock(void);
+
+/* Wake script_wait(). */
+void script_wake(void);
+#else
+static inline void script_repl_open(script_repl_write_t write)
+{
+	ARG_UNUSED(write);
+}
+
+static inline bool script_repl_is_open(void)
+{
+	return false;
+}
+
+static inline bool script_repl_cancelled(void)
+{
+	return false;
+}
+#endif
+
 #endif /* BRIDLE_SUBSYS_SCRIPT_SCRIPT_BACKEND_H_ */

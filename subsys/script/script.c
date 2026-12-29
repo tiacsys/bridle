@@ -66,13 +66,14 @@ const struct script *script_running(void)
 	return script;
 }
 
-int script_start_run(const struct script *script, uint32_t *number)
+static bool is_valid(const struct script *script)
+{
+	return script != NULL && script->name != NULL && script->text != NULL;
+}
+
+static int start(const struct script *script, script_repl_write_t write, uint32_t *number)
 {
 	int rc = -EBUSY;
-
-	if (script == NULL || script->name == NULL || script->text == NULL) {
-		return -EINVAL;
-	}
 
 	K_SPINLOCK(&script_lock) {
 		if (running == NULL) {
@@ -84,6 +85,7 @@ int script_start_run(const struct script *script, uint32_t *number)
 			atomic_clear(&stop_request);
 			atomic_clear(&abort_request);
 			script_status_reset();
+			script_repl_open(write);
 			rc = 0;
 		}
 	}
@@ -95,6 +97,11 @@ int script_start_run(const struct script *script, uint32_t *number)
 	return rc;
 }
 
+int script_start_run(const struct script *script, uint32_t *number)
+{
+	return is_valid(script) ? start(script, NULL, number) : -EINVAL;
+}
+
 int script_start(const struct script *script)
 {
 	return script_start_run(script, NULL);
@@ -104,6 +111,34 @@ uint32_t script_run_number(void)
 {
 	return run.number;
 }
+
+#ifdef CONFIG_SCRIPT_REPL
+int script_repl_start_run(const struct script *script, script_repl_write_t write, uint32_t *number)
+{
+	if (script == NULL) {
+		script = &script_repl_script;
+	} else if (!is_valid(script)) {
+		return -EINVAL;
+	}
+
+	return write != NULL ? start(script, write, number) : -EINVAL;
+}
+
+int script_repl_start(const struct script *script, script_repl_write_t write)
+{
+	return script_repl_start_run(script, write, NULL);
+}
+
+bool script_end_requested(void)
+{
+	return atomic_get(&abort_request) != 0 || atomic_get(&stop_request) != 0;
+}
+
+void script_wake(void)
+{
+	k_sem_give(&wake_sem);
+}
+#endif
 
 static int request(atomic_t *flag)
 {
@@ -159,10 +194,9 @@ bool script_status_core(struct script_status *status)
 const char *script_phase_name(enum script_phase phase)
 {
 	static const char *const names[] = {
-		[SCRIPT_PHASE_LOAD] = "load",
-		[SCRIPT_PHASE_SETUP] = "setup",
-		[SCRIPT_PHASE_MAIN] = "main",
-		[SCRIPT_PHASE_TEARDOWN] = "teardown",
+		[SCRIPT_PHASE_LOAD] = "load",   [SCRIPT_PHASE_SETUP] = "setup",
+		[SCRIPT_PHASE_MAIN] = "main",   [SCRIPT_PHASE_TEARDOWN] = "teardown",
+		[SCRIPT_PHASE_REPL] = "prompt",
 	};
 
 	return names[phase];
@@ -203,7 +237,7 @@ bool script_must_end(void)
 	if (atomic_get(&abort_request) != 0) {
 		run.aborted = true;
 	} else if (!run.in_teardown) {
-		return atomic_get(&stop_request) != 0;
+		return atomic_get(&stop_request) != 0 || script_repl_cancelled();
 	} else if (!run.aborted && sys_timepoint_expired(run.teardown_end) && !end_trace()) {
 		script_fail("teardown() took more than %d ms", CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS);
 		run.aborted = true;
@@ -231,6 +265,10 @@ bool script_teardown_begin(void)
 {
 	if (atomic_get(&abort_request) != 0) {
 		run.aborted = true;
+		return false;
+	}
+	/* The user can leave the prompt, and all outputs stay as they are. */
+	if (script_repl_is_open() && atomic_get(&stop_request) == 0) {
 		return false;
 	}
 

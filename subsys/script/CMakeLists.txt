@@ -4,6 +4,7 @@
 zephyr_library()
 zephyr_library_sources(script.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_PRINTK script_printk.c)
+zephyr_library_sources_ifdef(CONFIG_SCRIPT_REPL script_repl.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_SHELL script_shell.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_STATUS script_status.c)
 

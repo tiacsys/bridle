@@ -5,7 +5,10 @@ if SCRIPT_BACKEND_LUA
 
 config SCRIPT_LUA_HEAP_SIZE
 	int "Heap size for Lua scripts"
+	default 40960 if 64BIT && SCRIPT_REPL
 	default 32768
+	range 40960 16777216 if 64BIT && SCRIPT_REPL
+	range 24576 16777216 if SCRIPT_REPL
 	range 32768 16777216 if 64BIT
 	range 16384 16777216
 	help
@@ -13,6 +16,8 @@ config SCRIPT_LUA_HEAP_SIZE
 	  libraries of a script. If a script needs more, it fails and the
 	  firmware continues. With a larger heap, the garbage collector needs
 	  more time, and it can take longer until a stopped script ends.
+	  The prompt (SCRIPT_REPL) needs at least 24576 bytes, or 40960 bytes
+	  on a 64-bit CPU.
 
 config SCRIPT_LUA_HOOK_INTERVAL
 	int "Instructions between two checks"
