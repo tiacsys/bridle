@@ -66,3 +66,4 @@ This has consequences that are good to know:
 If you need every single value, for example for a complete history, collect them in the service.
 
 :ref:`reins_data_updates` contains the exact rules, and the tutorial :ref:`reins_live_data` shows how to use them.
+:ref:`reins_app_structure` compares ways to divide the code of an app.

@@ -51,6 +51,9 @@ The parts of the product
 
 There is no ``main()``, because all parts start by themselves.
 
+Monitor exists in two more versions, which look and work the same.
+They show how to divide the code of an app, see :ref:`reins_app_structure`.
+
 Requirements
 ************
 
