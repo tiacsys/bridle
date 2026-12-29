@@ -7,12 +7,8 @@ project(bridle_reins_monitor)
 
 set(oven_dir ${ZEPHYR_BRIDLE_MODULE_DIR}/samples/reins/oven/src)
 
-target_include_directories(app PRIVATE ${oven_dir})
-
-if(CONFIG_LVGL)
-  target_sources(app PRIVATE ${oven_dir}/monitor_mvvm/monitor_view_model.c src/view_model.c)
-  target_include_directories(app PRIVATE ${oven_dir}/monitor_mvvm)
-else()
-  target_sources(app PRIVATE ${oven_dir}/monitor_mvp/monitor_presenter.c src/presenter.c)
-  target_include_directories(app PRIVATE ${oven_dir}/monitor_mvp)
-endif()
+target_sources(app PRIVATE
+  src/presenter.c
+  ${oven_dir}/monitor_mvp/monitor_presenter.c
+  )
+target_include_directories(app PRIVATE ${oven_dir} ${oven_dir}/monitor_mvp)

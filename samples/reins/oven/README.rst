@@ -44,15 +44,14 @@ The parts of the product
 * :bridle_file:`samples/reins/oven/src/alarm.c` is the bridge from this service to Reins.
   It listens to the channel and opens the system dialog.
   It is not a part of the service, which has to work without a display, and not a part of a page, because a page only exists while it is visible.
-* :bridle_file:`samples/reins/oven/src/oven_app.c` and :bridle_file:`samples/reins/oven/src/monitor_app.c` only present the data.
+* :bridle_file:`samples/reins/oven/src/oven_app.c` and :bridle_file:`samples/reins/oven/src/monitor_mvp/monitor_view.c` only present the data.
   The pages :term:`watch` the channels of the services, and do not know about each other.
   The baking time is in the :term:`app state`, so it survives a page change.
   Pointers to widgets and the points of the curve are in the :term:`page state`.
 
 There is no ``main()``, because all parts start by themselves.
 
-Monitor exists in two more versions, which look and work the same.
-They show how to divide the code of an app, see :ref:`reins_app_structure`.
+Monitor has its decisions in a presenter, which does not know LVGL, see :ref:`reins_app_structure`.
 
 Requirements
 ************
