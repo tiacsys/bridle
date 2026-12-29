@@ -113,6 +113,38 @@ extern const struct reins_lvgl_theme reins_lvgl_theme;
  */
 extern const lv_font_t *const reins_lvgl_chestnut_fonts[REINS_LVGL_FONT_COUNT];
 
+/**
+ * @brief Get the contrast of two colors
+ *
+ * This is the contrast ratio of WCAG 2, from 100 for equal colors to 2100 for black and
+ * white. The value counts for all displays: if the colors of RGB565 have less contrast,
+ * this is the result.
+ *
+ * Needs @kconfig{CONFIG_REINS_LVGL_CONTRAST}.
+ *
+ * @param a One color
+ * @param b The other color
+ *
+ * @return The contrast in hundredths, so 450 means 4.5 to 1
+ */
+int reins_lvgl_contrast(lv_color_t a, lv_color_t b);
+
+/**
+ * @brief Check that the user can read everything in the colors of a theme
+ *
+ * It checks all pairs of roles that Reins, Buckles and the samples draw on each other. Text
+ * needs a contrast of 4.5, large text and frames need 3. The log gets a warning for each
+ * pair that has less. The colors that a theme mixes itself, for example for a pressed
+ * button, are not included.
+ *
+ * Needs @kconfig{CONFIG_REINS_LVGL_CONTRAST}. Meant for a test, in any thread.
+ *
+ * @param colors The colors of the theme, see reins_lvgl_theme::colors
+ *
+ * @return Number of pairs with too little contrast, 0 if all are good
+ */
+int reins_lvgl_check_contrast(const uint32_t *colors);
+
 /** @} */
 
 #ifdef __cplusplus

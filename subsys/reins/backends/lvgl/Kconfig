@@ -76,6 +76,14 @@ config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 	  Use Montserrat with 14, 18 and 28 pixels in Chestnut. If this is
 	  disabled, the product has to define reins_lvgl_chestnut_fonts.
 
+config REINS_LVGL_CONTRAST
+	bool "Functions that check the contrast of a theme"
+	default y if ZTEST
+	depends on !MINIMAL_LIBC
+	help
+	  Provide reins_lvgl_check_contrast(), so that a test can find colors
+	  of a theme that are hard to read. This is only useful in a test.
+
 config REINS_ELEMENT_IDS
 	bool "Keep the ids of elements"
 	default y if REINS_SHELL

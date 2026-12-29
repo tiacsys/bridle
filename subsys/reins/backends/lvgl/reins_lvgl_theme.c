@@ -65,7 +65,7 @@ static bool is_set(uint32_t color)
 	return color >= REINS_LVGL_RGB(0);
 }
 
-static uint32_t reins_lvgl_theme_color(const uint32_t *colors, enum reins_lvgl_color_role role)
+uint32_t reins_lvgl_theme_color(const uint32_t *colors, enum reins_lvgl_color_role role)
 {
 	if (role > LAST_MANDATORY_COLOR && !is_set(colors[role])) {
 		role = color_defaults[role];
