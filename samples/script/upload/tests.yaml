@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Send a script to the device and run it
+  name: script upload
+common:
+  tags:
+    - bridle
+    - script
+  sysbuild: false
+  min_flash: 256
+  min_ram: 128
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  required_snippets:
+    - script-mcumgr
+  harness: pytest
+  extra_configs:
+    - arch:posix:CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
+    - platform:native_sim/native/64:CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+    # With instruction counting, the time of QEMU jumps while the device
+    # waits. The upload then ends between two packets of the test.
+    - platform:mps2/an385:CONFIG_QEMU_ICOUNT=n
+tests:
+  bridle.sample.script.upload: {}
