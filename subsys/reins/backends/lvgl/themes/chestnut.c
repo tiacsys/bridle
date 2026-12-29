@@ -12,6 +12,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/sys/util.h>
+
 #include <lvgl.h>
 
 #include <bridle/reins/backends/lvgl.h>
@@ -163,6 +165,38 @@ static void chestnut_page(lv_obj_t *container)
 	lv_obj_remove_style_all(container);
 }
 
+#ifdef CONFIG_REINS_LVGL_DIALOG_EFFECTS
+
+/* The user recognizes the page, but does not try to read it. */
+#define BLUR_RADIUS 12
+
+/* A wide shadow needs a lot of memory, see the option. Half of the width is outside of the box. */
+#define SHADOW_WIDTH 20
+
+static void chestnut_dialog(lv_obj_t *cover, lv_obj_t *box)
+{
+	if (IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW)) {
+		lv_obj_set_style_shadow_color(box, lv_color_black(), 0);
+		lv_obj_set_style_shadow_width(box, SHADOW_WIDTH, 0);
+		lv_obj_set_style_shadow_offset_y(box, 4, 0);
+	}
+	if (IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT)) {
+		/* All texts stay easy to read, also over a white page. */
+		lv_obj_set_style_bg_opa(
+			box, IS_ENABLED(CONFIG_REINS_DIALOG_DIM) ? LV_OPA_80 : LV_OPA_90, 0);
+	}
+	if (IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR)) {
+		/*
+		 * The whole page, not only the part behind the box: LVGL draws exactly the area
+		 * of the widget again, so each time the result is the same.
+		 */
+		lv_obj_set_style_blur_backdrop(cover, true, 0);
+		lv_obj_set_style_blur_radius(cover, BLUR_RADIUS, 0);
+	}
+}
+
+#endif
+
 /* One role per line */
 /* clang-format off */
 static const uint32_t colors[REINS_LVGL_COLOR_COUNT] = {
@@ -190,4 +224,7 @@ const struct reins_lvgl_theme reins_lvgl_theme = {
 	.init = chestnut_init,
 	.apply = chestnut_apply,
 	.page = chestnut_page,
+#ifdef CONFIG_REINS_LVGL_DIALOG_EFFECTS
+	.dialog = chestnut_dialog,
+#endif
 };

@@ -21,17 +21,21 @@
 #include <stdint.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
 
 #include <lvgl.h>
 
 #include <bridle/reins/backend.h>
+#include <bridle/reins/backends/lvgl_theme.h>
 #include <bridle/reins/buckles/button_bar.h>
 #include <bridle/reins/buckles/list.h>
 #include <bridle/reins/dialog.h>
 #include <bridle/reins/text.h>
 
 #include "reins_lvgl_internal.h"
+
+LOG_MODULE_DECLARE(reins_lvgl, CONFIG_REINS_BACKEND_LVGL_LOG_LEVEL);
 
 /* More widget memory than any single part of a dialog needs, and its texts, see Buckles */
 #define PART_SIZE (sizeof(void *) > 4 ? 2048 : 1280)
@@ -328,11 +332,69 @@ static void release_fingers(void)
 	}
 }
 
+#ifdef CONFIG_REINS_LVGL_DIALOG_EFFECTS
+
+/* The dialog is plain, because there was not enough memory for the effects. */
+static bool effects_missing;
+
+/* LVGL allocates this in one piece while it draws a shadow, for one corner of the box. */
+static size_t shadow_size(lv_obj_t *box)
+{
+	int32_t width = lv_obj_get_style_shadow_width(box, LV_PART_MAIN);
+	int32_t spread = lv_obj_get_style_shadow_spread(box, LV_PART_MAIN);
+	int32_t short_side = MIN(lv_obj_get_width(box), lv_obj_get_height(box)) + 2 * spread;
+	/* LVGL limits the radius in the same way. */
+	int32_t radius = MIN(lv_obj_get_style_radius(box, LV_PART_MAIN), short_side / 2);
+	int32_t corner = width + radius;
+
+	return width > 0 ? corner * corner * sizeof(uint16_t) : 0;
+}
+
+/* False if the box has effects now, but there is not enough memory to draw them */
+static bool add_effects(void)
+{
+	void *shadow = NULL;
+	size_t size;
+	bool enough;
+
+	if (reins_lvgl_theme.dialog == NULL) {
+		return true;
+	}
+	if (!has_part()) {
+		/* The plain dialog is complete, so it can stay. */
+		effects_missing = true;
+		return true;
+	}
+	reins_lvgl_theme.dialog(cover, window.obj);
+
+	size = shadow_size(window.obj);
+	if (size > 0) {
+		shadow = lv_malloc(size);
+		if (shadow == NULL) {
+			return false;
+		}
+	}
+	/* LVGL needs the rest at the same time. */
+	enough = reins_lvgl_has_blocks(DRAW_BLOCKS, DRAW_BLOCK_SIZE);
+	lv_free(shadow);
+
+	return enough;
+}
+
+#else
+
+static bool add_effects(void)
+{
+	return true;
+}
+
+#endif /* CONFIG_REINS_LVGL_DIALOG_EFFECTS */
+
 /*
  * Build the whole dialog while the layer is hidden. False if there is not enough memory,
  * then nothing is left and nothing has to be drawn again. LVGL would need memory for that.
  */
-static bool build(const struct reins_dialog_view *view)
+static bool build_with(const struct reins_dialog_view *view, bool effects)
 {
 	/* Of the visible page, or of a new page that opens a dialog in its open() */
 	lv_group_t *page_group = lv_group_get_default();
@@ -347,7 +409,8 @@ static bool build(const struct reins_dialog_view *view)
 		lv_obj_delete(cover);
 		return false;
 	}
-	complete = add_box(view) && reins_lvgl_has_blocks(DRAW_BLOCKS, DRAW_BLOCK_SIZE);
+	complete = add_box(view) && reins_lvgl_has_blocks(DRAW_BLOCKS, DRAW_BLOCK_SIZE) &&
+		   (!effects || add_effects());
 	/* New widgets belong to the page again. */
 	lv_group_set_default(page_group);
 	if (!complete) {
@@ -358,6 +421,41 @@ static bool build(const struct reins_dialog_view *view)
 
 	return complete;
 }
+
+#ifdef CONFIG_REINS_LVGL_DIALOG_EFFECTS
+
+/* A dialog without effects is better than none. */
+static bool build(const struct reins_dialog_view *view)
+{
+	effects_missing = false;
+	if (build_with(view, true)) {
+		return true;
+	}
+	effects_missing = true;
+
+	return build_with(view, false);
+}
+
+static void warn_if_plain(void)
+{
+	if (effects_missing) {
+		LOG_WRN("Not enough widget memory for the effects of the dialog, "
+			"increase CONFIG_LV_Z_MEM_POOL_SIZE");
+	}
+}
+
+#else
+
+static bool build(const struct reins_dialog_view *view)
+{
+	return build_with(view, false);
+}
+
+static void warn_if_plain(void)
+{
+}
+
+#endif /* CONFIG_REINS_LVGL_DIALOG_EFFECTS */
 
 static void destroy(void)
 {
@@ -396,6 +494,8 @@ bool reins_lvgl_dialog_show(const struct reins_dialog_view *view)
 	if (!build(view)) {
 		return false;
 	}
+	/* Here, and not in build(), so that a dialog that waits does not repeat it. */
+	warn_if_plain();
 	/* A touch that waits goes to the cover, not to a button that the user has not seen. */
 	lv_obj_set_hidden(window.obj, true);
 	lv_obj_set_hidden(layer, false);
