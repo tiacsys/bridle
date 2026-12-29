@@ -45,6 +45,75 @@ If you are not sure whether something belongs into a service, ask what happens i
 An oven still has to switch off when the time is over.
 :ref:`reins_presentation_only` tells more about this.
 
+.. _reins_app_state:
+
+Use the app state in several files
+**********************************
+
+A page receives the :term:`app state` as ``ctx->app_state``, a pointer without a type.
+If the pages of an app are in several files, declare the type once in a header of the app:
+
+.. literalinclude:: ../../../tests/subsys/reins/external_app/include/garage/garage.h
+   :language: c
+   :start-at: /** What all pages
+   :end-at: REINS_APP_DECLARE
+
+Each page then gets the state with its type from :c:macro:`REINS_APP_STATE`:
+
+.. literalinclude:: ../../../tests/subsys/reins/external_app/light_switch.c
+   :language: c
+   :start-at: static int light_open
+   :end-before: REINS_PAGE_DEFINE
+
+Include the header also in the file with :c:macro:`REINS_APP_DEFINE`, so that the compiler can compare the types.
+This is what happens after a mistake:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Mistake
+     - Result
+   * - :c:macro:`REINS_APP_DECLARE` and :c:macro:`REINS_APP_DEFINE` have different types
+     - The app does not compile.
+   * - A page in another file uses :c:macro:`REINS_APP_STATE`, but there is no :c:macro:`REINS_APP_DECLARE`
+     - The page does not compile.
+   * - The file with :c:macro:`REINS_APP_DEFINE` does not include the header
+     - The app compiles, but nothing compares the types.
+   * - A page asks for the state of another app
+     - With :kconfig:option:`CONFIG_ASSERT`, an assertion fails when the code runs.
+       Without it, the page gets a pointer of the wrong type.
+
+An app in a single file does not need :c:macro:`REINS_APP_DECLARE`.
+Below :c:macro:`REINS_APP_DEFINE`, it can use :c:macro:`REINS_APP_STATE`, and everywhere ``ctx->app_state``.
+
+.. _reins_app_init:
+
+Start values
+============
+
+The app state is zero after a restart.
+If your app needs other values, set them in its ``init`` callback:
+
+.. literalinclude:: ../../../tests/subsys/reins/external_app/garage.c
+   :language: c
+   :start-at: static void garage_init
+   :end-before: REINS_PAGE_DEFINE
+
+Reins starts in this order, all of it on the :term:`UI thread`:
+
+#. the :term:`startup handlers <startup handler>` of the product
+#. loading the :term:`settings <setting>` of Reins, such as the language
+#. ``init`` of all apps, once and in no defined order
+#. the :term:`home page` opens
+
+So no page can see the state without its start values, not even the :term:`launcher`.
+If Reins stays off, for example because of a :ref:`configuration error <reins_configuration_errors>`, ``init`` does not run.
+
+Reins does not load the settings of your app.
+If the app stores values in Zephyr's settings, load them in ``init`` with ``settings_load_subtree()``.
+
+Like the callbacks of a page, ``init`` must not wait for anything, see :ref:`reins_ui_thread`.
+
 A page change step by step
 **************************
 

@@ -21,6 +21,9 @@ The log lists all errors:
      - Correct :kconfig:option:`CONFIG_REINS_HOME`, or enable the app that the page belongs to.
    * - ``Default page bake/start does not exist``
      - Correct the third parameter of :c:macro:`REINS_APP_DEFINE`, or define the page.
+   * - ``Page bake/timer does not exist, but its app needs it``
+     - If ``CONFIG_BAKE_PAGE_TIMER_CUSTOM`` is enabled, define the page in your product, or select another version, see :ref:`reins_page_versions`.
+       If not, the app does not compile the selected version, or ``page-name`` in its :file:`Kconfig` is wrong.
    * - ``Page bake/main has no open callback``
      - Add ``.open`` to :c:macro:`REINS_PAGE_DEFINE`.
    * - ``App bake has no title`` or ``Page bake/main has no title``
