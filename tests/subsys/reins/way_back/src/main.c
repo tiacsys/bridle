@@ -89,6 +89,30 @@ ZTEST(reins_way_back, test_can)
 }
 
 /**
+ * @brief Verify that the build warns if there is a touch panel, but no way to the home page.
+ *
+ * @details
+ * CMake reads the same devicetree and Kconfig options as the C code, but with code of its own.
+ *
+ * Arrange:
+ * - All images have a touch panel. CMakeLists.txt tells the test whether the build has warned.
+ *
+ * Assert:
+ * - The build has warned if the image has no key and no control for back or home.
+ * - It has not warned in the other images. A key for back is enough, because it leads to the
+ *   home page in the end.
+ *
+ * @see CONFIG_REINS_TOUCH
+ *
+ * @ingroup bridle_reins_way_back_tests
+ */
+ZTEST(reins_way_back, test_build_warning)
+{
+	zassert_true(IS_ENABLED(CONFIG_REINS_TOUCH));
+	zassert_equal(WARNED_NO_WAY_HOME, !WAY_BACK && !WAY_HOME);
+}
+
+/**
  * @brief Verify the decision whether a page needs a button, for all combinations.
  *
  * @details

@@ -15,13 +15,18 @@ common:
     - native_sim
     - native_sim/native/64
 # Each way back is in one image. The test of the decision covers all combinations.
+# All devices have a touch panel, because without one, the build never warns.
 tests:
-  bridle.reins.way_back.none: {}
+  # The build of this image shows a warning on purpose.
+  bridle.reins.way_back.none:
+    extra_configs:
+      - CONFIG_REINS_TOUCH=y
   bridle.reins.way_back.key_back:
     extra_dtc_overlay_files:
       - app.overlay
       - back.overlay
     extra_configs:
+      - CONFIG_REINS_TOUCH=y
       - CONFIG_TEST_KEY_BACK=y
   bridle.reins.way_back.control_home:
     extra_configs:
