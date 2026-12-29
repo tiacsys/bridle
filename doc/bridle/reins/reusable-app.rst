@@ -26,6 +26,21 @@ Reins has a Kconfig template for that.
         zephyr_library_sources(bake.c)
       endif()
 
+   An app with several pages has :ref:`more files <reins_app_structure>`.
+   Then the pages also have to find the header of the app:
+
+   .. code-block:: cmake
+
+      if(CONFIG_BAKE)
+        zephyr_library()
+        zephyr_library_sources(
+          bake_app.c
+          pages/main.c
+          pages/time.c
+          )
+        zephyr_library_include_directories(.)
+      endif()
+
 #. Use the options in the definition of the app:
 
    .. code-block:: c
