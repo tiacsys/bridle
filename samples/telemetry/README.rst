@@ -71,6 +71,11 @@ Building and Running
 
   .. hint:: Exit QEMU by pressing :kbd:`CTRL+A` :kbd:`x`.
 
+* With a script: add ``-DEXTRA_CONF_FILE=script.conf`` to the build. The script
+  :file:`steps.lua` then runs every 5 seconds, and its events are on the same timebase, see
+  :ref:`script_howto_telemetry`. The sample then needs approximately 143 KB of flash and
+  69 KB of RAM on |zephyr:board:mps2|.
+
 Sample Output
 =============
 
@@ -95,3 +100,16 @@ The script shows the last sample of each block:
        11.301 s  pump state: idle
        11.301 s  heater state: off
        11.361 s  adc, 16 samples: detector 2.33 V, signal 1.20 V, pressure -0.00 bar, supply 12.01 V
+
+The events of the script, without the lines of the other sources:
+
+.. code-block:: console
+
+        5.001 s  script end: None
+        5.001 s  script run: 2
+        5.001 s  script start: steps
+        5.001 s  script print: step 1
+        6.003 s  script print: step 2
+        7.005 s  script print: step 3
+        8.007 s  script start: None
+        8.007 s  script end: done
