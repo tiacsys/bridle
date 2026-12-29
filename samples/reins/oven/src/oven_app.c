@@ -18,6 +18,7 @@
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/reins.h>
 
+#include "baking.h"
 #include "heater.h"
 
 LOG_MODULE_REGISTER(oven_app, CONFIG_OVEN_LOG_LEVEL);
@@ -48,17 +49,28 @@ struct main_page {
 	/* What the page shows. It starts with 0, and the oven never has these values. */
 	int shown_temperature;
 	int shown_target;
+	int shown_left;
 };
 
 struct timer_page {
+	const struct reins_page_context *ctx;
 	struct oven *oven;
 	lv_obj_t *minutes;
+	/* The text of the button that starts or stops */
+	lv_obj_t *start;
+	bool baking;
+	/* The id of the question whether to stop, or 0 */
+	int question;
 	/* Baking time when the page was opened */
 	int old_minutes;
 };
 
 REINS_TEXT_DEFINE(oven_title, "Oven");
 REINS_TEXT_DEFINE(timer_title, "Timer");
+REINS_TEXT_DEFINE(stop_title, "Stop baking?");
+REINS_TEXT_DEFINE(stop_text, "The oven forgets the time that is left.");
+REINS_TEXT_DEFINE(stop_yes, "Stop");
+REINS_TEXT_DEFINE(stop_no, "Go on");
 
 /*
  * The parts of a page are below each other and share the height, so they fit on small displays,
@@ -132,12 +144,39 @@ static struct oven *get_oven(const struct reins_page_context *ctx)
 	return oven;
 }
 
+/* The time that is left while something bakes, otherwise the time that the cook has set */
+static int show_baking(struct main_page *page)
+{
+	struct baking_status status;
+	int ret = zbus_chan_read(&baking_channel, &status, K_NO_WAIT);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	if (status.left != page->shown_left) {
+		page->shown_left = status.left;
+		if (status.left > 0) {
+			lv_label_set_text_fmt(page->minutes, "%d min left", status.left);
+		} else {
+			lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
+		}
+	}
+
+	return 0;
+}
+
 static int main_update(struct reins_page_context *ctx, const struct zbus_channel *channel)
 {
 	struct main_page *page = ctx->state;
 	struct heater_status status;
-	int ret = zbus_chan_read(channel, &status, K_NO_WAIT);
+	int ret;
 
+	if (channel == &baking_channel) {
+		return show_baking(page);
+	}
+
+	ret = zbus_chan_read(channel, &status, K_NO_WAIT);
 	if (ret != 0) {
 		return ret;
 	}
@@ -290,6 +329,73 @@ static void back(lv_event_t *event)
 	reins_back();
 }
 
+/* [confirm] */
+static void stop_answered(int answer, void *user_data)
+{
+	struct timer_page *page = user_data;
+
+	page->question = 0;
+	if (answer == REINS_DIALOG_YES) {
+		baking_stop();
+	}
+}
+
+/* The dialog belongs to the page: it closes if the cook leaves the page. */
+static void ask_to_stop(struct timer_page *page)
+{
+	const struct reins_dialog question = {
+		.kind = REINS_DIALOG_CONFIRM,
+		.title = reins_text(&stop_title),
+		.text = reins_text(&stop_text),
+		.yes = reins_text(&stop_yes),
+		.no = reins_text(&stop_no),
+		.answered = stop_answered,
+		.user_data = page,
+	};
+	int ret = reins_dialog_open(page->ctx, &question);
+
+	if (ret < 0) {
+		LOG_WRN("No question (%d)", ret);
+		return;
+	}
+	page->question = ret;
+}
+/* [confirm] */
+
+static void start_or_stop(lv_event_t *event)
+{
+	struct timer_page *page = lv_event_get_user_data(event);
+
+	if (page->baking) {
+		LOG_INF("Button Stop");
+		ask_to_stop(page);
+	} else {
+		LOG_INF("Button Start");
+		baking_start(page->oven->minutes);
+		reins_back();
+	}
+}
+
+static int timer_update(struct reins_page_context *ctx, const struct zbus_channel *channel)
+{
+	struct timer_page *page = ctx->state;
+	struct baking_status status;
+	int ret = zbus_chan_read(channel, &status, K_NO_WAIT);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	page->baking = status.left > 0;
+	lv_label_set_text_static(page->start, page->baking ? "Stop" : "Start");
+	if (!page->baking && page->question > 0) {
+		/* The baking time has run out, so there is nothing to ask any more. */
+		(void)reins_dialog_close(page->question);
+	}
+
+	return 0;
+}
+
 static int timer_open(struct reins_page_context *ctx)
 {
 	static const int32_t rows[] = {LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT,
@@ -298,16 +404,21 @@ static int timer_open(struct reins_page_context *ctx)
 	struct timer_page *page = ctx->state;
 	lv_obj_t *slider;
 	lv_obj_t *button;
+	lv_obj_t *start;
 
+	page->ctx = ctx;
 	page->oven = get_oven(ctx);
 	page->old_minutes = page->oven->minutes;
 	set_grid(container, rows);
 	page->minutes = add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT);
 	slider = lv_slider_create(container);
 	button = add_button(container, "Back", back, NULL);
-	if (page->minutes == NULL || slider == NULL || button == NULL) {
+	start = add_button(container, "Start", start_or_stop, page);
+	if (page->minutes == NULL || slider == NULL || button == NULL || start == NULL) {
 		return -ENOMEM;
 	}
+	page->start = lv_obj_get_child(start, 0);
+	reins_lvgl_set_id(start, "start");
 
 	reins_lvgl_set_id(page->minutes, "baking-time");
 	reins_lvgl_set_id(slider, "baking-time-control");
@@ -317,6 +428,7 @@ static int timer_open(struct reins_page_context *ctx)
 	put_in_row(page->minutes, 0);
 	put_in_row(slider, 1);
 	put_button(button, LV_GRID_ALIGN_START, 0, 2);
+	put_button(start, LV_GRID_ALIGN_END, 2, 2);
 	lv_slider_set_range(slider, 1, MAX_MINUTES);
 	lv_slider_set_value(slider, page->oven->minutes, LV_ANIM_OFF);
 	lv_obj_add_event_cb(slider, slider_moved, LV_EVENT_VALUE_CHANGED, page);
@@ -339,5 +451,7 @@ REINS_APP_DEFINE(oven, &oven_title, "main", struct oven, .order = CONFIG_OVEN_OR
 REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
 		  .update = main_update);
 REINS_PAGE_WATCH(oven, main, heater_channel);
+REINS_PAGE_WATCH(oven, main, baking_channel);
 REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open,
-		  .close = timer_close);
+		  .update = timer_update, .close = timer_close);
+REINS_PAGE_WATCH(oven, timer, baking_channel);

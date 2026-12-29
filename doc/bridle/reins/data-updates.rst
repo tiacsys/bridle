@@ -23,7 +23,7 @@ Use the macro once for each channel:
 .. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
    :language: c
    :start-at: REINS_PAGE_DEFINE(oven, main
-   :end-at: REINS_PAGE_WATCH
+   :end-before: REINS_PAGE_DEFINE(oven, timer
 
 This is from the :ref:`oven sample <reins-oven-sample>`.
 The tutorial :ref:`reins_live_data` shows it step by step.

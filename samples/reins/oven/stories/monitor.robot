@@ -22,6 +22,14 @@ The Cook Returns From Monitor To The Launcher
     And the cook goes home from the Monitor app to the launcher
     Then the cook is in the launcher
 
+The Alarm Reaches The Cook In The Monitor App
+    Given the cook has started to bake for 2 min
+    And the cook is in the Monitor app
+    When the baking time is over
+    Then the oven tells the cook that the baking time of 2 min is over
+    And the cook cannot go home before the cook has answered
+    And the cook answers the alarm and sees the Monitor app again
+
 *** Keywords ***
 The cook is in the launcher
     Page Should Be    launcher/main
@@ -54,3 +62,29 @@ The cook goes home from the Monitor app to the launcher
     Page Should Be    monitor/main
     Trigger Action    home
     Page Should Be    launcher/main
+
+The cook has started to bake for ${minutes} min
+    Open Page    oven/timer
+    Set Value    id:baking-time-control    ${minutes}
+    Choose    id:start
+    Page Should Be    oven/main
+
+The cook is in the Monitor app
+    Open Page    monitor/main
+
+The baking time is over
+    Page Should Be    monitor/main
+    Dialog Should Be Open    message    of=system    within=60s
+
+The oven tells the cook that the baking time of ${minutes} min is over
+    Screen Should Show    The baking time of ${minutes} min is over.
+
+The cook cannot go home before the cook has answered
+    Trigger Action    home
+    Page Should Be    monitor/main
+    Dialog Should Be Open    message    of=system
+
+The cook answers the alarm and sees the Monitor app again
+    Choose    OK
+    No Dialog Should Be Open
+    Page Should Be    monitor/main
