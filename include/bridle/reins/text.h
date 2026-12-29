@@ -11,7 +11,10 @@
 #ifndef BRIDLE_INCLUDE_BRIDLE_REINS_TEXT_H_
 #define BRIDLE_INCLUDE_BRIDLE_REINS_TEXT_H_
 
+#include <stdbool.h>
+
 #include <zephyr/sys/iterable_sections.h>
+#include <zephyr/sys/util.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,6 +28,27 @@ extern "C" {
  * @version  0.1.0
  * @{
  */
+
+/** @cond INTERNAL_HIDDEN */
+
+/*
+ * The artificial language needs no translations by hand: each definition of a text also defines
+ * its translation, from the same string.
+ */
+#ifdef CONFIG_REINS_LANGUAGE_PSEUDO
+#define _REINS_PSEUDO(_english) _english
+
+#define _REINS_PSEUDO_TEXT(_id, _english)                                                          \
+	REINS_TRANSLATION_DEFINE(qps_ploc, _id, _REINS_PSEUDO(_english))
+#define _REINS_PSEUDO_TEXT_PLURAL(_id, _one, _other)                                               \
+	REINS_TRANSLATION_PLURAL_DEFINE(qps_ploc, _id, .one = _REINS_PSEUDO(_one),                 \
+					.other = _REINS_PSEUDO(_other))
+#else
+#define _REINS_PSEUDO_TEXT(_id, _english)            BUILD_ASSERT(true)
+#define _REINS_PSEUDO_TEXT_PLURAL(_id, _one, _other) BUILD_ASSERT(true)
+#endif
+
+/** @endcond */
 
 /** @brief A visible text. Define it with REINS_TEXT_DEFINE(). */
 struct reins_text {
@@ -40,11 +64,12 @@ struct reins_text {
  * The identifier is a global symbol, so it has to be unique in the image.
  *
  * @param _id      Identifier, and name of the variable
- * @param _english English text
+ * @param _english English text, a string literal
  * @param ...      Optional comment for translators, not part of the image
  */
 #define REINS_TEXT_DEFINE(_id, _english, ...)                                                      \
 	extern const Z_DECL_ALIGN(struct reins_text) _id;                                          \
+	_REINS_PSEUDO_TEXT(_id, _english);                                                         \
 	const STRUCT_SECTION_ITERABLE(reins_text, _id) = {                                         \
 		.id = #_id,                                                                        \
 		.english = _english,                                                               \
@@ -126,12 +151,13 @@ int reins_text_plural_check(const struct reins_text_plural *text);
  * be the same, in the same order. Otherwise Reins stays off, see @ref reins_configuration_errors.
  *
  * @param _id    Identifier, and name of the variable
- * @param _one   English text for 1
- * @param _other English text for all other numbers
+ * @param _one   English text for 1, a string literal
+ * @param _other English text for all other numbers, a string literal
  * @param ...    Optional comment for translators, not part of the image
  */
 #define REINS_TEXT_PLURAL_DEFINE(_id, _one, _other, ...)                                           \
 	extern const Z_DECL_ALIGN(struct reins_text_plural) _id;                                   \
+	_REINS_PSEUDO_TEXT_PLURAL(_id, _one, _other);                                              \
 	const STRUCT_SECTION_ITERABLE(reins_text_plural, _id) = {                                  \
 		.id = #_id,                                                                        \
 		.one = _one,                                                                       \
@@ -171,6 +197,11 @@ const char *reins_text_plural(const struct reins_text_plural *text, int number);
 
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef CONFIG_REINS_LANGUAGE_PSEUDO
+/* For the macros above. At the end, because this file needs the types from here. */
+#include <bridle/reins/language.h>
 #endif
 
 #endif /* BRIDLE_INCLUDE_BRIDLE_REINS_TEXT_H_ */

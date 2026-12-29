@@ -20,6 +20,7 @@ tests:
     extra_configs:
       - CONFIG_SETTINGS_CUSTOM=y
       - CONFIG_REINS_SETTINGS_SAVE_DELAY=100
+      - CONFIG_REINS_LANGUAGE_PSEUDO=y
   # Settings without a storage, and another default language
   bridle.reins.settings.no_storage:
     extra_configs:
@@ -27,6 +28,7 @@ tests:
       - CONFIG_SETTINGS_RUNTIME=y
       - CONFIG_REINS_LANGUAGE_DEFAULT="de"
       - CONFIG_REINS_LANGUAGE_DE=n
+      - CONFIG_REINS_LANGUAGE_PSEUDO=y
   # One fixed language of the product, without settings and without zbus
   bridle.reins.settings.fixed:
     extra_configs:
@@ -35,3 +37,10 @@ tests:
       - CONFIG_ZBUS=n
       - CONFIG_REINS_LANGUAGE_DEFAULT="de"
       - CONFIG_REINS_LANGUAGE_DE=n
+  # The same with the artificial language, as in the guide
+  bridle.reins.settings.fixed_artificial:
+    extra_configs:
+      - CONFIG_REINS_SETTINGS=n
+      - CONFIG_SETTINGS=n
+      - CONFIG_ZBUS=n
+      - CONFIG_REINS_LANGUAGE_DEFAULT="qps_ploc"
