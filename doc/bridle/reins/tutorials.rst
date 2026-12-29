@@ -12,6 +12,7 @@ Each lesson adds one new idea to the one before, so read them in this order.
    first-app
    draw-page
    second-page
+   live-data
 
 You need:
 

@@ -127,9 +127,5 @@ The temperature is still there, and so is the time if you open the page again:
 Next
 ****
 
-You now know the most important parts of Reins.
-From here, you can go on with:
-
-* the sample :ref:`reins-oven-sample`, in which a service does the work and the app shows live values
-* :ref:`reins_map_buttons`, to use the buttons or the knob of a real device
-* :ref:`reins_apps_pages_state`, to learn more about page changes and where to keep which data
+The oven only has a target temperature so far, but does not heat up.
+In :ref:`reins_live_data`, a heater does the work, and the page shows how the temperature rises.
