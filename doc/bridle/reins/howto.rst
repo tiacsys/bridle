@@ -18,4 +18,5 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    run-at-startup
    test-without-display
    test-workflow
+   run-tests
    reduce-memory

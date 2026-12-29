@@ -32,6 +32,9 @@ The others do not, because they use the :ref:`dummy backend <reins_test_without_
 The folder ``test_backend`` wraps it for some of the suites, to record what Reins does and to simulate errors.
 The folder ``widget_memory`` helps others to use up the memory of LVGL.
 
+A change does not need all of them, see :ref:`reins_run_tests`.
+This command runs them all:
+
    .. code-block:: console
 
       $ west twister \
