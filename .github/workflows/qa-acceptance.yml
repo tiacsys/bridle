@@ -153,7 +153,7 @@ jobs:
           # uv pip install --upgrade --requirement bridle/zephyr/requirements-build.txt
           west packages pip | xargs uv pip install --upgrade
 
-      - name: Build integration tests for shields and snippets
+      - name: Build integration tests for shields, snippets and subsystems
         working-directory: workspace
         run: |
           #
@@ -172,7 +172,8 @@ jobs:
             --quarantine-list bridle/tests/quarantine.yaml \
             --testsuite-root bridle/tests/shields/grove/dts_bindings \
             --testsuite-root bridle/tests/shields/x_grove_testbed/dts_bindings \
-            --testsuite-root bridle/tests/snippets/usb-console/build_all
+            --testsuite-root bridle/tests/snippets/usb-console/build_all \
+            --testsuite-root bridle/tests/subsys/kconfig_template
 
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7

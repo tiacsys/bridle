@@ -2,6 +2,9 @@
 # SPDX-FileCopyrightText: 2019-2021 Li-Pro.Net
 # SPDX-License-Identifier: Apache-2.0
 
+# fixed name, otherwise it would be the name of the checkout folder
+name: bridle
+
 build:
   # root cmake script
   cmake: .

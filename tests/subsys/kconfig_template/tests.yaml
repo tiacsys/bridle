@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - kconfig
+  sysbuild: false
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+tests:
+  bridle.subsys.kconfig_template:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+  bridle.subsys.kconfig_template.shell_log:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    extra_configs:
+      - CONFIG_LOG=y
+      - CONFIG_SHELL=y
+      - CONFIG_TEST_PLAIN_LOG_LEVEL_DBG=y
