@@ -53,10 +53,12 @@ Ask a question on a page
 
 #. Write the function for the answer, and open the dialog with the context of the page:
 
-   .. literalinclude:: ../../../samples/reins/oven/src/pages/main.c
+   .. literalinclude:: ../../../samples/reins/oven/src/pages/timer_presenter.c
       :language: c
       :start-after: /* [confirm] */
       :end-before: /* [confirm] */
+
+This code is from a presenter, which keeps the context of its page in ``ctx``, see :ref:`reins_app_structure`.
 
 Reins calls ``answered`` exactly once, on the UI thread.
 The answer is ``REINS_DIALOG_YES``, ``REINS_DIALOG_NO``, or ``REINS_DIALOG_CANCELLED`` if the dialog closed without an answer.

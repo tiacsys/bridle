@@ -10,10 +10,14 @@ set(oven_dir ${ZEPHYR_BRIDLE_MODULE_DIR}/samples/reins/oven/src)
 target_sources(app PRIVATE
   src/main.c
   ${oven_dir}/alarm.c
+  ${oven_dir}/oven_app.c
   ${oven_dir}/oven_de.c
+  ${oven_dir}/oven_widgets.c
   ${oven_dir}/pages/main.c
   ${oven_dir}/pages/monitor.c
   ${oven_dir}/pages/monitor_presenter.c
+  ${oven_dir}/pages/timer.c
+  ${oven_dir}/pages/timer_presenter.c
   ${oven_dir}/service/baking.c
   ${oven_dir}/service/heater.c
   )

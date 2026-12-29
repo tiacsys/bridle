@@ -13,15 +13,21 @@
 /* The files of the pages use this log module, too. */
 LOG_MODULE_REGISTER(oven_app, CONFIG_OVEN_LOG_LEVEL);
 
+#define DEFAULT_MINUTES 30
+
 REINS_TEXT_DEFINE(oven_title, "Oven");
 REINS_TEXT_DEFINE(timer_title, "Timer");
 REINS_TEXT_DEFINE(oven_back, "Back");
 
 void oven_set_minutes(struct oven *oven, int minutes)
 {
-	ARG_UNUSED(oven);
-	ARG_UNUSED(minutes);
+	oven->minutes = CLAMP(minutes, OVEN_MINUTES_MIN, OVEN_MINUTES_MAX);
+}
+
+static void oven_init(void *state)
+{
+	oven_set_minutes(state, DEFAULT_MINUTES);
 }
 
 REINS_APP_DEFINE(oven, &oven_title, "main", struct oven, .order = CONFIG_OVEN_ORDER,
-		 .hidden = IS_ENABLED(CONFIG_OVEN_HIDDEN));
+		 .hidden = IS_ENABLED(CONFIG_OVEN_HIDDEN), .init = oven_init);

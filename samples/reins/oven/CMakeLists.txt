@@ -11,6 +11,13 @@ target_sources_ifdef(CONFIG_MONITOR app PRIVATE
   src/pages/monitor.c
   src/pages/monitor_presenter.c
   )
-target_sources_ifdef(CONFIG_OVEN app PRIVATE src/alarm.c src/pages/main.c)
+target_sources_ifdef(CONFIG_OVEN app PRIVATE
+  src/alarm.c
+  src/oven_app.c
+  src/oven_widgets.c
+  src/pages/main.c
+  src/pages/timer.c
+  src/pages/timer_presenter.c
+  )
 target_sources_ifdef(CONFIG_REINS_LANGUAGE_DE app PRIVATE src/oven_de.c)
 target_include_directories(app PRIVATE src)
