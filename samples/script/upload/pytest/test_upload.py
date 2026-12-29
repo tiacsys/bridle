@@ -110,7 +110,11 @@ def test_upload(dut: DeviceAdapter, shell: Shell, tmp_path: Path):
     assert "blink (file)" in lines
     assert "blink (firmware, hidden by a file)" in lines
     shell.exec_command("script start blink")
-    dut.readlines_until(regex="blink.*3", timeout=5)
+    # The report comes after the record of the run.
+    dut.readlines_until(regex="script blink: done", timeout=5)
+    lines = "\n".join(shell.exec_command("script log"))
+    # The version is the checksum of the file, also of a compiled one.
+    assert re.search(f"blink +{binascii.crc32(data):08x} .* done", lines), lines
 
     # Nobody can reset the device with MCUmgr. The snippet makes sure of this.
     # Group "operating system", command "reset". The answer is {"rc": 11},
