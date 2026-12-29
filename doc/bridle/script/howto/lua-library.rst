@@ -248,6 +248,7 @@ so keep it short. After the first ``true``, return ``true`` until the end of the
 script.
 
 This does not end each script. A script can catch the errors with ``pcall``, and no
-hook runs during a finalizer (``__gc``).
+hook runs during a finalizer (``__gc``). If you do not know the scripts, use the
+script engine. It handles these cases, see :ref:`script_explanation_run`.
 
 .. _`Lua manual`: https://www.lua.org/manual/5.5/manual.html#4

@@ -50,9 +50,17 @@ config SCRIPT_MESSAGE_SIZE
 	help
 	  Size in bytes of the longest error message in a report.
 
+config SCRIPT_SHELL
+	bool "Shell commands for scripts"
+	default y
+	depends on SHELL
+	help
+	  Add the shell command script. The shell gets priority 13 by
+	  default, so that it works while a script runs.
+
 config SCRIPT_PRINTK
 	bool "Show scripts on the console"
-	default y
+	default y if !SCRIPT_SHELL
 	depends on PRINTK
 	help
 	  Write the output and the end of each script to the console.
@@ -60,3 +68,11 @@ config SCRIPT_PRINTK
 rsource "backends/lua/Kconfig.options"
 
 endif # SCRIPT
+
+# Without these values, the shell has the lowest priority of all threads.
+
+configdefault SHELL_THREAD_PRIORITY_OVERRIDE
+	default y if SCRIPT_SHELL
+
+configdefault SHELL_THREAD_PRIORITY
+	default 13 if SCRIPT_SHELL

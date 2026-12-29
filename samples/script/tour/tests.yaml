@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Run and end scripts from the shell
+  name: script tour
+common:
+  tags:
+    - bridle
+    - script
+  sysbuild: false
+  min_flash: 256
+  min_ram: 128
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  harness: pytest
+  extra_configs:
+    - arch:posix:CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
+tests:
+  bridle.sample.script.tour: {}
