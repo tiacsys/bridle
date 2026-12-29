@@ -35,12 +35,23 @@ To see the gallery in your own product, see :ref:`reins_write_theme`.
    * - ``gallery/dialogs``
      - One :term:`dialog` of each kind.
        The last row shows the answer.
+   * - ``gallery/effects``
+     - Each effect, and if it is on, see :ref:`reins_dialog_effects` and :ref:`reins_motion`.
+       The rows for dialogs are only about the effects of Chestnut.
+       Select a row to see the effect.
+       A long text moves in the row itself.
+   * - ``gallery/bar``
+     - A bar, and buttons that change its value.
+       The page ``gallery/effects`` opens it if bars move.
    * - ``gallery/list``, ``gallery/content``, ``gallery/plain``
      - The three :ref:`layouts <reins_layouts>`.
        You can operate the widgets on these pages.
 
 The states on the pages ``gallery/widgets`` and ``gallery/buckles`` are fixed.
 You cannot operate these widgets.
+
+The script :bridle_file:`scripts/reins/record.py` makes the animated pictures of this documentation from the gallery.
+Run it again after a change of the theme.
 
 Requirements
 ************
@@ -74,6 +85,17 @@ The snippet is missing on purpose, because it adds the keys:
           -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y
 
 Touch the house in the status bar, or the title next to it, to return to the start page.
+
+With effects
+============
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/gallery -- \
+          -DEXTRA_CONF_FILE=effects.conf
+
+Open the page ``gallery/effects``.
+Without this file, all effects are off.
 
 With another theme
 ==================

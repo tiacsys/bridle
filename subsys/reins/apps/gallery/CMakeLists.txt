@@ -6,6 +6,7 @@ zephyr_library_named(reins_app_gallery)
 zephyr_library_sources(
   gallery.c
   gallery_dialogs.c
+  gallery_effects.c
   gallery_layouts.c
   gallery_states.c
   gallery_theme.c
