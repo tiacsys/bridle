@@ -68,3 +68,8 @@ void reins_lvgl_status_bar_show(const struct reins_status *status)
 	}
 	lv_obj_set_hidden(bar, status == NULL);
 }
+
+lv_obj_t *reins_lvgl_status_bar_obj(void)
+{
+	return bar;
+}

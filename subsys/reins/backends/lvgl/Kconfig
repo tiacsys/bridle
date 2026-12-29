@@ -76,6 +76,38 @@ config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 	  Use Montserrat with 14, 18 and 28 pixels in Chestnut. If this is
 	  disabled, the product has to define reins_lvgl_chestnut_fonts.
 
+choice REINS_TRANSITION
+	prompt "Transition"
+	default REINS_TRANSITION_NONE
+	help
+	  What the user sees when the page changes. If there is not enough memory
+	  for two pages, the page always changes at once.
+
+config REINS_TRANSITION_NONE
+	bool "None"
+	help
+	  The page changes at once. This is the best choice for a display that
+	  needs a long time to draw a whole page.
+
+config REINS_TRANSITION_SLIDE
+	bool "Slide"
+	select REINS_PAGE_TRANSITIONS
+	help
+	  The new page moves in from the right over the old one. When the user
+	  goes back or home, the current page moves out to the right again. The
+	  status bar does not move.
+
+endchoice
+
+config REINS_TRANSITION_DURATION
+	int "Duration of the transition, in milliseconds"
+	default 200
+	range 50 1000
+	depends on !REINS_TRANSITION_NONE
+	help
+	  During this time both pages need memory, touch has no effect, and
+	  actions and requests wait.
+
 config REINS_LVGL_CONTRAST
 	bool "Functions that check the contrast of a theme"
 	default y if ZTEST

@@ -25,6 +25,10 @@ struct reins_lvgl_memory {
 	size_t empty;
 	/** Needed by the content of the page when it became visible */
 	size_t content;
+	/** In use at that time, by everything */
+	size_t shown;
+	/** The page before this one has closed later, and something has changed until then */
+	bool changed;
 };
 
 /** @brief The container of an open page */
@@ -67,6 +71,9 @@ int reins_lvgl_focus_create(struct reins_lvgl_window *window);
 /** @brief Call when the window becomes visible, from now on it gets the actions */
 void reins_lvgl_focus_show(struct reins_lvgl_window *window);
 
+/** @brief Do not show the focus of this window any more, because another one gets the actions */
+void reins_lvgl_focus_hide(struct reins_lvgl_window *window);
+
 /** @brief Delete the group, before the widgets */
 void reins_lvgl_focus_delete(struct reins_lvgl_window *window);
 
@@ -106,6 +113,9 @@ void reins_lvgl_status_bar_leave_space(lv_display_t *display, const struct reins
 /** @brief Show the bar with this content, or hide it if this is NULL */
 void reins_lvgl_status_bar_show(const struct reins_status *status);
 
+/** @brief Get the bar */
+lv_obj_t *reins_lvgl_status_bar_obj(void);
+
 #else
 
 static inline int reins_lvgl_status_bar_init(lv_display_t *display)
@@ -119,7 +129,58 @@ static inline void reins_lvgl_status_bar_leave_space(lv_display_t *display,
 {
 }
 
+static inline lv_obj_t *reins_lvgl_status_bar_obj(void)
+{
+	return NULL;
+}
+
 #endif /* CONFIG_REINS_STATUS_BAR */
+
+#ifdef CONFIG_REINS_TRANSITION_NONE
+
+static inline int reins_lvgl_transition_init(lv_display_t *display)
+{
+	return 0;
+}
+
+static inline void reins_lvgl_transition_end(void)
+{
+}
+
+static inline bool reins_lvgl_transition_is_running(void)
+{
+	return false;
+}
+
+#else
+
+/**
+ * @brief Prepare the transitions, after LVGL has found its touch panels
+ *
+ * @retval 0       On success
+ * @retval -ENOMEM Not enough widget memory
+ */
+int reins_lvgl_transition_init(lv_display_t *display);
+
+/** @brief Is there enough widget memory for a transition? */
+bool reins_lvgl_transition_has_memory(void);
+
+/**
+ * @brief Start to move from one window to another
+ *
+ * Both are visible, and the status bar already belongs to the new page. At the end, this calls
+ * reins_backend_transition_done().
+ */
+void reins_lvgl_transition_start(struct reins_lvgl_window *from, struct reins_lvgl_window *to,
+				 enum reins_direction direction);
+
+/** @brief Put everything in its place. Does nothing if there is no transition. */
+void reins_lvgl_transition_end(void);
+
+/** @brief Is there a transition, so that touch has no effect? */
+bool reins_lvgl_transition_is_running(void);
+
+#endif /* CONFIG_REINS_TRANSITION_NONE */
 
 #ifdef CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK
 
@@ -130,8 +191,11 @@ void reins_lvgl_memory_create(struct reins_lvgl_window *window);
 void reins_lvgl_memory_created(struct reins_lvgl_window *window,
 			       const struct reins_lvgl_window *other);
 
-/** @brief Call when the window becomes visible */
+/** @brief Call when the page has opened, before anything else can change */
 void reins_lvgl_memory_shown(struct reins_lvgl_window *window);
+
+/** @brief Call after a transition, before the old page closes */
+void reins_lvgl_memory_moved(struct reins_lvgl_window *window);
 
 /** @brief Call after the container is deleted. Warns if memory is missing. */
 void reins_lvgl_memory_deleted(const struct reins_lvgl_window *window,
@@ -152,12 +216,19 @@ static inline void reins_lvgl_memory_shown(struct reins_lvgl_window *window)
 {
 }
 
+static inline void reins_lvgl_memory_moved(struct reins_lvgl_window *window)
+{
+}
+
 static inline void reins_lvgl_memory_deleted(const struct reins_lvgl_window *window,
 					     const struct reins_lvgl_window *other)
 {
 }
 
 #endif /* CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK */
+
+/** @brief Can LVGL allocate this many blocks of this size now? Does not log an error. */
+bool reins_lvgl_has_blocks(size_t count, size_t size);
 
 /** @brief Color of a role in these colors of a theme, as 0xRRGGBB with a mark, or its default */
 uint32_t reins_lvgl_theme_color(const uint32_t *colors, enum reins_lvgl_color_role role);
