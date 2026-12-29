@@ -14,6 +14,15 @@
 /* All output of the last script, each line ends with "\n" */
 extern char output[256];
 
+/* Number of lines from the trace. They are not part of the output. */
+extern int trace_count;
+
+/* Time in milliseconds for each line of the trace, after the first line of the output */
+extern int trace_delay;
+
+/* The first lines of the trace, each number ends with a space. */
+extern char trace_lines[64];
+
 /* An interrupt reads the status all the time and looks for errors. */
 void watch_status(void);
 void end_watch_status(void);

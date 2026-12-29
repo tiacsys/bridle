@@ -8,6 +8,9 @@
 #include "common.h"
 
 char output[256];
+int trace_count;
+int trace_delay;
+char trace_lines[64];
 struct script_report report;
 char message[CONFIG_SCRIPT_MESSAGE_SIZE];
 int64_t report_time;
@@ -19,6 +22,16 @@ static void save_output(const struct script *script, const char *line)
 	size_t used = strlen(output);
 
 	ARG_UNUSED(script);
+
+	if (strncmp(line, "trace: line ", 12) == 0) {
+		used = strlen(trace_lines);
+		snprintk(&trace_lines[used], sizeof(trace_lines) - used, "%s ", &line[12]);
+		trace_count++;
+		if (trace_delay > 0 && output[0] != '\0') {
+			k_msleep(trace_delay);
+		}
+		return;
+	}
 	snprintk(&output[used], sizeof(output) - used, "%s\n", line);
 }
 
@@ -39,6 +52,8 @@ void start(const char *text)
 	script.text = text;
 	script.size = strlen(text);
 	output[0] = '\0';
+	trace_lines[0] = '\0';
+	trace_count = 0;
 	zassert_ok(script_start(&script));
 }
 
@@ -65,6 +80,10 @@ static void after(void *fixture)
 {
 	ARG_UNUSED(fixture);
 
+	trace_delay = 0;
+#ifdef CONFIG_SCRIPT_TRACE
+	script_trace_set(false);
+#endif
 	if (script_abort() == 0) {
 		k_sem_take(&end_sem, K_SECONDS(5));
 	}

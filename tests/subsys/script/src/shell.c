@@ -86,6 +86,23 @@ ZTEST(script, test_shell_status)
 	ZASSERT_CONTAINS(execute("script status", 0), "no script runs");
 }
 
+ZTEST(script, test_shell_trace)
+{
+	const char *text;
+
+	execute("script trace on", 0);
+	execute("script start heat", 0);
+	text = result();
+	ZASSERT_CONTAINS(text, "[heat] trace: line ");
+
+	execute("script trace off", 0);
+	execute("script start heat", 0);
+	text = result();
+	zassert_is_null(strstr(text, "trace"), "%s", text);
+
+	ZASSERT_CONTAINS(execute("script trace maybe", -EINVAL), "use on or off");
+}
+
 ZTEST(script, test_shell_abort)
 {
 	const char *text;
