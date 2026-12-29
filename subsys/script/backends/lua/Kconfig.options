@@ -50,4 +50,28 @@ config SCRIPT_LUA_CHECK_INTERVAL_MS
 	  script_state_changed(), and after this number of milliseconds. The
 	  second check is for services that do not report their changes.
 
+config SCRIPT_LUA_BYTECODE
+	bool "Load compiled scripts" if LUA_PARSER
+	default y if !LUA_PARSER
+	depends on !BIG_ENDIAN
+	select CRC
+	help
+	  Run also scripts that the compiler bridle-luac made on the PC. The
+	  build of the firmware makes this compiler. Without the parser
+	  (CONFIG_LUA_PARSER=n), the engine runs only compiled scripts, and the
+	  build compiles the scripts of the firmware.
+
+	  Each compiled script has a header with a checksum. Damaged files do
+	  not run. The checksum is no protection against somebody who makes a
+	  file on purpose: such a file can stop the firmware.
+
+config SCRIPT_LUA_BYTECODE_STRIP
+	bool "Compile without names and line numbers"
+	depends on SCRIPT_LUA_BYTECODE
+	depends on !LUA_PARSER
+	help
+	  The scripts of the firmware are smaller. An error message then has no
+	  line number and no names of variables. Lua copies such a script into
+	  its heap, also from flash.
+
 endif # SCRIPT_BACKEND_LUA

@@ -336,7 +336,9 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 			const char *state = strands[i].wait != NULL ? "waits in " : "calculates";
 			const char *wait = strands[i].wait != NULL ? strands[i].wait : "";
 
-			if (strands[i].line == 0) {
+			if (strands[i].line < 0) {
+				shell_print(sh, "  line ?: %s%s", state, wait);
+			} else if (strands[i].line == 0) {
 				shell_print(sh, "  C function: %s%s", state, wait);
 			} else {
 				shell_print(sh, "  line %d: %s%s", strands[i].line, state, wait);
