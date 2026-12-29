@@ -12,6 +12,7 @@ cover:
 * scripts that try to prevent their end
 * scripts that need too much memory or too much stack
 * the functions of a service
+* the calls of a listener
 * functions that wait, run side by side, or run in the background
 * the status of a script, also from an interrupt
 * the modes of the garbage collection

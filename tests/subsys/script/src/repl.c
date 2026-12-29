@@ -132,6 +132,8 @@ ZTEST(script, test_repl)
 	check("coroutine\r", "nil\n");
 	check("x\r", "5\n");
 	leave();
+	/* Only print() counts, not the results that the prompt shows. */
+	zassert_str_equal(prints, "a\nb\nc\n");
 	zassert_str_equal(report.script->name, "repl");
 	zassert_is_null(report.script->text);
 	zassert_true(report.prompt);

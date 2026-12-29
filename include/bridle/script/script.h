@@ -147,6 +147,8 @@ struct script_report {
 	const char *message;
 	/** Duration of the run in milliseconds */
 	uint32_t duration_ms;
+	/** Uptime at the end of the run in ticks. The listeners get the report later. */
+	int64_t end_ticks;
 	/** Memory use of the run */
 	struct script_heap heap;
 };
@@ -165,6 +167,13 @@ struct script_listener {
 	 * returns.
 	 */
 	void (*started)(const struct script *script);
+	/**
+	 * The script called print(). This call comes before the one of
+	 * script_listener::output, so that a slow console does not change its time. It
+	 * comes only for print(), not for the trace, for errors, or for the results that the
+	 * prompt shows. Use less than 1 KB of stack here too.
+	 */
+	void (*print)(const struct script *script, const char *line);
 	/**
 	 * The script wrote one line of text. This call can come from a long chain
 	 * of nested calls in the script, so it must use less than 1 KB of stack.
@@ -201,6 +210,21 @@ struct script_listener {
 #define SCRIPT_LISTENER_RUN_DEFINE(_id, _started, _ended)                                          \
 	static const STRUCT_SECTION_ITERABLE(script_listener, _id) = {                             \
 		.started = _started,                                                               \
+		.ended = _ended,                                                                   \
+	}
+
+/**
+ * @brief Register a listener for the start, each print() and the end of scripts
+ *
+ * @param _id Name of the C variable
+ * @param _started Function for the start of scripts, or NULL
+ * @param _print Function for each print() of a script
+ * @param _ended Function for the end of scripts, or NULL
+ */
+#define SCRIPT_LISTENER_PRINT_DEFINE(_id, _started, _print, _ended)                                \
+	static const STRUCT_SECTION_ITERABLE(script_listener, _id) = {                             \
+		.started = _started,                                                               \
+		.print = _print,                                                                   \
 		.ended = _ended,                                                                   \
 	}
 
