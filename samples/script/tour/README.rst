@@ -13,17 +13,21 @@ The firmware contains these scripts:
 * :file:`hello.lua` prints a line.
 * :file:`error.lua` has an error.
 * :file:`teardown.lua` switches a heater off after an error.
+* :file:`wait.lua` waits for a pump, first with success and then with a timeout.
+* :file:`parallel.lua` controls the pump and the heater side by side.
+* :file:`background.lua` switches the heater on and off while the pump moves.
 * :file:`hang.lua` runs until you end it.
 
-The heater is a variable in :file:`src/heater.c`. The file :file:`src/heater_lua.c`
-makes it available to the scripts.
+The heater is a variable in :file:`src/heater.c`. The pump in :file:`src/pump.c`
+needs 100 ms for each ml. The files :file:`src/heater_lua.c` and
+:file:`src/pump_lua.c` make them available to the scripts.
 
 The tutorial :ref:`script_tutorial_first_script` uses this sample.
 
 Requirements
 ************
 
-The sample needs approximately 158 KB of flash and 52 KB of RAM on
+The sample needs approximately 163 KB of flash and 52 KB of RAM on
 |zephyr:board:mps2|. It uses no peripherals except the console.
 
 The automatic tests use the following platforms (located
@@ -69,18 +73,36 @@ On |zephyr:board:mps2|:
 
    uart:~$ script start hello
    [hello] Hello from Lua
-   script hello: done after 20 ms, highest memory use 11572 bytes
+   script hello: done after 50 ms, highest memory use 12868 bytes
    uart:~$ script start error
    [error] low	10
    error:7: attempt to perform arithmetic on a nil value (field 'high')
-   script error: failed after 10 ms, highest memory use 12064 bytes
+   script error: failed after 60 ms, highest memory use 13332 bytes
    uart:~$ script start teardown
    [teardown] power	20
    [teardown] power	0
    teardown:10: the test failed
-   script teardown: failed after 0 ms, highest memory use 14160 bytes
+   script teardown: failed after 60 ms, highest memory use 15428 bytes
+   uart:~$ script start wait
+   [wait] the pump moves 5 ml
+   [wait] ready
+   [wait] the pump moves 100 ml
+   wait:12: timeout after 1 s
+   script wait: failed after 1580 ms, highest memory use 15140 bytes
+   uart:~$ script start parallel
+   [parallel] power	20
+   [parallel] power	60
+   [parallel] power	100
+   [parallel] heater ready
+   [parallel] pump ready
+   [parallel] both ready
+   script parallel: done after 580 ms, highest memory use 16924 bytes
+   uart:~$ script start background
+   [background] ready	true
+   [background] power	0
+   script background: done after 570 ms, highest memory use 15924 bytes
    uart:~$ script start hang
    [hang] power	20
    uart:~$ script stop
    [hang] power	0
-   script hang: stopped after 1000 ms, highest memory use 13292 bytes
+   script hang: stopped after 1000 ms, highest memory use 14560 bytes
