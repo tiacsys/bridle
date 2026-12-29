@@ -25,6 +25,7 @@
 #include <bridle/reins/action.h>
 #include <bridle/reins/backend.h>
 #include <bridle/reins/dialog.h>
+#include <bridle/reins/text.h>
 
 #include "reins_internal.h"
 
@@ -41,6 +42,11 @@ LOG_MODULE_DECLARE(reins, CONFIG_REINS_LOG_LEVEL);
  * have closed a dialog whose callback has not run yet.
  */
 #define PAGE_MAX 4
+
+REINS_TEXT_DEFINE(reins_dialog_ok, "OK");
+REINS_TEXT_DEFINE(reins_dialog_yes, "Yes");
+REINS_TEXT_DEFINE(reins_dialog_no, "No");
+REINS_TEXT_DEFINE(reins_dialog_cancel, "Cancel");
 
 struct entry {
 	/* 0 if the entry is free. A higher id is a later dialog. */

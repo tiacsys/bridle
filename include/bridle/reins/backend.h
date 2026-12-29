@@ -20,6 +20,7 @@
 #include <bridle/reins/dialog.h>
 #include <bridle/reins/page.h>
 #include <bridle/reins/status_bar.h>
+#include <bridle/reins/text.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -83,6 +84,15 @@ struct reins_status {
 	/** #REINS_ACTION_HOME or #REINS_ACTION_BACK, or 0 if there is no control */
 	reins_action_t control;
 };
+
+/** @brief Label of the button of a message, if the caller has none */
+REINS_TEXT_DECLARE(reins_dialog_ok);
+/** @brief Label of the button for yes, if the caller has none */
+REINS_TEXT_DECLARE(reins_dialog_yes);
+/** @brief Label of the button for no, if the caller has none */
+REINS_TEXT_DECLARE(reins_dialog_no);
+/** @brief Label of the answer that cancels, see reins_dialog_view::cancel */
+REINS_TEXT_DECLARE(reins_dialog_cancel);
 
 /** @brief A dialog that the backend has to show */
 struct reins_dialog_view {
