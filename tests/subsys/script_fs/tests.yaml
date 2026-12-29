@@ -24,3 +24,6 @@ tests:
       - CONFIG_SHELL_BACKEND_DUMMY=y
       - CONFIG_SHELL_BACKEND_DUMMY_BUF_SIZE=2048
       - CONFIG_SHELL_BACKEND_SERIAL=n
+  bridle.subsys.script.fs.upload:
+    extra_args:
+      - EXTRA_CONF_FILE=upload.conf
