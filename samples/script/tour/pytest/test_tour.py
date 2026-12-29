@@ -72,6 +72,43 @@ def test_trace(dut: DeviceAdapter, shell: Shell):
     assert not any('trace' in line for line in lines)
 
 
+def test_repl(dut: DeviceAdapter, shell: Shell):
+    def enter(text: str, end: str):
+        dut.write(text.encode())
+        return dut.readlines_until(regex=end, timeout=10)
+
+    enter('script repl\n', 'script repl')
+    enter('6 * 7\r', '^42')
+    enter('x = 5\r', 'x = 5')
+
+    # Ctrl+C ends the loop, and the variable stays.
+    enter('print("loop") while true do end\r', '^loop')
+    enter('\x03', r'\^C')
+    # The prompt drops everything that directly follows Ctrl+C.
+    time.sleep(0.5)
+    enter('x + 1\r', '^6')
+
+    # Paste a function.
+    text = 'function f(a)\n    local b = a * 2\n    return b + x\nend\nf(4)\n'
+    enter(text, '^13')
+
+    # Ctrl+D ends the prompt, and the shell works again.
+    enter('\x04', 'script repl: done')
+    assert any('hello' in line for line in shell.exec_command('script list'))
+
+
+def test_repl_with_script(dut: DeviceAdapter, shell: Shell):
+    dut.write(b'script repl teardown\n')
+    dut.write(b'setup()\r')
+    dut.write(b'heater.get()\r')
+    dut.readlines_until(regex='^20', timeout=10)
+    dut.write(b'teardown()\r')
+    dut.readlines_until(regex='^power', timeout=10)
+    dut.write(b'\x04')
+    dut.readlines_until(regex='script teardown: done', timeout=10)
+    shell.exec_command('script status')
+
+
 def test_stop_while_waiting(dut: DeviceAdapter, shell: Shell):
     run(dut, 'start wait', 'moves 100 ml')
     assert any('wait (running)' in line for line in shell.exec_command('script list'))

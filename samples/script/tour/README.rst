@@ -24,14 +24,15 @@ needs 100 ms for each ml. The files :file:`src/heater_lua.c` and
 :file:`src/pump_lua.c` make them available to the scripts.
 
 The commands ``script status`` and ``script trace on`` show what a script does, see
-:ref:`script_howto_watch`.
+:ref:`script_howto_watch`. With ``script repl``, you type Lua on the device, see
+:ref:`script_howto_prompt`.
 
 The tutorial :ref:`script_tutorial_first_script` uses this sample.
 
 Requirements
 ************
 
-The sample needs approximately 165 KB of flash and 52 KB of RAM on
+The sample needs approximately 168 KB of flash and 57 KB of RAM on
 |zephyr:board:mps2|. It uses no peripherals except the console.
 
 The automatic tests use the following platforms (located
@@ -119,3 +120,9 @@ On |zephyr:board:mps2|:
    uart:~$ script stop
    [hang] power	0
    script hang: stopped after 1000 ms, highest memory use 14560 bytes
+   uart:~$ script repl
+   lua> 6 * 7
+   42
+   lua> heater.set(20)
+   lua> heater.get()
+   20
