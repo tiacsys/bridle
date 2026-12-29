@@ -50,6 +50,28 @@ config SCRIPT_MESSAGE_SIZE
 	help
 	  Size in bytes of the longest error message in a report.
 
+config SCRIPT_STATUS
+	bool "Status of the running script"
+	default y
+	help
+	  Show which line of a script runs and what it waits for. The shell
+	  gets the command script status.
+
+config SCRIPT_STATUS_INTERVAL
+	int "Instructions between two looks at the line"
+	default 1000
+	range 100 1000000
+	depends on SCRIPT_STATUS
+	help
+	  While a script calculates, the engine reads the current line after
+	  this number of instructions. While a script waits, the line is
+	  always correct.
+
+config SCRIPT_STATUS_STRANDS
+	int
+	default SCRIPT_LUA_MAX_STRANDS
+	depends on SCRIPT_STATUS
+
 config SCRIPT_SHELL
 	bool "Shell commands for scripts"
 	default y

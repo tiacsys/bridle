@@ -56,10 +56,18 @@ static void ended(const struct script_report *report)
 
 SCRIPT_LISTENER_DEFINE(script_shell, output, ended);
 
+static void print_memory(const struct shell *sh)
+{
+	struct script_heap heap;
+
+	script_heap_get(&heap);
+	shell_print(sh, "memory: %zu of %zu bytes used, highest use %zu bytes", heap.used,
+		    heap.size, heap.peak);
+}
+
 static int cmd_list(const struct shell *sh, size_t argc, char **argv)
 {
 	const struct script *running = script_running();
-	struct script_heap heap;
 
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
@@ -68,9 +76,7 @@ static int cmd_list(const struct shell *sh, size_t argc, char **argv)
 		shell_print(sh, "%s%s", script->name, script == running ? " (running)" : "");
 	}
 
-	script_heap_get(&heap);
-	shell_print(sh, "memory: %zu of %zu bytes used, highest use %zu bytes", heap.used,
-		    heap.size, heap.peak);
+	print_memory(sh);
 
 	return 0;
 }
@@ -126,6 +132,41 @@ static int cmd_abort(const struct shell *sh, size_t argc, char **argv)
 	return request(sh, script_abort());
 }
 
+#ifdef CONFIG_SCRIPT_STATUS
+static int cmd_status(const struct shell *sh, size_t argc, char **argv)
+{
+	struct script_strand strands[CONFIG_SCRIPT_STATUS_STRANDS];
+	struct script_status status;
+
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	if (script_status_get(&status, strands, ARRAY_SIZE(strands)) != 0) {
+		shell_print(sh, "no script runs");
+	} else {
+		shell_print(sh, "script %s: %s%s", status.name, script_phase_name(status.phase),
+			    status.ending ? ", must end" : "");
+		for (size_t i = 0; i < status.strand_count; i++) {
+			const char *state = strands[i].wait != NULL ? "waits in " : "calculates";
+			const char *wait = strands[i].wait != NULL ? strands[i].wait : "";
+
+			if (strands[i].line == 0) {
+				shell_print(sh, "  C function: %s%s", state, wait);
+			} else {
+				shell_print(sh, "  line %d: %s%s", strands[i].line, state, wait);
+			}
+		}
+	}
+	print_memory(sh);
+
+	return 0;
+}
+
+SHELL_SUBCMD_ADD((script), status, NULL,
+		 SHELL_HELP("Show the lines of the running script and the memory use", ""),
+		 cmd_status, 1, 0);
+#endif
+
 static void get_name(size_t idx, struct shell_static_entry *entry)
 {
 	size_t count;
@@ -146,15 +187,14 @@ static void get_name(size_t idx, struct shell_static_entry *entry)
 
 SHELL_DYNAMIC_CMD_CREATE(names, get_name);
 
-SHELL_STATIC_SUBCMD_SET_CREATE(
-	script_cmds,
-	SHELL_CMD_ARG(list, NULL, SHELL_HELP("Show all scripts and the memory use", ""), cmd_list,
-		      1, 0),
-	SHELL_CMD_ARG(start, &names, SHELL_HELP("Start a script", "<name>"), cmd_start, 2, 0),
-	SHELL_CMD_ARG(stop, NULL, SHELL_HELP("End the script and run its teardown()", ""), cmd_stop,
-		      1, 0),
-	SHELL_CMD_ARG(abort, NULL, SHELL_HELP("End the script without its teardown()", ""),
-		      cmd_abort, 1, 0),
-	SHELL_SUBCMD_SET_END);
+SHELL_SUBCMD_SET_CREATE(script_cmds, (script));
+
+SHELL_SUBCMD_ADD((script), list, NULL, SHELL_HELP("Show all scripts and the memory use", ""),
+		 cmd_list, 1, 0);
+SHELL_SUBCMD_ADD((script), start, &names, SHELL_HELP("Start a script", "<name>"), cmd_start, 2, 0);
+SHELL_SUBCMD_ADD((script), stop, NULL, SHELL_HELP("End the script and run its teardown()", ""),
+		 cmd_stop, 1, 0);
+SHELL_SUBCMD_ADD((script), abort, NULL, SHELL_HELP("End the script without its teardown()", ""),
+		 cmd_abort, 1, 0);
 
 SHELL_CMD_REGISTER(script, &script_cmds, "Run scripts", NULL);

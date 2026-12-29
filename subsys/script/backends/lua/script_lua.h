@@ -33,6 +33,12 @@ void script_lua_open_strands(lua_State *L);
  */
 int script_lua_run(lua_State *L, struct script_lua_error *error);
 
+/* The line that a coroutine runs, or 0. This function needs no Lua memory. */
+int script_lua_line(lua_State *co);
+
+/* For the status: the script calculates and is in this line. */
+void script_lua_calculates(int line);
+
 /* True if the engine controls this coroutine. */
 bool script_lua_is_strand(const lua_State *co);
 

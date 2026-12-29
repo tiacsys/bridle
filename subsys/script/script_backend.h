@@ -58,4 +58,47 @@ void __printf_like(1, 2) script_fail(const char *fmt, ...);
 /* The script wrote a line of text. */
 void script_output(const char *line);
 
+/* Protects the running script and its status */
+extern struct k_spinlock script_lock;
+
+/*
+ * These functions keep the status for other threads. Each function that runs side by
+ * side has an index. The text wait must be a constant.
+ */
+#ifdef CONFIG_SCRIPT_STATUS
+void script_status_phase(enum script_phase phase);
+/* With the line 0, the status keeps the last line of this index. */
+void script_status_set(size_t index, int line, const char *wait);
+void script_status_clear(size_t index);
+
+/*
+ * These functions connect script.c and script_status.c. The caller holds script_lock.
+ * script_status_core() writes the name and the member ending, and returns false if no
+ * script runs.
+ */
+void script_status_reset(void);
+bool script_status_core(struct script_status *status);
+#else
+static inline void script_status_reset(void)
+{
+}
+
+static inline void script_status_phase(enum script_phase phase)
+{
+	ARG_UNUSED(phase);
+}
+
+static inline void script_status_set(size_t index, int line, const char *wait)
+{
+	ARG_UNUSED(index);
+	ARG_UNUSED(line);
+	ARG_UNUSED(wait);
+}
+
+static inline void script_status_clear(size_t index)
+{
+	ARG_UNUSED(index);
+}
+#endif
+
 #endif /* BRIDLE_SUBSYS_SCRIPT_SCRIPT_BACKEND_H_ */

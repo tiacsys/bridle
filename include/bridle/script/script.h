@@ -78,6 +78,41 @@ struct script_heap {
 	size_t peak;
 };
 
+/** @brief The part of a script that runs */
+enum script_phase {
+	/** The engine loads the script and runs the lines outside of all functions. */
+	SCRIPT_PHASE_LOAD,
+	/** The function setup() */
+	SCRIPT_PHASE_SETUP,
+	/** The function main() */
+	SCRIPT_PHASE_MAIN,
+	/** The function teardown() */
+	SCRIPT_PHASE_TEARDOWN,
+};
+
+/** @brief One of the functions that run side by side */
+struct script_strand {
+	/** Line number, or 0 for a C function */
+	int line;
+	/**
+	 * Name of the function that waits, for example "sleep". NULL if the script
+	 * calculates or if a C function runs. The text is always valid.
+	 */
+	const char *wait;
+};
+
+/** @brief Status of the running script */
+struct script_status {
+	/** Name of the script. A longer name ends after 31 characters. */
+	char name[32];
+	/** The part that runs */
+	enum script_phase phase;
+	/** script_stop() or script_abort() must still end this part. */
+	bool ending;
+	/** Number of functions that run side by side */
+	size_t strand_count;
+};
+
 /** @brief Report about the end of a script */
 struct script_report {
 	/** The script that ended */
@@ -202,6 +237,32 @@ const struct script *script_running(void);
  * @param heap Memory use
  */
 void script_heap_get(struct script_heap *heap);
+
+/**
+ * @brief Get the status of the running script
+ *
+ * The line of a function that waits is correct. While a function calculates, the
+ * engine reads its line only after each @kconfig{CONFIG_SCRIPT_STATUS_INTERVAL}
+ * instructions. This function needs @kconfig{CONFIG_SCRIPT_STATUS}.
+ *
+ * @isr_ok
+ *
+ * @param[out] status The status
+ * @param[out] strands The functions that run side by side
+ * @param size Number of entries in @p strands. If more functions run, the others are
+ *             missing, but script_status::strand_count includes them.
+ * @retval 0 Success
+ * @retval -ESRCH No script runs.
+ */
+int script_status_get(struct script_status *status, struct script_strand *strands, size_t size);
+
+/**
+ * @brief Get the name of a phase
+ *
+ * @param phase The phase
+ * @return the name, for example "main"
+ */
+const char *script_phase_name(enum script_phase phase);
 
 /**
  * @brief Get the name of a result

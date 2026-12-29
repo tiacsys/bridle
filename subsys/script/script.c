@@ -17,7 +17,8 @@
 BUILD_ASSERT(CONFIG_SCRIPT_THREAD_PRIORITY < CONFIG_NUM_PREEMPT_PRIORITIES,
 	     "This priority belongs to the idle thread");
 
-static struct k_spinlock lock;
+struct k_spinlock script_lock;
+
 static const struct script *running;
 static atomic_t stop_request;
 static atomic_t abort_request;
@@ -50,7 +51,7 @@ const struct script *script_running(void)
 {
 	const struct script *script = NULL;
 
-	K_SPINLOCK(&lock) {
+	K_SPINLOCK(&script_lock) {
 		script = running;
 	}
 
@@ -65,11 +66,12 @@ int script_start(const struct script *script)
 		return -EINVAL;
 	}
 
-	K_SPINLOCK(&lock) {
+	K_SPINLOCK(&script_lock) {
 		if (running == NULL) {
 			running = script;
 			atomic_clear(&stop_request);
 			atomic_clear(&abort_request);
+			script_status_reset();
 			rc = 0;
 		}
 	}
@@ -85,7 +87,7 @@ static int request(atomic_t *flag)
 {
 	int rc = -ESRCH;
 
-	K_SPINLOCK(&lock) {
+	K_SPINLOCK(&script_lock) {
 		if (running != NULL) {
 			atomic_set(flag, 1);
 			rc = 0;
@@ -116,6 +118,34 @@ void script_heap_get(struct script_heap *heap)
 {
 	script_backend_heap_get(heap);
 }
+
+#ifdef CONFIG_SCRIPT_STATUS
+bool script_status_core(struct script_status *status)
+{
+	if (running == NULL) {
+		return false;
+	}
+
+	/* The name can become invalid when the script ends, thus copy it. */
+	strncpy(status->name, running->name, sizeof(status->name) - 1);
+	status->ending = atomic_get(&abort_request) != 0 ||
+			 (status->phase != SCRIPT_PHASE_TEARDOWN && atomic_get(&stop_request) != 0);
+
+	return true;
+}
+
+const char *script_phase_name(enum script_phase phase)
+{
+	static const char *const names[] = {
+		[SCRIPT_PHASE_LOAD] = "load",
+		[SCRIPT_PHASE_SETUP] = "setup",
+		[SCRIPT_PHASE_MAIN] = "main",
+		[SCRIPT_PHASE_TEARDOWN] = "teardown",
+	};
+
+	return names[phase];
+}
+#endif
 
 const char *script_result_name(enum script_result result)
 {
@@ -166,6 +196,7 @@ bool script_teardown_begin(void)
 	}
 
 	run.stopped = atomic_get(&stop_request) != 0;
+	script_status_phase(SCRIPT_PHASE_TEARDOWN);
 	run.in_teardown = true;
 	run.teardown_end = sys_timepoint_calc(K_MSEC(CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS));
 
@@ -234,7 +265,7 @@ static void engine(void *p1, void *p2, void *p3)
 		script_backend_heap_get(&report.heap);
 
 		/* From here on, a listener or another thread can start a script. */
-		K_SPINLOCK(&lock) {
+		K_SPINLOCK(&script_lock) {
 			running = NULL;
 		}
 
