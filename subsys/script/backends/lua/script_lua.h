@@ -47,9 +47,6 @@ int script_lua_line(lua_State *co);
 /* For the status: the script calculates and is in this line. */
 void script_lua_calculates(int line);
 
-/* True if the engine controls this coroutine. */
-bool script_lua_is_strand(const lua_State *co);
-
 /* Give all coroutines to the garbage collector. */
 void script_lua_drop_strands(lua_State *L);
 

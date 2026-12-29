@@ -5,7 +5,8 @@
 
 /*
  * The build includes this header before lcorolib.c. It corrects two cases in which a
- * coroutine can prevent the end of a script.
+ * coroutine can prevent the end of a script. This is only for applications that call Lua
+ * directly, because the script engine does not offer this library.
  */
 
 #ifndef BRIDLE_LCOROLIB_LIMITS_H_
