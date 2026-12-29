@@ -131,6 +131,15 @@ config SCRIPT_PRINTK
 	help
 	  Write the output and the end of each script to the console.
 
+config SCRIPT_TELEMETRY
+	bool "Events of scripts in the telemetry"
+	default y
+	depends on TELEMETRY
+	help
+	  Report the start, each print() and the end of a script to the
+	  telemetry service. If a script prints too fast for the reader, some
+	  lines are lost. The script does not wait.
+
 rsource "Kconfig.fs"
 rsource "Kconfig.runs"
 rsource "backends/lua/Kconfig.options"
