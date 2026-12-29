@@ -160,6 +160,17 @@ ZTEST(lua, test_out_of_memory)
 	expect_true("1 + 1 == 2");
 }
 
+/* The first text makes the heap small. All others together are much larger than the rest. */
+ZTEST(lua, test_long_texts)
+{
+	Z_TEST_SKIP_IFNDEF(CONFIG_LUA_LIB_STRING);
+
+	assert_lua_ok(run("local big = ('x'):rep(20000)\n"
+			  "for i = 1, 2000 do string.format('%s', ('x'):rep(300)) end\n"
+			  "return #big"));
+	expect_error("return ('x'):rep(1000000)", LUA_ERRMEM, "not enough memory");
+}
+
 ZTEST(lua, test_nested_c_calls)
 {
 	char text[CONFIG_LUA_MAX_C_CALLS + 1];

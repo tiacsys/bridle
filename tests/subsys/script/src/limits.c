@@ -45,7 +45,7 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 		zassert_true(duration < MAX_DURATION_MS, "%s: %d ms", script->name, duration);
 		count++;
 	}
-	zassert_equal(count, 41 + (IS_ENABLED(CONFIG_LUA_LIB_COROUTINE) ? 8 : 0) +
+	zassert_equal(count, 42 + (IS_ENABLED(CONFIG_LUA_LIB_COROUTINE) ? 8 : 0) +
 				     IS_ENABLED(CONFIG_LUA_LIB_UTF8));
 }
 
@@ -196,3 +196,24 @@ ZTEST(script, test_getinfo_of_coroutine)
 	       SCRIPT_FAILED, "C\ttrue\n", "test:3: the option 'L' does not work with another");
 }
 #endif
+
+/* Lua takes the memory for a long text directly from the heap. */
+ZTEST(script, test_long_texts)
+{
+	/* All texts together are much larger than the heap. */
+	expect("for i = 1, 2000 do string.format('%s', ('x'):rep(300)) end print('end')",
+	       SCRIPT_DONE, "end\n", "");
+	expect("for i = 1, 200 do ('x'):rep(3000) end\n"
+	       "for i = 1, 200 do table.concat({('x'):rep(1500), i}) end print('end')",
+	       SCRIPT_DONE, "end\n", "");
+
+	expect("for i = 1, 2000 do local t = {('x'):rep(300), i} end\n"
+	       "local s = '' for i = 1, 500 do s = s .. i; ('x'):rep(100 + i) end print(#s)",
+	       SCRIPT_DONE, "1392\n", "");
+
+	/* A text that is really too long */
+	expect("print(pcall(string.rep, 'x', 1000000)); ('x'):rep(1000000)", SCRIPT_FAILED,
+	       "false\tnot enough memory\n", "test:1: not enough memory");
+	expect("local t = {} for i = 1, 2000 do t[i] = ('x' .. i):rep(100) end", SCRIPT_FAILED, "",
+	       "test:1: not enough memory");
+}

@@ -58,6 +58,7 @@ bridle_script(
   src/endless/endless_strand_memory.lua
   src/endless/endless_tonumber.lua
   src/endless/endless_tostring.lua
+  src/endless/endless_text.lua
   src/endless/endless_true.lua
   src/endless/endless_weak.lua
   src/endless/endless_xpcall.lua
