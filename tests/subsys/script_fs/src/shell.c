@@ -6,6 +6,7 @@
 /* The shell commands with scripts from files */
 
 #include <string.h>
+#include <time.h>
 
 #include <zephyr/drivers/flash.h>
 #include <zephyr/fs/fs.h>
@@ -13,6 +14,7 @@
 #include <zephyr/shell/shell.h>
 #include <zephyr/shell/shell_dummy.h>
 #include <zephyr/storage/flash_map.h>
+#include <zephyr/sys/clock.h>
 #include <zephyr/ztest.h>
 
 #include "common.h"
@@ -60,6 +62,34 @@ ZTEST(script_fs_shell, test_file_hides_firmware)
 	zassert_not_null(strstr(text, "same_name (firmware, hidden by a file)"), "%s", text);
 	zassert_not_null(strstr(text, "same_name (file)"), "%s", text);
 	zassert_not_null(strstr(command("script start same_name", 0), "from the file"));
+}
+
+ZTEST(script_fs_shell, test_log)
+{
+	const char *text;
+
+	command("script start same_name", 0);
+	text = command("script log", 0);
+	zassert_not_null(strstr(text, "restart"), "%s", text);
+	zassert_not_null(strstr(text, "same_name"), "%s", text);
+	zassert_not_null(strstr(text, " s  done"), "%s", text);
+}
+
+/* With a clock that is set, a record has the date. Control characters show as "?". */
+ZTEST(script_fs_shell, test_log_date_and_control_characters)
+{
+	const struct timespec date = {.tv_sec = 1893553445}; /* 2030-01-02 03:04:05 */
+	const struct timespec unset = {0};
+	const char *text;
+
+	zassert_ok(sys_clock_settime(SYS_CLOCK_REALTIME, &date));
+	write_text(FOLDER "/fake.lua", "error('a\\r\\n  9  fake')");
+	command("script start fake", 0);
+	text = command("script log", 0);
+	zassert_ok(sys_clock_settime(SYS_CLOCK_REALTIME, &unset));
+
+	zassert_not_null(strstr(text, " 2030-01-02 03:04:05 "), "%s", text);
+	zassert_not_null(strstr(text, "failed: fake:1: a??  9  fake"), "%s", text);
 }
 
 ZTEST(script_fs_shell, test_running_and_errors)
