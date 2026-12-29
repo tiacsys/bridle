@@ -1,0 +1,155 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig LUA
+	bool "Lua programming language"
+	select REQUIRES_FULL_LIBC
+	select REQUIRES_FLOAT_PRINTF
+	help
+	  Build Lua as a library. An application uses it through the
+	  usual C API of Lua: <lua.h>, <lauxlib.h> and <lualib.h>.
+
+if LUA
+
+config LUA_INTEGER_64BIT
+	bool "64-bit integers"
+	help
+	  Use 64 bits for the integers of Lua. By default, an integer has
+	  32 bits. It needs less memory, but a count of milliseconds
+	  overflows after about 25 days.
+
+config LUA_FLOAT_64BIT
+	bool "64-bit floats"
+	help
+	  Use the C type double for the floats of Lua. By default, Lua uses
+	  the C type float with 32 bits, which many devices calculate in
+	  hardware.
+
+menu "Standard libraries"
+
+comment "The base library is always available."
+
+config LUA_LIB_STRING
+	bool "string"
+	default y
+
+config LUA_LIB_TABLE
+	bool "table"
+	default y
+
+config LUA_LIB_MATH
+	bool "math"
+	default y
+
+config LUA_LIB_UTF8
+	bool "utf8"
+
+config LUA_LIB_COROUTINE
+	bool "coroutine"
+
+config LUA_LIB_DEBUG
+	bool "debug"
+	help
+	  This library gives a script access to the internal data of Lua.
+	  A script can use it to avoid the usual rules of the language.
+
+endmenu
+
+config LUA_PARSER
+	bool "Parser for source text"
+	default y
+	help
+	  Load scripts from source text. Without the parser, Lua loads only
+	  precompiled scripts (bytecode), and the firmware is smaller.
+
+config LUA_NUMBER_TO_STRING
+	bool "Convert numbers to strings automatically"
+	default y
+	help
+	  Let Lua convert a number if an operation needs a string, for
+	  example in "a" .. 1.
+
+config LUA_STRING_TO_NUMBER
+	bool "Convert strings to numbers automatically"
+	default y
+	help
+	  Let Lua convert a string if an operation needs a number, for
+	  example in "10" + 1.
+
+config LUA_API_CHECKS
+	bool "Checks of the C API"
+	default y if ASSERT
+	help
+	  Make sure that C code uses the C API of Lua correctly. If a check
+	  fails, assert() stops the firmware.
+
+config LUA_COMPAT
+	bool "Compatibility with older versions of Lua"
+	help
+	  Keep the old functions of the library math, for example math.pow.
+	  Also let scripts use "global" as a name. Without this option,
+	  "global" is a reserved word of Lua 5.5.
+
+menu "Sizes and limits"
+
+config LUA_SCRIPT_NAME_SIZE
+	int "Size of the script name in messages"
+	default 60
+	range 24 255
+	help
+	  Maximum size in bytes of the script name in error messages and
+	  debug information. Lua shortens a longer name.
+
+config LUA_BUFFER_SIZE
+	int "Size of a text buffer"
+	default 256
+	range 64 4096
+	help
+	  Size in bytes of the first part of a luaL_Buffer. This part is on
+	  the stack of the thread. Lua takes memory from its allocator for
+	  longer texts.
+
+config LUA_STRING_CACHE_SIZE
+	int "Sets in the string cache"
+	default 53
+	range 1 1021
+	help
+	  Lua keeps the last strings that came from C code in a cache. Each
+	  set has the size of two pointers. A prime number is best.
+
+config LUA_SHORT_STRING_LENGTH
+	int "Maximum length of a short string"
+	default 40
+	range 10 127
+	help
+	  Lua keeps only one copy of equal strings up to this length.
+
+config LUA_MAX_C_CALLS
+	int "Maximum depth of nested C calls"
+	default 200
+	range 20 200
+	help
+	  Limit for nested C calls, for nested syntax in a script, and for
+	  nested steps of a pattern search. A script that exceeds the limit
+	  ends with an error. The value must be a multiple of 10.
+
+	  Each level needs space on the stack of the thread, up to 0.9 KB
+	  on a Cortex-M3. A bad script can thus use 27 KB with 30 levels,
+	  and 176 KB with 200 levels. This limit alone does not protect a
+	  small stack.
+
+	  Use 30 levels or more for ordinary scripts. With 20 levels, a
+	  pattern with seven captures already fails.
+
+config LUA_MAX_CAPTURES
+	int "Maximum number of captures in a pattern"
+	default 32
+	range 1 32
+	depends on LUA_LIB_STRING
+	help
+	  Each capture needs space on the stack of the thread during a
+	  pattern search.
+
+endmenu
+
+endif # LUA

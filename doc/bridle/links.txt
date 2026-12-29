@@ -37,6 +37,16 @@
 
 
 
+.. ### Link to the Lua repositories
+
+.. |lua_repo| replace:: https://github.com/lua/lua
+.. _`lua-core`: https://github.com/lua/lua
+
+.. |tiac_lua| replace:: https://github.com/tiacsys/lua
+.. _`tiac-lua`: https://github.com/tiacsys/lua
+
+
+
 .. ### Link to the ubxlib repositories
 
 .. |ubxlib_repo| replace:: https://github.com/u-blox/ubxlib

@@ -1,0 +1,31 @@
+# The west submanifest file for Lua.
+#
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+manifest:
+  version: "0.13"
+
+  # If not otherwise specified, the projects below should be obtained
+  # from the tiacsys remote.
+  defaults:
+    remote: tiacsys
+
+  # "remotes" is a list of locations where git repositories are cloned
+  # and fetched from.
+  remotes:
+    - name: tiacsys
+      url-base: https://github.com/tiacsys
+
+  # "projects" is a list of git repositories which make up the TIAC
+  # source code. Please add items below based on alphabetical order.
+  projects:
+
+    # The fork in the TIAC organization of the Lua programming language.
+    # It has no changes and no Zephyr module file. Bridle builds it with
+    # the files in 'modules/lang/lua'. The revision is the tag 'v5.5.1'.
+    - name: lua
+      path: modules/lang/lua
+      remote: tiacsys
+      repo-path: lua
+      revision: 7579fc9d7ed90240487251dfb69168f8e64e9294

@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - lua
+  min_flash: 256
+  min_ram: 128
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+tests:
+  bridle.modules.lua.default: {}
+  bridle.modules.lua.all_libs:
+    extra_configs:
+      - CONFIG_LUA_LIB_UTF8=y
+      - CONFIG_LUA_LIB_COROUTINE=y
+      - CONFIG_LUA_LIB_DEBUG=y
+      - CONFIG_LUA_COMPAT=y
+      - CONFIG_LUA_MAX_C_CALLS=100
+  bridle.modules.lua.minimal:
+    extra_configs:
+      - CONFIG_LUA_LIB_STRING=n
+      - CONFIG_LUA_LIB_TABLE=n
+      - CONFIG_LUA_LIB_MATH=n
+      - CONFIG_LUA_NUMBER_TO_STRING=n
+      - CONFIG_LUA_STRING_TO_NUMBER=n
+      - CONFIG_LUA_STRING_CACHE_SIZE=1
+      - CONFIG_LUA_SHORT_STRING_LENGTH=10
+      - CONFIG_LUA_MAX_C_CALLS=20
+      - CONFIG_ASSERT=n
+  bridle.modules.lua.64bit:
+    extra_configs:
+      - CONFIG_LUA_INTEGER_64BIT=y
+      - CONFIG_LUA_FLOAT_64BIT=y
+  bridle.modules.lua.integer_64bit:
+    extra_configs:
+      - CONFIG_LUA_INTEGER_64BIT=y
+  bridle.modules.lua.float_64bit:
+    extra_configs:
+      - CONFIG_LUA_FLOAT_64BIT=y
+  bridle.modules.lua.no_parser:
+    extra_configs:
+      - CONFIG_LUA_PARSER=n

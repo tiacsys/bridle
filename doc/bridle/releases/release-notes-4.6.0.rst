@@ -38,6 +38,12 @@ For more details, see: :ref:`repos_and_revs`.
      - | tiacsys/v1.6.0
        | (v1.6-branch)
      - v1.6.0
+   * - | `tiac-lua`_
+       | (`lua-core`_)
+     -
+     - | 7579fc9d7ed90240487251dfb69168f8e64e9294
+       | (master)
+     - v5.5.1
    * - | `tiac-ubxlib`_
        | (`u-blox-ubxlib`_)
      - | *geographiclib*
