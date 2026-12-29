@@ -196,6 +196,7 @@ These are no findings:
 * a hidden text, or one that the user can reach by scrolling up or down
 * a text to the side, if its container only scrolls to the side or snaps from page to page
 * a text that moves, so that the user sees all of it after some time
+* a text that ends in dots now, but :ref:`rolls <reins_motion>` while its element has the focus
 * the page below a dialog, because the dialog covers it on purpose
 
 The command compares areas, not pixels.
