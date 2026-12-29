@@ -227,5 +227,6 @@ These tests of |BRIDLE| are a model for a product:
 
 They are in :bridle_file:`tests/subsys/reins/oven/src/main.c`.
 Also look at each page on the smallest display, because a long text does not fit everywhere.
+Before you have a translation, :ref:`an artificial language <reins_find_tight_places>` shows such places.
 
 .. _Unicode CLDR: https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html
