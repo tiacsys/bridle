@@ -23,6 +23,7 @@ These terms have a fixed meaning in Reins.
    back stack
       The pages to which the user can go back.
       It contains only names and arguments, the pages themselves are closed.
+      The :term:`home page` is not in it, so it is empty if the current page is on top of the home page.
 
    backend
       The connection between Reins and a graphics library.

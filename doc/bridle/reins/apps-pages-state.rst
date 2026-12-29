@@ -90,8 +90,37 @@ Reins takes the first of these steps that works:
 
 Keep the home page simple, so that it always opens.
 
+.. _reins_back_and_home:
+
 Back and home
 *************
+
+Back returns to the page that has opened the current one.
+
+A page can also be opened directly, while the home page is visible.
+For example, a :term:`service` opens ``oven/timer`` when the baking time is over.
+Then no page of the app is on the back stack.
+In this case, back opens the default page of the app, here ``oven/main``, and from there back leads to the home page.
+So the user stays in the app and can see what else it offers.
+
+.. list-table::
+   :header-rows: 1
+
+   * - The current page was opened
+     - Back leads to
+   * - by another page
+     - that page
+   * - directly, or from the home page
+     - the default page of its app
+   * - directly, or from the home page, and it is the default page
+     - the home page
+
+The default page opens without arguments.
+If it does not open, the home page opens.
+A page also counts as opened directly if :c:func:`reins_replace` has put it in the place of the home page, or in the place of a page on top of it.
+
+If you do not want this, enable :kconfig:option:`CONFIG_REINS_BACK_TO_OPENER`.
+Then back always returns to the page that was visible before, also if this is the home page.
 
 When the user presses back, Reins asks the page first.
 Its ``action`` callback can handle :c:macro:`REINS_ACTION_BACK` itself, for example to ask whether to discard an entry.
@@ -102,4 +131,5 @@ So there is always a way out, even if a page has an error.
 
 The back stack has room for :kconfig:option:`CONFIG_REINS_BACK_STACK_SIZE` pages.
 If there are more, Reins forgets the oldest one.
+The next page then counts as opened directly.
 The home page does not count, it is always at the end.

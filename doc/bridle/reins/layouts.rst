@@ -86,6 +86,7 @@ The page does not have to do anything for it.
      - no button
 
 "Next to the home page" means that back leads to the home page.
+A page that was opened directly is not next to it if back leads to the default page of its app first, see :ref:`reins_back_and_home`.
 The device offers back or home if the devicetree maps a key to the :term:`action`, see :ref:`reins_map_buttons`, or if it is the :ref:`control in the status bar <reins_status_bar_control>`.
 With a touch panel, this control leads home by default.
 It does not count on a page that hides the status bar.
