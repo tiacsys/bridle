@@ -33,10 +33,10 @@ The layouts are made for displays with 240 x 240 pixels or more.
 List
 ****
 
-.. literalinclude:: ../../../samples/reins/launcher/src/lamp.c
+.. literalinclude:: ../../../samples/reins/launcher/src/lamp/pages/color.c
    :language: c
    :start-at: static int color_open
-   :end-before: REINS_APP_DEFINE
+   :end-before: REINS_PAGE_DEFINE
 
 :c:func:`buckle_list_add` adds a row.
 A row has a title, and it can have an icon at the start and a value at the end.
@@ -49,7 +49,7 @@ The value gets up to half of the width.
 Content with actions
 ********************
 
-.. literalinclude:: ../../../samples/reins/launcher/src/lamp.c
+.. literalinclude:: ../../../samples/reins/launcher/src/lamp/pages/brightness.c
    :language: c
    :start-at: static int brightness_open
    :end-before: page->lamp
