@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - script
+    - gpio
+  min_flash: 256
+  min_ram: 128
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  extra_configs:
+    # approximately 31 million instructions per second
+    - platform:mps2/an385:CONFIG_QEMU_ICOUNT_SHIFT=5
+tests:
+  bridle.sample.script.led.pin: {}
+  bridle.sample.script.led.pin_64bit:
+    extra_configs:
+      - CONFIG_LUA_INTEGER_64BIT=y
+      - CONFIG_LUA_FLOAT_64BIT=y
+      - CONFIG_SCRIPT_LUA_HEAP_SIZE=65536

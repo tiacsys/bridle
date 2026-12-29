@@ -66,6 +66,8 @@ in :bridle_file:`samples/script/led/tests.yaml`):
 
 .. table-from-tests-yaml::
 
+The tests in :ref:`tests-samples-script-led` check the pin of the LED.
+
 Building and Running
 ********************
 
