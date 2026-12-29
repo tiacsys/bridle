@@ -14,13 +14,15 @@ menuconfig TELEMETRY_WEBSOCKET
 if TELEMETRY_WEBSOCKET
 
 config TELEMETRY_WEBSOCKET_HOST
-	string "Address of the server"
+	string "IP address of the server"
 	default "127.0.0.1" if NET_NATIVE_OFFLOADED_SOCKETS
 	default ""
 	help
-	  The server accepts connections only at this address of the device.
-	  An empty string means all addresses. The default for the sockets of
-	  the PC lets only programs on the same PC connect.
+	  The server accepts connections only at this IP address of the
+	  device. A name such as "localhost" is an error, and the service does
+	  not start. An empty string means all addresses. The default for the
+	  sockets of the PC lets only programs on the same PC connect. This
+	  includes each page that is open in a browser there.
 
 config TELEMETRY_WEBSOCKET_PORT
 	int "Port of the server"
@@ -42,7 +44,8 @@ config TELEMETRY_WEBSOCKET_ALIVE_MS
 	help
 	  The device sends a ping to the reader after each of these times. If
 	  the reader sends nothing for three of these times, the device closes
-	  the connection.
+	  the connection. Keep this below 20000: after a network failure, the
+	  page of the telemetry waits only 60 s until the device does this.
 
 config TELEMETRY_WEBSOCKET_STACK_SIZE
 	int "Stack size of the thread"
