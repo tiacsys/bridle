@@ -27,6 +27,29 @@ From the start to the report
 When the report arrives, the engine is ready for the next script. A listener can
 start this script directly.
 
+How functions run side by side
+******************************
+
+Functions in ``parallel`` and ``spawn`` do not run at the same time. One function runs
+until it waits or ends, then the engine continues the next one. Thus functions can
+share variables without locks. But a function that calculates for a long time delays
+all others.
+
+While all functions wait, the thread of the engine sleeps and uses no CPU time. These
+events wake it:
+
+* the end of a ``sleep`` or of a timeout
+* a stop or an abort
+* a service that calls :c:func:`script_state_changed`
+* the regular check of the conditions, by default each 100 ms
+
+The engine then calls all conditions again. It also does this after each function that
+continued, because the function can change a variable. A change that a condition makes
+does not count. If a condition is true only for a short time, the engine can miss it.
+
+Each function that waits lets all others run once, also if there is nothing to wait
+for.
+
 Why a script cannot prevent its end
 ***********************************
 

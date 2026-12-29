@@ -32,7 +32,7 @@ Run the sample
 
       uart:~$ script start hello
       [hello] Hello from Lua
-      script hello: done after 20 ms, highest memory use 11572 bytes
+      script hello: done after 50 ms, highest memory use 12868 bytes
 
    Each line of a script starts with its name. The last line is the report of the
    engine.
@@ -54,6 +54,7 @@ Write a script
    .. code-block:: cmake
 
       bridle_script(
+        scripts/background.lua
         scripts/error.lua
         scripts/first.lua
         ...
@@ -71,7 +72,7 @@ Write a script
 
       uart:~$ script start first
       [first] My first script
-      script first: done after 10 ms, highest memory use 11572 bytes
+      script first: done after 50 ms, highest memory use 12868 bytes
 
 Control the heater
 ******************
@@ -101,7 +102,7 @@ Control the heater
       uart:~$ script start first
       [first] power	50
       [first] power	0
-      script first: done after 20 ms, highest memory use 13224 bytes
+      script first: done after 70 ms, highest memory use 14492 bytes
 
 The engine calls ``main()`` first and ``teardown()`` at the end.
 
@@ -117,12 +118,15 @@ End a script that hangs
 
       uart:~$ script start first
       uart:~$ script list
+      background
       error
       first (running)
       hang
       hello
+      parallel
       teardown
-      memory: 13140 of 32768 bytes used, highest use 13140 bytes
+      wait
+      memory: 14408 of 32768 bytes used, highest use 14408 bytes
 
 #. Stop the script. The engine calls ``teardown()``, and the heater is off:
 
@@ -130,7 +134,7 @@ End a script that hangs
 
       uart:~$ script stop
       [first] power	0
-      script first: stopped after 2000 ms, highest memory use 13140 bytes
+      script first: stopped after 2000 ms, highest memory use 14408 bytes
 
 You wrote a script that controls a service, and you ended it safely.
 
@@ -139,6 +143,7 @@ Next steps
 
 * :ref:`script_howto_end_script` shows the difference between ``stop`` and
   ``abort``.
+* :ref:`script_howto_wait` shows how a script waits and does things side by side.
 * :ref:`script_howto_service_functions` makes your own service available to
   scripts.
 * :ref:`script_explanation_run` describes what the engine does.

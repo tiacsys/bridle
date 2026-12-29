@@ -33,6 +33,7 @@ Engine
 * :c:func:`script_find` finds a registered script.
 * :c:func:`script_start`, :c:func:`script_stop` and :c:func:`script_abort` start
   and end a script.
+* :c:func:`script_state_changed` tells the engine that a service has a new state.
 * :c:func:`script_running` returns the running script.
 * :c:func:`script_heap_get` returns the memory use.
 * :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
