@@ -27,6 +27,9 @@ the shell is enabled.
    * - ``script trace on``, ``script trace off``
      - Print the number of each line before it runs. The setting stays for the next
        scripts. Needs :kconfig:option:`CONFIG_SCRIPT_TRACE`.
+   * - ``script repl``, ``script repl <name>``
+     - Open a prompt for Lua, see :ref:`script_howto_prompt`. With a name, first load
+       this script: its lines outside of functions run at once. Needs :kconfig:option:`CONFIG_SCRIPT_REPL`.
 
 The commands do not wait for the script. The output of the script and the report
 come later, in the shell that started the script. For scripts that the firmware starts,
@@ -44,7 +47,8 @@ Status
      line 16: waits in wait_until
    memory: 16456 of 32768 bytes used, highest use 16456 bytes
 
-The first line shows the phase: ``load``, ``setup``, ``main`` or ``teardown``. In the
+The first line shows the phase: ``load``, ``setup``, ``main``, ``teardown`` or
+``prompt``. In the
 phase ``load``, the engine runs the lines outside of all functions. The text ``must
 end`` follows after a stop or an abort, until the script ends.
 
