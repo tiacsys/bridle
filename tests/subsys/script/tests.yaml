@@ -39,6 +39,16 @@ tests:
       - CONFIG_SCRIPT_STATUS=n
       - CONFIG_LUA_FLOAT_64BIT=y
       - CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+  bridle.subsys.script.collect_waiting:
+    extra_configs:
+      - CONFIG_SCRIPT_LUA_GC_WAITING=y
+      - CONFIG_SCRIPT_PRINTK=n
+      - CONFIG_SCRIPT_REPL=y
+  bridle.subsys.script.collect_off:
+    extra_configs:
+      - CONFIG_SCRIPT_LUA_GC_OFF=y
+      - CONFIG_SCRIPT_PRINTK=n
+      - CONFIG_SCRIPT_REPL=y
   bridle.subsys.script.no_optimization:
     filter: CONFIG_ARCH_HAS_STACK_PROTECTION
     extra_configs:

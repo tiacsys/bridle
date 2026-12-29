@@ -79,6 +79,7 @@ ZTEST(script, test_shell_status)
 	ZASSERT_CONTAINS(text, "  line 10: waits in sleep\r\n");
 	ZASSERT_CONTAINS(text, "  line 14: calculates\r\n");
 	ZASSERT_CONTAINS(text, "  C function: waits in start\r\n");
+	ZASSERT_CONTAINS(text, "garbage collection: ");
 	ZASSERT_CONTAINS(text, " bytes used, ");
 	execute("script abort", 0);
 	result();

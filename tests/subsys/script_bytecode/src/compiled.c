@@ -153,12 +153,21 @@ static void end_all(int (*end_it)(void), enum script_result expected, const char
 		zassert_ok(script_start(script));
 		zassert_true(WAIT_FOR(output[0] != '\0', 5000000, k_msleep(1)), "%s", script->name);
 		k_msleep(100);
+		count++;
+		/* Without a garbage collection, some scripts end with an error. */
+		if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF) && script_running() == NULL) {
+			zassert_equal(wait_end(), SCRIPT_FAILED, "%s", script->name);
+			zassert_true(strstr(message, "not enough memory") != NULL ||
+					     strstr(message, "the garbage collection is off") !=
+						     NULL,
+				     "%s: %s", script->name, message);
+			continue;
+		}
 		begin = k_uptime_get();
 		zassert_ok(end_it(), "%s: %s", script->name, message);
 		zassert_equal(wait_end(), expected, "%s: %s", script->name, message);
 		zassert_str_equal(output, lines, "%s", script->name);
 		zassert_true(report_time - begin < MAX_DURATION_MS, "%s", script->name);
-		count++;
 	}
 	zassert_true(count > 40, "%d scripts", count);
 }

@@ -183,6 +183,11 @@ ZTEST(script, test_memory_of_many_functions)
 	};
 	char text[512];
 
+	/* This test needs the garbage collection. */
+	if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF)) {
+		ztest_test_skip();
+	}
+
 	ARRAY_FOR_EACH(rounds, i) {
 		snprintk(text, sizeof(text),
 			 "function nothing() end\n"
@@ -197,6 +202,11 @@ ZTEST(script, test_memory_of_many_functions)
 
 ZTEST(script, test_full_heap_with_many_functions)
 {
+	/* This test needs the garbage collection. */
+	if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF)) {
+		ztest_test_skip();
+	}
+
 	/* No place is lost if the memory is not sufficient for the last function. */
 	expect("local t = {} local function f() end\n"
 	       "while pcall(parallel, f, f, f, f, f, f, f) do\n"
@@ -245,6 +255,11 @@ ZTEST(script, test_wait_for_nothing)
 		"done:join()",
 	};
 	char text[256];
+
+	/* This test needs the garbage collection. */
+	if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF)) {
+		ztest_test_skip();
+	}
 
 	ARRAY_FOR_EACH(waits, i) {
 		snprintk(text, sizeof(text),

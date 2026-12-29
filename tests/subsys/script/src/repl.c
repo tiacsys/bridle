@@ -248,7 +248,10 @@ ZTEST(script, test_repl_cancel)
 			clear();
 			put(inputs[i]);
 			k_msleep(30);
-			zassert_equal(k_sem_take(&prompt_sem, K_NO_WAIT), -EBUSY, "%s", inputs[i]);
+			/* Without a garbage collection, a full heap can end the input. */
+			zassert_true(k_sem_take(&prompt_sem, K_NO_WAIT) == -EBUSY ||
+					     IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF),
+				     "%s", inputs[i]);
 			script_repl_input((const uint8_t *)CTRL_C, 1);
 			wait_for_prompt();
 			zassert_not_null(strstr(console, "^C\n"), "%s: %s", inputs[i], console);

@@ -14,6 +14,7 @@ cover:
 * the functions of a service
 * functions that wait, run side by side, or run in the background
 * the status of a script, also from an interrupt
+* the modes of the garbage collection
 * the trace, also with a slow console
 * the prompt, also with the scripts that try to prevent their end
 * the shell commands
