@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Run the tests of the Lua project
+  name: lua tests
+common:
+  tags:
+    - bridle
+    - lua
+    - shell
+  sysbuild: false
+  min_flash: 1024
+  min_ram: 512
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  harness: pytest
+  harness_config:
+    pytest_dut_scope: session
+tests:
+  bridle.sample.lua.tests: {}
+  bridle.sample.lua.tests.default_heap:
+    extra_configs:
+      - CONFIG_SAMPLE_LUA_TESTS_HEAP_SIZE=196608

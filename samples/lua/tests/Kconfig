@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config SAMPLE_LUA_TESTS_HEAP_SIZE
+	int "Size of the heap for one test"
+	default 196608
+	help
+	  Size in bytes of the heap of Lua. Each test gets the empty heap.
+	  The sample skips a test that needs more.
+
+config SAMPLE_LUA_TESTS_STACK_SIZE
+	int "Stack size of the thread that runs a test"
+	default 204800
+	help
+	  Size in bytes of the stack. CONFIG_LUA_MAX_C_CALLS tells how much
+	  stack Lua can need.
+
+source "Kconfig.zephyr"
