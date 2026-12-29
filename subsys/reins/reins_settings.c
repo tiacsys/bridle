@@ -113,18 +113,6 @@ const struct reins_language *reins_language_get(void)
 	return language != NULL ? language : default_language();
 }
 
-const char *reins_translation_find(const struct reins_language *language,
-				   const struct reins_text *text)
-{
-	STRUCT_SECTION_FOREACH(reins_translation, translation) {
-		if (translation->text == text && translation->language == language) {
-			return translation->string;
-		}
-	}
-
-	return NULL;
-}
-
 /*
  * The channel
  */

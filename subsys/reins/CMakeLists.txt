@@ -22,6 +22,16 @@ zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_CLOCK system_ui/reins_status_cl
 zephyr_library_sources_ifdef(CONFIG_REINS_WATCH reins_watch.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_DUMMY backends/dummy/reins_dummy.c)
 
+# The preprocessor cannot compare the string from Kconfig, so the macros of language.h look for
+# this name to drop all other languages.
+if(NOT CONFIG_REINS_LANGUAGE_DEFAULT MATCHES "^[A-Za-z0-9_]+$")
+  message(FATAL_ERROR "CONFIG_REINS_LANGUAGE_DEFAULT is \"${CONFIG_REINS_LANGUAGE_DEFAULT}\", but "
+    "the code of a language only has letters, digits and \"_\", such as \"pt_BR\"")
+endif()
+if(CONFIG_REINS_LANGUAGE_FIXED AND CONFIG_REINS_TRANSLATIONS)
+  zephyr_compile_definitions(REINS_LANGUAGE_FIXED_${CONFIG_REINS_LANGUAGE_DEFAULT}=1)
+endif()
+
 if(CONFIG_REINS_SHELL_CAPTURE)
   target_sources(native_simulator INTERFACE reins_capture_bottom.c)
 endif()

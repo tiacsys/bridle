@@ -30,7 +30,7 @@ static void show(lv_obj_t *label, const struct reins_text *text)
 	}
 }
 
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 
 /* The event of LVGL that says that the language has changed, or 0 before the first label */
 static uint32_t language_event;
@@ -59,11 +59,11 @@ void reins_lvgl_language_changed(void)
 	reins_lvgl_dialog_relayout();
 }
 
-#endif /* CONFIG_REINS_SETTINGS */
+#endif /* CONFIG_REINS_LANGUAGE_SWITCHABLE */
 
 void reins_lvgl_set_text(lv_obj_t *label, const struct reins_text *text)
 {
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 	(void)lv_obj_remove_event_cb(label, follow);
 #endif
 	if (text == NULL) {
@@ -71,7 +71,7 @@ void reins_lvgl_set_text(lv_obj_t *label, const struct reins_text *text)
 	}
 
 	show(label, text);
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 	if (language_event == 0) {
 		language_event = lv_event_register_id();
 	}

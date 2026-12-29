@@ -806,7 +806,7 @@ bool reins_core_is_idle(void)
 	       !reins_settings_announcing();
 }
 
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 bool reins_core_in_transition(void)
 {
 	return leaving != NULL;

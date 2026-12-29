@@ -107,6 +107,10 @@ config REINS_LANGUAGE_DE
 	  on by default if CONFIG_REINS_LANGUAGE_DEFAULT is "de". Switch it off
 	  if the product brings its own German, the fonts stay.
 
+# Not with English alone, so that such an image does not pay for the others
+config REINS_TRANSLATIONS
+	def_bool REINS_LANGUAGE_SWITCHABLE || REINS_LANGUAGE_DEFAULT != "en"
+
 # The language is the only setting so far, so a fixed one leaves nothing to save.
 config REINS_SETTINGS_SAVE
 	bool

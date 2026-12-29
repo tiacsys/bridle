@@ -49,20 +49,37 @@ struct reins_language {
 	const char *name;
 };
 
+/** @cond INTERNAL_HIDDEN */
+
+/*
+ * Keep a definition only if the image has its language. CMake defines the name
+ * REINS_LANGUAGE_FIXED_<code> as 1 for the fixed language.
+ */
+#ifdef CONFIG_REINS_LANGUAGE_FIXED
+#define _REINS_IF_LANGUAGE(_code, _definition)                                                     \
+	COND_CODE_1(REINS_LANGUAGE_FIXED_##_code, _definition, (BUILD_ASSERT(true)))
+#else
+#define _REINS_IF_LANGUAGE(_code, _definition) __DEBRACKET _definition
+#endif
+
+/** @endcond */
+
 /**
  * @brief Add a language to the image
  *
- * English, with the code "en", is always there. Each code can only be defined once.
+ * Each code can only be defined once. With languages that change, English is always there, with
+ * the code "en". With a fixed language, the definitions of all other languages are dropped.
  *
  * @param _code Code of the language, such as `de` or `pt_BR`, without quotes
  * @param _name Name of the language in this language, in UTF-8
  */
 #define REINS_LANGUAGE_DEFINE(_code, _name)                                                        \
 	BUILD_ASSERT(sizeof(#_code) <= REINS_LANGUAGE_CODE_MAX + 1, "Language code is too long");  \
-	const STRUCT_SECTION_ITERABLE(reins_language, _reins_language_##_code) = {                 \
-		.code = #_code,                                                                    \
-		.name = _name,                                                                     \
-	}
+	_REINS_IF_LANGUAGE(                                                                        \
+		_code, (const STRUCT_SECTION_ITERABLE(reins_language, _reins_language_##_code) = { \
+				.code = #_code,                                                    \
+				.name = _name,                                                     \
+			}))
 
 /** @brief A text in another language. Define it with REINS_TRANSLATION_DEFINE(). */
 struct reins_translation {
@@ -79,7 +96,7 @@ struct reins_translation {
  *
  * The translation is constant data, and needs no RAM. It can be in any C file of the image, so
  * a product translates its own texts, and also those of Reins. A text without a translation
- * appears in English.
+ * appears in English. With a fixed language, the translations into other languages are dropped.
  *
  * The build fails if the language or the text does not exist, or if the image has two
  * translations of one text into one language. With a fixed language, it only finds this for
@@ -94,13 +111,15 @@ struct reins_translation {
  * @param _string Translation, in UTF-8
  */
 #define REINS_TRANSLATION_DEFINE(_code, _id, _string)                                              \
-	extern const Z_DECL_ALIGN(struct reins_language) _reins_language_##_code;                  \
-	REINS_TEXT_DECLARE(_id);                                                                   \
-	const STRUCT_SECTION_ITERABLE(reins_translation, _reins_translation_##_code##_##_id) = {   \
-		.language = &_reins_language_##_code,                                              \
-		.text = &_id,                                                                      \
-		.string = _string,                                                                 \
-	}
+	_REINS_IF_LANGUAGE(                                                                        \
+		_code, (extern const Z_DECL_ALIGN(struct reins_language) _reins_language_##_code;  \
+			REINS_TEXT_DECLARE(_id);                                                   \
+			const STRUCT_SECTION_ITERABLE(reins_translation,                           \
+						      _reins_translation_##_code##_##_id) = {      \
+				.language = &_reins_language_##_code,                              \
+				.text = &_id,                                                      \
+				.string = _string,                                                 \
+			}))
 
 /** @brief Message of reins_language_chan */
 struct reins_language_msg {
