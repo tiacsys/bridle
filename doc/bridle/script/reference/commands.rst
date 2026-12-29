@@ -91,6 +91,8 @@ comes only after an error. The second line shows one of these results:
    * - ``failed``
      - The script or its ``teardown()`` had an error.
    * - ``stopped``
-     - ``script stop`` ended the script.
+     - ``script stop`` ended the script, or it came during ``teardown()``.
    * - ``aborted``
      - ``script abort`` or the time limit for ``teardown()`` ended the script.
+
+If several reasons apply, the order is ``aborted``, ``failed``, ``stopped``.

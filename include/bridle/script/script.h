@@ -57,13 +57,18 @@ struct script {
 		.size = _size,                                                                     \
 	}
 
-/** @brief The reason for the end of a script */
+/**
+ * @brief The reason for the end of a script
+ *
+ * If several reasons apply, the order is: aborted, failed, stopped. After a successful
+ * script_stop() or script_abort(), the result is never @ref SCRIPT_DONE.
+ */
 enum script_result {
 	/** The script reached its end. */
 	SCRIPT_DONE,
 	/** The script had an error. */
 	SCRIPT_FAILED,
-	/** script_stop() ended the script. */
+	/** script_stop() ended the script, or it came during teardown(). */
 	SCRIPT_STOPPED,
 	/** script_abort() or the time limit for teardown() ended the script. */
 	SCRIPT_ABORTED,
@@ -191,13 +196,14 @@ int script_start(const struct script *script);
  * @brief Stop the running script
  *
  * The engine interrupts the script and runs its function teardown(). If
- * teardown() already runs, this function has no effect. The function does not
- * wait for the end.
+ * teardown() already runs, it continues to its end. The function does not wait
+ * for the end.
  *
  * @isr_ok
  *
- * @retval 0 The script ends soon.
- * @retval -ESRCH No script runs.
+ * @retval 0 The script ends soon. The result in the report is not @ref SCRIPT_DONE.
+ * @retval -ESRCH No script runs, or it is too late: the report can already say
+ *                @ref SCRIPT_DONE.
  */
 int script_stop(void);
 
@@ -210,8 +216,9 @@ int script_stop(void);
  *
  * @isr_ok
  *
- * @retval 0 The script ends soon.
- * @retval -ESRCH No script runs.
+ * @retval 0 The script ends soon. The result in the report is @ref SCRIPT_ABORTED.
+ * @retval -ESRCH No script runs, or it is too late: the report can already say
+ *                @ref SCRIPT_DONE.
  */
 int script_abort(void);
 

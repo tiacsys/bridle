@@ -8,6 +8,7 @@ cover:
 
 * the order of ``setup()``, ``main()`` and ``teardown()``
 * the results done, failed, stopped, and aborted
+* a stop and an abort at each time of a run
 * scripts that try to prevent their end
 * scripts that need too much memory or too much stack
 * the functions of a service

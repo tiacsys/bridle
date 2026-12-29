@@ -23,6 +23,10 @@ extern int trace_delay;
 /* The first lines of the trace, each number ends with a space. */
 extern char trace_lines[64];
 
+/* The listener calls this function when the script prints "now". */
+extern int (*request)(void);
+extern int request_rc;
+
 /* An interrupt reads the status all the time and looks for errors. */
 void watch_status(void);
 void end_watch_status(void);

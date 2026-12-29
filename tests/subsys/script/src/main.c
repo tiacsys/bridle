@@ -14,6 +14,8 @@ char trace_lines[64];
 struct script_report report;
 char message[CONFIG_SCRIPT_MESSAGE_SIZE];
 int64_t report_time;
+int (*request)(void);
+int request_rc;
 
 static K_SEM_DEFINE(end_sem, 0, K_SEM_MAX_LIMIT);
 
@@ -33,6 +35,9 @@ static void save_output(const struct script *script, const char *line)
 		return;
 	}
 	snprintk(&output[used], sizeof(output) - used, "%s\n", line);
+	if (request != NULL && strcmp(line, "now") == 0) {
+		request_rc = request();
+	}
 }
 
 static void save_report(const struct script_report *r)
@@ -81,6 +86,7 @@ static void after(void *fixture)
 	ARG_UNUSED(fixture);
 
 	trace_delay = 0;
+	request = NULL;
 #ifdef CONFIG_SCRIPT_TRACE
 	script_trace_set(false);
 #endif
