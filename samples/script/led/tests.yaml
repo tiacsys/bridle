@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Template to connect a service to scripts and to the shell
+  name: script led
+common:
+  tags:
+    - bridle
+    - script
+    - gpio
+  sysbuild: false
+  min_flash: 256
+  min_ram: 128
+  depends_on: gpio
+  filter: dt_enabled_alias_with_parent_compat("led0", "gpio-leds")
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+    - rpi_pico/rp2040
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+    - rpi_pico/rp2040
+tests:
+  bridle.sample.script.led:
+    harness: pytest
+    extra_configs:
+      - arch:posix:CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
+      # QEMU runs faster than real time. A blinking would end before the next command.
+      - platform:mps2/an385:CONFIG_QEMU_ICOUNT=n
+  # Each binding can be left out.
+  bridle.sample.script.led.no_shell_binding:
+    build_only: true
+    extra_configs:
+      - CONFIG_APP_LED_SHELL=n
+  bridle.sample.script.led.no_lua_binding:
+    build_only: true
+    extra_configs:
+      - CONFIG_APP_LED_LUA=n
+  bridle.sample.script.led.no_bindings:
+    build_only: true
+    extra_configs:
+      - CONFIG_APP_LED_SHELL=n
+      - CONFIG_APP_LED_LUA=n
