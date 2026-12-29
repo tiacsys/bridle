@@ -22,7 +22,8 @@ REINS_TRANSLATION_DEFINE(de, stop_no, "Nein");
 
 /* The alarm */
 REINS_TRANSLATION_DEFINE(de, alarm_title, "Ofen");
-REINS_TRANSLATION_DEFINE(de, alarm_over, "Die Backzeit von %d min ist um.");
+REINS_TRANSLATION_PLURAL_DEFINE(de, alarm_over, .one = "Die Backzeit von einer Minute ist um.",
+				.other = "Die Backzeit von %d Minuten ist um.");
 #endif
 
 #ifdef CONFIG_MONITOR

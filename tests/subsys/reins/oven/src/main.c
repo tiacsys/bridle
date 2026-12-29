@@ -693,9 +693,67 @@ ZTEST(reins_oven, test_all_texts_translated)
 				missing++;
 			}
 		}
+		STRUCT_SECTION_FOREACH(reins_text_plural, text) {
+			if (reins_translation_plural_find(language, text) == NULL) {
+				TC_PRINT("No translation into %s: %s \"%s\"\n", language->code,
+					 text->id, text->other);
+				missing++;
+			}
+		}
 	}
 
 	zassert_equal(missing, 0, "%d texts have no translation", missing);
+}
+
+/**
+ * @brief Each translation of a text with a number has all forms that its language uses
+ *
+ * The rule of the language selects the forms for the numbers from 0 to 200. This is enough for
+ * the whole numbers that a small device shows. A form that is missing is the form "other", so the
+ * user sees a wrong form, and nothing else tells about it.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_all_forms_translated)
+{
+	int missing = 0;
+
+	STRUCT_SECTION_FOREACH(reins_translation_plural, translation) {
+		const struct reins_plural_forms *forms = &translation->forms;
+		const struct {
+			const char *name;
+			const char *string;
+		} all[] = {
+			[REINS_PLURAL_ZERO] = {"zero", forms->zero},
+			[REINS_PLURAL_ONE] = {"one", forms->one},
+			[REINS_PLURAL_TWO] = {"two", forms->two},
+			[REINS_PLURAL_FEW] = {"few", forms->few},
+			[REINS_PLURAL_MANY] = {"many", forms->many},
+			[REINS_PLURAL_OTHER] = {"other", forms->other},
+		};
+		const char *code = translation->language->code;
+		reins_plural_rule_t rule = translation->language->plural;
+		uint32_t seen = 0;
+
+		for (unsigned int number = 0; number <= 200; number++) {
+			enum reins_plural_form form =
+				number == 1 ? REINS_PLURAL_ONE : REINS_PLURAL_OTHER;
+
+			if (rule != NULL) {
+				form = rule(number);
+			}
+			zassert_true((unsigned int)form < ARRAY_SIZE(all),
+				     "The rule of %s gives %d for %u", code, form, number);
+			if (all[form].string == NULL && (seen & BIT(form)) == 0) {
+				TC_PRINT("%s in %s has no form \"%s\", for example for %u\n",
+					 translation->text->id, code, all[form].name, number);
+				missing++;
+			}
+			seen |= BIT(form);
+		}
+	}
+
+	zassert_equal(missing, 0, "%d forms are missing", missing);
 }
 
 /* Count the characters of a string that a font of the theme does not have. */
@@ -738,6 +796,22 @@ ZTEST(reins_oven, test_fonts_have_all_characters)
 	}
 	STRUCT_SECTION_FOREACH(reins_translation, translation) {
 		missing += missing_glyphs(translation->text->id, translation->string);
+	}
+	STRUCT_SECTION_FOREACH(reins_text_plural, text) {
+		missing += missing_glyphs(text->id, text->one);
+		missing += missing_glyphs(text->id, text->other);
+	}
+	STRUCT_SECTION_FOREACH(reins_translation_plural, translation) {
+		const struct reins_plural_forms *forms = &translation->forms;
+		const char *const strings[] = {
+			forms->zero, forms->one, forms->two, forms->few, forms->many, forms->other,
+		};
+
+		ARRAY_FOR_EACH(strings, i) {
+			if (strings[i] != NULL) {
+				missing += missing_glyphs(translation->text->id, strings[i]);
+			}
+		}
 	}
 	STRUCT_SECTION_FOREACH(reins_language, language) {
 		missing += missing_glyphs(language->code, language->name);
@@ -1003,11 +1077,11 @@ ZTEST(reins_oven, test_language_of_formatted_texts)
 	zassert_ok(zbus_chan_pub(&baking_channel, &over, K_SECONDS(1)));
 	sync();
 	expect("dialog-title", "Ofen");
-	expect("dialog-text", "Die Backzeit von 2 min ist um.");
+	expect("dialog-text", "Die Backzeit von 2 Minuten ist um.");
 
 	set_language("en");
 	expect("dialog-title", "Oven");
-	expect("dialog-text", "The baking time of 2 min is over.");
+	expect("dialog-text", "The baking time of 2 minutes is over.");
 	expect("target", "Target 180 °C");
 	/* The first key only shows the focus. */
 	move_focus_to("dialog-ok");

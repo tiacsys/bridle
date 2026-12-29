@@ -104,28 +104,30 @@ Define such a text with :c:macro:`REINS_TEXT_PLURAL_DEFINE`, so that Reins selec
 
 #. Define the English text for 1, and the text for all other numbers:
 
-   .. literalinclude:: ../../../tests/subsys/reins/settings/src/main.c
+   .. literalinclude:: ../../../samples/reins/oven/src/alarm.c
       :language: c
-      :start-at: REINS_TEXT_PLURAL_DEFINE(hello_minutes
-      :end-at: REINS_TEXT_PLURAL_DEFINE(hello_minutes
+      :start-at: REINS_TEXT_PLURAL_DEFINE(alarm_over
+      :end-at: minutes is over
 
 #. Translate it with :c:macro:`REINS_TRANSLATION_PLURAL_DEFINE`, and give each form its name.
    German has the same two forms as English:
 
-   .. literalinclude:: ../../../tests/subsys/reins/settings/src/main.c
+   .. literalinclude:: ../../../samples/reins/oven/src/oven_de.c
       :language: c
-      :start-at: REINS_TRANSLATION_PLURAL_DEFINE(de, hello_minutes
-      :end-at: REINS_TRANSLATION_PLURAL_DEFINE(de, hello_minutes
+      :start-at: REINS_TRANSLATION_PLURAL_DEFINE(de, alarm_over
+      :end-at: Minuten ist um
 
 #. Get the form with :c:func:`reins_text_plural`, and format it with the number:
 
-   .. code-block:: c
-
-      snprintk(text, sizeof(text), reins_text_plural(&hello_minutes, minutes), minutes);
+   .. literalinclude:: ../../../samples/reins/oven/src/alarm.c
+      :language: c
+      :dedent:
+      :start-at: snprintk(text
+      :end-at: snprintk(text
 
 #. Format the text again after a change of the language, see below.
 
-A form can leave out the last arguments, such as the number in "One minute".
+A form can leave out the last arguments, such as the number in "one minute".
 It cannot leave out an argument that has another one after it.
 For example, each form of ``%d minutes of %s`` needs the ``%d``.
 The form ``other`` has all arguments of the English text.
@@ -217,12 +219,13 @@ Add another language
 Check the translations
 **********************
 
-Two tests of |BRIDLE| are a model for a product:
+These tests of |BRIDLE| are a model for a product:
 
 * all texts of the image have a translation into each language,
+* each translation of a text with a number has all forms that its language uses,
 * the fonts of the :term:`theme` have all characters of all texts.
 
-Both are in :bridle_file:`tests/subsys/reins/oven/src/main.c`.
+They are in :bridle_file:`tests/subsys/reins/oven/src/main.c`.
 Also look at each page on the smallest display, because a long text does not fit everywhere.
 
 .. _Unicode CLDR: https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html

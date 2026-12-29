@@ -25,7 +25,8 @@
 LOG_MODULE_REGISTER(oven_alarm, CONFIG_OVEN_LOG_LEVEL);
 
 REINS_TEXT_DEFINE(alarm_title, "Oven");
-REINS_TEXT_DEFINE(alarm_over, "The baking time of %d min is over.");
+REINS_TEXT_PLURAL_DEFINE(alarm_over, "The baking time of one minute is over.",
+			 "The baking time of %d minutes is over.");
 
 /* Reins does not copy the text, so it only changes while no alarm is open. */
 static char text[48];
@@ -57,7 +58,7 @@ static void show_alarm(void)
 	};
 	int ret;
 
-	snprintk(text, sizeof(text), reins_text(&alarm_over), minutes);
+	snprintk(text, sizeof(text), reins_text_plural(&alarm_over, minutes), minutes);
 	/* Any thread can open a dialog of the system, and it never blocks. */
 	ret = reins_dialog_open_system(&alarm, REINS_DIALOG_PRIORITY_HIGHEST);
 	if (ret < 0) {

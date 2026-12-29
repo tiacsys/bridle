@@ -82,7 +82,7 @@ The baking time is over
     Dialog Should Be Open    message    of=system    within=60s
 
 The oven tells the cook that the baking time of ${minutes} min is over
-    Screen Should Show    The baking time of ${minutes} min is over.
+    Screen Should Show    The baking time of ${minutes} minutes is over.
 
 The cook cannot go home before the cook has answered
     Trigger Action    home
