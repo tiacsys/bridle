@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Code of the Reins tutorial "Your first app"
+  name: first_app
+common:
+  tags:
+    - bridle
+    - display
+    - reins
+  sysbuild: false
+tests:
+  bridle.sample.reins.tutorial.first_app:
+    required_snippets:
+      - reins-sim
+    extra_configs:
+      # CI has no hardware renderer, and there is no window to accelerate
+      - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "Started: bake/main"
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
