@@ -11,7 +11,7 @@ These tests use Lua without the script engine. They cover:
 * scripts as text and as bytecode, with and without the parser
 * errors: syntax, runtime, full memory, and access to files
 * many long texts in a small heap
-* the end of a long library function, and the limit for the use of the stack
+* the end of a long library function and of a coroutine, and the limit for the use of the stack
 
 .. code-block:: console
 
