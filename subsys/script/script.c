@@ -20,6 +20,8 @@ BUILD_ASSERT(CONFIG_SCRIPT_THREAD_PRIORITY < CONFIG_NUM_PREEMPT_PRIORITIES,
 struct k_spinlock script_lock;
 
 static const struct script *running;
+/* The number of the last start */
+static uint32_t starts;
 static atomic_t stop_request;
 static atomic_t abort_request;
 static K_SEM_DEFINE(start_sem, 0, 1);
@@ -33,6 +35,7 @@ static atomic_t trace;
 static struct {
 	char message[CONFIG_SCRIPT_MESSAGE_SIZE];
 	k_timepoint_t teardown_end;
+	uint32_t number;
 	bool in_teardown;
 	bool failed;
 	bool stopped;
@@ -63,7 +66,7 @@ const struct script *script_running(void)
 	return script;
 }
 
-int script_start(const struct script *script)
+int script_start_run(const struct script *script, uint32_t *number)
 {
 	int rc = -EBUSY;
 
@@ -74,6 +77,10 @@ int script_start(const struct script *script)
 	K_SPINLOCK(&script_lock) {
 		if (running == NULL) {
 			running = script;
+			starts++;
+			if (number != NULL) {
+				*number = starts;
+			}
 			atomic_clear(&stop_request);
 			atomic_clear(&abort_request);
 			script_status_reset();
@@ -86,6 +93,16 @@ int script_start(const struct script *script)
 	}
 
 	return rc;
+}
+
+int script_start(const struct script *script)
+{
+	return script_start_run(script, NULL);
+}
+
+uint32_t script_run_number(void)
+{
+	return run.number;
 }
 
 static int request(atomic_t *flag)
@@ -297,6 +314,7 @@ static void engine(void *p1, void *p2, void *p3)
 		k_sem_take(&start_sem, K_FOREVER);
 		start = k_uptime_get();
 		memset(&run, 0, sizeof(run));
+		run.number = starts;
 
 		report.script = script_running();
 		script_backend_run(report.script);

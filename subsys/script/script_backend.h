@@ -36,6 +36,15 @@ void script_backend_heap_get(struct script_heap *heap);
 
 /* The core implements these functions for the thread of the engine. */
 
+/*
+ * Like script_start(). It also writes the number of the run, before the script can run. The
+ * number can be NULL.
+ */
+int script_start_run(const struct script *script, uint32_t *number);
+
+/* The number of the current run, also while the listeners get its report */
+uint32_t script_run_number(void);
+
 /* True if the backend must end the current step. The backend calls it often. */
 bool script_must_end(void);
 

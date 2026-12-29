@@ -60,6 +60,8 @@ bridle_script(
   src/endless/endless_weak.lua
   src/endless/endless_xpcall.lua
   src/endless/endless_zeros.lua
+  src/deep_gsub.lua
+  src/deep_pcall.lua
   src/heat.lua
   src/same-name.lua
   src/same_name.lua

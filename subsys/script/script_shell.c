@@ -10,9 +10,10 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
-#include <zephyr/sys/printk.h>
 
 #include <bridle/script/script.h>
+
+#include "script_backend.h"
 
 #ifdef CONFIG_SHELL_THREAD_PRIORITY_OVERRIDE
 #define SHELL_PRIORITY CONFIG_SHELL_THREAD_PRIORITY
@@ -24,29 +25,37 @@
 BUILD_ASSERT(SHELL_PRIORITY < CONFIG_SCRIPT_THREAD_PRIORITY,
 	     "The shell needs a higher priority than the script engine");
 
-/* The shell with the last command "script start" shows the output. */
+/*
+ * The shell that started a script, and the number of this run. The shell stays here until
+ * the script ended. It shows no other runs, for example of scripts that the firmware starts.
+ */
 static atomic_ptr_t output_shell;
+static uint32_t output_run;
+
+static const struct shell *get_shell(void)
+{
+	return script_run_number() == output_run ? atomic_ptr_get(&output_shell) : NULL;
+}
 
 static void output(const struct script *script, const char *line)
 {
-	const struct shell *sh = atomic_ptr_get(&output_shell);
+	const struct shell *sh = get_shell();
 
 	if (sh != NULL) {
 		shell_print(sh, "[%s] %s", script->name, line);
-	} else {
-		printk("[%s] %s\n", script->name, line);
 	}
 }
 
 static void ended(const struct script_report *report)
 {
-	const struct shell *sh = atomic_ptr_get(&output_shell);
+	const struct shell *sh = get_shell();
 
 	if (sh == NULL) {
-		printk("script %s: %s\n", report->script->name, script_result_name(report->result));
 		return;
 	}
 
+	/* After the report, the user or a program can start the next script at once. */
+	atomic_ptr_clear(&output_shell);
 	if (report->message[0] != '\0') {
 		shell_error(sh, "%s", report->message);
 	}
@@ -85,8 +94,7 @@ static int cmd_list(const struct shell *sh, size_t argc, char **argv)
 static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 {
 	const struct script *script = script_find(argv[1]);
-	void *previous = atomic_ptr_get(&output_shell);
-	int rc;
+	int rc = -EBUSY;
 
 	ARG_UNUSED(argc);
 
@@ -95,13 +103,14 @@ static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 		return -ENOENT;
 	}
 
-	/* The script can end before script_start() returns. */
-	if (script_running() == NULL) {
-		atomic_ptr_set(&output_shell, (void *)sh);
+	/* The script can end before script_start_run() returns, so set the shell first. */
+	if (atomic_ptr_cas(&output_shell, NULL, (void *)sh)) {
+		rc = script_start_run(script, &output_run);
+		if (rc != 0) {
+			atomic_ptr_clear(&output_shell);
+		}
 	}
-	rc = script_start(script);
 	if (rc != 0) {
-		atomic_ptr_set(&output_shell, previous);
 		shell_error(sh, "another script runs");
 	}
 

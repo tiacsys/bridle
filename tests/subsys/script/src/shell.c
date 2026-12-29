@@ -120,12 +120,85 @@ ZTEST(script, test_shell_abort)
 /* The output needs stack too, also at the end of a long chain of calls. */
 ZTEST(script, test_shell_deep_output)
 {
+	execute("script start deep_pcall", 0);
+	result();
+	zassert_equal(report.result, SCRIPT_FAILED);
+	zassert_str_equal(message, "deep_pcall:15: end");
+
+	execute("script start deep_gsub", 0);
+	result();
+	zassert_equal(report.result, SCRIPT_DONE, "%s", message);
+}
+
+/* A shell shows only the scripts that a shell started. */
+ZTEST(script, test_shell_other_scripts)
+{
+	size_t size;
+	const char *text;
+
 	execute("script start heat", 0);
 	result();
-	expect("local n = 0\n"
-	       "local function f() n = n + 1 if n % 5 == 0 then print(1) end return pcall(f) end\n"
-	       "f() error('end')",
-	       SCRIPT_FAILED, output, "test:3: end");
-	expect("local function f() print(1.5) local s = ('x'):gsub('x', f) end pcall(f)",
-	       SCRIPT_DONE, output, "");
+	shell_backend_dummy_clear_output(shell_backend_dummy_get_ptr());
+	expect("print('a') error('b')", SCRIPT_FAILED, "a\n", "test:1: b");
+	text = shell_backend_dummy_get_output(shell_backend_dummy_get_ptr(), &size);
+	zassert_equal(size, 0, "%s", text);
+
+	/* A shell cannot take the output of a script that runs. */
+	start("sleep(0.05) print('a')");
+	ZASSERT_CONTAINS(execute("script start heat", -EBUSY), "another script runs");
+	shell_backend_dummy_clear_output(shell_backend_dummy_get_ptr());
+	text = result();
+	zassert_is_null(strstr(text, "test"), "%s", text);
+}
+
+static bool hold_report;
+static K_SEM_DEFINE(held_sem, 0, 1);
+static K_SEM_DEFINE(release_sem, 0, 1);
+
+static void hold(const struct script_report *r)
+{
+	ARG_UNUSED(r);
+
+	if (hold_report) {
+		hold_report = false;
+		k_sem_give(&held_sem);
+		k_sem_take(&release_sem, K_SECONDS(5));
+	}
+}
+
+/* The name decides the order: this listener comes before the one of the shell. */
+SCRIPT_LISTENER_DEFINE(a_slow_listener, NULL, hold);
+
+/* Run a command while the report of the last script is not complete. */
+static void execute_before_report(const char *command)
+{
+	zassert_ok(k_sem_take(&held_sem, K_SECONDS(5)));
+	execute(command, 0);
+	k_sem_give(&release_sem);
+}
+
+/* Wait for a report in the shell. It must be the only one. */
+static const char *only_report(const char *text)
+{
+	const struct shell *sh = shell_backend_dummy_get_ptr();
+	static char copy[CONFIG_SHELL_BACKEND_DUMMY_BUF_SIZE];
+	const char *first;
+	size_t size;
+
+	k_msleep(200);
+	zassert_is_null(script_running());
+	strncpy(copy, shell_backend_dummy_get_output(sh, &size), sizeof(copy) - 1);
+	first = strstr(copy, text);
+	zassert_not_null(first, "%s", copy);
+	zassert_is_null(strstr(first + 1, text), "%s", copy);
+
+	return copy;
+}
+
+ZTEST(script, test_shell_start_before_report)
+{
+	hold_report = true;
+	zassert_ok(script_start(script_find("heat")));
+	execute_before_report("script start heat");
+	ZASSERT_CONTAINS(only_report("script heat: done"), "[heat] power\t100");
 }
