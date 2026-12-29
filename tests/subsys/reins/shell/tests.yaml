@@ -12,6 +12,9 @@ tests:
     tags:
       - basic
       - reins_core
+    extra_configs:
+      - CONFIG_REINS_SETTINGS=y
+      - CONFIG_ZBUS=y
     platform_allow:
       - native_sim
       - native_sim/native/64
