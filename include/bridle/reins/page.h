@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <zephyr/sys/__assert.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/iterable_sections.h>
 #include <zephyr/sys/util.h>
@@ -149,6 +150,8 @@ struct reins_page {
 static inline void *z_reins_app_state(const struct reins_app *app,
 				      const struct reins_page_context *ctx)
 {
+	__ASSERT(ctx->page->app == app, "Page %s/%s does not belong to the app %s",
+		 ctx->page->app->name, ctx->page->name, app->name);
 	ARG_UNUSED(app);
 
 	return ctx->app_state;

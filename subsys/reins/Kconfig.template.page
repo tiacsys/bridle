@@ -45,6 +45,7 @@
 #
 # The following options are defined:
 #	- $(app)_PAGE_$(page)_CUSTOM
+#	- REINS_PAGE_NAME_$(app)_$(page), without a prompt
 #
 # The first version is the default if the choice has no "default" line and comes
 # before the template.
@@ -63,5 +64,10 @@ config $(app)_PAGE_$(page)_CUSTOM
 	  $(page-name) itself.
 
 endchoice
+
+# The build collects these, so that Reins can report a missing page at startup.
+config REINS_PAGE_NAME_$(app)_$(page)
+	string
+	default "$(page-name)"
 
 endif # $(app)
