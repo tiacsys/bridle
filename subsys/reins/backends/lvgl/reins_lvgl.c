@@ -102,6 +102,17 @@ static int lvgl_backend_init(void)
 	return 0;
 }
 
+/* Functions, because these are macros without CONFIG_LV_Z_LVGL_MUTEX. */
+static void lock(void)
+{
+	lvgl_lock();
+}
+
+static void unlock(void)
+{
+	lvgl_unlock();
+}
+
 /*
  * LVGL does not check all of its allocations, so ask before a container is created. This
  * is no error yet: Reins closes the old page and tries it again.
@@ -216,6 +227,8 @@ static void focus_set(void *container, uint16_t position)
 const struct reins_backend reins_backend = {
 	.init = lvgl_backend_init,
 	.work_queue = lvgl_get_workqueue,
+	.lock = lock,
+	.unlock = unlock,
 	.container_create = container_create,
 	.container_show = container_show,
 	.container_delete = container_delete,

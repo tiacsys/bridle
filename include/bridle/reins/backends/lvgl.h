@@ -29,7 +29,8 @@ extern "C" {
  * @version  0.1.0
  *
  * Only call these functions, and those of LVGL, on the UI thread. The callbacks
- * of a page and the event callbacks of LVGL always run there.
+ * of a page and the event callbacks of LVGL always run there, and Reins or LVGL holds
+ * lvgl_lock() meanwhile. Another thread that uses LVGL has to take this lock.
  * @{
  */
 

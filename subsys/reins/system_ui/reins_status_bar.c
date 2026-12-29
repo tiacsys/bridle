@@ -54,10 +54,12 @@ static void refresh_handler(struct k_work *work)
 {
 	ARG_UNUSED(work);
 
+	reins_ui_lock();
 	/* Take the request first. One that comes while the items answer is not lost. */
 	if (atomic_clear(&requested) != 0 && visible) {
 		show();
 	}
+	reins_ui_unlock();
 }
 
 static K_WORK_DEFINE(refresh_work, refresh_handler);

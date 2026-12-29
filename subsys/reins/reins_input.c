@@ -121,14 +121,14 @@ static bool put(reins_action_t action)
  * Only one action at a time. If it opens another page, the next action waits for the
  * page change, so that it reaches the new page.
  */
-static void work_handler(struct k_work *item)
+static void handle_next(void)
 {
 	reins_action_t action = 0;
 	bool found = false;
 	bool more = false;
 
 	if (reins_core_page_change_first()) {
-		k_work_submit_to_queue(reins_backend.work_queue(), item);
+		k_work_submit_to_queue(reins_backend.work_queue(), &work);
 		return;
 	}
 
@@ -147,8 +147,17 @@ static void work_handler(struct k_work *item)
 	reins_core_trigger(action);
 
 	if (more) {
-		k_work_submit_to_queue(reins_backend.work_queue(), item);
+		k_work_submit_to_queue(reins_backend.work_queue(), &work);
 	}
+}
+
+static void work_handler(struct k_work *item)
+{
+	ARG_UNUSED(item);
+
+	reins_ui_lock();
+	handle_next();
+	reins_ui_unlock();
 }
 
 static void pass_on(reins_action_t action, uint32_t steps)

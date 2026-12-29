@@ -552,7 +552,7 @@ void reins_core_wake(void)
  * Startup
  */
 
-static void start(void)
+static void run_startup_handlers(void)
 {
 	STRUCT_SECTION_FOREACH(reins_startup, startup) {
 		int ret = startup->handler();
@@ -562,7 +562,10 @@ static void start(void)
 				ret);
 		}
 	}
+}
 
+static void open_first_page(void)
+{
 	if (change_page(&home, false) == OUTCOME_TARGET) {
 		LOG_INF("Started: %s/%s", home.page->app->name, home.page->name);
 	}
@@ -570,16 +573,24 @@ static void start(void)
 
 static void work_handler(struct k_work *item)
 {
+	bool first = !started;
 	struct request request;
 	k_spinlock_key_t key;
 
 	ARG_UNUSED(item);
 
-	if (!started) {
+	if (first) {
 		started = true;
-		start();
+		/* Without the lock, because these belong to the product and can take long. */
+		run_startup_handlers();
 	}
 
+	reins_ui_lock();
+	if (first) {
+		open_first_page();
+	}
+
+	/* Not before the lock, so that the last request wins, also after a long wait. */
 	key = k_spin_lock(&lock);
 	request = pending;
 	pending.type = REQUEST_NONE;
@@ -588,6 +599,7 @@ static void work_handler(struct k_work *item)
 	if (request.type != REQUEST_NONE) {
 		handle_request(&request);
 	}
+	reins_ui_unlock();
 }
 
 static int reins_init(void)

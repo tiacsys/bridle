@@ -42,6 +42,9 @@ struct reins_startup {
  * error. If it calls reins_open(), that page opens on top of the home page, for
  * example to set up the device for the first time.
  *
+ * Reins does not lock the toolkit meanwhile. If a handler uses LVGL, it has to call
+ * lvgl_lock() itself.
+ *
  * If it returns an error, Reins logs it and continues. The order of several
  * handlers is not defined.
  *

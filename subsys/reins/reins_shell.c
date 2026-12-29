@@ -11,6 +11,9 @@
  * A command answers when its effect is visible. For that it asks again and again on
  * the UI thread, until no page change is waiting and nothing moves any more. So a
  * test never has to guess how long something takes.
+ *
+ * The thread of the shell waits for the UI thread, and the UI thread can wait for the lock of
+ * the toolkit. So the caller of a command must not hold this lock.
  */
 
 #include <errno.h>
@@ -99,9 +102,8 @@ static int fail(const struct shell *sh, int ret, const char *reason, const char 
 	return ret;
 }
 
-static void answer_handler(struct k_work *work)
+static void try_to_answer(struct job *job)
 {
-	struct job *job = CONTAINER_OF(work, struct job, work);
 	bool settled =
 		reins_core_is_idle() && (reins_backend.settle == NULL || reins_backend.settle());
 	const struct reins_page *page = reins_core_visible();
@@ -131,6 +133,13 @@ static void answer_handler(struct k_work *work)
 		job->extend(job);
 	}
 	shell_fprintf_normal(job->sh, "}\n");
+}
+
+static void answer_handler(struct k_work *work)
+{
+	reins_ui_lock();
+	try_to_answer(CONTAINER_OF(work, struct job, work));
+	reins_ui_unlock();
 }
 
 static int answer(struct job *job)
@@ -237,7 +246,9 @@ static int cmd_open(const struct shell *sh, size_t argc, char **argv)
 
 static void action_handler(struct k_work *work)
 {
+	reins_ui_lock();
 	reins_core_trigger(CONTAINER_OF(work, struct job, work)->action);
+	reins_ui_unlock();
 }
 
 static int cmd_action(const struct shell *sh, size_t argc, char **argv)
