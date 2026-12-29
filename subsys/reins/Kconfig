@@ -56,6 +56,51 @@ config REINS_PAGE_POOL_CHECK
 	  page after it has closed. It is not needed with the address sanitizer
 	  (ASAN), which reports such a mistake at once.
 
+config REINS_SETTINGS
+	bool "Settings, such as the language"
+	depends on ZBUS
+	help
+	  Keep what the user sets, for now the language, see
+	  <bridle/reins/language.h>. A change applies at once. With
+	  CONFIG_SETTINGS and a storage back-end, Reins saves it in the tree
+	  "reins/" and loads it before the first page opens. Without them, it
+	  lasts until the next restart.
+
+if REINS_SETTINGS
+
+config REINS_LANGUAGE_DEFAULT
+	string "Default language"
+	default "en"
+	help
+	  Code of the language if the user has not chosen one, or if the saved
+	  value cannot be used. The image must have this language.
+
+config REINS_SETTINGS_SAVE
+	bool
+	default y
+	depends on SETTINGS && !SETTINGS_NONE
+
+if REINS_SETTINGS_SAVE
+
+config REINS_SETTINGS_SAVE_DELAY
+	int "Time until a change is saved, in milliseconds"
+	default 1000
+	range 0 60000
+	help
+	  Changes within this time are saved as one, which spares the flash. A
+	  restart within this time loses the last change.
+
+config REINS_SETTINGS_STACK_SIZE
+	int "Stack size of the thread that saves the settings"
+	default 2048
+	help
+	  Writing to the storage runs in a thread of its own, with the lowest
+	  priority. The stack has to fit the storage back-end of the settings.
+
+endif # REINS_SETTINGS_SAVE
+
+endif # REINS_SETTINGS
+
 # For the backend: it can move from one page to another, see
 # reins_backend::transition_start.
 config REINS_PAGE_TRANSITIONS

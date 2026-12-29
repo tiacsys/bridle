@@ -60,7 +60,8 @@ struct reins_text {
 /**
  * @brief Get a text in the current language
  *
- * There are no translations yet, so this is always the English text.
+ * There are no translations yet, so this is always the English text, also if
+ * reins_language_get() is another language.
  *
  * @param text Text, must not be NULL
  *

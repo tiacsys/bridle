@@ -818,6 +818,7 @@ void reins_core_wake(void)
 	k_work_submit_to_queue(reins_backend.work_queue(), &work);
 	reins_status_bar_wake();
 	reins_watch_wake();
+	reins_settings_wake();
 }
 
 /*
@@ -853,6 +854,8 @@ static void work_handler(struct k_work *item)
 		started = true;
 		/* Without the lock, because these belong to the product and can take long. */
 		run_startup_handlers();
+		/* After them, because one can make the storage ready, and before any page. */
+		reins_settings_start();
 	}
 
 	reins_ui_lock();
