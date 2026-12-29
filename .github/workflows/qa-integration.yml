@@ -125,7 +125,9 @@ jobs:
             BLOBS_MODULES=$(echo $(eval sed "${BLOBS_MODULES_SED_ARGS}" "${BLOBS_MODULES_LST_FILE}"))
             if [[ -n "${BLOBS_MODULES}" ]]; then
               retry_thrice() { (echo "1st: '$@'" ; $@) || (echo "2nd: '$@'" ; $@) || (echo "3rd: '$@'" ; $@) ; }
-              retry_thrice west blobs --auto-accept fetch "${BLOBS_MODULES}" || ${BLOBS_FETCH_NOT_FAIL}
+              # NXP moved the MCXL255 libraries, and the pinned hal_nxp still has the old address.
+              # Remove the filter when hal_nxp contains zephyrproject-rtos/hal_nxp@175126a2.
+              retry_thrice west blobs --auto-accept fetch --allow-regex '(?!mcxl255/)' "${BLOBS_MODULES}" || ${BLOBS_FETCH_NOT_FAIL}
             fi
           fi
 
@@ -287,7 +289,9 @@ jobs:
             BLOBS_MODULES=$(echo $(eval sed "${BLOBS_MODULES_SED_ARGS}" "${BLOBS_MODULES_LST_FILE}"))
             if [[ -n "${BLOBS_MODULES}" ]]; then
               retry_thrice() { (echo "1st: '$@'" ; $@) || (echo "2nd: '$@'" ; $@) || (echo "3rd: '$@'" ; $@) ; }
-              retry_thrice west blobs --auto-accept fetch "${BLOBS_MODULES}" || ${BLOBS_FETCH_NOT_FAIL}
+              # NXP moved the MCXL255 libraries, and the pinned hal_nxp still has the old address.
+              # Remove the filter when hal_nxp contains zephyrproject-rtos/hal_nxp@175126a2.
+              retry_thrice west blobs --auto-accept fetch --allow-regex '(?!mcxl255/)' "${BLOBS_MODULES}" || ${BLOBS_FETCH_NOT_FAIL}
             fi
           fi
 
