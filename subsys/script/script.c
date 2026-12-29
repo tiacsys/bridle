@@ -263,6 +263,11 @@ void script_wait(k_timeout_t timeout)
 	(void)k_sem_take(&wake_sem, sys_timepoint_timeout(end));
 }
 
+bool script_wait_is_over(void)
+{
+	return k_sem_count_get(&wake_sem) != 0;
+}
+
 bool script_teardown_begin(void)
 {
 	if (atomic_get(&abort_request) != 0) {

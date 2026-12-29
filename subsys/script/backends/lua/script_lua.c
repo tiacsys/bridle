@@ -16,7 +16,10 @@
 #include "script_lua.h"
 
 /* Kept free during the script, so that teardown() can run with a full heap. */
-#define TEARDOWN_HEAP_SIZE 2048
+#define TEARDOWN_HEAP_SIZE CONFIG_SCRIPT_LUA_TEARDOWN_HEAP_SIZE
+
+BUILD_ASSERT(TEARDOWN_HEAP_SIZE <= CONFIG_SCRIPT_LUA_HEAP_SIZE / 4,
+	     "The memory for teardown() needs a larger heap");
 
 static char heap_mem[CONFIG_SCRIPT_LUA_HEAP_SIZE] __aligned(8);
 static struct sys_heap heap;
@@ -116,6 +119,143 @@ bool lua_interrupted(void)
 {
 	return step != NULL && check_interrupt(1);
 }
+
+/* Choose how Lua collects. In the prompt, the engine calls this for each input. */
+static void set_collector(lua_State *L)
+{
+	if (!IS_ENABLED(CONFIG_SCRIPT_LUA_GC_AUTOMATIC)) {
+		lua_gc(L, LUA_GCSTOP);
+	}
+	if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF)) {
+		lua_emergency_gc_set(L, false);
+	}
+}
+
+/* The current step of the collector runs while the script waits. */
+static __maybe_unused bool collects_while_waiting;
+
+#ifdef CONFIG_SCRIPT_STATUS
+void lua_gc_step(bool begin, bool complete)
+{
+	static uint32_t start;
+
+	if (begin) {
+		start = k_cycle_get_32();
+		return;
+	}
+	script_status_collection(
+		collects_while_waiting ? 0 : k_cyc_to_us_ceil32(k_cycle_get_32() - start),
+		complete);
+}
+#endif
+
+#ifdef CONFIG_SCRIPT_LUA_GC_WAITING
+/* The next collection starts when the script used this number of bytes. */
+#define COLLECT_AFTER (CONFIG_SCRIPT_LUA_HEAP_SIZE / 16)
+
+/* Work of one step. This value gives the shortest steps. */
+#define COLLECT_STEP 32
+
+/* Expected duration of the next step in microseconds */
+static uint32_t expected_step;
+/* Used bytes of the heap after the last collection, or -1 during a collection */
+static int last_use;
+
+/* Lua itself does not count the content of long texts. */
+static int heap_use(void)
+{
+	struct sys_memory_stats now;
+
+	sys_heap_runtime_stats_get(&heap, &now);
+
+	return (int)now.allocated_bytes;
+}
+
+static void start_collector(lua_State *L)
+{
+	expected_step = 0;
+	last_use = 0;
+	lua_gc(L, LUA_GCPARAM, LUA_GCPSTEPSIZE, COLLECT_STEP);
+}
+
+/*
+ * After Lua marked all objects, it frees all objects that are newer than the newest one in
+ * use, in one step. An object of the engine keeps this step short.
+ */
+static int add_object(lua_State *L)
+{
+	static const char key;
+
+	lua_newuserdatauv(L, 0, 0);
+	lua_rawsetp(L, LUA_REGISTRYINDEX, &key);
+
+	return 0;
+}
+
+/*
+ * A step of the collector has no interruption, and nobody knows its duration before it
+ * ran. Thus the engine expects the duration of the longest step. Each wait that is too
+ * short reduces this value, because the reason for a long step can be gone, for example a
+ * large table or another thread.
+ */
+static bool has_time(int64_t end)
+{
+	/* The current tick is not complete. */
+	int64_t ticks = end - k_uptime_ticks() - 1;
+
+	if (ticks <= 0) {
+		return false;
+	}
+	if (k_ticks_to_us_floor64(ticks) <= expected_step) {
+		expected_step -= expected_step / 4;
+		return false;
+	}
+
+	return true;
+}
+
+static void collect_step(lua_State *L, int64_t end)
+{
+	uint32_t start = k_cycle_get_32();
+	uint32_t duration;
+
+	last_use = lua_gc(L, LUA_GCSTEP, 0) != 0 ? heap_use() : -1;
+	duration = k_cyc_to_us_ceil32(k_cycle_get_32() - start);
+	expected_step = MAX(expected_step, duration);
+	if (k_uptime_ticks() > end || script_wait_is_over()) {
+		script_status_collection(duration, false);
+	}
+}
+
+void script_lua_collect(lua_State *L, int64_t end)
+{
+	if (script_wait_is_over() || (last_use >= 0 && heap_use() < last_use + COLLECT_AFTER) ||
+	    !has_time(end)) {
+		return;
+	}
+
+	collects_while_waiting = true;
+	/*
+	 * If there is no memory for the object, the step is only longer. A complete collection
+	 * for this object would take too much time.
+	 */
+	lua_emergency_gc_set(L, false);
+	lua_pushcfunction(L, add_object);
+	if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
+		lua_pop(L, 1);
+	}
+	lua_emergency_gc_set(L, true);
+	do {
+		collect_step(L, end);
+	} while (last_use < 0 && has_time(end) && !script_wait_is_over());
+	collects_while_waiting = false;
+}
+#else
+static void start_collector(lua_State *L)
+{
+	ARG_UNUSED(L);
+}
+#endif
 
 /* Keep the line for the status, but not at each call of the hook. */
 static void look_at_line(lua_State *L, lua_Debug *ar)
@@ -614,7 +754,9 @@ static void run_repl(lua_State *L, const struct script *script)
 
 		lua_settop(L, 0);
 		repl_free_reserve();
+		lua_emergency_gc_set(L, true);
 		lua_gc(L, LUA_GCCOLLECT);
+		set_collector(L);
 	}
 }
 #endif
@@ -633,6 +775,8 @@ void script_backend_run(const struct script *script)
 		script_fail("%s: not enough memory", script->name);
 		return;
 	}
+	start_collector(L);
+	set_collector(L);
 
 #ifdef CONFIG_SCRIPT_REPL
 	repl_reserve = NULL;
