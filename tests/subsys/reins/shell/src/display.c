@@ -772,4 +772,74 @@ ZTEST(reins_shell_display, test_capture_fails)
 	expect("\"name\":\"/nowhere/shop.ppm\"");
 }
 
+/* 128 characters, one too many */
+#define LONG_NAME_16 "abcdefghijklmnop"
+#define LONG_NAME_64 LONG_NAME_16 LONG_NAME_16 LONG_NAME_16 LONG_NAME_16
+#define LONG_NAME    LONG_NAME_64 LONG_NAME_64
+
+static void read_pixels(const char *name, uint8_t *pixels, size_t size)
+{
+	FILE *file = fopen(name, "rb");
+
+	zassert_not_null(file, "%s is missing", name);
+	zassert_ok(fseek(file, -(long)size, SEEK_END));
+	zassert_equal(fread(pixels, 1, size, file), size);
+	zassert_ok(fclose(file));
+}
+
+/**
+ * @brief Save a series of screenshots while other commands run.
+ *
+ * Arrange:
+ * - The app has two pages. They look different.
+ *
+ * Act:
+ * - Start a series of three files, one each 100 ms.
+ * - Open the other page after the first file, and try to start another series.
+ *
+ * Assert:
+ * - There are three files, and no fourth one.
+ * - The first file shows the old page, and the last one the new page.
+ * - The second series does not start.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_capture_series)
+{
+	static uint8_t first[320 * 240 * 3];
+	static uint8_t last[sizeof(first)];
+
+	(void)remove("series-003.ppm");
+	run("reins open shop/main", 0);
+	run("reins capture series 3 100", 0);
+	expect("\"ok\":true");
+	run("reins open shop/cart", 0);
+	run("reins capture other 2 100", -EBUSY);
+	k_sleep(K_MSEC(300));
+
+	read_pixels("series-000.ppm", first, sizeof(first));
+	read_pixels("series-002.ppm", last, sizeof(last));
+	zassert_true(memcmp(first, last, sizeof(first)) != 0);
+	zassert_is_null(fopen("series-003.ppm", "rb"));
+}
+
+/**
+ * @brief A series that is not possible does not block the next one
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_capture_series_fails)
+{
+	run("reins capture series 3", -EINVAL);
+	run("reins capture series 0 100", -EINVAL);
+	run("reins capture series x 100", -EINVAL);
+	run("reins capture series 3 0", -EINVAL);
+	expect("\"error\":\"A series needs a number of files and a time in ms\"");
+	run("reins capture " LONG_NAME " 3 100", -EINVAL);
+	expect("\"error\":\"The name of a series is too long\"");
+	run("reins capture /nowhere/series 3 100", -EIO);
+	expect("\"error\":\"The file cannot be written\"");
+	run("reins capture series 1 100", 0);
+}
+
 ZTEST_SUITE(reins_shell_display, NULL, wait_for_shell, before, NULL, NULL);

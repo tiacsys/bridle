@@ -102,7 +102,8 @@ tests:
     required_snippets:
       - reins-sim
       - reins-shell
-    extra_args: EXTRA_CONF_FILE=german.conf
+    # Also the image with all effects
+    extra_args: EXTRA_CONF_FILE="german.conf;effects.conf"
     extra_configs:
       - CONFIG_REINS_LANGUAGE_PSEUDO=y
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n

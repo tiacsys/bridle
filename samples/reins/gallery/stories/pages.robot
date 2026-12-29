@@ -27,6 +27,8 @@ The Developer Sees All Elements Of Reins
     Then the content page shows a slider at 50
     When the developer goes back and opens the plain page
     Then the plain page shows a text
+    When the developer goes back and opens the effects page
+    Then the effects page shows that no effect is on
 
 The Developer Reaches The End Of A Long Page With Keys
     Given the developer is on the buckles page of the gallery
@@ -137,6 +139,13 @@ The developer raises the slider on the content page to ${value}
 The developer selects ${button} on the content page
     Page Should Be    gallery/content
     Choose    ${button}
+
+The effects page shows that no effect is on
+    Page Should Be    gallery/effects
+    # The row of the bar is further down.
+    FOR    ${effect}    IN    roll    translucent    shadow    blur
+        Element Should Show    id:${effect}    Off
+    END
 
 The plain page shows a text
     Page Should Be    gallery/plain
