@@ -141,6 +141,37 @@ config LUA_MAX_C_CALLS
 	  Use 30 levels or more for ordinary scripts. With 20 levels, a
 	  pattern with seven captures already fails.
 
+config LUA_STACK_CHECK
+	bool "Limit nested calls by the free stack"
+	depends on !ARCH_POSIX && !STACK_GROWS_UP
+	select THREAD_STACK_INFO
+	help
+	  Look at the free space on the stack of the thread at each nested
+	  call. If too little is free, the script ends with an error and the
+	  firmware continues. Without this option, only LUA_MAX_C_CALLS
+	  limits the depth. This option does not work in user mode.
+
+config LUA_STACK_RESERVE
+	int "Free stack for a C function"
+	default 3072 if NO_OPTIMIZATIONS
+	default 1536
+	range 1024 65536
+	depends on LUA_STACK_CHECK
+	help
+	  Each C function that a script calls finds at least this number of
+	  free bytes on the stack. The functions of Lua need up to 0.9 KB on
+	  a Cortex-M3. Increase this value if your functions need more than
+	  the default value.
+
+config LUA_INTERRUPT
+	bool "Interrupt long library functions"
+	help
+	  A pattern search, or a function of the library table, can take
+	  hours in a bad script. The hooks of Lua do not run during this
+	  time. With this option, Lua often calls lua_interrupted(), which
+	  the application implements. If it returns true, the library
+	  function ends with an error.
+
 config LUA_MAX_CAPTURES
 	int "Maximum number of captures in a pattern"
 	default 32

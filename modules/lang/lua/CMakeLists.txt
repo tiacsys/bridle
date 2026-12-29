@@ -23,7 +23,7 @@ foreach(header lua.h lauxlib.h lualib.h)
 endforeach()
 configure_file(luaconf.h.in ${LUA_INCLUDE_DIR}/luaconf.h @ONLY)
 
-zephyr_include_directories(${LUA_INCLUDE_DIR})
+zephyr_include_directories(${LUA_INCLUDE_DIR} include)
 
 zephyr_library_named(lua)
 
@@ -54,6 +54,7 @@ zephyr_library_sources(
   ${LUA_DIR}/lundump.c
   ${LUA_DIR}/lvm.c
   ${LUA_DIR}/lzio.c
+  src/error.c
   src/files.c
   src/libs.c
 )
@@ -79,7 +80,49 @@ set_property(SOURCE ${LUA_DIR}/lauxlib.c APPEND PROPERTY
   COMPILE_DEFINITIONS luaL_loadfilex=lua_unused_loadfilex
 )
 
+# With a full heap, luaL_error() of Lua works with a text that does not exist. The
+# function in src/error.c raises an error instead.
+set_property(SOURCE ${LUA_DIR}/lauxlib.c APPEND PROPERTY
+  COMPILE_DEFINITIONS lua_pushvfstring=lua_pushvfstring_or_throw
+)
+
 # The search for patterns has its own limit for nested calls in lstrlib.c.
 set_property(SOURCE ${LUA_DIR}/lstrlib.c APPEND PROPERTY
   COMPILE_DEFINITIONS MAXCCALLS=${CONFIG_LUA_MAX_C_CALLS}
 )
+
+if(CONFIG_LUA_STACK_CHECK OR CONFIG_LUA_INTERRUPT)
+  zephyr_library_sources(src/limits.c)
+  set_property(SOURCE ${LUA_DIR}/lstrlib.c APPEND PROPERTY
+    COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/lstrlib_limits.h"
+  )
+endif()
+
+if(CONFIG_LUA_STACK_CHECK)
+  set_property(SOURCE
+    ${LUA_DIR}/ldump.c
+    ${LUA_DIR}/lparser.c
+    ${LUA_DIR}/lundump.c
+    APPEND PROPERTY
+    COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/recursion_limits.h"
+  )
+endif()
+
+if(CONFIG_LUA_INTERRUPT)
+  set_property(SOURCE
+    ${LUA_DIR}/lbaselib.c
+    ${LUA_DIR}/ldblib.c
+    ${LUA_DIR}/lmathlib.c
+    ${LUA_DIR}/lstrlib.c
+    ${LUA_DIR}/ltablib.c
+    ${LUA_DIR}/lutf8lib.c
+    APPEND PROPERTY
+    COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/call_limits.h"
+  )
+  set_property(SOURCE ${LUA_DIR}/lcorolib.c APPEND PROPERTY
+    COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/lcorolib_limits.h"
+  )
+  set_property(SOURCE ${LUA_DIR}/lvm.c APPEND PROPERTY
+    COMPILE_OPTIONS -include "${CMAKE_CURRENT_SOURCE_DIR}/src/lvm_limits.h"
+  )
+endif()

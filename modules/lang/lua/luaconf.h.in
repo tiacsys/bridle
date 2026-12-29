@@ -121,7 +121,14 @@ LUA_NUMBER lua_str2number_bridle(const char *s, char **endptr);
 #define STRCACHE_N       CONFIG_LUA_STRING_CACHE_SIZE
 #define STRCACHE_M       2
 #define LUAI_MAXSHORTLEN CONFIG_LUA_SHORT_STRING_LENGTH
-#define LUAI_MAXCCALLS   CONFIG_LUA_MAX_C_CALLS
+
+#ifdef CONFIG_LUA_STACK_CHECK
+/* Lua uses this macro only in functions that know the state L. */
+#include <lua_limits.h>
+#define LUAI_MAXCCALLS lua_nested_calls_limit(L->nCcalls & 0xffff)
+#else
+#define LUAI_MAXCCALLS CONFIG_LUA_MAX_C_CALLS
+#endif
 
 #ifdef CONFIG_LUA_LIB_STRING
 #define LUA_MAXCAPTURES CONFIG_LUA_MAX_CAPTURES

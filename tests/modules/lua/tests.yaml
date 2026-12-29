@@ -48,3 +48,21 @@ tests:
   bridle.modules.lua.no_parser:
     extra_configs:
       - CONFIG_LUA_PARSER=n
+  bridle.modules.lua.interrupt:
+    extra_configs:
+      - CONFIG_LUA_INTERRUPT=y
+      - CONFIG_LUA_LIB_COROUTINE=y
+  bridle.modules.lua.limits:
+    filter: CONFIG_ARCH_HAS_STACK_PROTECTION
+    extra_configs:
+      - CONFIG_HW_STACK_PROTECTION=y
+      - CONFIG_LUA_INTERRUPT=y
+      - CONFIG_LUA_STACK_CHECK=y
+  bridle.modules.lua.limits_no_optimization:
+    filter: CONFIG_ARCH_HAS_STACK_PROTECTION
+    extra_configs:
+      - CONFIG_HW_STACK_PROTECTION=y
+      - CONFIG_LUA_INTERRUPT=y
+      - CONFIG_LUA_STACK_CHECK=y
+      - CONFIG_MAIN_STACK_SIZE=4096
+      - CONFIG_NO_OPTIMIZATIONS=y
