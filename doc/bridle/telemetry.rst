@@ -15,6 +15,13 @@ takes the data as compact messages and sends them, for example to a PC.
 The sample :ref:`telemetry-sample` shows eight channels and some events. Enable the
 service with :kconfig:option:`CONFIG_TELEMETRY`.
 
+To see the data in a browser, continue with the live view:
+
+.. toctree::
+   :maxdepth: 1
+
+   telemetry/live-view
+
 .. contents::
    :local:
    :depth: 1

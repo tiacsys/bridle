@@ -59,6 +59,20 @@ Building and Running
 
   .. hint:: Press :kbd:`CTRL+C` to stop the program.
 
+* As |zephyr:board:native_sim|, with the :ref:`telemetry_live_view`:
+
+  .. zephyr-app-commands::
+     :app: bridle/samples/telemetry
+     :build-dir: telemetry-websocket
+     :board: native_sim
+     :west-args: -p
+     :gen-args: -DEXTRA_CONF_FILE=websocket.conf
+     :goals: run
+     :host-os: unix
+
+  Open http://localhost:8080 in a browser. The console shows no messages in this
+  configuration, because there is one reader at a time.
+
 * As emulation of |zephyr:board:mps2|:
 
   .. zephyr-app-commands::
