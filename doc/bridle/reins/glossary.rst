@@ -64,8 +64,9 @@ These terms have a fixed meaning in Reins.
       It is zeroed when the page opens and is gone when it closes.
 
    role
-      What a color or a text size is used for, for example the background or an error.
+      What a color, a text size or a space is used for, for example the background or an error.
       Pages use roles, and the :term:`theme` decides what they look like.
+      All of them are in :ref:`reins_theme_roles`.
 
    service
       A part of the product that does the actual work, for example controls a heater.
@@ -85,7 +86,7 @@ These terms have a fixed meaning in Reins.
       The :term:`launcher` is not part of it, because it is an ordinary app.
 
    theme
-      The look of all pages: a color and a font for each :term:`role`, and the styles of the widgets.
+      The look of all pages: the colors, the fonts and the spaces for the :term:`roles <role>`, and the styles of the widgets.
       This includes how the user sees which widget is active.
       Every image has exactly one theme.
       |BRIDLE| comes with Chestnut, a dark theme, and a product can bring its own.
