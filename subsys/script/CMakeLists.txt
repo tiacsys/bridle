@@ -8,6 +8,19 @@ zephyr_library_sources_ifdef(CONFIG_SCRIPT_REPL script_repl.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_SHELL script_shell.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_STATUS script_status.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_FS script_fs.c)
+zephyr_library_sources_ifdef(CONFIG_SCRIPT_MCUMGR script_mcumgr.c)
+
+if(CONFIG_SCRIPT_MCUMGR AND CONFIG_MCUMGR_GRP_FS)
+  # Both answer the same commands, and only one of them can protect the files.
+  message(FATAL_ERROR "CONFIG_SCRIPT_MCUMGR and CONFIG_MCUMGR_GRP_FS do not go together. "
+                      "Switch off one of them. The snippet script-mcumgr enables "
+                      "CONFIG_SCRIPT_MCUMGR.")
+endif()
+
+if(CONFIG_SCRIPT_MCUMGR)
+  # The same helpers as the command groups of Zephyr use
+  zephyr_library_include_directories(${ZEPHYR_BASE}/subsys/mgmt/mcumgr/util/include)
+endif()
 
 zephyr_linker_sources(SECTIONS script.ld)
 zephyr_iterable_section(NAME script KVMA RAM_REGION GROUP RODATA_REGION)
