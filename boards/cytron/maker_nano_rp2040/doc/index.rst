@@ -3,11 +3,11 @@
 Cytron Maker Nano RP2040
 ########################
 
-The `RP2040 SoC`_ by Raspberry Pi Ltd. is a small sized and low-cost 32-bit
-dual ARM Cortex-M0+ microcontroller and predestined for versatile board
-designs. The Cytron Maker RP2040 board series based on this microcontroller
-offers a wide range with different scaling factors, in size, features and
-interfaces for communication, input and output.
+The `RP2040 SoC`_ by Raspberry Pi Ltd. is a small and low-cost 32-bit dual-core
+ARM Cortex-M0+ microcontroller, well suited for versatile board designs. The
+Cytron Maker RP2040 board series based on this microcontroller offers a wide
+range of boards that differ in size, features and interfaces for communication,
+input and output.
 
 Board Overview
 **************
@@ -29,14 +29,14 @@ The peripherals of the `RP2040 SoC`_ can be routed to various pins on
 the board. The configuration of these routes can be modified through
 :external+zephyr:ref:`DTS <devicetree>`. Please refer to the datasheet
 to see the possible routings for each peripheral. The default assignments
-for the board is defined below.
+for the board are defined below.
 
 .. include:: pinouts.rsti
 
 Supported Features
 ******************
 
-Similar to the |zephyr:board:rpi_pico| the board configuration supports the
+Similar to the |zephyr:board:rpi_pico|, the board configuration supports the
 following hardware features:
 
 .. list-table:: Hardware Features Supported by Zephyr
@@ -161,7 +161,7 @@ The board can be configured for the following different use cases.
 
 .. rubric:: :command:`west build -b cytron_maker_nano_rp2040`
 
-Use the serial port UART0 on edge header as
+Use the serial port UART0 on the edge header as
 Zephyr console and for the shell.
 
 .. rubric:: :command:`west build -b cytron_maker_nano_rp2040 -S usb-console`
@@ -172,9 +172,8 @@ Zephyr console and for the shell.
 Connections and IOs
 ===================
 
-The `Cytron Marktplace`_ has detailed information about board connections.
-Download the different schematics or datasheets as linked above per board
-for more details. The pinout diagrams can also be found there.
+The `Cytron Marketplace`_ has detailed information about board connections.
+Download the schematics or datasheets linked above for more details. The pinout diagrams can also be found there.
 
 .. _cytron_maker_nano_rp2040_grove_if:
 
@@ -185,7 +184,7 @@ The board offers the option of connecting hardware modules via a variety of
 |Grove connectors|. These are provided by a specific interface for general
 signal mapping, the |Laced Grove Signal Interface|.
 
-Following mappings are well known:
+The following mappings are available:
 
 .. zephyr-keep-sorted-start re(^\* \|\w)
 
@@ -194,39 +193,85 @@ Following mappings are well known:
 
 .. zephyr-keep-sorted-stop
 
-In addition to the |Arduino Nano| header,
-there are also 2 |Grove connectors| (Qwiic/STEMMA QT).
+In addition to the |Arduino Nano| header, there are also 2 |Grove connectors| (Qwiic/STEMMA QT).
 
 .. tabs::
 
    .. group-tab:: GPIO mapping ``grove_gpios``
 
       This is the **GPIO signal line mapping** from the `Arduino Nano R3`_
-      header bindet with :dtcompatible:`arduino-nano-header` to the set
+      header bound with :dtcompatible:`arduino-nano-header` to the set
       of |Grove connectors| provided as |Laced Grove Signal Interface|.
 
-      **This list must not be stable!**
+      **This list may not be stable!**
 
       .. include:: grove_gpios.rsti
 
    .. group-tab:: PWM mapping ``grove_pwms``
 
-      The corresponding mapping is always board or SOC specific.
+      The corresponding mapping is always board- or SoC-specific.
       In addition to the **PWM signal line mapping**, the valid
-      references to the PWM function units in the SOC or on the
+      references to the PWM function units in the SoC or on the
       board are therefore also defined as **Grove PWM Labels**.
       The following table reflects the currently supported mapping
-      for :code:`cytron_maker_nano_rp2040`, but this list will be
-      growing up with further development and maintenance.
+      for :code:`cytron_maker_nano_rp2040`, but this list will
+      grow with further development and maintenance.
 
-      **This list must not be complete or stable!**
+      **This list may not be complete or stable!**
 
       .. include:: grove_pwms.rsti
+
+.. _cytron_maker_nano_rp2040_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d0``
+     - Maker Port 0
+     - GP1 (RX)
+     - GP0 (TX)
+     - GPIO, UART (UART0)
+   * - ``grove_d15``
+     - Maker Port 1
+     - GP27 (SCL)
+     - GP26 (SDA)
+     - GPIO, I2C (I2C1)
+
+The sockets can also be addressed by their bus, as ``grove_uart_socket`` and
+``grove_i2c_socket``.
+
+UART0 is also the default Zephyr console. To use ``grove_d0`` for a module, move
+the console to USB with the :ref:`snippet-usb-console`.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet. PWM and ADC are not available on the sockets yet.
+
+For example, to build for a Grove LED on ``grove_d15``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: cytron_maker_nano_rp2040
+   :board: cytron_maker_nano_rp2040
+   :gen-args: -DRIG=grove_led:socket=grove_d15
+   :west-args: -p
+   :goals: build
+   :compact:
 
 System Clock
 ============
 
-The `RP2040 <RP2040 SoC_>`_ MCU is configured to use the 12㎒ external crystal
+The `RP2040 <RP2040 SoC_>`_ MCU is configured to use the 12㎒ external crystal,
 with the on-chip PLL generating the 125㎒ system clock. The internal AHB and
 APB units are set up in the same way as the upstream `Raspberry Pi Pico C/C++
 SDK`_ libraries.
@@ -235,18 +280,18 @@ GPIO (PWM) Ports
 ================
 
 The `RP2040 <RP2040 SoC_>`_ MCU has 1 GPIO cell which covers all I/O pads and
-8 PWM function unit each with 2 channels beside a dedicated Timer unit. Almost
+8 PWM function units, each with 2 channels, besides a dedicated Timer unit. Almost
 all 16 PWM channels are available on the edge connectors, although some
 channels are occupied by special signals if their function is enabled. The
-PWM3 channel A will be used for the on-board Piezo buzzer.
+PWM3 channel A is used for the on-board piezo buzzer.
 
 ADC/TS Ports
 ============
 
 The `RP2040 <RP2040 SoC_>`_ MCU has 1 ADC with 4 channels and an additional
 fifth channel for the on-chip temperature sensor (TS). The ADC channels 0-3
-are available on the |Arduino Nano| header, channel 0-1 also on one of the
-two Qwiic / STEMMA QT compatiple connectors, but this is not the default pin
+are available on the |Arduino Nano| header, channels 0-1 also on one of the
+two Qwiic / STEMMA QT compatible connectors, but this is not the default pin
 operation.
 
 The external voltage reference ADC_VREF is directly connected to the 3.3V
@@ -255,15 +300,15 @@ power supply.
 SPI Port
 ========
 
-The `RP2040 <RP2040 SoC_>`_ MCU has 2 SPIs. The serial bus SPI0 is connect to
+The `RP2040 <RP2040 SoC_>`_ MCU has 2 SPIs. The serial bus SPI0 is connected to
 external devices over GP19 (MOSI), GP16 (MISO), GP18 (SCK), and GP17 (CSn)
 on the |Arduino Nano| header. SPI1 is not available in any default setup.
 
 I2C Port
 ========
 
-The `RP2040 <RP2040 SoC_>`_ MCU has 2 I2Cs. The serial bus I2C0 and I2C1 are
-connect to external devices over GP12 (I2C0_SDA), GP13 (I2C0_SCL),
+The `RP2040 <RP2040 SoC_>`_ MCU has 2 I2Cs. The serial buses I2C0 and I2C1 are
+connected to external devices over GP12 (I2C0_SDA), GP13 (I2C0_SCL),
 GP26 (I2C1_SDA), and GP27 (I2C1_SCL) on the |Arduino Nano| header.
 
 Serial Port
@@ -279,9 +324,9 @@ USB Device Port
 The `RP2040 <RP2040 SoC_>`_ MCU has a (native) USB device port that can be used
 to communicate with a host PC. See the
 :external+zephyr:zephyr:code-sample-category:`usb` sample applications for more,
-such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample which sets
-up a virtual serial port that echos characters back to the host PC. As an
-alternative to the default Zephyr console on serial port the Bridle
+such as the :external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample, which sets
+up a virtual serial port that echoes characters back to the host PC. As an
+alternative to the default Zephyr console on the serial port, the Bridle
 :ref:`snippet-usb-console` can be used to enable
 :external+zephyr:ref:`usb_device_cdc_acm` and switch the console to USB:
 
@@ -300,12 +345,12 @@ alternative to the default Zephyr console on serial port the Bridle
 Programmable I/O (PIO)
 **********************
 
-The `RP2040 SoC`_ comes with two PIO periherals. These are two simple
+The `RP2040 SoC`_ comes with two PIO peripherals. These are two simple
 co-processors that are designed for I/O operations. The PIOs run a custom
 instruction set, generated from a custom assembly language. PIO programs
 are assembled using :program:`pioasm`, a tool provided by Raspberry Pi.
 Further information can be found in the `Raspberry Pi Pico C/C++ SDK`_
-document, section with title :emphasis:`"Using PIOASM, the PIO Assembler"`.
+document, section titled :emphasis:`"Using PIOASM, the PIO Assembler"`.
 
 Zephyr does not (currently) assemble PIO programs. Rather, they should be
 manually assembled and embedded in source code. An example of how this is done
@@ -338,23 +383,23 @@ storage device:
          Manufacturer: |rpi_VStr|
          SerialNumber: E0C9125B0D9B
 
-The UF2 file should be drag-and-dropped or copied on command line to the
+The UF2 file should be dragged and dropped or copied on the command line to the
 device, which will then flash the board.
 
 RP2040 Boot-ROM
 ---------------
 
-Each `RP2040 SoC`_ ships the `UF2 compatible <UF2 bootloader_>`_ bootloader
-pico-bootrom-rp2040_, a native support in silicon. The full source for the
+Each `RP2040 SoC`_ ships with the `UF2 compatible <UF2 bootloader_>`_ bootloader
+pico-bootrom-rp2040_, supported natively in silicon. The full source for the
 RP2040 bootrom at pico-bootrom-rp2040_ includes versions B0, B1 and B2 of
 the bootrom, which correspond to the same silicon revisions, respectively.
 
 Note that every time you build a program for the RP2040, the Pico SDK selects
-an appropriate second stage bootloader based on what kind of external QSPI
-Flash type the board configuration you are building for was giving. There
+an appropriate second stage bootloader based on the external QSPI Flash type
+given by the board configuration you are building for. There
 are |several versions of boot2|_ for different flash chips, and each one is
-exactly 256 bytes of code which is put right at the start of the eventual
-program binary. On Zephyr the :code:`boot2` versions are part of the
+exactly 256 bytes of code, which is put right at the start of the eventual
+program binary. In Zephyr, the :code:`boot2` versions are part of the
 `Raspberry Pi Pico HAL`_ module. Possible selections:
 
 :|CONFIG_RP2_FLASH_AT25SF128A|: |boot2_at25sf128a.S|_
@@ -363,16 +408,16 @@ program binary. On Zephyr the :code:`boot2` versions are part of the
 :|CONFIG_RP2_FLASH_W25Q080|: |boot2_w25q080.S|_
 :|CONFIG_RP2_FLASH_W25X10CL|: |boot2_w25x10cl.S|_
 
-The board set this option to |CONFIG_RP2_FLASH_W25Q080|.
+The board sets this option to |CONFIG_RP2_FLASH_W25Q080|.
 
-Further information can be found in the `RP2040 Datasheet`_, sections with
-title :emphasis:`"Bootrom"` and :emphasis:`"Processor Controlled Boot Sequence"`
-or Brian Starkey's Blog article `Pico serial bootloader`_
+Further information can be found in the `RP2040 Datasheet`_, sections
+titled :emphasis:`"Bootrom"` and :emphasis:`"Processor Controlled Boot Sequence"`
+or Brian Starkey's blog article `Pico serial bootloader`_.
 
 Debugging
 =========
 
-The board does not provide any SWD connector, thus debugging software
+The board does not provide any SWD connector, so debugging software
 is not possible.
 
 Basic Samples

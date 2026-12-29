@@ -189,7 +189,7 @@ Running on Cortex-M33 core.
 Connections and IOs
 ===================
 
-The `Cytron Marktplace`_ has detailed information about board connections.
+The `Cytron Marketplace`_ has detailed information about board connections.
 Download the different schematics or datasheets as linked above per board
 for more details. The pinout diagrams can also be found there.
 

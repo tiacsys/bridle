@@ -13,11 +13,11 @@
           .. container:: leftside
 
              1. | :strong:`USB Type-B connector`
-                | Supports USB1.1 hosts and slave devices
+                | Supports USB1.1 hosts and devices
              #. | :strong:`WS2812B`
                 | RGB LEDs
              #. | :strong:`LED monochrome`
-                | user LEDs for diagnostic (not power indicator)
+                | user LEDs for diagnostics (not power indicator)
              #. | :strong:`BOOT button`
                 | press it when resetting to enter download mode
              #. :strong:`RESET button`
@@ -35,16 +35,16 @@
              #.  | :strong:`Piezo Buzzer`
                  | 3.6Vo-p (2.5~4.5V) @ 2.730㎑ with 80~87㏈
              #.  | :strong:`Maker Port 0`
-                 | Qwiic / STEMMA QT compatiple connector and pinout
+                 | Qwiic / STEMMA QT compatible connector and pinout
                    with conversion cable to Grove connector
                    supports **UART0** (default), I2C0, GPIO/PWM
              #.  | :strong:`Maker Port 1`
-                 | Qwiic / STEMMA QT compatiple connector and pinout
+                 | Qwiic / STEMMA QT compatible connector and pinout
                    with conversion cable to Grove connector
                    supports **I2C1** (default), ADC0 & ADC1, GPIO/PWM
              #.  | :strong:`Pinout`
                  | compatible with Arduino Nano (A4-A7 missing),
-                   A1-A7 optional usable for UART0, I2C0 / I2C1, or SPI0
+                   A1-A7 optionally usable for UART0, I2C0 / I2C1, or SPI0
 
 .. rubric:: Data Sheets
 .. rst-class:: rst-columns
