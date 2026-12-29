@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Publish made-up signals
+  name: telemetry
+common:
+  tags:
+    - bridle
+    - telemetry
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  extra_configs:
+    - arch:posix:CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME=n
+  harness: console
+  harness_config:
+    type: multi_line
+    ordered: false
+    regex:
+      # hello with "version": 1
+      - "telemetry: 9f00bf6776657273696f6e01"
+      # Blocks of the three groups
+      - "telemetry: 9f0100"
+      - "telemetry: 9f0101"
+      - "telemetry: 9f0102"
+      # The event "fluid" of "measure"
+      - "telemetry: 9f02[0-9a-f]+676d65617375726565666c756964f5ff"
+tests:
+  bridle.sample.telemetry: {}
