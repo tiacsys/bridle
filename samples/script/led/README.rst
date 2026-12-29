@@ -8,7 +8,8 @@ A template that connects a service to the shell and to scripts.
 Overview
 ********
 
-Copy this sample to give the functions of your own service to scripts.
+Copy this sample to give the functions of your own service to scripts. The tutorial
+:ref:`script_tutorial_own_binding` shows the steps.
 
 The service in :file:`src/led.c` drives the LED with the devicetree alias ``led0``.
 It contains no code for the shell or for scripts. Each binding is one file with a

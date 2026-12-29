@@ -7,3 +7,4 @@ Tutorials
    :maxdepth: 1
 
    first-script
+   own-binding

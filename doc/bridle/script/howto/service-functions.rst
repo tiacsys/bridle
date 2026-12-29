@@ -4,7 +4,8 @@ Make a service available to scripts
 ===================================
 
 This guide adds the table ``heater`` with the functions ``get`` and ``set`` to
-Lua. The code comes from the sample :ref:`script-tour-sample`.
+Lua. The code comes from the sample :ref:`script-tour-sample`. For a new application,
+copy the sample :ref:`script-led-sample`, see :ref:`script_tutorial_own_binding`.
 
 #. Enable :kconfig:option:`CONFIG_SCRIPT` in :file:`prj.conf`.
 
