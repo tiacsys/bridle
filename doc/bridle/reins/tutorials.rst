@@ -23,4 +23,4 @@ You need:
 You should know how to build a Zephyr application.
 You do not need experience with LVGL, and a board only for the last lesson.
 
-The finished code of each lesson is in :bridle_file:`samples/reins/tutorials`.
+The finished code of each lesson is a sample, see :ref:`reins-tutorial-samples`.
