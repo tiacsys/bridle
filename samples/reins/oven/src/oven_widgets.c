@@ -47,8 +47,8 @@ lv_obj_t *oven_add_label(lv_obj_t *parent, enum reins_lvgl_font_role font,
 	return label;
 }
 
-lv_obj_t *oven_add_button(lv_obj_t *parent, const char *string, const struct reins_text *text,
-			  lv_event_cb_t clicked, void *data)
+/* A button with a text, or with a string that is the same in all languages */
+static lv_obj_t *new_button(lv_obj_t *parent, const char *string, const struct reins_text *text)
 {
 	lv_obj_t *button = lv_button_create(parent);
 	lv_obj_t *label;
@@ -68,7 +68,33 @@ lv_obj_t *oven_add_button(lv_obj_t *parent, const char *string, const struct rei
 		lv_label_set_text(label, string);
 	}
 	lv_obj_center(label);
-	lv_obj_add_event_cb(button, clicked, LV_EVENT_CLICKED, data);
+
+	return button;
+}
+
+lv_obj_t *oven_add_button(lv_obj_t *parent, const char *string, const struct reins_text *text,
+			  lv_event_cb_t clicked, void *data)
+{
+	lv_obj_t *button = new_button(parent, string, text);
+
+	if (button != NULL) {
+		lv_obj_add_event_cb(button, clicked, LV_EVENT_CLICKED, data);
+	}
+
+	return button;
+}
+
+lv_obj_t *oven_add_repeat_button(lv_obj_t *parent, const char *string, lv_event_cb_t pressed,
+				 void *data)
+{
+	lv_obj_t *button = new_button(parent, string, NULL);
+
+	if (button != NULL) {
+		/* The event CLICKED also comes at the end of a long press, so it is wrong here. */
+		lv_obj_add_event_cb(button, pressed, LV_EVENT_SHORT_CLICKED, data);
+		lv_obj_add_event_cb(button, pressed, LV_EVENT_LONG_PRESSED, data);
+		lv_obj_add_event_cb(button, pressed, LV_EVENT_LONG_PRESSED_REPEAT, data);
+	}
 
 	return button;
 }

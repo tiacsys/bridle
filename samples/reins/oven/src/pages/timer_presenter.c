@@ -50,14 +50,20 @@ void timer_presenter_set_minutes(struct timer_presenter *presenter, int minutes)
 	timer_view_show_minutes(presenter->view, presenter->oven->minutes);
 }
 
+static void step_minutes(struct timer_presenter *presenter, bool longer)
+{
+	oven_step_minutes(presenter->oven, longer);
+	timer_view_show_minutes(presenter->view, presenter->oven->minutes);
+}
+
 void timer_presenter_shorter(struct timer_presenter *presenter)
 {
-	ARG_UNUSED(presenter);
+	step_minutes(presenter, false);
 }
 
 void timer_presenter_longer(struct timer_presenter *presenter)
 {
-	ARG_UNUSED(presenter);
+	step_minutes(presenter, true);
 }
 
 /* [confirm] */

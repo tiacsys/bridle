@@ -51,6 +51,19 @@ lv_obj_t *oven_add_label(lv_obj_t *parent, enum reins_lvgl_font_role font,
 lv_obj_t *oven_add_button(lv_obj_t *parent, const char *string, const struct reins_text *text,
 			  lv_event_cb_t clicked, void *data);
 
+/**
+ * @brief Add a button that goes on while a finger holds it
+ *
+ * With a key or an encoder, each press counts once, also a long one.
+ *
+ * @param parent  Parent
+ * @param string  Label that is the same in all languages
+ * @param pressed Called once for a short press, and again and again while a finger stays
+ * @param data    User data of the event
+ */
+lv_obj_t *oven_add_repeat_button(lv_obj_t *parent, const char *string, lv_event_cb_t pressed,
+				 void *data);
+
 /** @brief Add a line for settings that are next to each other */
 lv_obj_t *oven_add_settings(lv_obj_t *parent);
 
