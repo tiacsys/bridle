@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Bridle Reins settings test"
+
+rsource "../test_backend/Kconfig"
+
+source "Kconfig.zephyr"

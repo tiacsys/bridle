@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+    - reins_core
+  sysbuild: false
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - qemu_cortex_m3
+  integration_platforms:
+    - native_sim/native/64
+    - qemu_cortex_m3
+tests:
+  # A storage of the test itself, which counts the writes and can fail
+  bridle.reins.settings:
+    extra_configs:
+      - CONFIG_SETTINGS_CUSTOM=y
+      - CONFIG_REINS_SETTINGS_SAVE_DELAY=100
+  # Settings without a storage, and another default language
+  bridle.reins.settings.no_storage:
+    extra_configs:
+      - CONFIG_SETTINGS_NONE=y
+      - CONFIG_SETTINGS_RUNTIME=y
+      - CONFIG_REINS_LANGUAGE_DEFAULT="de"

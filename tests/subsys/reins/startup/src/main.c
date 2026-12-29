@@ -111,10 +111,16 @@ static int failing_handler(void)
 REINS_STARTUP_DEFINE(good, good_handler);
 REINS_STARTUP_DEFINE(failing, failing_handler);
 
-/* The broken entries, and the home page if it does not exist */
+/* The broken entries, and the home page and the default language if they do not exist */
 static int expected_errors(void)
 {
-	return BROKEN_ENTRIES + (reins_page_find(CONFIG_REINS_HOME) == NULL ? 1 : 0);
+	int errors = BROKEN_ENTRIES + (reins_page_find(CONFIG_REINS_HOME) == NULL ? 1 : 0);
+
+#ifdef CONFIG_REINS_SETTINGS
+	errors += reins_language_find(CONFIG_REINS_LANGUAGE_DEFAULT) == NULL ? 1 : 0;
+#endif
+
+	return errors;
 }
 
 /**
@@ -124,7 +130,8 @@ static int expected_errors(void)
  * Arrange:
  * - One image has an entry for each kind of mistake: a missing default page, an app and a page
  *   without a title, a page without an open callback, a page that watches a channel without an
- *   update callback, and two actions with the same code. Its home page does not exist either.
+ *   update callback, and two actions with the same code. Its home page and its default language
+ *   do not exist either.
  * - In another image, the only mistake is that no home page is set.
  *
  * Act:
