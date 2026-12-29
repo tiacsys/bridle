@@ -177,6 +177,17 @@ int script_stop(void);
 int script_abort(void);
 
 /**
+ * @brief Tell the engine that the state of a service changed
+ *
+ * If the running script waits for a condition, the engine checks it again soon. The
+ * new state must be visible before this call. Without a running script, the
+ * function has no effect.
+ *
+ * @isr_ok
+ */
+void script_state_changed(void);
+
+/**
  * @brief Get the running script
  *
  * @isr_ok

@@ -22,6 +22,8 @@ static const struct script *running;
 static atomic_t stop_request;
 static atomic_t abort_request;
 static K_SEM_DEFINE(start_sem, 0, 1);
+static K_SEM_DEFINE(wake_sem, 0, 1);
+static atomic_t changes;
 
 /* Only the thread of the engine uses these variables. */
 static struct {
@@ -89,6 +91,7 @@ static int request(atomic_t *flag)
 			rc = 0;
 		}
 	}
+	k_sem_give(&wake_sem);
 
 	return rc;
 }
@@ -101,6 +104,12 @@ int script_stop(void)
 int script_abort(void)
 {
 	return request(&abort_request);
+}
+
+void script_state_changed(void)
+{
+	atomic_inc(&changes);
+	k_sem_give(&wake_sem);
 }
 
 void script_heap_get(struct script_heap *heap)
@@ -132,6 +141,21 @@ bool script_must_end(void)
 	}
 
 	return run.aborted;
+}
+
+uint32_t script_changes(void)
+{
+	return (uint32_t)atomic_get(&changes);
+}
+
+void script_wait(k_timeout_t timeout)
+{
+	k_timepoint_t end = sys_timepoint_calc(timeout);
+
+	if (run.in_teardown && sys_timepoint_cmp(run.teardown_end, end) < 0) {
+		end = run.teardown_end;
+	}
+	(void)k_sem_take(&wake_sem, sys_timepoint_timeout(end));
 }
 
 bool script_teardown_begin(void)
