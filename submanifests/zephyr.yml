@@ -108,6 +108,7 @@ manifest:
           - tinycrypt
           - trusted-firmware-a
           - trusted-firmware-m
+          - zcbor
           # zephyr-keep-sorted-stop
 
       # hook up for Bridle zephyr_trampoline.py
