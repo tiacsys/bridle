@@ -16,6 +16,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    show-in-launcher
    add-status-item
    tell-or-ask
+   change-language
    reusable-app
    run-at-startup
    test-without-display

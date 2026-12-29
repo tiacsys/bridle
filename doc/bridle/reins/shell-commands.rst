@@ -23,6 +23,9 @@ They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
      - opens a page, like :c:func:`reins_open` without arguments
    * - ``reins action <name>``
      - triggers an :term:`action`
+   * - ``reins language [<code>]``
+     - tells the current :ref:`language <reins_settings_reference>` and those of the image,
+       with a code it selects one, only with :kconfig:option:`CONFIG_REINS_SETTINGS`
    * - ``reins capture <file>``
      - saves a screenshot on the PC, in the simple image format PPM
 
@@ -101,6 +104,8 @@ This is the answer if a command is not possible:
      - the visible page after the command
    * - ``settled``
      - ``false`` if something was still moving when the command answered
+   * - ``language``, ``languages``
+     - only for ``reins language``: the current code, and a list with the ``code`` and ``name`` of each language
    * - ``dialog``
      - only while a :term:`dialog` is visible: its ``kind`` (``message``, ``confirm`` or ``choice``),
        and ``system``, which is ``true`` for a :term:`system dialog`.

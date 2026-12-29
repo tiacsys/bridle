@@ -22,6 +22,7 @@ All of this runs there, one after the other:
 * the :term:`actions <action>` of all input devices
 * ``open``, ``update``, ``action`` and ``close`` of all pages
 * page changes and startup handlers
+* loading the :term:`settings <setting>` and the messages about a change of them
 
 A :term:`transition` does not block this thread.
 Reins starts it and returns, and LVGL draws one step after the other.
