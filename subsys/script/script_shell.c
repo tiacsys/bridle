@@ -11,6 +11,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
 
+#include <bridle/script/fs.h>
 #include <bridle/script/script.h>
 
 #include "script_backend.h"
@@ -98,22 +99,7 @@ static void print_memory(const struct shell *sh)
 		    heap.size, heap.peak);
 }
 
-static int cmd_list(const struct shell *sh, size_t argc, char **argv)
-{
-	const struct script *running = script_running();
-
-	ARG_UNUSED(argc);
-	ARG_UNUSED(argv);
-
-	STRUCT_SECTION_FOREACH(script, script) {
-		shell_print(sh, "%s%s", script->name, script == running ? " (running)" : "");
-	}
-
-	print_memory(sh);
-
-	return 0;
-}
-
+#if !defined(CONFIG_SCRIPT_FS) || defined(CONFIG_SCRIPT_REPL)
 static const struct script *find(const struct shell *sh, const char *name)
 {
 	const struct script *script = script_find(name);
@@ -123,6 +109,104 @@ static const struct script *find(const struct shell *sh, const char *name)
 	}
 
 	return script;
+}
+#endif
+
+#ifdef CONFIG_SCRIPT_FS
+
+static bool runs(const char *name, bool file)
+{
+	const struct script *running = script_running();
+
+	return running != NULL && strcmp(running->name, name) == 0 &&
+	       script_fs_is_file(running) == file;
+}
+
+static void show_file(const char *name, void *user_data)
+{
+	const struct shell *sh = user_data;
+
+	shell_print(sh, "%s (file)%s", name, runs(name, true) ? " (running)" : "");
+}
+
+static void show_scripts(const struct shell *sh)
+{
+	STRUCT_SECTION_FOREACH(script, script) {
+		shell_print(sh, "%s (firmware%s)%s", script->name,
+			    script_fs_exists(script->name) ? ", hidden by a file" : "",
+			    runs(script->name, false) ? " (running)" : "");
+	}
+	if (script_fs_foreach(show_file, (void *)sh) != 0) {
+		shell_error(sh, "cannot read %s", CONFIG_SCRIPT_FS_PATH);
+	}
+}
+
+/* Say why the file of a script cannot run. */
+static void show_file_error(const struct shell *sh, const char *name, int rc)
+{
+	if (rc == -EFBIG) {
+		shell_error(sh, "the file of %s is larger than %d bytes", name,
+			    CONFIG_SCRIPT_FS_MAX_SIZE);
+	} else if (rc == -ENODATA) {
+		shell_error(sh, "the file of %s is empty", name);
+	} else {
+		shell_error(sh, "cannot read the file of %s (error %d)", name, rc);
+	}
+}
+
+/*
+ * Start the script of a file, or else the script of the firmware. A bad file or
+ * file system never stops a script of the firmware.
+ */
+static int start_by_name(const struct shell *sh, const char *name, uint32_t *number)
+{
+	const struct script *script = script_find(name);
+	int rc = script_fs_start_run(name, number);
+
+	if (rc != 0 && rc != -EBUSY) {
+		if (rc != -ENOENT) {
+			show_file_error(sh, name, rc);
+		}
+		if (script != NULL) {
+			rc = script_start_run(script, number);
+		} else if (rc == -ENOENT) {
+			shell_error(sh, "there is no script %s", name);
+		}
+	}
+	if (rc == -EBUSY) {
+		shell_error(sh, "another script runs");
+	}
+
+	return rc;
+}
+
+static int cmd_start(const struct shell *sh, size_t argc, char **argv)
+{
+	int rc;
+
+	ARG_UNUSED(argc);
+
+	if (!set_shell(sh, false)) {
+		shell_error(sh, "another script runs");
+		return -EBUSY;
+	}
+	rc = start_by_name(sh, argv[1], &output_run);
+	if (rc != 0) {
+		atomic_ptr_clear(&output_shell);
+	}
+
+	return rc;
+}
+
+#else /* CONFIG_SCRIPT_FS */
+
+static void show_scripts(const struct shell *sh)
+{
+	const struct script *running = script_running();
+
+	STRUCT_SECTION_FOREACH(script, script) {
+		shell_print(sh, "%s%s", script->name, script == running ? " (running)" : "");
+	}
 }
 
 static int cmd_start(const struct shell *sh, size_t argc, char **argv)
@@ -147,6 +231,19 @@ static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 	}
 
 	return rc;
+}
+
+#endif /* CONFIG_SCRIPT_FS */
+
+static int cmd_list(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	show_scripts(sh);
+	print_memory(sh);
+
+	return 0;
 }
 
 static int request(const struct shell *sh, int rc)

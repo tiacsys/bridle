@@ -15,6 +15,8 @@
 
 #include <bridle/script/fs.h>
 
+#include "script_backend.h"
+
 #define EXTENSION_SIZE sizeof(CONFIG_SCRIPT_FS_EXTENSION)
 #define PATH_SIZE      (sizeof(CONFIG_SCRIPT_FS_PATH "/") + SCRIPT_FS_NAME_MAX + EXTENSION_SIZE)
 
@@ -168,7 +170,7 @@ static int read_file(const char *path, size_t *length)
 	return rc;
 }
 
-int script_fs_start(const char *name)
+int script_fs_start_run(const char *name, uint32_t *number)
 {
 	char path[PATH_SIZE];
 	int rc;
@@ -190,7 +192,7 @@ int script_fs_start(const char *name)
 		rc = read_file(path, &files[next].size);
 		if (rc == 0) {
 			strcpy(names[next], name);
-			rc = script_start(&files[next]);
+			rc = script_start_run(&files[next], number);
 		}
 		if (rc == 0) {
 			last = next;
@@ -199,6 +201,11 @@ int script_fs_start(const char *name)
 	k_mutex_unlock(&lock);
 
 	return rc;
+}
+
+int script_fs_start(const char *name)
+{
+	return script_fs_start_run(name, NULL);
 }
 
 int script_fs_install(const char *path, const char *name)
