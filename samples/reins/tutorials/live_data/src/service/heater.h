@@ -15,7 +15,7 @@ struct heater_status {
 
 ZBUS_CHAN_DECLARE(heater_channel);
 
-/* Both can be called from any thread. */
+/* Both can be called from any thread. The heater limits the target. */
 int heater_target(void);
 void heater_set_target(int value);
 

@@ -1,0 +1,32 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* The code of the tutorial "Show live data", see the documentation of Reins. */
+
+#ifndef BAKE_APP_H_
+#define BAKE_APP_H_
+
+#include <bridle/reins/backends/lvgl.h>
+#include <bridle/reins/reins.h>
+
+/* App state, it survives page changes. */
+struct bake {
+	int minutes;
+};
+
+REINS_APP_DECLARE(bake, struct bake);
+
+REINS_TEXT_DECLARE(bake_title);
+REINS_TEXT_DECLARE(bake_time);
+
+/* Only these functions change the values. The heater limits the target, and the app the minutes. */
+void bake_change_target(int step);
+void bake_change_minutes(struct bake *bake, int step);
+
+/* Widgets that both pages use */
+lv_obj_t *bake_add_value(lv_obj_t *parent);
+lv_obj_t *bake_add_button(lv_obj_t *parent, const char *text, lv_event_cb_t clicked, void *data);
+
+#endif /* BAKE_APP_H_ */

@@ -19,39 +19,40 @@ Write the heater
 ****************
 
 An oven has to stay hot whatever the display shows.
-So the heater is not a part of the app, but a :term:`service` in a file of its own.
+So the heater is not a part of the app, but a :term:`service` in a folder of its own.
 It tells everybody else about the temperature with a message on a ``zbus`` channel.
 
-Create the file :file:`src/heater.h` with the message, the channel and two functions:
+Create the file :file:`src/service/heater.h` with the message, the channel and two functions:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/heater.h
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/service/heater.h
    :language: c
    :start-at: #ifndef HEATER_H_
 
-The file :file:`src/heater.c` begins with the channel and its first value:
+The file :file:`src/service/heater.c` begins with the channel and its first value:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/heater.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/service/heater.c
    :language: c
    :start-at: #include <zephyr/init.h>
    :end-before: static atomic_t target
 
-The target temperature moves from the app into the service, because the heater needs it all the time:
+The target temperature moves from the app into the service, because the heater needs it all the time.
+Its limits move, too, so they hold for every part of the product that changes the target:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/heater.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/service/heater.c
    :language: c
    :start-at: static atomic_t target
    :end-before: static void step_handler
 
 Twice per second, the temperature gets a bit closer to the target, and the heater publishes it:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/heater.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/service/heater.c
    :language: c
    :start-at: static void step_handler
    :end-before: static int heater_init
 
 At the end, ``SYS_INIT()`` starts the service with the device:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/heater.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/service/heater.c
    :language: c
    :start-at: static int heater_init
 
@@ -76,41 +77,39 @@ Enable ``zbus`` in :file:`prj.conf`:
 Use the target of the heater
 ****************************
 
-The rest of this lesson is about :file:`src/bake.c`.
-It needs three more header files:
+In :file:`src/bake_app.h`, the :term:`app state` now only contains the baking time:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
-   :language: c
-   :start-at: #include <errno.h>
-   :end-before: LOG_MODULE_REGISTER
-
-The :term:`app state` now only contains the baking time.
-Remove ``target`` from it, and ``DEFAULT_TARGET`` as well.
-The main page gets a second label, because it shows two temperatures from now on:
-
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake_app.h
    :language: c
    :start-at: /* App state
-   :end-before: struct time_page
+   :end-before: REINS_APP_DECLARE
 
-So ``get_bake()`` only has to set the default of the baking time:
+In :file:`src/bake_app.c`, remove ``target`` from ``bake_init()``, and the three lines with ``DEFAULT_TARGET``, ``MIN_TARGET`` and ``MAX_TARGET``.
+Include ``service/heater.h``, and replace ``bake_change_target()``.
+It now changes the target of the heater:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake_app.c
    :language: c
-   :start-at: static struct bake *get_bake
-   :end-before: static lv_obj_t *add_value
+   :start-at: void bake_change_target
+   :end-before: void bake_change_minutes
 
-The buttons change the target of the heater:
+The function does not need the app state any more, so remove this parameter in :file:`src/bake_app.h`, too.
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
+The page for the baking time stays as it is.
+The rest of this lesson is about :file:`src/pages/main.c`.
+Replace the beginning of the file, up to ``colder()``.
+The page gets a second label, and it does not need the app state any more:
+
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/pages/main.c
    :language: c
-   :start-at: static void show_target
+   :start-at: #include <errno.h>
    :end-before: static void colder
 
-In ``main_open()``, the new label shows the target.
+Replace ``main_open()``, too.
+The new label shows the target.
 The temperature is not known yet, so its label starts with ``--``:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/pages/main.c
    :language: c
    :start-at: static int main_open
    :end-before: static int main_update
@@ -118,17 +117,18 @@ The temperature is not known yet, so its label starts with ``--``:
 Watch the heater
 ****************
 
-This function reads the message and shows the temperature:
+Add a function below ``main_open()`` that reads the message and shows the temperature:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/pages/main.c
    :language: c
    :start-at: static int main_update
-   :end-before: static void change_minutes
+   :end-before: REINS_PAGE_DEFINE
 
 You never call it yourself.
-Give it to the page as ``update``, and say which channel the page watches:
+Give it to the page as ``update``, and say which channel the page watches.
+These lines replace the last one of the file:
 
-.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/live_data/src/pages/main.c
    :language: c
    :start-at: REINS_PAGE_DEFINE(bake, main
    :end-at: REINS_PAGE_WATCH
