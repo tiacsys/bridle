@@ -10,6 +10,13 @@ config APP_LED_SHELL
 	help
 	  Add the shell command led, see src/led_shell.c.
 
+config APP_LED_LUA
+	bool "LED functions for scripts"
+	default y
+	depends on SCRIPT_BACKEND_LUA
+	help
+	  Add the Lua table led and the script blink, see src/led_lua.c.
+
 # Sources Kconfig.zephyr in the Zephyr root directory.
 menu "Zephyr Kernel"
 source "Kconfig.zephyr"
