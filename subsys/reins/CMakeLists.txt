@@ -44,6 +44,7 @@ add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)
 zephyr_linker_sources(SECTIONS sections-rom.ld)
 
 # Apps have libraries of their own, so they come last.
+add_subdirectory_ifdef(CONFIG_REINS_APP_GALLERY apps/gallery)
 add_subdirectory_ifdef(CONFIG_REINS_APP_LAUNCHER apps/launcher)
 
 # zephyr-keep-sorted-start

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# During a page change, the widgets of two pages need memory. With pointers of 64 bits, as
+# in the simulator, the default of Reins is too small for the largest pages.
+configdefault LV_Z_MEM_POOL_SIZE
+	default 49152 if REINS_APP_GALLERY && 64BIT
+
+# The template cannot know this, and a "depends on" here would have no effect.
+if REINS_BACKEND_LVGL
+
+config REINS_APP_GALLERY
+	default n
+	select LV_USE_SLIDER
+	select REINS_LAYOUTS
+	help
+	  Show the colors, fonts, spaces, widgets, components and layouts of
+	  Reins in the theme of the product. This helps while you write a theme
+	  or a page. Do not enable it in a product that you deliver.
+
+# The apps of the product come first.
+if REINS_APP_GALLERY
+
+config REINS_APP_GALLERY_ORDER
+	default 1000
+
+endif # REINS_APP_GALLERY
+
+app := REINS_APP_GALLERY
+app-str := Gallery
+rsource "../../Kconfig.template.app"
+
+endif # REINS_BACKEND_LVGL
