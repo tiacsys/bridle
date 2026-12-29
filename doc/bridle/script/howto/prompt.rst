@@ -9,7 +9,8 @@ development: everyone at the console can control all outputs.
 Open the prompt
 ***************
 
-#. Enable :kconfig:option:`CONFIG_SCRIPT_REPL`, and build again. The sample
+#. Enable :kconfig:option:`CONFIG_SCRIPT_REPL`, and build again. The prompt
+   needs the parser of Lua (:kconfig:option:`CONFIG_LUA_PARSER`). The sample
    :ref:`script-tour-sample` already does this.
 
 #. Enter ``script repl``:
