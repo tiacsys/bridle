@@ -17,6 +17,15 @@ int test_backend_containers(void);
 /** @brief Let the next calls of container_create fail */
 void test_backend_fail_create(int calls);
 
+/** @brief From now on, a page change takes until test_backend_end_transition(), or not any more */
+void test_backend_transitions(bool on);
+
+/** @brief End the transition, and wait for the UI thread */
+void test_backend_end_transition(void);
+
+/** @brief How often Reins has submitted work to the UI thread */
+int test_backend_submitted(void);
+
 /** @brief Does the calling thread hold the lock of the toolkit? */
 bool test_backend_is_locked(void);
 

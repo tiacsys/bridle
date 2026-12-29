@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_TRANSITIONS
+	bool "The test backend can have transitions"
+	default y
+	depends on !REINS_BACKEND_LVGL
+	select REINS_PAGE_TRANSITIONS
+	help
+	  They are off until the test calls test_backend_transitions().

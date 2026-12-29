@@ -18,6 +18,8 @@
 static K_MUTEX_DEFINE(mutex);
 static int containers;
 static int failing_creates;
+static bool transitions;
+static atomic_t submitted;
 
 static char trace[512];
 static size_t trace_len;
@@ -70,6 +72,24 @@ void test_backend_fail_create(int calls)
 	failing_creates = calls;
 }
 
+void test_backend_transitions(bool on)
+{
+	transitions = on;
+}
+
+void test_backend_end_transition(void)
+{
+#ifdef CONFIG_REINS_PAGE_TRANSITIONS
+	reins_backend_transition_done();
+#endif
+	reins_dummy_sync();
+}
+
+int test_backend_submitted(void)
+{
+	return atomic_get(&submitted);
+}
+
 bool test_backend_is_locked(void)
 {
 	return mutex.owner == k_current_get();
@@ -97,8 +117,11 @@ static int test_init(void)
 	return IS_ENABLED(CONFIG_TEST_BROKEN_BACKEND) ? -EIO : reins_dummy_backend.init();
 }
 
+/* Reins asks for the queue each time that it submits work. */
 static struct k_work_q *test_work_queue(void)
 {
+	(void)atomic_inc(&submitted);
+
 	return reins_dummy_backend.work_queue();
 }
 
@@ -125,6 +148,20 @@ static void test_container_show(void *container)
 	check_context();
 	reins_dummy_backend.container_show(container);
 	trace_add("show:%s", test_backend_visible());
+}
+
+static bool test_transition_start(void *from, void *to, enum reins_direction direction)
+{
+	check_context();
+	zassert_not_null(from);
+	zassert_not_null(to);
+	zassert_not_equal(from, to);
+	if (!transitions) {
+		return false;
+	}
+	trace_add(direction == REINS_DIRECTION_FORWARD ? "forward" : "backward");
+
+	return true;
 }
 
 static void test_container_delete(void *container)
@@ -175,6 +212,7 @@ const struct reins_backend reins_backend = {
 	.unlock = test_unlock,
 	.container_create = test_container_create,
 	.container_show = test_container_show,
+	.transition_start = test_transition_start,
 	.container_delete = test_container_delete,
 	.focus_get = test_focus_get,
 	.focus_set = test_focus_set,

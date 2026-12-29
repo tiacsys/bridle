@@ -173,6 +173,8 @@ static void before(void *fixture)
 	ARG_UNUSED(fixture);
 
 	failures = 0;
+	test_backend_transitions(false);
+	test_backend_end_transition();
 	test_backend_fail_create(0);
 	open_from = NULL;
 	handled_action = 0;
@@ -876,6 +878,234 @@ ZTEST(reins_navigation, test_open_fails_twice)
 	/* The back stack is empty */
 	back();
 	CHECK_TRACE("");
+}
+
+/**
+ * @brief Verify the order of a page change that takes time.
+ *
+ * @details
+ * Arrange:
+ * - Each page change has a transition that lasts until the test ends it.
+ *
+ * Act:
+ * - Open "yard/a", replace it by "yard/b", open "shed/bench", go back, open the home page by its
+ *   name, open "yard/a", and go home. End the transition after each step.
+ *
+ * Assert:
+ * - The new page opens first. The old one closes at the end of the transition, not earlier.
+ * - In between, both containers exist, and the backend still shows the old page.
+ * - Open and replace go forward, back and home go backward.
+ *
+ * @see reins_backend::transition_start
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_transition)
+{
+	static const struct {
+		enum {
+			OPEN,
+			REPLACE,
+			BACK,
+			HOME,
+		} step;
+		const char *page;
+		const char *start;
+		const char *end;
+	} cases[] = {
+		{OPEN, "yard/a", "open:a forward", "show:yard/a close:gate delete"},
+		{REPLACE, "yard/b", "open:b forward", "show:yard/b close:a delete"},
+		{OPEN, "shed/bench", "open:bench forward", "show:shed/bench close:b delete"},
+		{BACK, "yard/b", "open:b backward", "show:yard/b close:bench delete"},
+		{OPEN, "yard", "open:gate backward", "show:yard/gate close:b delete"},
+		{OPEN, "yard/a", "open:a forward", "show:yard/a close:gate delete"},
+		{HOME, "yard/gate", "open:gate backward", "show:yard/gate close:a delete"},
+	};
+	const char *old = "yard/gate";
+
+	test_backend_transitions(true);
+	ARRAY_FOR_EACH_PTR(cases, c) {
+		switch (c->step) {
+		case OPEN:
+			open_page(c->page);
+			break;
+		case REPLACE:
+			replace_page(c->page);
+			break;
+		case BACK:
+			back();
+			break;
+		default:
+			home();
+			break;
+		}
+		CHECK_TRACE(c->start);
+		zassert_equal(test_backend_containers(), 2);
+		zassert_str_equal(test_backend_visible(), old);
+
+		test_backend_end_transition();
+		CHECK_TRACE(c->end);
+		zassert_equal(test_backend_containers(), 1);
+		old = test_backend_visible();
+	}
+	check_visible("yard/gate");
+}
+
+/**
+ * @brief Verify that requests wait for the end of a transition, and that the last one wins.
+ *
+ * @details
+ * Act:
+ * - Open "yard/a". During the transition, open "yard/b" and then "yard/c".
+ * - End the transition, end the one that follows, and go back.
+ * - Open "yard/b". During the transition, go home.
+ *
+ * Assert:
+ * - Nothing happens until the first transition is over and "yard/gate" is closed.
+ * - Then "yard/c" opens, also with a transition. "yard/b" never opens.
+ * - "yard/a" is below it on the back stack, although the user has seen it only for a moment.
+ * - Home also waits.
+ *
+ * @see reins_open()
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_transition_requests)
+{
+	test_backend_transitions(true);
+	open_page("yard/a");
+	trace_clear();
+	open_page("yard/b");
+	open_page("yard/c");
+	CHECK_TRACE("");
+
+	test_backend_end_transition();
+	CHECK_TRACE("show:yard/a close:gate delete open:c forward");
+	test_backend_end_transition();
+	CHECK_TRACE("show:yard/c close:a delete");
+	back();
+	test_backend_end_transition();
+	check_visible("yard/a");
+	trace_clear();
+
+	open_page("yard/b");
+	home();
+	CHECK_TRACE("open:b forward");
+	test_backend_end_transition();
+	CHECK_TRACE("show:yard/b close:a delete open:gate backward");
+	test_backend_end_transition();
+	check_visible("yard/gate");
+}
+
+/**
+ * @brief Verify that a page that fails to open has no transition.
+ *
+ * @details
+ * Act:
+ * - Open "yard/a". During the transition, open "yard/b", which fails.
+ * - Go home, and open "shed/tools" directly. Go back while "shed/bench" fails.
+ *
+ * Assert:
+ * - After the transition, "yard/a" stays open. The next page change works.
+ * - The home page opens at once instead of "shed/bench", because there was an error.
+ *
+ * @see reins_page::open
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_transition_open_fails)
+{
+	test_backend_transitions(true);
+	open_page("yard/a");
+	failing_page = "yard/b";
+	failures = 1;
+	open_page("yard/b");
+	trace_clear();
+	test_backend_end_transition();
+	CHECK_TRACE("show:yard/a close:gate delete fail:b delete");
+	check_visible("yard/a");
+
+	home();
+	test_backend_end_transition();
+	if (!MAIN_PAGE_FIRST) {
+		return;
+	}
+	open_page("shed/tools");
+	test_backend_end_transition();
+	trace_clear();
+	failing_page = "shed/bench";
+	failures = 1;
+	back();
+	CHECK_TRACE("fail:bench delete open:gate show:yard/gate close:tools delete");
+	check_visible("yard/gate");
+}
+
+/**
+ * @brief Verify that there is no transition if there is not enough memory for two pages.
+ *
+ * @details
+ * Act:
+ * - Open "yard/big1" and then "yard/big2". They do not fit into the page pool together.
+ * - Open "yard/a" while there is no memory for a second container.
+ * - Open "yard/big1" and then "yard/big2", which fails.
+ *
+ * Assert:
+ * - Each time, the old page closes first, and the new one is visible at once.
+ * - "yard/big1" opens again without a transition.
+ *
+ * @see CONFIG_REINS_PAGE_POOL_SIZE
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_transition_no_memory)
+{
+	test_backend_transitions(true);
+	open_page("yard/big1");
+	test_backend_end_transition();
+	trace_clear();
+	open_page("yard/big2");
+	CHECK_TRACE("close:big1 delete open:big2 show:yard/big2");
+
+	test_backend_fail_create(1);
+	open_page("yard/a");
+	CHECK_TRACE("close:big2 delete open:a show:yard/a");
+
+	open_page("yard/big1");
+	test_backend_end_transition();
+	trace_clear();
+	failing_page = "yard/big2";
+	failures = 1;
+	open_page("yard/big2");
+	CHECK_TRACE("close:big1 delete fail:big2 delete open:big1 show:yard/big1");
+	check_visible("yard/big1");
+}
+
+/**
+ * @brief Verify that only the end of its own transition ends a page change.
+ *
+ * @details
+ * Act:
+ * - Report the end of a transition twice while there is none. Then open "yard/a".
+ *
+ * Assert:
+ * - The page change waits for its own end.
+ *
+ * @see reins_backend_transition_done()
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_transition_wrong_end)
+{
+	test_backend_end_transition();
+	test_backend_end_transition();
+	CHECK_TRACE("");
+
+	test_backend_transitions(true);
+	open_page("yard/a");
+	reins_dummy_sync();
+	CHECK_TRACE("open:a forward");
+	test_backend_end_transition();
+	check_visible("yard/a");
 }
 
 #define THREADS 4

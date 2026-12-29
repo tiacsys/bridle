@@ -187,6 +187,8 @@ static void before(void *fixture)
 	slow_update = false;
 	update_error = 0;
 	open_waits = NULL;
+	test_backend_transitions(false);
+	test_backend_end_transition();
 	zassert_ok(reins_home());
 	reins_dummy_sync();
 	publish(&water, 0);
@@ -714,6 +716,41 @@ ZTEST(reins_updates, test_sender_does_not_wait)
 	trace_clear();
 	k_sleep(AFTER_RETRY);
 	CHECK_TRACE("");
+}
+
+/**
+ * @brief Verify that only the new page gets updates during a transition.
+ *
+ * @details
+ * Arrange:
+ * - "yard/barn" is open. It watches the same channel as "yard/stable".
+ *
+ * Act:
+ * - Open "yard/stable" with a transition, and publish a value before its end.
+ * - End the transition, and publish another value.
+ *
+ * Assert:
+ * - "yard/stable" gets both values, the first one at once. "yard/barn" gets none.
+ *
+ * @see reins_backend::transition_start
+ *
+ * @ingroup bridle_reins_updates_tests
+ */
+ZTEST(reins_updates, test_transition)
+{
+	open_page("yard/barn");
+	test_backend_transitions(true);
+	open_page("yard/stable");
+	trace_clear();
+
+	publish(&water, 1);
+	reins_dummy_sync();
+	CHECK_TRACE("update:stable:water:1");
+	test_backend_end_transition();
+	CHECK_TRACE("show:yard/stable close:barn delete");
+	publish(&water, 2);
+	reins_dummy_sync();
+	CHECK_TRACE("update:stable:water:2");
 }
 
 ZTEST_SUITE(reins_updates, NULL, NULL, before, NULL, NULL);
