@@ -202,3 +202,21 @@ ZTEST(script, test_shell_start_before_report)
 	execute_before_report("script start heat");
 	ZASSERT_CONTAINS(only_report("script heat: done"), "[heat] power\t100");
 }
+
+#ifdef CONFIG_SCRIPT_REPL
+static void ignore(const char *text)
+{
+	ARG_UNUSED(text);
+}
+
+ZTEST(script, test_shell_prompt_before_report)
+{
+	hold_report = true;
+	zassert_ok(script_repl_start(NULL, ignore));
+	script_repl_input((const uint8_t *)"\x04", 1);
+	execute_before_report("script repl");
+	k_msleep(100);
+	script_repl_input((const uint8_t *)"6 * 7\r\x04", 7);
+	ZASSERT_CONTAINS(only_report("script repl: done"), "lua> 6 * 7");
+}
+#endif
