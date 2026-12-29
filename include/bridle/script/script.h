@@ -34,7 +34,7 @@ extern "C" {
 struct script {
 	/** Name, also used in error messages */
 	const char *name;
-	/** Text of the script */
+	/** Text of the script, or a compiled script */
 	const char *text;
 	/** Number of bytes in the text */
 	size_t size;
@@ -100,7 +100,10 @@ enum script_phase {
 
 /** @brief One of the functions that run side by side */
 struct script_strand {
-	/** Line number, or 0 for a C function */
+	/**
+	 * Line number, 0 for a C function, or -1 for a compiled script without
+	 * line numbers
+	 */
 	int line;
 	/**
 	 * Name of the function that waits, for example "sleep". NULL if the script

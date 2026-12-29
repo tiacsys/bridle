@@ -32,7 +32,7 @@ static struct fs_dirent entry;
  * script can start. Two entries keep the name of the report correct. Only one
  * script runs, so one text is enough.
  */
-static char text[CONFIG_SCRIPT_FS_MAX_SIZE];
+static char text[CONFIG_SCRIPT_FS_MAX_SIZE] __aligned(4);
 static char names[2][SCRIPT_FS_NAME_MAX + 1];
 static struct script files[2] = {
 	{.name = names[0], .text = text},

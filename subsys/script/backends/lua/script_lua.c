@@ -171,7 +171,7 @@ static void hook(lua_State *L, struct lua_Debug *ar)
 	/* The listener can be slow, but the next hook checks again if the step must end. */
 	if (!new_line) {
 		look_at_line(L, ar);
-	} else if (script_trace_is_on()) {
+	} else if (script_trace_is_on() && ar->currentline > 0) {
 		script_trace_line(ar->currentline);
 	}
 }
@@ -182,9 +182,13 @@ int script_lua_line(lua_State *co)
 	lua_Debug ar;
 
 	for (int level = 0; lua_getstack(co, level, &ar) != 0; level++) {
-		lua_getinfo(co, "l", &ar);
+		lua_getinfo(co, "Sl", &ar);
 		if (ar.currentline > 0) {
 			return ar.currentline;
+		}
+		if (*ar.what != 'C') {
+			/* A compiled script without line numbers */
+			return -1;
 		}
 	}
 
@@ -204,6 +208,10 @@ static void report_error(const struct script *script, lua_State *L, const char *
 		script_fail("%s: the error is a %s and not a text", script->name,
 			    luaL_typename(L, -1));
 		return;
+	}
+	/* A compiled script without line numbers has no name for Lua. */
+	if (strncmp(text, "?:?: ", 5) == 0) {
+		text += 5;
 	}
 	if (strncmp(text, script->name, length) == 0 && text[length] == ':') {
 		script_fail("%s", text);
@@ -275,9 +283,14 @@ static bool push_function(lua_State *L, const char *name)
 	return true;
 }
 
+/* Number of bytes that Lua reads at once from a text */
+#define READ_PART 256
+
 struct reader {
 	const char *text;
 	size_t left;
+	/* Number of bytes of one part */
+	size_t part;
 };
 
 /* Lua reads the text in parts, so that a long text cannot block a stop. */
@@ -288,7 +301,7 @@ static const char *read_part(lua_State *L, void *data, size_t *size)
 
 	ARG_UNUSED(L);
 
-	*size = script_must_end() ? 0 : MIN(reader->left, 256);
+	*size = script_must_end() ? 0 : MIN(reader->left, reader->part);
 	reader->text += *size;
 	reader->left -= *size;
 
@@ -297,8 +310,31 @@ static const char *read_part(lua_State *L, void *data, size_t *size)
 
 static bool load(lua_State *L, const struct script *script)
 {
-	struct reader reader = {.text = script->text, .left = script->size};
+	struct reader reader = {.text = script->text, .left = script->size, .part = READ_PART};
+	const char *mode = "t";
 	int rc;
+
+#ifdef CONFIG_SCRIPT_LUA_BYTECODE
+	/* No text of a script starts with this byte. */
+	if (reader.left > 0 && reader.text[0] == '\x1b') {
+		bool stripped;
+
+		if (!script_lua_bytecode(script, &reader.text, &reader.left, &stripped)) {
+			return false;
+		}
+		mode = "b";
+		/*
+		 * Lua can use the code and the long strings where they are, and needs
+		 * less memory. The bytecode must be aligned and in one part for this.
+		 * Not without line numbers: Lua 5.5 then reads outside of the bytecode
+		 * for the line of an error.
+		 */
+		if (!stripped && IS_ALIGNED(reader.text, sizeof(uint32_t))) {
+			mode = "bB";
+			reader.part = reader.left;
+		}
+	}
+#endif
 
 	/* Some editors write a byte order mark at the start of UTF-8 text. */
 	if (reader.left >= 3 && memcmp(reader.text, "\xef\xbb\xbf", 3) == 0) {
@@ -315,7 +351,7 @@ static bool load(lua_State *L, const struct script *script)
 	}
 
 	lua_pushfstring(L, "@%s", script->name);
-	rc = lua_load(L, read_part, &reader, lua_tostring(L, -1), "t");
+	rc = lua_load(L, read_part, &reader, lua_tostring(L, -1), mode);
 	if (rc != LUA_OK && !script_must_end()) {
 		report_error(script, L, NULL);
 	}
@@ -401,12 +437,13 @@ static const char *read_input(lua_State *L, void *data, size_t *size)
 /* Push the function of an input, or an error. An expression returns its values. */
 static int load_input(lua_State *L, const char *text, size_t size)
 {
-	struct input input = {.start = "return ", .rest = {.text = text, .left = size}};
+	struct input input = {.start = "return ",
+			      .rest = {.text = text, .left = size, .part = READ_PART}};
 	int rc = lua_load(L, read_input, &input, "=input", "t");
 
 	if (rc == LUA_ERRSYNTAX) {
 		lua_pop(L, 1);
-		input = (struct input){.rest = {.text = text, .left = size}};
+		input = (struct input){.rest = {.text = text, .left = size, .part = READ_PART}};
 		rc = lua_load(L, read_input, &input, "=input", "t");
 	}
 

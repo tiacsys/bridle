@@ -83,6 +83,7 @@ config SCRIPT_TRACE
 config SCRIPT_REPL
 	bool "Prompt for Lua"
 	depends on SCRIPT_BACKEND_LUA
+	depends on LUA_PARSER
 	help
 	  Type Lua on the device and see the result at once. The shell gets
 	  the command script repl. Use this option only during development.

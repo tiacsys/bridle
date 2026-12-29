@@ -42,7 +42,8 @@ void script_status_set(size_t index, int line, const char *wait)
 	K_SPINLOCK(&script_lock) {
 		entries[index].used = true;
 		entries[index].strand.wait = wait;
-		if (line > 0) {
+		/* 0 is a C function, and the last line of the script stays. */
+		if (line != 0) {
 			entries[index].strand.line = line;
 		}
 	}

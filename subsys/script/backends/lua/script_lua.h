@@ -10,6 +10,8 @@
 
 #include <lua.h>
 
+#include <bridle/script/script.h>
+
 /* A result in addition to those of lua_resume(): the current step must end. */
 #define SCRIPT_LUA_INTERRUPTED (-1)
 
@@ -36,7 +38,7 @@ void script_lua_open_strands(lua_State *L);
  */
 int script_lua_run(lua_State *L, struct script_lua_error *error);
 
-/* The line that a coroutine runs, or 0. This function needs no Lua memory. */
+/* The line that a coroutine runs, 0, or -1 without line numbers. Needs no Lua memory. */
 int script_lua_line(lua_State *co);
 
 /* For the status: the script calculates and is in this line. */
@@ -53,5 +55,13 @@ void script_lua_set_hook(lua_State *co);
 
 /* Run script code. In addition to lua_resume(), it returns SCRIPT_LUA_INTERRUPTED. */
 int script_lua_resume(lua_State *co, lua_State *L, int args);
+
+/*
+ * Check the header of a compiled script and skip it. If the header does not fit,
+ * the function reports the error and returns false. Else *stripped tells if the
+ * script has no names and line numbers.
+ */
+bool script_lua_bytecode(const struct script *script, const char **data, size_t *size,
+			 bool *stripped);
 
 #endif /* BRIDLE_SUBSYS_SCRIPT_BACKENDS_LUA_SCRIPT_LUA_H_ */
