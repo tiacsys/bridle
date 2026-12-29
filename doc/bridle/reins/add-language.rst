@@ -5,7 +5,7 @@ Add a language
 
 This guide shows how to add the translations of a language to an image.
 |BRIDLE| has German.
-English is always there, it is the text in :c:macro:`REINS_TEXT_DEFINE`.
+English is always there, it is the text in :c:macro:`REINS_TEXT_DEFINE` and :c:macro:`REINS_TEXT_PLURAL_DEFINE`.
 A language and its translations are constant data, they need no RAM.
 
 .. _reins_fixed_language:
@@ -94,6 +94,46 @@ A translation of a format string takes the same arguments in the same order, suc
 Reins checks this at the start, see :ref:`reins_configuration_errors`.
 So it also rejects a plain text with a ``%`` that looks like a conversion in only one language.
 
+.. _reins_text_with_number:
+
+Write texts with a number
+*************************
+
+"1 minute" and "2 minutes" are two forms of one text.
+Define such a text with :c:macro:`REINS_TEXT_PLURAL_DEFINE`, so that Reins selects the form.
+
+#. Define the English text for 1, and the text for all other numbers:
+
+   .. literalinclude:: ../../../tests/subsys/reins/settings/src/main.c
+      :language: c
+      :start-at: REINS_TEXT_PLURAL_DEFINE(hello_minutes
+      :end-at: REINS_TEXT_PLURAL_DEFINE(hello_minutes
+
+#. Translate it with :c:macro:`REINS_TRANSLATION_PLURAL_DEFINE`, and give each form its name.
+   German has the same two forms as English:
+
+   .. literalinclude:: ../../../tests/subsys/reins/settings/src/main.c
+      :language: c
+      :start-at: REINS_TRANSLATION_PLURAL_DEFINE(de, hello_minutes
+      :end-at: REINS_TRANSLATION_PLURAL_DEFINE(de, hello_minutes
+
+#. Get the form with :c:func:`reins_text_plural`, and format it with the number:
+
+   .. code-block:: c
+
+      snprintk(text, sizeof(text), reins_text_plural(&hello_minutes, minutes), minutes);
+
+#. Format the text again after a change of the language, see below.
+
+A form can leave out the last arguments, such as the number in "One minute".
+It cannot leave out an argument that has another one after it.
+For example, each form of ``%d minutes of %s`` needs the ``%d``.
+The form ``other`` has all arguments of the English text.
+Reins checks each form at the start.
+
+If a translation does not have a form, Reins uses its form ``other``.
+A text without a translation appears in English, with the English form for the number.
+
 Show texts that follow the language
 ***********************************
 
@@ -144,9 +184,21 @@ Add another language
       :start-at: REINS_LANGUAGE_DEFINE
       :end-at: REINS_LANGUAGE_DEFINE
 
+#. If the language does not use its forms as English does, give it a rule.
+   English has the form ``one`` for 1, and the form ``other`` for all other numbers.
+   The rule is a function that gets the number without its sign, and returns one of :c:enum:`reins_plural_form`:
+
+   .. literalinclude:: ../../../tests/subsys/reins/settings/src/main.c
+      :language: c
+      :start-at: static enum reins_plural_form portuguese
+      :end-at: REINS_LANGUAGE_DEFINE(pt_BR
+
+   The six forms are the plural categories of the `Unicode CLDR`_, which also has the rules of most languages.
+   If the form ``one`` is also for numbers such as 21, its text needs the number.
+
 #. Translate your texts, and the texts of Reins that the product uses.
    The buttons of the dialogs are ``reins_dialog_ok``, ``reins_dialog_yes``, ``reins_dialog_no`` and ``reins_dialog_cancel``.
-   The names of all texts are the first parameter of :c:macro:`REINS_TEXT_DEFINE`.
+   The names of all texts are the first parameter of :c:macro:`REINS_TEXT_DEFINE` or :c:macro:`REINS_TEXT_PLURAL_DEFINE`.
 
 #. If this is the fixed language, set :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT` to its code.
    Your files can have more languages, the image does not get them.
@@ -172,3 +224,5 @@ Two tests of |BRIDLE| are a model for a product:
 
 Both are in :bridle_file:`tests/subsys/reins/oven/src/main.c`.
 Also look at each page on the smallest display, because a long text does not fit everywhere.
+
+.. _Unicode CLDR: https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html
