@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: All elements of Reins in one theme
+  name: gallery
+common:
+  tags:
+    - bridle
+    - display
+    - reins
+    - reins_lvgl
+    - reins_sample
+    - reins_story
+  sysbuild: false
+  extra_configs:
+    # CI has no hardware renderer, and there is no window to accelerate
+    - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+  harness: robot
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  bridle.sample.reins.gallery.stories:
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    harness_config:
+      robot_testsuite: stories/pages.robot
+  bridle.sample.reins.gallery.stories.touch_only:
+    # Without the snippet reins-sim, there is a touch panel, but no key.
+    required_snippets:
+      - reins-shell
+    extra_dtc_overlay_files:
+      - touch_only.overlay
+    extra_configs:
+      - CONFIG_LV_COLOR_FORMAT_RGB565=y
+    harness_config:
+      robot_testsuite: stories/touch_only.robot
