@@ -64,6 +64,7 @@ zephyr_library_sources_ifdef(CONFIG_LUA_PARSER
   ${LUA_DIR}/lparser.c
 )
 zephyr_library_sources_ifndef(CONFIG_LUA_PARSER src/noparser.c)
+zephyr_library_sources_ifdef(CONFIG_PICOLIBC src/numbers.c)
 
 zephyr_library_sources_ifdef(CONFIG_LUA_LIB_COROUTINE ${LUA_DIR}/lcorolib.c)
 zephyr_library_sources_ifdef(CONFIG_LUA_LIB_DEBUG ${LUA_DIR}/ldblib.c)

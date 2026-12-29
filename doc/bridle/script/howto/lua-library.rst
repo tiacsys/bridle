@@ -79,6 +79,10 @@ memory for the parser. Write this function. Here it uses a heap of its own:
 If the heap is full, the script ends with the error ``not enough memory``. The
 firmware continues to run.
 
+For a heap of more than 256 KB on a 32-bit target, set
+``CONFIG_SYS_HEAP_AUTO=y``. Zephyr can select ``CONFIG_SYS_HEAP_SMALL_ONLY``,
+for example on |zephyr:board:native_sim|, and such a heap is then corrupted.
+
 Run the script
 **************
 

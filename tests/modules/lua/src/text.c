@@ -72,6 +72,42 @@ ZTEST(lua, test_floats)
 	expect_true("tonumber(tostring(1 / 3)) == 1 / 3");
 }
 
+/* The C library of the target must not change how Lua reads numbers. */
+ZTEST(lua, test_not_a_number)
+{
+	/* picolibc reads most of these texts as numbers. */
+	static const char *const texts[] = {
+		"0x",  "0X",      " 0x",   "-0x",    "00x2", "0.x",    "0.0x1",   ".0x",
+		"0x.", "0x.p1",   "0xp1",  "0xg",    "0x1p", "0x1p+",  "1e",      "1e+",
+		"00x", "-00x1p2", "0x0x1", "0x00x1", "0x0x", "-0X00x", "0x0.0x1",
+	};
+
+	ARRAY_FOR_EACH(texts, i) {
+		lua_getglobal(L, "tonumber");
+		lua_pushstring(L, texts[i]);
+		assert_lua_ok(lua_pcall(L, 1, 1, 0));
+		zassert_true(lua_isnil(L, -1), "tonumber(\"%s\")", texts[i]);
+		lua_pop(L, 1);
+
+		lua_pushfstring(L, "return load('return %s')", texts[i]);
+		assert_lua_ok(run(lua_tostring(L, -1)));
+		zassert_true(lua_isnil(L, -1), "load(\"return %s\")", texts[i]);
+		lua_pop(L, 2);
+	}
+}
+
+/* These texts are numbers, and must stay numbers. */
+ZTEST(lua, test_numbers_from_text)
+{
+	expect_true("tonumber('0x10') == 16 and tonumber(' -0x10 ') == -16");
+	expect_true("tonumber('0x.8') == 0.5 and tonumber('0X1P4') == 16.0");
+	expect_true("tonumber('0x1.8p1') == 3.0 and tonumber('-0x.8') == -0.5");
+	expect_true("tonumber('00') == 0 and tonumber('007') == 7");
+	expect_true("tonumber('0.0') == 0.0 and tonumber('0e5') == 0.0");
+	expect_true("tonumber('00.5') == 0.5 and tonumber('.0') == 0.0");
+	expect_true("1 / tonumber('-0.0') < 0");
+}
+
 ZTEST(lua, test_conversions)
 {
 	if (IS_ENABLED(CONFIG_LUA_NUMBER_TO_STRING)) {
