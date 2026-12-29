@@ -22,7 +22,7 @@
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
 
-#include "heater.h"
+#include "service/heater.h"
 #include "monitor_presenter.h"
 
 LOG_MODULE_REGISTER(monitor_app, CONFIG_MONITOR_LOG_LEVEL);

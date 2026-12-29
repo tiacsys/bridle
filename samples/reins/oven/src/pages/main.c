@@ -18,8 +18,8 @@
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/reins.h>
 
-#include "baking.h"
-#include "heater.h"
+#include "service/baking.h"
+#include "service/heater.h"
 
 LOG_MODULE_REGISTER(oven_app, CONFIG_OVEN_LOG_LEVEL);
 

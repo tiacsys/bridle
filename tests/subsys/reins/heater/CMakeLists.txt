@@ -7,11 +7,11 @@ project(bridle_reins_heater)
 
 set(oven_dir ${ZEPHYR_BRIDLE_MODULE_DIR}/samples/reins/oven/src)
 
-target_sources(app PRIVATE ${oven_dir}/heater.c)
+target_sources(app PRIVATE ${oven_dir}/service/heater.c)
 target_include_directories(app PRIVATE ${oven_dir})
 
 if(CONFIG_HEATER_PROGRAM)
-  target_sources(app PRIVATE ${oven_dir}/heater_program.c src/program.c)
+  target_sources(app PRIVATE ${oven_dir}/service/heater_program.c src/program.c)
 else()
   target_sources(app PRIVATE src/main.c)
 endif()

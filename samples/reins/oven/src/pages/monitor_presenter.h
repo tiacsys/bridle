@@ -15,7 +15,7 @@
 
 #include <bridle/reins/text.h>
 
-#include "heater.h"
+#include "service/heater.h"
 
 /** The curve has one point per second, from 60 seconds ago until now. */
 #define MONITOR_CURVE_POINTS 61

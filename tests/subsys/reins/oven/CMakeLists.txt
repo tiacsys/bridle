@@ -10,12 +10,12 @@ set(oven_dir ${ZEPHYR_BRIDLE_MODULE_DIR}/samples/reins/oven/src)
 target_sources(app PRIVATE
   src/main.c
   ${oven_dir}/alarm.c
-  ${oven_dir}/baking.c
-  ${oven_dir}/heater.c
-  ${oven_dir}/monitor_mvp/monitor_presenter.c
-  ${oven_dir}/monitor_mvp/monitor_view.c
-  ${oven_dir}/oven_app.c
   ${oven_dir}/oven_de.c
+  ${oven_dir}/pages/main.c
+  ${oven_dir}/pages/monitor.c
+  ${oven_dir}/pages/monitor_presenter.c
+  ${oven_dir}/service/baking.c
+  ${oven_dir}/service/heater.c
   )
 target_include_directories(app PRIVATE ${oven_dir})
 include(../widget_memory/widget_memory.cmake)

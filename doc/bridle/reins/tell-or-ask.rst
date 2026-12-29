@@ -53,7 +53,7 @@ Ask a question on a page
 
 #. Write the function for the answer, and open the dialog with the context of the page:
 
-   .. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+   .. literalinclude:: ../../../samples/reins/oven/src/pages/main.c
       :language: c
       :start-after: /* [confirm] */
       :end-before: /* [confirm] */

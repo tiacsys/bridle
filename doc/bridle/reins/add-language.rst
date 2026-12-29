@@ -109,14 +109,14 @@ A string from :c:func:`reins_text` stays in the language of that moment.
 A page that formats a text itself formats it again after a change.
 Let it :term:`watch` the language with :c:macro:`REINS_PAGE_WATCH_LANGUAGE`:
 
-.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+.. literalinclude:: ../../../samples/reins/oven/src/pages/main.c
    :language: c
    :start-at: REINS_PAGE_WATCH_LANGUAGE(oven, main)
    :end-at: REINS_PAGE_WATCH_LANGUAGE(oven, main)
 
 In the ``update`` callback, :c:func:`reins_is_language_chan` tells that this call is about the language:
 
-.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+.. literalinclude:: ../../../samples/reins/oven/src/pages/main.c
    :language: c
    :dedent:
    :start-at: if (reins_is_language_chan(channel))

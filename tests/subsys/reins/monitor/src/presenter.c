@@ -10,7 +10,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/ztest.h>
 
-#include "monitor_presenter.h"
+#include "pages/monitor_presenter.h"
 
 /**
  * @defgroup bridle_reins_monitor_tests Reins Monitor Tests

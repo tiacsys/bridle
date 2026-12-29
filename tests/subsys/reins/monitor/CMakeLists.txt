@@ -9,6 +9,6 @@ set(oven_dir ${ZEPHYR_BRIDLE_MODULE_DIR}/samples/reins/oven/src)
 
 target_sources(app PRIVATE
   src/presenter.c
-  ${oven_dir}/monitor_mvp/monitor_presenter.c
+  ${oven_dir}/pages/monitor_presenter.c
   )
-target_include_directories(app PRIVATE ${oven_dir} ${oven_dir}/monitor_mvp)
+target_include_directories(app PRIVATE ${oven_dir})

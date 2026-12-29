@@ -15,12 +15,12 @@ Pages
 :c:macro:`REINS_PAGE_WATCH` names a channel, and ``update`` shows its value.
 Use the macro once for each channel:
 
-.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+.. literalinclude:: ../../../samples/reins/oven/src/pages/main.c
    :language: c
    :start-at: static int main_update
    :end-before: /* The heater answers
 
-.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+.. literalinclude:: ../../../samples/reins/oven/src/pages/main.c
    :language: c
    :start-at: REINS_PAGE_DEFINE(oven, main
    :end-before: REINS_PAGE_DEFINE(oven, timer

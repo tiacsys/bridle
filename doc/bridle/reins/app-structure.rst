@@ -40,7 +40,7 @@ Model, view and presenter (MVP)
    It does not know LVGL.
    A test defines the same functions and records the calls, see :bridle_file:`tests/subsys/reins/monitor/src/presenter.c`.
 
-   Code: :bridle_file:`samples/reins/oven/src/monitor_mvp/monitor_presenter.c` and :bridle_file:`samples/reins/oven/src/monitor_mvp/monitor_view.c`
+   Code: :bridle_file:`samples/reins/oven/src/pages/monitor_presenter.c` and :bridle_file:`samples/reins/oven/src/pages/monitor.c`
 
 Model, view and view model (MVVM)
    ``update`` passes the status to the view model, which stores what to show in subjects of LVGL.
@@ -49,7 +49,7 @@ Model, view and view model (MVVM)
 
 This is how the presenter handles a new status:
 
-.. literalinclude:: ../../../samples/reins/oven/src/monitor_mvp/monitor_presenter.c
+.. literalinclude:: ../../../samples/reins/oven/src/pages/monitor_presenter.c
    :language: c
    :start-at: void monitor_presenter_update
 
