@@ -16,6 +16,7 @@ const AXIS_WIDTH = 70;		/* the same for all plots, so that their times are in li
 const PLOT_HEIGHT = 170;
 const SERIES_COLORS = 8;
 const EVENTS_IN_LIST = 500;
+const CSV_LINES = 1048576;	/* more than this is too much for a usual spreadsheet */
 const RECORDING_LIMIT = 128e6;	/* bytes. In the memory, the data needs several times more. */
 const STRIP_ROW_HEIGHT = 17;
 const LABEL_MIN_WIDTH = 20;
@@ -88,6 +89,13 @@ function formatValue(value) {
 
 function formatEvent({ source, kind, value }) {
 	return `${source} ${kind}${value === null ? "" : `: ${formatValue(value)}`}`;
+}
+
+/* The same with all digits, to compare and to export */
+function exactEvent({ source, kind, value }) {
+	const text = typeof value === "number" ? shortText(value) : String(value);
+
+	return `${source} ${kind}${value === null ? "" : `: ${text}`}`;
 }
 
 /* ---- the range of time ---- */
@@ -438,6 +446,7 @@ function showRecording(recording) {
 	view.recording = recording;
 	view.choices = null;
 	$("save").disabled = false;
+	$("save-csv").disabled = false;
 	showSection(wholeSection(recording.run));
 }
 
@@ -674,6 +683,18 @@ function saveRecording() {
 	}
 }
 
+function saveCsv() {
+	/* The newest data can be younger than the last picture. */
+	const section = findSection(sectionsOf(view.recording), view.section);
+	const lines = countLines(section);
+
+	if (lines <= CSV_LINES ||
+	    confirm(`The file gets up to ${lines} lines. This can take minutes, and a usual spreadsheet ` +
+		    `can open only ${CSV_LINES}. Do you want to continue?`)) {
+		save("csv", () => [makeCsv(section, $("comma").checked)]);
+	}
+}
+
 $("connect").addEventListener("submit", (event) => {
 	event.preventDefault();
 	if (link.wanted) {
@@ -686,6 +707,8 @@ $("live").addEventListener("click", () => setFixed(null));
 $("window").addEventListener("change", () => setFixed(null));
 $("run").addEventListener("change", ({ target }) => chooseRun(Number(target.value)));
 $("save").addEventListener("click", saveRecording);
+$("save-csv").addEventListener("click", saveCsv);
+$("comma").checked = usesDecimalComma();
 $("open").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", (event) => readFile(event, openRecording));
 window.addEventListener("beforeunload", (event) => {

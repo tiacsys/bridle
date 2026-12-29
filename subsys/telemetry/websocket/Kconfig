@@ -18,7 +18,7 @@ config TELEMETRY_WEBSOCKET_PAGE
 	default y
 	help
 	  Send a page that shows the telemetry to a browser that opens the
-	  address of the device. The page needs approximately 49 KB of flash.
+	  address of the device. The page needs approximately 54 KB of flash.
 	  Without this option, open the page as a file on the PC.
 
 config TELEMETRY_WEBSOCKET_HOST
