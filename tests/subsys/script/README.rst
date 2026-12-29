@@ -11,6 +11,7 @@ cover:
 * scripts that try to prevent their end
 * scripts that need too much memory or too much stack
 * the functions of a service
+* functions that wait, run side by side, or run in the background
 * the shell commands
 
 .. code-block:: console

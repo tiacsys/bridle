@@ -12,7 +12,9 @@
 #define BRIDLE_SUBSYS_SCRIPT_SCRIPT_BACKEND_H_
 
 #include <stdbool.h>
+#include <stdint.h>
 
+#include <zephyr/kernel.h>
 #include <zephyr/toolchain.h>
 
 #include <bridle/script/script.h>
@@ -36,6 +38,16 @@ void script_backend_heap_get(struct script_heap *heap);
 
 /* True if the backend must end the current step. The backend calls it often. */
 bool script_must_end(void);
+
+/*
+ * Wait until the time ends, or until something happens: a service calls
+ * script_state_changed(), or script_must_end() becomes true. The function can also
+ * return without a reason.
+ */
+void script_wait(k_timeout_t timeout);
+
+/* A number that is different after each call of script_state_changed() */
+uint32_t script_changes(void);
 
 /* True if teardown() must run. The time limit for teardown() starts here. */
 bool script_teardown_begin(void);

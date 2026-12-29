@@ -5,6 +5,7 @@ zephyr_library()
 zephyr_library_sources(
   script_lua.c
   script_lua_libs.c
+  script_lua_strands.c
 )
 zephyr_library_include_directories(../..)
 

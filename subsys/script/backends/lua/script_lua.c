@@ -21,10 +21,7 @@
 static char heap_mem[CONFIG_SCRIPT_LUA_HEAP_SIZE] __aligned(8);
 static struct sys_heap heap;
 
-/*
- * The Lua thread of the current step: the script itself, setup(), and so on. It is
- * NULL if no code of the script runs.
- */
+/* The coroutine with the running code of the script, or NULL if no code runs. */
 static lua_State *step;
 
 /* The current step must end. Until then, Lua gets no new memory. */
@@ -110,12 +107,15 @@ static void hook(lua_State *L, struct lua_Debug *ar)
 	}
 }
 
-static void report_error(const struct script *script, lua_State *L)
+/* Without a text, the error is on the stack of L. This function needs no Lua memory. */
+static void report_error(const struct script *script, lua_State *L, const char *text)
 {
-	const char *text = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : NULL;
 	size_t length = strlen(script->name);
 	lua_Debug ar;
 
+	if (text == NULL && lua_type(L, -1) == LUA_TSTRING) {
+		text = lua_tostring(L, -1);
+	}
 	if (text == NULL) {
 		script_fail("%s: the error is a %s and not a text", script->name,
 			    luaL_typename(L, -1));
@@ -137,36 +137,40 @@ static void report_error(const struct script *script, lua_State *L)
 	script_fail("%s: %s", script->name, text);
 }
 
-/* Run the function on the top of the stack and remove it. */
-static bool run_step(lua_State *L, const struct script *script)
+void script_lua_set_hook(lua_State *co)
 {
-	lua_State *co;
-	int results;
-	int rc;
-
-	if (script_must_end()) {
-		lua_pop(L, 1);
-		return false;
-	}
-
-	co = lua_newthread(L);
-	lua_insert(L, -2);
-	lua_xmove(L, co, 1);
 	lua_sethook(co, hook, LUA_MASKCOUNT, CONFIG_SCRIPT_LUA_HOOK_INTERVAL);
+}
+
+int script_lua_resume(lua_State *co, lua_State *L, int args)
+{
+	int rc = SCRIPT_LUA_INTERRUPTED;
+	int results;
 
 	step = co;
-	rc = lua_resume(co, L, 0, &results);
+	if (!check_interrupt(10)) {
+		rc = lua_resume(co, L, args, &results);
+	}
 	step = NULL;
 
 	if (interrupted) {
 		interrupted = false;
-		rc = LUA_YIELD;
-	} else if (rc == LUA_YIELD) {
-		script_fail("%s: coroutine.yield() outside a coroutine", script->name);
-	} else if (rc != LUA_OK) {
-		report_error(script, co);
+		rc = SCRIPT_LUA_INTERRUPTED;
 	}
-	lua_pop(L, 1);
+
+	return rc;
+}
+
+/* Run the function on the top of the stack. Returns false if it did not succeed. */
+static bool run_step(lua_State *L, const struct script *script)
+{
+	struct script_lua_error error;
+	int rc = script_lua_run(L, &error);
+
+	if (rc != LUA_OK && rc != SCRIPT_LUA_INTERRUPTED) {
+		report_error(script, error.co, error.text);
+	}
+	script_lua_drop_strands(L);
 
 	return rc == LUA_OK;
 }
@@ -222,7 +226,7 @@ static bool load(lua_State *L, const struct script *script)
 	lua_pushfstring(L, "@%s", script->name);
 	rc = lua_load(L, read_part, &reader, lua_tostring(L, -1), "t");
 	if (rc != LUA_OK && !script_must_end()) {
-		report_error(script, L);
+		report_error(script, L, NULL);
 	}
 
 	return rc == LUA_OK;
@@ -270,7 +274,7 @@ static void run_protected(lua_State *L, lua_CFunction function, const struct scr
 	lua_pushcfunction(L, function);
 	lua_pushlightuserdata(L, (void *)script);
 	if (lua_pcall(L, 1, 0, 0) != LUA_OK && !interrupted) {
-		report_error(script, L);
+		report_error(script, L, NULL);
 	}
 	lua_settop(L, 0);
 
