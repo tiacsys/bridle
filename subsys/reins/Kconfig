@@ -45,6 +45,26 @@ config REINS_PAGE_POOL_SIZE
 	  the old and the new page share this memory. If both do not fit, the
 	  old page closes before the new one opens.
 
+config REINS_PAGE_POOL_CHECK
+	bool "Check the unused part of the page pool"
+	default y if ASSERT || DEBUG
+	depends on !ASAN
+	help
+	  Fill the memory that no page uses with a pattern, and check the pattern
+	  at the next page change. This finds code that writes to the state of a
+	  page after it has closed. It is not needed with the address sanitizer
+	  (ASAN), which reports such a mistake at once.
+
+config REINS_WATCH
+	bool "Pages and status bar items can watch zbus channels"
+	default y
+	depends on ZBUS
+	help
+	  A page that watches a channel is told when there is a new value, see
+	  REINS_PAGE_WATCH(). An item of the status bar shows its new text, see
+	  REINS_STATUS_ITEM_WATCH(). Every page needs a few bytes more, also if
+	  it does not watch a channel.
+
 config REINS_ARGS_SIZE
 	int "Maximum size of page arguments"
 	default 16

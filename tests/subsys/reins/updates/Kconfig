@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Bridle Reins updates test"
+
+config TEST_STRESS
+	bool "Several senders at once while pages open and close"
+
+source "Kconfig.zephyr"

@@ -32,6 +32,8 @@ Pages
 .. doxygengroup:: reins_page
    :project: bridle
 
+:ref:`reins_data_updates` describes how a page watches a channel.
+
 .. rubric:: Functions
 
 - :c:func:`reins_page_find()`
@@ -41,6 +43,7 @@ Pages
 
 - :c:macro:`REINS_PAGE_DEFINE`
 - :c:macro:`REINS_PAGE_STATE_ALIGN`
+- :c:macro:`REINS_PAGE_WATCH`
 
 .. rubric:: Structures
 
@@ -136,10 +139,12 @@ Status bar
 .. rubric:: Functions
 
 - :c:func:`reins_status_bar_refresh()`
+- :c:func:`reins_status_bar_refresh_later()`
 
 .. rubric:: Macros
 
 - :c:macro:`REINS_STATUS_ITEM_DEFINE`
+- :c:macro:`REINS_STATUS_ITEM_WATCH`
 
 .. rubric:: Structures
 

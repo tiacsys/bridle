@@ -72,6 +72,7 @@ What works today
 * Pages on one display with LVGL, with a :term:`back stack`
 * Operation by touch, buttons, keypad, knob and joystick
 * A :term:`launcher` that lists all apps, and :ref:`layouts <reins_layouts>` for their pages
+* Pages that show new values of a service at once, see :ref:`reins_data_updates`
 * A :ref:`status bar <reins_status_bar_reference>` with a clock and items of your own
 * The theme Chestnut, and themes of your own
 * A simulator for the PC, see :ref:`snippet-reins-sim`

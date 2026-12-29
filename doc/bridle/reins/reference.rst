@@ -10,6 +10,7 @@ The :ref:`API reference <reins_api>` describes all macros and functions.
 
    layouts
    status-bar
+   data-updates
    configuration-errors
    shell-commands
    story-keywords

@@ -9,6 +9,7 @@
 #include <stdbool.h>
 
 #include <zephyr/sys/util.h>
+#include <zephyr/sys/clock.h>
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/page.h>
@@ -20,7 +21,8 @@
  *
  * @retval 0       No errors
  * @retval -ENOENT The home page or the default page of an app is missing
- * @retval -EINVAL A page has no open callback
+ * @retval -EINVAL A page has no open callback, or watches a channel without an update
+ *                 callback
  * @retval -EEXIST Two actions have the same code
  */
 int reins_registry_check(void);
@@ -33,6 +35,19 @@ int reins_registry_check(void);
  */
 bool reins_core_page_change_first(void);
 
+/* Time until the next try if somebody else uses a channel. Not 0, so that a sender with a lower
+ * priority than the UI thread can finish.
+ */
+#define REINS_BUSY_DELAY K_MSEC(5)
+
+/**
+ * @brief Let the UI thread look for work that it has missed
+ *
+ * A work queue refuses work while it is drained, which the dummy backend does. The requests
+ * themselves are not lost, only nobody handles them. So call this afterwards.
+ */
+void reins_core_wake(void);
+
 /** @brief Has Reins started, and is it not switched off after an error? */
 bool reins_core_is_on(void);
 
@@ -44,6 +59,58 @@ bool reins_core_is_idle(void);
 
 /** @brief Get the visible page, or NULL. Only on the UI thread. */
 const struct reins_page *reins_core_visible(void);
+
+/** @brief Get the context of the visible page, or NULL. Only on the UI thread. */
+struct reins_page_context *reins_core_visible_context(void);
+
+#ifdef CONFIG_REINS_WATCH
+
+/** @brief Switch on the listener of a page. Only on the UI thread. */
+void reins_watch_start(const struct reins_page *page);
+
+/** @brief Switch off the listener of a page and forget all changes. Only on the UI thread. */
+void reins_watch_stop(const struct reins_page *page);
+
+/** @brief Call `update` once for each watched channel. Only on the UI thread. */
+void reins_watch_update_all(struct reins_page_context *ctx);
+
+/** @brief Submit the work item that looks for changes */
+void reins_watch_wake(void);
+
+/**
+ * @brief Look for observers of zbus channels that are never called, and log them
+ *
+ * @return Number of such observers
+ */
+int reins_watch_check(void);
+
+#else
+
+static inline void reins_watch_start(const struct reins_page *page)
+{
+	ARG_UNUSED(page);
+}
+
+static inline void reins_watch_stop(const struct reins_page *page)
+{
+	ARG_UNUSED(page);
+}
+
+static inline void reins_watch_update_all(struct reins_page_context *ctx)
+{
+	ARG_UNUSED(ctx);
+}
+
+static inline void reins_watch_wake(void)
+{
+}
+
+static inline int reins_watch_check(void)
+{
+	return 0;
+}
+
+#endif /* CONFIG_REINS_WATCH */
 
 /**
  * @brief Save a screenshot on the PC
@@ -92,7 +159,14 @@ static inline bool reins_input_offers(reins_action_t action)
  */
 void reins_status_bar_show(const struct reins_page_context *ctx);
 
+/** @brief Submit the work item that asks the items, if somebody has requested it */
+void reins_status_bar_wake(void);
+
 #else
+
+static inline void reins_status_bar_wake(void)
+{
+}
 
 static inline void reins_status_bar_show(const struct reins_page_context *ctx)
 {
