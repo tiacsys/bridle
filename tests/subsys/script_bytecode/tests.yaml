@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - script
+  min_flash: 256
+  min_ram: 128
+  # The sanitizer and the scripts that run forever take time.
+  timeout: 180
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  extra_configs:
+    # approximately 31 million instructions per second
+    - platform:mps2/an385:CONFIG_QEMU_ICOUNT_SHIFT=5
+    - platform:native_sim/native/64:CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+    # Lua does not check bytecode, so the sanitizer looks for wrong reads.
+    - platform:native_sim/native/64:CONFIG_ASAN=y
+tests:
+  # A firmware without parser cannot run the text scripts of the other tests.
+  bridle.subsys.script.bytecode:
+    extra_configs:
+      - CONFIG_LUA_PARSER=n
+  bridle.subsys.script.bytecode.with_parser:
+    extra_configs:
+      - CONFIG_SCRIPT_LUA_BYTECODE=y
