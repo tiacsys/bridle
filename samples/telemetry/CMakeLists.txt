@@ -9,3 +9,8 @@ target_sources(app PRIVATE
   src/console.c
   src/signals.c
 )
+
+if(CONFIG_SCRIPT)
+  target_sources(app PRIVATE src/script.c)
+  bridle_script(steps.lua)
+endif()

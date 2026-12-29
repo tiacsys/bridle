@@ -9,6 +9,7 @@ How-to guides
    send-script
    compiled-scripts
    run-log
+   telemetry
    end-script
    wait
    watch-script

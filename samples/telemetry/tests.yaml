@@ -33,3 +33,16 @@ common:
       - "telemetry: 9f02[0-9a-f]+676d65617375726565666c756964f5ff"
 tests:
   bridle.sample.telemetry: {}
+  bridle.sample.telemetry.script:
+    tags:
+      - script
+    extra_args:
+      - EXTRA_CONF_FILE=script.conf
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        # The events of "script": "start" with "steps", "print" with "step 3", "end" with "done"
+        - "telemetry: 9f02[0-9a-f]+66736372697074657374617274657374657073ff"
+        - "telemetry: 9f02[0-9a-f]+66736372697074657072696e7466737465702033ff"
+        - "telemetry: 9f02[0-9a-f]+6673637269707463656e6464646f6e65ff"
