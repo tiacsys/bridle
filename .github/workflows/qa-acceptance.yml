@@ -5,8 +5,8 @@
 name: QA Acceptance Test
 
 on:
-  schedule: # run at 02:00 CET/CEST (UTC+1/+2)
-    - cron: "0 2 * * *"
+  schedule: # planned for 20:17 CET/CEST, GitHub often starts it hours later
+    - cron: "17 20 * * *"
       timezone: 'Europe/Berlin'
   workflow_dispatch: # And manually on button click
   pull_request:
