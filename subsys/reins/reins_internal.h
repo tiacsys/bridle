@@ -23,17 +23,14 @@
  * Logs every error, not only the first one: a missing home page or default page, an app or
  * page without a title, a page without an open callback, a page that watches a channel without
  * an update callback, a page with several versions that is missing, two actions with the same
- * code, and a default language that the image does not have.
+ * code, a translation or a form of a text with a number that takes other arguments than the English
+ * text, and a default language that the image does not have.
  *
  * @return Number of errors
  */
 int reins_registry_check(void);
 
-/**
- * @brief Do two format strings take the same arguments?
- *
- * Only with @kconfig{CONFIG_REINS_TRANSLATIONS}.
- */
+/** @brief Do two format strings take the same arguments? */
 bool reins_formats_match(const char *english, const char *translation);
 
 /**
