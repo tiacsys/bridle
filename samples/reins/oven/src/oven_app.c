@@ -45,6 +45,9 @@ struct main_page {
 	lv_obj_t *minutes;
 	lv_obj_t *bar;
 	lv_obj_t *mark;
+	/* What the page shows. It starts with 0, and the oven never has these values. */
+	int shown_temperature;
+	int shown_target;
 };
 
 struct timer_page {
@@ -139,10 +142,17 @@ static int main_update(struct reins_page_context *ctx, const struct zbus_channel
 		return ret;
 	}
 
-	lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
-	lv_label_set_text_fmt(page->target, "Target %d °C", status.target);
-	lv_bar_set_value(page->bar, status.temperature, LV_ANIM_OFF);
-	lv_obj_set_x(page->mark, lv_pct(status.target * 100 / HEATER_TARGET_MAX));
+	/* LVGL also draws a label again if its text is the same. */
+	if (status.temperature != page->shown_temperature) {
+		page->shown_temperature = status.temperature;
+		lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
+		lv_bar_set_value(page->bar, status.temperature, LV_ANIM_OFF);
+	}
+	if (status.target != page->shown_target) {
+		page->shown_target = status.target;
+		lv_label_set_text_fmt(page->target, "Target %d °C", status.target);
+		lv_obj_set_x(page->mark, lv_pct(status.target * 100 / HEATER_TARGET_MAX));
+	}
 
 	return 0;
 }

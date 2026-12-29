@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <string.h>
+
 #include <zephyr/device.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
@@ -338,6 +340,76 @@ ZTEST(reins_oven, test_touch_only)
 	tap("status-home");
 	zassert_false(is_visible("curve"));
 	zassert_true(is_visible("monitor"));
+}
+
+/* Does the label with this id show the text? */
+static bool shows(const char *id, const char *text)
+{
+	lv_obj_t *label;
+	bool same;
+
+	lvgl_lock();
+	label = find(id);
+	same = label != NULL && strcmp(lv_label_get_text(label), text) == 0;
+	lvgl_unlock();
+
+	return same;
+}
+
+static void set_text(const char *id, const char *text)
+{
+	lv_obj_t *label;
+
+	lvgl_lock();
+	label = find(id);
+	if (label != NULL) {
+		lv_label_set_text_static(label, text);
+	}
+	lvgl_unlock();
+	zassert_not_null(label, "%s is not visible", id);
+}
+
+/**
+ * @brief The labels only change if there is a new value
+ *
+ * The heater publishes five times per second, also if nothing has changed. The test writes
+ * another text into the labels, so it notices if a page sets them again.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_labels_only_change_with_value)
+{
+	static const struct {
+		const char *page;
+		const char *label;
+		const char *hold;
+		const char *cool;
+	} cases[] = {
+		{"oven/main", "temperature", "180 °C", NULL},
+		{"oven/main", "target", "Target 180 °C", "Target 100 °C"},
+		{"monitor", "temperature", "180 °C", NULL},
+		{"monitor", "state", "Holding", "Cooling"},
+	};
+
+	ARRAY_FOR_EACH_PTR(cases, c) {
+		heater_set_target(180);
+		/* Until the oven has the target temperature */
+		k_sleep(K_SECONDS(60));
+		open_page(c->page);
+		zassert_true(shows(c->label, c->hold), "%s on %s", c->label, c->page);
+
+		set_text(c->label, "?");
+		k_sleep(K_SECONDS(2));
+		zassert_true(shows(c->label, "?"), "%s on %s was set again", c->label, c->page);
+
+		heater_set_target(100);
+		k_sleep(K_SECONDS(2));
+		zassert_false(shows(c->label, "?"), "%s on %s is too old", c->label, c->page);
+		zassert_true(c->cool == NULL || shows(c->label, c->cool), "%s on %s", c->label,
+			     c->page);
+		zassert_ok(reins_home());
+		sync();
+	}
 }
 
 /**
