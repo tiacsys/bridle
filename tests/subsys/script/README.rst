@@ -12,6 +12,7 @@ cover:
 * scripts that need too much memory or too much stack
 * the functions of a service
 * functions that wait, run side by side, or run in the background
+* the status of a script, also from an interrupt
 * the shell commands
 
 .. code-block:: console

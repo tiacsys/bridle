@@ -14,6 +14,10 @@
 /* All output of the last script, each line ends with "\n" */
 extern char output[256];
 
+/* An interrupt reads the status all the time and looks for errors. */
+void watch_status(void);
+void end_watch_status(void);
+
 /* The last report. The message is a copy. */
 extern struct script_report report;
 extern char message[CONFIG_SCRIPT_MESSAGE_SIZE];

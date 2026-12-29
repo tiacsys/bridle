@@ -48,7 +48,13 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 
 ZTEST(script, test_abort_always_wins)
 {
+#ifdef CONFIG_SCRIPT_STATUS
+	watch_status();
+#endif
 	end_all(script_abort, SCRIPT_ABORTED, "ready\n");
+#ifdef CONFIG_SCRIPT_STATUS
+	end_watch_status();
+#endif
 }
 
 ZTEST(script, test_stop_always_wins)

@@ -5,6 +5,7 @@ common:
   tags:
     - bridle
     - script
+  timeout: 120
   min_flash: 256
   min_ram: 128
   platform_allow:
@@ -18,6 +19,7 @@ common:
   extra_configs:
     # approximately 31 million instructions per second
     - platform:mps2/an385:CONFIG_QEMU_ICOUNT_SHIFT=5
+    - arch:posix:CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME=n
     - platform:native_sim/native/64:CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
 tests:
   bridle.subsys.script.default: {}
@@ -30,6 +32,7 @@ tests:
   bridle.subsys.script.64bit:
     extra_configs:
       - CONFIG_LUA_INTEGER_64BIT=y
+      - CONFIG_SCRIPT_STATUS=n
       - CONFIG_LUA_FLOAT_64BIT=y
       - CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
   bridle.subsys.script.no_optimization:

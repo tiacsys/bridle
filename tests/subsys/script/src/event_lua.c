@@ -52,6 +52,14 @@ static int l_change(lua_State *L)
 	return 0;
 }
 
+/* Block the thread of the engine. The argument is the time in milliseconds. */
+static int l_block(lua_State *L)
+{
+	k_msleep(luaL_checkinteger(L, 1));
+
+	return 0;
+}
+
 /* The time in milliseconds */
 static int l_now(lua_State *L)
 {
@@ -61,8 +69,8 @@ static int l_now(lua_State *L)
 }
 
 static const luaL_Reg funcs[] = {
-	{"after", l_after}, {"change", l_change}, {"happened", l_happened},
-	{"now", l_now},     {NULL, NULL},
+	{"after", l_after},       {"block", l_block}, {"change", l_change},
+	{"happened", l_happened}, {"now", l_now},     {NULL, NULL},
 };
 
 SCRIPT_LUA_LIB_DEFINE(event, funcs);
