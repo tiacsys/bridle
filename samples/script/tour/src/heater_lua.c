@@ -9,17 +9,29 @@
 
 #include "heater.h"
 
+/* Lua ignores arguments that a function does not read. Thus reject them here. */
+static void check_end(lua_State *L, int last)
+{
+	luaL_argcheck(L, lua_gettop(L) <= last, last + 1, "too many arguments");
+}
+
 static int l_set(lua_State *L)
 {
-	if (heater_set(luaL_checkinteger(L, 1)) != 0) {
-		return luaL_error(L, "the power must be between 0 and %d", HEATER_POWER_MAX);
-	}
+	lua_Integer power = luaL_checkinteger(L, 1);
+
+	check_end(L, 1);
+	/* Before the conversion to int, which would change a large value */
+	luaL_argcheck(L, power >= 0 && power <= HEATER_POWER_MAX, 1,
+		      lua_pushfstring(L, "the power must be between 0 and %d", HEATER_POWER_MAX));
+	/* The value is in the range, thus this call cannot fail. */
+	(void)heater_set((int)power);
 
 	return 0;
 }
 
 static int l_get(lua_State *L)
 {
+	check_end(L, 0);
 	lua_pushinteger(L, heater_get());
 
 	return 1;

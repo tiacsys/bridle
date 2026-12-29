@@ -23,7 +23,7 @@ Lua. The code comes from the sample :ref:`script-tour-sample`.
 
    .. literalinclude:: ../../../../samples/script/tour/src/heater_lua.c
       :language: c
-      :start-at: static int l_set
+      :start-at: /* Lua ignores
       :end-before: static const luaL_Reg
 
 #. List the functions and the constants, and register the table:

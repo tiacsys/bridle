@@ -5,8 +5,6 @@
 
 /* Functions of the pump for scripts */
 
-#include <errno.h>
-
 #include <zephyr/init.h>
 
 #include <bridle/script/lua.h>
@@ -14,22 +12,30 @@
 
 #include "pump.h"
 
+/* Lua ignores arguments that a function does not read. Thus reject them here. */
+static void check_end(lua_State *L, int last)
+{
+	luaL_argcheck(L, lua_gettop(L) <= last, last + 1, "too many arguments");
+}
+
 static int l_move(lua_State *L)
 {
-	switch (pump_move(luaL_checkinteger(L, 1))) {
-	case 0:
-		return 0;
-	case -EBUSY:
+	lua_Integer volume = luaL_checkinteger(L, 1);
+
+	check_end(L, 1);
+	/* Before the conversion to int, which would change a large value */
+	luaL_argcheck(L, volume >= 1 && volume <= PUMP_VOLUME_MAX, 1,
+		      lua_pushfstring(L, "the volume must be between 1 and %d", PUMP_VOLUME_MAX));
+	if (pump_move((int)volume) != 0) {
 		return luaL_error(L, "the pump moves");
-	default:
-		return luaL_error(L, "the volume must be between 1 and %d", PUMP_VOLUME_MAX);
 	}
+
+	return 0;
 }
 
 static int l_stop(lua_State *L)
 {
-	ARG_UNUSED(L);
-
+	check_end(L, 0);
 	pump_stop();
 
 	return 0;
@@ -37,6 +43,7 @@ static int l_stop(lua_State *L)
 
 static int l_finished(lua_State *L)
 {
+	check_end(L, 0);
 	lua_pushboolean(L, pump_finished());
 
 	return 1;
