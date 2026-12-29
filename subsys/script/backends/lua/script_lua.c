@@ -102,6 +102,11 @@ static void look_at_line(lua_State *L, lua_Debug *ar)
 #endif
 }
 
+static int hook_mask(void)
+{
+	return script_trace_is_on() ? LUA_MASKCOUNT | LUA_MASKLINE : LUA_MASKCOUNT;
+}
+
 /*
  * End the current step. The script must not be able to prevent this:
  *
@@ -114,14 +119,27 @@ static void look_at_line(lua_State *L, lua_Debug *ar)
  */
 static void hook(lua_State *L, struct lua_Debug *ar)
 {
-	if (check_interrupt(100)) {
+	bool new_line = IS_ENABLED(CONFIG_SCRIPT_TRACE) && ar->event == LUA_HOOKLINE;
+
+	if (check_interrupt(new_line ? 1 : 100)) {
 		lua_sethook(L, hook, LUA_MASKCOUNT, 1);
 		lua_raise_memory_error(L);
-	} else if (lua_gethookcount(L) != CONFIG_SCRIPT_LUA_HOOK_INTERVAL) {
-		/* teardown() uses a coroutine that ran at the end of main(). */
-		lua_sethook(L, hook, LUA_MASKCOUNT, CONFIG_SCRIPT_LUA_HOOK_INTERVAL);
-	} else {
+	}
+
+	/*
+	 * teardown() can use a coroutine that ran at the end of main(), and another
+	 * thread can switch the trace.
+	 */
+	if (lua_gethookcount(L) != CONFIG_SCRIPT_LUA_HOOK_INTERVAL ||
+	    (IS_ENABLED(CONFIG_SCRIPT_TRACE) && lua_gethookmask(L) != hook_mask())) {
+		script_lua_set_hook(L);
+	}
+
+	/* The listener can be slow, but the next hook checks again if the step must end. */
+	if (!new_line) {
 		look_at_line(L, ar);
+	} else if (script_trace_is_on()) {
+		script_trace_line(ar->currentline);
 	}
 }
 
@@ -170,7 +188,7 @@ static void report_error(const struct script *script, lua_State *L, const char *
 
 void script_lua_set_hook(lua_State *co)
 {
-	lua_sethook(co, hook, LUA_MASKCOUNT, CONFIG_SCRIPT_LUA_HOOK_INTERVAL);
+	lua_sethook(co, hook, hook_mask(), CONFIG_SCRIPT_LUA_HOOK_INTERVAL);
 }
 
 int script_lua_resume(lua_State *co, lua_State *L, int args)
@@ -179,6 +197,9 @@ int script_lua_resume(lua_State *co, lua_State *L, int args)
 	int results;
 
 	step = co;
+	if (IS_ENABLED(CONFIG_SCRIPT_TRACE) && lua_gethookmask(co) != hook_mask()) {
+		script_lua_set_hook(co);
+	}
 	if (!check_interrupt(10)) {
 		rc = lua_resume(co, L, args, &results);
 	}

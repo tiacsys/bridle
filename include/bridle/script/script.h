@@ -11,6 +11,7 @@
 #ifndef BRIDLE_INCLUDE_BRIDLE_SCRIPT_SCRIPT_H_
 #define BRIDLE_INCLUDE_BRIDLE_SCRIPT_SCRIPT_H_
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -138,6 +139,7 @@ struct script_listener {
 	/**
 	 * The script wrote one line of text. This call can come from a long chain
 	 * of nested calls in the script, so it must use less than 1 KB of stack.
+	 * The lines of the trace also come here, see script_trace_set().
 	 */
 	void (*output)(const struct script *script, const char *line);
 	/**
@@ -255,6 +257,21 @@ void script_heap_get(struct script_heap *heap);
  * @retval -ESRCH No script runs.
  */
 int script_status_get(struct script_status *status, struct script_strand *strands, size_t size);
+
+/**
+ * @brief Switch the trace on or off
+ *
+ * While the trace is on, the engine writes a text such as "trace: line 7" for each
+ * line, before it runs. The text goes to script_listener::output, and the script
+ * waits until the function returns. The setting stays for the next scripts. If
+ * teardown() reaches its time limit, the engine switches the trace off for this script,
+ * and teardown() gets the same time again. This function needs @kconfig{CONFIG_SCRIPT_TRACE}.
+ *
+ * @isr_ok
+ *
+ * @param on True to switch the trace on
+ */
+void script_trace_set(bool on);
 
 /**
  * @brief Get the name of a phase

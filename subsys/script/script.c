@@ -25,6 +25,9 @@ static atomic_t abort_request;
 static K_SEM_DEFINE(start_sem, 0, 1);
 static K_SEM_DEFINE(wake_sem, 0, 1);
 static atomic_t changes;
+#ifdef CONFIG_SCRIPT_TRACE
+static atomic_t trace;
+#endif
 
 /* Only the thread of the engine uses these variables. */
 static struct {
@@ -34,6 +37,8 @@ static struct {
 	bool failed;
 	bool stopped;
 	bool aborted;
+	/* The trace used the time of teardown(), thus it is off until the end. */
+	bool trace_ended;
 } run;
 
 const struct script *script_find(const char *name)
@@ -159,13 +164,30 @@ const char *script_result_name(enum script_result result)
 	return names[result];
 }
 
+/*
+ * A slow console must not prevent that teardown() switches the outputs off. If the time
+ * is over while the trace is on, teardown() gets its time again, but without the trace.
+ */
+static bool end_trace(void)
+{
+	if (!script_trace_is_on()) {
+		return false;
+	}
+
+	script_output("trace: off, because teardown() reached its time limit");
+	run.trace_ended = true;
+	run.teardown_end = sys_timepoint_calc(K_MSEC(CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS));
+
+	return true;
+}
+
 bool script_must_end(void)
 {
 	if (atomic_get(&abort_request) != 0) {
 		run.aborted = true;
 	} else if (!run.in_teardown) {
 		return atomic_get(&stop_request) != 0;
-	} else if (!run.aborted && sys_timepoint_expired(run.teardown_end)) {
+	} else if (!run.aborted && sys_timepoint_expired(run.teardown_end) && !end_trace()) {
 		script_fail("teardown() took more than %d ms", CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS);
 		run.aborted = true;
 	}
@@ -213,6 +235,26 @@ void script_output(const char *line)
 		}
 	}
 }
+
+#ifdef CONFIG_SCRIPT_TRACE
+void script_trace_set(bool on)
+{
+	atomic_set(&trace, on);
+}
+
+bool script_trace_is_on(void)
+{
+	return atomic_get(&trace) != 0 && !run.trace_ended;
+}
+
+void script_trace_line(int line)
+{
+	char text[sizeof("trace: line -2147483648")];
+
+	snprintk(text, sizeof(text), "trace: line %d", line);
+	script_output(text);
+}
+#endif
 
 void script_fail(const char *fmt, ...)
 {

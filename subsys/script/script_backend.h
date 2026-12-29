@@ -101,4 +101,20 @@ static inline void script_status_clear(size_t index)
 }
 #endif
 
+/* While the trace is on, the backend calls script_trace_line() before each line. */
+#ifdef CONFIG_SCRIPT_TRACE
+bool script_trace_is_on(void);
+void script_trace_line(int line);
+#else
+static inline bool script_trace_is_on(void)
+{
+	return false;
+}
+
+static inline void script_trace_line(int line)
+{
+	ARG_UNUSED(line);
+}
+#endif
+
 #endif /* BRIDLE_SUBSYS_SCRIPT_SCRIPT_BACKEND_H_ */
