@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* The oven app without its pages, see oven_app.h */
+
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/util.h>
+
+#include "oven_app.h"
+
+/* The files of the pages use this log module, too. */
+LOG_MODULE_REGISTER(oven_app, CONFIG_OVEN_LOG_LEVEL);
+
+REINS_TEXT_DEFINE(oven_title, "Oven");
+REINS_TEXT_DEFINE(timer_title, "Timer");
+REINS_TEXT_DEFINE(oven_back, "Back");
+
+void oven_set_minutes(struct oven *oven, int minutes)
+{
+	ARG_UNUSED(oven);
+	ARG_UNUSED(minutes);
+}
+
+REINS_APP_DEFINE(oven, &oven_title, "main", struct oven, .order = CONFIG_OVEN_ORDER,
+		 .hidden = IS_ENABLED(CONFIG_OVEN_HIDDEN));

@@ -13,7 +13,7 @@
 #include "pages/monitor_presenter.h"
 
 /**
- * @defgroup bridle_reins_monitor_tests Reins Monitor Tests
+ * @defgroup bridle_reins_oven_logic_tests Reins Monitor Tests
  * @ingroup  all_tests
  * @since    4.6
  * @version  1.0.0
@@ -72,7 +72,7 @@ static void before(void *fixture)
 /**
  * @brief The view shows the temperature with its unit, and a text for each state
  *
- * @ingroup bridle_reins_monitor_tests
+ * @ingroup bridle_reins_oven_logic_tests
  */
 ZTEST(reins_monitor_presenter, test_texts)
 {
@@ -98,7 +98,7 @@ ZTEST(reins_monitor_presenter, test_texts)
  *
  * The first values are 0 and HEATER_OFF, the same as in an empty presenter.
  *
- * @ingroup bridle_reins_monitor_tests
+ * @ingroup bridle_reins_oven_logic_tests
  */
 ZTEST(reins_monitor_presenter, test_only_changes)
 {
@@ -122,7 +122,7 @@ ZTEST(reins_monitor_presenter, test_only_changes)
 /**
  * @brief The curve gets one point per second, however often the heater publishes
  *
- * @ingroup bridle_reins_monitor_tests
+ * @ingroup bridle_reins_oven_logic_tests
  */
 ZTEST(reins_monitor_presenter, test_point_per_second)
 {
@@ -143,7 +143,7 @@ ZTEST(reins_monitor_presenter, test_point_per_second)
 /**
  * @brief After a pause, the curve gets the missing points, but never more than it has
  *
- * @ingroup bridle_reins_monitor_tests
+ * @ingroup bridle_reins_oven_logic_tests
  */
 ZTEST(reins_monitor_presenter, test_pause)
 {

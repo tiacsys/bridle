@@ -38,7 +38,7 @@ Model, view and presenter (MVP)
    ``update`` passes the status to the presenter.
    The presenter decides what to show, and calls functions of the view, for example to show a text or to extend the curve.
    It does not know LVGL.
-   A test defines the same functions and records the calls, see :bridle_file:`tests/subsys/reins/monitor/src/presenter.c`.
+   A test defines the same functions and records the calls, see :bridle_file:`tests/subsys/reins/oven_logic/src/monitor_presenter.c`.
 
    Code: :bridle_file:`samples/reins/oven/src/pages/monitor_presenter.c` and :bridle_file:`samples/reins/oven/src/pages/monitor.c`
 
