@@ -40,6 +40,11 @@ These terms have a fixed meaning in Reins.
    default page
       The page that opens when only the app is named, for example ``bake`` instead of ``bake/main``.
 
+   dialog
+      A short text on top of the page that waits for an answer.
+      A dialog of a page belongs to this page and closes with it.
+      A :term:`system dialog` does not belong to any page.
+
    focus
       Marks the element that the next :term:`action` applies to.
       It is hidden while the user touches the display, and the :term:`theme` decides what it looks like.
@@ -82,8 +87,12 @@ These terms have a fixed meaning in Reins.
    System UI
       What Reins itself shows around or above a page.
       An app only says what to show there, and Reins decides what it looks like.
-      Today this is the :term:`status bar`.
+      These are the :term:`status bar` and the :term:`dialogs <dialog>`.
       The :term:`launcher` is not part of it, because it is an ordinary app.
+
+   system dialog
+      A :term:`dialog` that is visible on any page, for example an alarm.
+      Any thread can open it, and it is part of the :term:`System UI`.
 
    theme
       The look of all pages: the colors, the fonts and the spaces for the :term:`roles <role>`, and the styles of the widgets.

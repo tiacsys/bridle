@@ -101,6 +101,10 @@ This is the answer if a command is not possible:
      - the visible page after the command
    * - ``settled``
      - ``false`` if something was still moving when the command answered
+   * - ``dialog``
+     - only while a :term:`dialog` is visible: its ``kind`` (``message``, ``confirm`` or ``choice``),
+       and ``system``, which is ``true`` for a :term:`system dialog`.
+       The list ``elements`` then only contains the elements of the dialog.
 
 A command answers when its effect is visible: the page has changed, the display is drawn, and nothing moves any more.
 Colors do not fade while the commands are enabled, they change at once.
