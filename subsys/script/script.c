@@ -355,12 +355,18 @@ static void engine(void *p1, void *p2, void *p3)
 		int64_t start;
 
 		k_sem_take(&start_sem, K_FOREVER);
-		start = k_uptime_get();
 		memset(&run, 0, sizeof(run));
 		run.number = starts;
 
 		report.script = script_running();
 		report.prompt = script_repl_is_open();
+		STRUCT_SECTION_FOREACH(script_listener, listener) {
+			if (listener->started != NULL) {
+				listener->started(report.script);
+			}
+		}
+
+		start = k_uptime_get();
 		script_backend_run(report.script);
 
 		report.message = run.message;

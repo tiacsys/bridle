@@ -152,6 +152,12 @@ struct script_report {
  */
 struct script_listener {
 	/**
+	 * A script is about to run, in the thread of the engine. The call for its
+	 * end comes after the run. The script does not run until the function
+	 * returns.
+	 */
+	void (*started)(const struct script *script);
+	/**
 	 * The script wrote one line of text. This call can come from a long chain
 	 * of nested calls in the script, so it must use less than 1 KB of stack.
 	 * The lines of the trace also come here, see script_trace_set().
@@ -174,6 +180,19 @@ struct script_listener {
 #define SCRIPT_LISTENER_DEFINE(_id, _output, _ended)                                               \
 	static const STRUCT_SECTION_ITERABLE(script_listener, _id) = {                             \
 		.output = _output,                                                                 \
+		.ended = _ended,                                                                   \
+	}
+
+/**
+ * @brief Register a listener for the start and the end of scripts
+ *
+ * @param _id Name of the C variable
+ * @param _started Function for the start of scripts
+ * @param _ended Function for the end of scripts
+ */
+#define SCRIPT_LISTENER_RUN_DEFINE(_id, _started, _ended)                                          \
+	static const STRUCT_SECTION_ITERABLE(script_listener, _id) = {                             \
+		.started = _started,                                                               \
 		.ended = _ended,                                                                   \
 	}
 
