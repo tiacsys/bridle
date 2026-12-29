@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/display.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/iterable_sections.h>
@@ -218,6 +219,60 @@ ZTEST(reins_oven, test_curve_starts_empty)
 		zassert_equal(curve[i], LV_CHART_POINT_NONE, "Point %d is %d", i, curve[i]);
 	}
 	zassert_not_equal(curve[POINTS - 1], LV_CHART_POINT_NONE);
+}
+
+/* Count the pixels of the display that have the color of the curve. */
+static int count_curve_pixels(void)
+{
+	static uint16_t pixels[DT_PROP(DT_CHOSEN(zephyr_display), width)];
+	const struct device *display = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
+	const struct display_buffer_descriptor desc = {
+		.buf_size = sizeof(pixels),
+		.width = ARRAY_SIZE(pixels),
+		.height = 1,
+		.pitch = ARRAY_SIZE(pixels),
+	};
+	uint16_t color = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
+	int count = 0;
+	int ret = 0;
+
+	lvgl_lock();
+	for (uint16_t y = 0; y < DT_PROP(DT_CHOSEN(zephyr_display), height) && ret == 0; y++) {
+		ret = display_read(display, 0, y, &desc, pixels);
+		ARRAY_FOR_EACH_PTR(pixels, pixel) {
+			count += *pixel == color;
+		}
+	}
+	lvgl_unlock();
+	zassert_ok(ret);
+
+	return count;
+}
+
+/**
+ * @brief The curve on the display grows while the page is open
+ *
+ * The other tests only read the points. If nobody told LVGL about a new point, they would
+ * succeed, but the user would see an old curve.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_curve_is_drawn)
+{
+	int before_growth;
+	int after_growth;
+
+	/* The temperature stays the same, so the labels do not change any more. */
+	k_sleep(K_SECONDS(60));
+	open_page("monitor");
+	k_sleep(K_SECONDS(5));
+	before_growth = count_curve_pixels();
+	k_sleep(K_SECONDS(20));
+	after_growth = count_curve_pixels();
+
+	zassert_true(before_growth > 0, "There is no curve");
+	zassert_true(after_growth > 3 * before_growth, "%d pixels, before %d", after_growth,
+		     before_growth);
 }
 
 static void block_handler(struct k_work *work)
@@ -836,6 +891,29 @@ ZTEST(reins_oven, test_language_of_formatted_texts)
 	closed = lv_obj_find_by_name(lv_layer_top(), "dialog") == NULL;
 	lvgl_unlock();
 	zassert_true(closed, "The alarm is still open");
+}
+
+/**
+ * @brief What the heater does is in the new language at once, and also after the next change
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_language_of_monitor)
+{
+	/* Until the oven has the target temperature */
+	k_sleep(K_SECONDS(60));
+	open_page("monitor");
+	expect("state", "Holding");
+
+	set_language("de");
+	expect("state", "Hält");
+
+	heater_set_target(100);
+	k_sleep(SETTLE);
+	expect("state", "Kühlt");
+
+	set_language("en");
+	expect("state", "Cooling");
 }
 
 ZTEST_SUITE(reins_oven, NULL, NULL, before, NULL, NULL);
