@@ -70,6 +70,87 @@ A :term:`transition` draws the whole display several times, and not every displa
 The product selects one transition for all pages.
 A page or an app cannot select its own.
 
+.. _reins_dialog_effects:
+
+Give dialogs more depth
+***********************
+
+By default, a :term:`dialog` is a plain box.
+Chestnut has three effects for dialogs, each with its own option:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 55
+
+   * - Option
+     - Effect
+   * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW`
+     - The box has a soft shadow.
+       On a dark page, the user does not see much of it.
+   * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT`
+     - A part of the page shines through the box, but all texts keep the necessary contrast.
+   * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR`
+     - The page behind the dialog is blurred.
+
+#. Enable the effects in the :file:`prj.conf` of the product:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW=y
+      CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT=y
+
+#. If you want the blur, also set a draw buffer for the whole display:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR=y
+      CONFIG_LV_Z_VDB_SIZE=100
+
+   With a smaller buffer, LVGL blurs each strip of the display alone, and the user sees the edges of the strips.
+   The option is then not available: the build shows a warning, and the page is not blurred.
+
+#. Open a dialog over the page with the most text.
+   If the text of the page disturbs the reader, add the blur or disable the translucent box.
+   With 16 bit colors, a translucent box looks slightly more olive than a plain one, because LVGL rounds down when it mixes colors.
+
+#. Measure the time to draw on the real device.
+   With each effect, LVGL has to mix colors.
+   With the blur, each change on the display draws the whole page again while a dialog is open.
+
+The pages and the calls that open a dialog do not change.
+If there is not enough widget memory for the effects when a dialog opens, the dialog is plain, and the log contains a warning.
+
+This is what each effect adds to the :ref:`oven sample <reins-oven-sample>` on a Raspberry Pi Pico with the :ref:`waveshare_pico_lcd_1_3`:
+
+.. list-table:: Additional memory for each effect, in bytes
+   :header-rows: 1
+
+   * - Effect
+     - Flash
+     - RAM
+   * - Shadow
+     - 516
+     - 0
+   * - Translucent box
+     - 420
+     - 0
+   * - Blur
+     - 468
+     - 103680
+
+The RAM of the blur is the larger draw buffer, 115200 bytes instead of 11520.
+LVGL needs 1.6 KB of the :ref:`widget memory <reins_reduce_memory>` each time that it draws the shadow.
+Keep this reserve as long as a dialog is open, not only when it opens, because the page behind it can also use widget memory.
+Each effect was measured alone.
+The effects share some code, so all of them together need less flash than the sum.
+
+An image without effects has the same size as before.
+
+.. note::
+
+   The sizes come from the build.
+   The effects were only tested in the simulator, not on a board, and nobody has measured the time to draw.
+
 Use your own theme
 ******************
 

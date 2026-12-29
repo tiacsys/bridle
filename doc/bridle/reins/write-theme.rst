@@ -80,7 +80,7 @@ If a mandatory role is missing, Reins stays off, and the log contains the role:
 Style the widgets
 *****************
 
-All three functions are optional, see :c:struct:`reins_lvgl_theme`.
+All functions are optional, see :c:struct:`reins_lvgl_theme`.
 
 #. Prepare the styles in ``init``.
    To start from a theme of LVGL, make it the parent here.
@@ -114,6 +114,24 @@ All three functions are optional, see :c:struct:`reins_lvgl_theme`.
    For example, a button in Chestnut that is disabled has only an outline.
 
 #. Style the container of a page in ``page``, for example without a border.
+
+#. If dialogs need another look than the plain one, change it in ``dialog``:
+
+   .. literalinclude:: ../../../tests/subsys/reins/external_theme/meadow.c
+      :language: c
+      :start-at: static void meadow_dialog
+      :end-before: #endif
+
+   The function is only there with :kconfig:option:`CONFIG_REINS_LVGL_DIALOG_EFFECTS`.
+   Select this option in the :file:`Kconfig` of the theme, so that other products do not pay for it:
+
+   .. literalinclude:: ../../../tests/subsys/reins/external_theme/Kconfig
+      :language: kconfig
+      :start-at: config MEADOW_DIALOG_FRAME
+
+   If you blur the page, the option must also depend on ``LV_Z_VDB_SIZE = 100``.
+   For a shadow, use the styles ``shadow_...`` of LVGL and not ``drop_shadow_...``.
+   Reins checks only for the first kind that there is enough memory.
 
 Look at the theme
 *****************
@@ -159,6 +177,8 @@ Check the contrast
       <wrn> reins_lvgl: TEXT_MUTED on SURFACE has a contrast of 2.38, it needs 4.50
 
 #. If a style mixes colors, for example for a pressed button, check the result with :c:func:`reins_lvgl_contrast`.
+
+#. If the box of a dialog is translucent, open a dialog in the test and call :c:func:`reins_lvgl_check_dialog_contrast`.
 
 The functions need :kconfig:option:`CONFIG_REINS_LVGL_CONTRAST`, which is enabled in each test with ztest.
 They use the values of WCAG, and also check the colors that a display with RGB565 shows.

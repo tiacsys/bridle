@@ -21,6 +21,8 @@ Options
    * - :kconfig:option:`CONFIG_REINS_DIALOG_DIM`
      - shows less of the page behind a dialog, on by default only in the simulator
 
+The :term:`theme` can add effects, such as a shadow, see :ref:`reins_dialog_effects`.
+
 Which dialog is visible
 ***********************
 

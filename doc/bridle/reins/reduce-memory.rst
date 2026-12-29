@@ -247,6 +247,7 @@ Draw buffer
 LVGL draws the display in strips.
 :kconfig:option:`CONFIG_LV_Z_VDB_SIZE` is the size of such a strip, in percent of the display.
 With a smaller one, LVGL needs more steps for the same picture.
+The blur behind dialogs needs a buffer for the whole display, see :ref:`reins_dialog_effects`.
 
 Stacks
 ======
