@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <bridle/dt-bindings/reins/action.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <zephyr/dt-bindings/lvgl/lvgl.h>
 
@@ -38,6 +39,17 @@
 		lvgl-codes = <LV_KEY_LEFT LV_KEY_RIGHT
 			      LV_KEY_UP LV_KEY_DOWN
 			      LV_KEY_ENTER>;
+	};
+
+	reins_actions: reins-actions {
+		compatible = "bridle,reins-actions";
+		input = <&gpio_keys>;
+		key-codes = <INPUT_KEY_LEFT INPUT_KEY_RIGHT
+			     INPUT_KEY_UP INPUT_KEY_DOWN
+			     INPUT_KEY_ENTER INPUT_KEY_B INPUT_KEY_A>;
+		key-actions = <REINS_ACTION_LEFT REINS_ACTION_RIGHT
+			       REINS_ACTION_UP REINS_ACTION_DOWN
+			       REINS_ACTION_SELECT REINS_ACTION_BACK REINS_ACTION_HOME>;
 	};
 
 	/delete-node/ gpio_keys;

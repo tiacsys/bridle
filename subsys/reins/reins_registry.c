@@ -15,6 +15,23 @@
 
 LOG_MODULE_DECLARE(reins, CONFIG_REINS_LOG_LEVEL);
 
+/* The actions of Reins itself, REINS_ACTION_DEFINE() is only for products. */
+#define BUILT_IN_ACTION(_name, _code)                                                              \
+	const STRUCT_SECTION_ITERABLE(reins_action, _reins_action_##_name) = {                     \
+		.name = #_name,                                                                    \
+		.code = _code,                                                                     \
+	}
+
+BUILT_IN_ACTION(previous, REINS_ACTION_PREVIOUS);
+BUILT_IN_ACTION(next, REINS_ACTION_NEXT);
+BUILT_IN_ACTION(up, REINS_ACTION_UP);
+BUILT_IN_ACTION(down, REINS_ACTION_DOWN);
+BUILT_IN_ACTION(left, REINS_ACTION_LEFT);
+BUILT_IN_ACTION(right, REINS_ACTION_RIGHT);
+BUILT_IN_ACTION(select, REINS_ACTION_SELECT);
+BUILT_IN_ACTION(back, REINS_ACTION_BACK);
+BUILT_IN_ACTION(home, REINS_ACTION_HOME);
+
 /* Order of two entries in a list. Names are unique, so 0 means the same entry. */
 static int compare(uint16_t order_a, const char *name_a, uint16_t order_b, const char *name_b)
 {
@@ -98,9 +115,38 @@ const char *reins_text(const struct reins_text *text)
 	return text->english;
 }
 
-int reins_registry_check(void)
+const char *reins_action_name(reins_action_t code)
+{
+	STRUCT_SECTION_FOREACH(reins_action, action) {
+		if (action->code == code) {
+			return action->name;
+		}
+	}
+
+	return NULL;
+}
+
+static int check_actions(void)
 {
 	int ret = 0;
+
+	STRUCT_SECTION_FOREACH(reins_action, action) {
+		/* The first one with this code */
+		const char *name = reins_action_name(action->code);
+
+		if (name != action->name) {
+			LOG_ERR("Actions %s and %s have the same code 0x%04x", name, action->name,
+				action->code);
+			ret = -EEXIST;
+		}
+	}
+
+	return ret;
+}
+
+int reins_registry_check(void)
+{
+	int ret = check_actions();
 
 	STRUCT_SECTION_FOREACH(reins_page, page) {
 		if (page->open == NULL) {

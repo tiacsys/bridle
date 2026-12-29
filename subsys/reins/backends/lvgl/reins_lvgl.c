@@ -83,9 +83,12 @@ static int lvgl_backend_init(void)
 	lvgl_lock();
 	display = lv_display_get_default();
 	ret = reins_lvgl_theme_init(display);
+	if (ret == 0) {
+		ret = reins_lvgl_focus_init(display);
+	}
 	lvgl_unlock();
 	if (ret != 0) {
-		LOG_ERR("The theme does not load (%d)", ret);
+		LOG_ERR("The LVGL backend does not start (%d)", ret);
 		return ret;
 	}
 
@@ -133,8 +136,13 @@ static void *container_create(const struct reins_page *page)
 	*window = (struct reins_lvgl_window){0};
 	reins_lvgl_memory_create(window);
 
+	if (reins_lvgl_focus_create(window) != 0) {
+		return NULL;
+	}
+
 	window->obj = lv_obj_create(lv_display_get_screen_active(display));
 	if (window->obj == NULL) {
+		reins_lvgl_focus_delete(window);
 		return NULL;
 	}
 
@@ -160,6 +168,7 @@ static void container_show(void *container)
 	lv_obj_set_hidden(window->obj, false);
 	window->shown = true;
 	visible = window;
+	reins_lvgl_focus_show(window);
 	reins_lvgl_memory_shown(window);
 
 	if (display_on) {
@@ -181,6 +190,7 @@ static void container_delete(void *container)
 {
 	struct reins_lvgl_window *window = container;
 
+	reins_lvgl_focus_delete(window);
 	lv_obj_delete(window->obj);
 	if (visible == window) {
 		visible = NULL;
@@ -189,18 +199,14 @@ static void container_delete(void *container)
 	window->page = NULL;
 }
 
-/* There is no focus yet, it follows with the actions. */
 static uint16_t focus_get(void *container)
 {
-	ARG_UNUSED(container);
-
-	return 0;
+	return reins_lvgl_focus_get(container);
 }
 
 static void focus_set(void *container, uint16_t position)
 {
-	ARG_UNUSED(container);
-	ARG_UNUSED(position);
+	reins_lvgl_focus_set(container, position);
 }
 
 const struct reins_backend reins_backend = {
@@ -211,6 +217,7 @@ const struct reins_backend reins_backend = {
 	.container_delete = container_delete,
 	.focus_get = focus_get,
 	.focus_set = focus_set,
+	.action = reins_lvgl_focus_action,
 };
 
 lv_obj_t *reins_lvgl_container(const struct reins_page_context *ctx)

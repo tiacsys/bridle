@@ -14,8 +14,8 @@ They register themselves, so nobody has to maintain a list of them.
 .. warning::
 
    Reins is experimental and still incomplete.
-   At the moment it shows the pages of the apps on a display, and touch works.
-   Keys and knobs do not work yet, and there is no launcher and no status bar.
+   At the moment it shows the pages of the apps on a display, and you can operate them by touch, buttons, keypad, knob or joystick.
+   There is no launcher and no status bar yet.
 
 Your first app
 **************
@@ -153,12 +153,29 @@ They can have up to :kconfig:option:`CONFIG_REINS_ARGS_SIZE` bytes.
 * :c:func:`reins_back` returns to the previous page.
 * :c:func:`reins_home` returns to the home page and clears the back stack.
 
+Input devices
+*************
+
+Touch works by itself.
+For buttons, keypads, knobs and joysticks, the devicetree says what they mean, for example back or home:
+
+.. code-block:: devicetree
+
+   reins-actions {
+           compatible = "bridle,reins-actions";
+           input = <&gpio_keys>;
+           key-codes = <INPUT_KEY_A>;
+           key-actions = <REINS_ACTION_HOME>;
+   };
+
+:ref:`reins_map_buttons` shows all steps, and :ref:`reins_input_and_actions` explains how a page can react to them.
+
 .. _reins_configuration_errors:
 
 If the configuration has an error
 *********************************
 
-Two apps with the same name, two pages of an app with the same name, and a page without its app do not link.
+Two apps with the same name, two pages of an app with the same name, two actions with the same name, and a page without its app do not link.
 The message of the linker contains the name, for example ``multiple definition of `_reins_app_bake'``.
 
 Reins checks the rest when the device starts.
@@ -178,6 +195,8 @@ The log lists all errors:
      - Correct the third parameter of :c:macro:`REINS_APP_DEFINE`, or define the page.
    * - ``Page bake/main has no open callback``
      - Add ``.open`` to :c:macro:`REINS_PAGE_DEFINE`.
+   * - ``Actions door and light have the same code 0x1000``
+     - Give one of them another number, see :c:macro:`REINS_ACTION_DEFINE`.
 
 Running code before the home page opens
 ***************************************
@@ -194,6 +213,7 @@ How-to guides
    :maxdepth: 1
 
    reins/change-the-look
+   reins/map-buttons
    reins/test-without-display
 
 Explanation
@@ -203,6 +223,7 @@ Explanation
    :maxdepth: 1
 
    reins/apps-pages-state
+   reins/input-and-actions
    reins/ui-thread
 
 Reference

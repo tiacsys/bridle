@@ -8,9 +8,13 @@
 
 #include <bridle/reins/reins.h>
 
+#include <garage/actions.h>
+
 LOG_MODULE_REGISTER(garage, CONFIG_GARAGE_LOG_LEVEL);
 
 REINS_TEXT_DEFINE(garage_title, "Garage");
+
+REINS_ACTION_DEFINE(garage_door, GARAGE_ACTION_DOOR);
 
 static int garage_door_open(struct reins_page_context *ctx)
 {

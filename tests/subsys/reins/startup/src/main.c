@@ -56,6 +56,11 @@ REINS_PAGE_DEFINE(broken, main, &plain_title, struct reins_no_state, .open = ope
 REINS_PAGE_DEFINE(plain, broken, NULL, struct reins_no_state, .open = open_page);
 #endif
 
+#if defined(CONFIG_TEST_DUPLICATE_ACTION)
+REINS_ACTION_DEFINE(lights, REINS_ACTION_PRODUCT + 1);
+REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
+#endif
+
 static int good_handler(void)
 {
 	good_calls++;
@@ -77,6 +82,9 @@ REINS_STARTUP_DEFINE(failing, failing_handler);
 
 static int expected_error(void)
 {
+	if (IS_ENABLED(CONFIG_TEST_DUPLICATE_ACTION)) {
+		return -EEXIST;
+	}
 	if (IS_ENABLED(CONFIG_TEST_APP_WITHOUT_TITLE) ||
 	    IS_ENABLED(CONFIG_TEST_PAGE_WITHOUT_TITLE)) {
 		return -EINVAL;

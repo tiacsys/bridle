@@ -15,6 +15,9 @@ config TEST_APP_WITHOUT_TITLE
 config TEST_PAGE_WITHOUT_TITLE
 	bool "Add a page without a title"
 
+config TEST_DUPLICATE_ACTION
+	bool "Add two actions with the same code"
+
 config TEST_BROKEN_BACKEND
 	bool "Let the backend fail"
 

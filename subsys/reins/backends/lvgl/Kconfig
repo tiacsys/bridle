@@ -16,6 +16,17 @@ configdefault LV_Z_LVGL_WORKQUEUE_STACK_SIZE
 configdefault LV_Z_LVGL_WORKQUEUE_PRIORITY
 	default 10 if REINS_BACKEND_LVGL
 
+# These pass keys directly to LVGL, so the actions of Reins would not see them.
+# Many shields have the matching devicetree nodes.
+configdefault LV_Z_BUTTON_INPUT
+	default n if REINS_BACKEND_LVGL
+
+configdefault LV_Z_ENCODER_INPUT
+	default n if REINS_BACKEND_LVGL
+
+configdefault LV_Z_KEYPAD_INPUT
+	default n if REINS_BACKEND_LVGL
+
 # The default font of LVGL is the normal font of the theme. LVGL still enables
 # Montserrat 14 for most color formats, but then nothing uses it, and it does not
 # get into the image.
