@@ -530,7 +530,7 @@ static void fail_parent(lua_State *L, struct strand *s)
 }
 
 /* Wait until a strand can continue. Returns false if this never happens. */
-static bool wait_for_strands(void)
+static bool wait_for_strands(lua_State *L)
 {
 	int64_t now = k_uptime_ticks();
 	int64_t end = NEVER;
@@ -550,6 +550,8 @@ static bool wait_for_strands(void)
 	if (end == NEVER) {
 		return false;
 	}
+	script_lua_collect(L, end);
+	now = k_uptime_ticks();
 	if (end > now) {
 		script_wait(K_TICKS(MIN(end - now, INT32_MAX)));
 	}
@@ -600,7 +602,7 @@ int script_lua_run(lua_State *L, struct script_lua_error *error)
 		}
 
 		/* A strand that ran can make the condition of another one true. */
-		if (!changed && !wait_for_strands()) {
+		if (!changed && !wait_for_strands(L)) {
 			error->co = strands[0].co;
 			error->text = "all functions wait for each other";
 			return LUA_ERRRUN;

@@ -58,6 +58,9 @@ void script_wait(k_timeout_t timeout);
 /* A number that is different after each call of script_state_changed() */
 uint32_t script_changes(void);
 
+/* True if script_wait() would return at once, because something happened. */
+bool script_wait_is_over(void);
+
 /* True if teardown() must run. The time limit for teardown() starts here. */
 bool script_teardown_begin(void);
 
@@ -79,6 +82,8 @@ void script_status_phase(enum script_phase phase);
 /* With the line 0, the status keeps the last line of this index. */
 void script_status_set(size_t index, int line, const char *wait);
 void script_status_clear(size_t index);
+/* The garbage collector did a step, and it delayed the script by this time. */
+void script_status_collection(uint32_t pause_us, bool complete);
 
 /*
  * These functions connect script.c and script_status.c. The caller holds script_lock.
@@ -107,6 +112,12 @@ static inline void script_status_set(size_t index, int line, const char *wait)
 static inline void script_status_clear(size_t index)
 {
 	ARG_UNUSED(index);
+}
+
+static inline void script_status_collection(uint32_t pause_us, bool complete)
+{
+	ARG_UNUSED(pause_us);
+	ARG_UNUSED(complete);
 }
 #endif
 

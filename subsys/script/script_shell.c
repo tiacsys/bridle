@@ -345,6 +345,8 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 				shell_print(sh, "  line %d: %s%s", strands[i].line, state, wait);
 			}
 		}
+		shell_print(sh, "garbage collection: %u complete, longest pause %u us",
+			    status.collections, status.longest_pause_us);
 	}
 	print_memory(sh);
 

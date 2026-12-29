@@ -172,6 +172,13 @@ config LUA_INTERRUPT
 	  the application implements. If it returns true, the library
 	  function ends with an error.
 
+config LUA_GC_TRACE
+	bool "Report the garbage collection"
+	help
+	  Lua calls lua_gc_step() at the start and at the end of each step
+	  of the garbage collector. The application implements this
+	  function.
+
 config LUA_MAX_CAPTURES
 	int "Maximum number of captures in a pattern"
 	default 32

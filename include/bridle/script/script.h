@@ -122,6 +122,14 @@ struct script_status {
 	bool ending;
 	/** Number of functions that run side by side */
 	size_t strand_count;
+	/** Number of complete garbage collections since the start of the script */
+	uint32_t collections;
+	/**
+	 * Longest time in microseconds that the garbage collector delayed the script. A
+	 * step while the script waits counts only if it took longer than the wait, or if
+	 * something happened during the step, see script_state_changed().
+	 */
+	uint32_t longest_pause_us;
 };
 
 /** @brief Report about the end of a script */

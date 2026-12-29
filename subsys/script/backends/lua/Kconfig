@@ -4,6 +4,7 @@
 config SCRIPT_BACKEND_LUA
 	bool "Lua"
 	select LUA
+	select LUA_GC_TRACE if SCRIPT_STATUS
 	select LUA_INTERRUPT
 	imply LUA_PARSER
 	select LUA_STACK_CHECK if !ARCH_POSIX && !STACK_GROWS_UP

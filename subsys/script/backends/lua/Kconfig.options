@@ -22,6 +22,42 @@ config SCRIPT_LUA_HEAP_SIZE
 	  The prompt (SCRIPT_REPL) needs at least 24576 bytes, or 40960 bytes
 	  on a 64-bit CPU.
 
+config SCRIPT_LUA_TEARDOWN_HEAP_SIZE
+	int "Memory for teardown()"
+	default 4096 if SCRIPT_LUA_GC_OFF
+	default 2048
+	range 1024 16384
+	help
+	  This part of the heap stays free until teardown() runs. Thus this
+	  function also works after an error with a full heap.
+
+choice SCRIPT_LUA_GC
+	prompt "Garbage collection"
+	default SCRIPT_LUA_GC_AUTOMATIC
+	help
+	  The garbage collector frees memory that a script no longer uses.
+	  The script pauses during this time.
+
+config SCRIPT_LUA_GC_AUTOMATIC
+	bool "Automatic"
+	help
+	  Lua decides when to collect. The script can pause at any time.
+
+config SCRIPT_LUA_GC_WAITING
+	bool "While waiting"
+	help
+	  Collect in small steps while all functions of a script wait. If the
+	  waits are too short, the heap becomes full. Then the script pauses
+	  for a complete collection.
+
+config SCRIPT_LUA_GC_OFF
+	bool "Off"
+	help
+	  Never collect. A script fails if the heap is full. The next script
+	  starts with an empty heap.
+
+endchoice
+
 config SCRIPT_LUA_HOOK_INTERVAL
 	int "Instructions between two checks"
 	default 100

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <string.h>
+
 #include <zephyr/kernel.h>
 
 #include <lua.h>
@@ -60,6 +62,27 @@ static int l_setmetatable(lua_State *L)
 	return 1;
 }
 
+#ifndef CONFIG_SCRIPT_LUA_GC_AUTOMATIC
+/*
+ * The function of the base library, but the script cannot change the mode of the engine.
+ * The upvalue is the original function.
+ */
+static int l_collectgarbage(lua_State *L)
+{
+	const char *what = luaL_optstring(L, 1, "collect");
+
+	if (strcmp(what, "count") == 0 || strcmp(what, "isrunning") == 0) {
+		/* These calls change nothing. */
+	} else if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF)) {
+		return luaL_error(L, "the garbage collection is off");
+	} else if (strcmp(what, "collect") != 0 && strcmp(what, "step") != 0) {
+		return luaL_error(L, "the engine controls the garbage collection");
+	}
+
+	return lua_tocfunction(L, lua_upvalueindex(1))(L);
+}
+#endif
+
 static const luaL_Reg base_funcs[] = {
 	{"print", script_lua_print},
 	{"setmetatable", l_setmetatable},
@@ -107,6 +130,11 @@ static void remove_fields(lua_State *L, const char *const *names, size_t count)
 void script_lua_open_libs(lua_State *L)
 {
 	luaL_openlibs(L);
+#ifndef CONFIG_SCRIPT_LUA_GC_AUTOMATIC
+	lua_getglobal(L, "collectgarbage");
+	lua_pushcclosure(L, l_collectgarbage, 1);
+	lua_setglobal(L, "collectgarbage");
+#endif
 
 	lua_pushglobaltable(L);
 	luaL_setfuncs(L, base_funcs, 0);

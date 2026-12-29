@@ -7,6 +7,9 @@
 #define BRIDLE_SUBSYS_SCRIPT_BACKENDS_LUA_SCRIPT_LUA_H_
 
 #include <stdbool.h>
+#include <stdint.h>
+
+#include <zephyr/sys/util.h>
 
 #include <lua.h>
 
@@ -49,6 +52,20 @@ bool script_lua_is_strand(const lua_State *co);
 
 /* Give all coroutines to the garbage collector. */
 void script_lua_drop_strands(lua_State *L);
+
+/*
+ * All functions of the script wait until this time in ticks. Use some of the time for the
+ * garbage collection.
+ */
+#ifdef CONFIG_SCRIPT_LUA_GC_WAITING
+void script_lua_collect(lua_State *L, int64_t end);
+#else
+static inline void script_lua_collect(lua_State *L, int64_t end)
+{
+	ARG_UNUSED(L);
+	ARG_UNUSED(end);
+}
+#endif
 
 /* Call the engine during the script code of a coroutine. */
 void script_lua_set_hook(lua_State *co);

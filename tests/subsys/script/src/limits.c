@@ -35,6 +35,13 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 		zassert_ok(script_start(script));
 		zassert_true(WAIT_FOR(output[0] != '\0', 5000000, k_msleep(1)), "%s", script->name);
 		k_sleep(RUN_TIME);
+		count++;
+		/* Without a garbage collection, some scripts end with an error. */
+		if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF) && script_running() == NULL) {
+			wait_for_end();
+			zassert_equal(report.result, SCRIPT_FAILED);
+			continue;
+		}
 		begin = k_uptime_get();
 		zassert_ok(end(), "%s: %s", script->name, message);
 		wait_for_end();
@@ -43,7 +50,6 @@ static void end_all(int (*end)(void), enum script_result result, const char *lin
 		zassert_str_equal(output, lines, "%s", script->name);
 		TC_PRINT("%s ended after %d ms\n", script->name, duration);
 		zassert_true(duration < MAX_DURATION_MS, "%s: %d ms", script->name, duration);
-		count++;
 	}
 	zassert_equal(count, 42 + (IS_ENABLED(CONFIG_LUA_LIB_COROUTINE) ? 8 : 0) +
 				     IS_ENABLED(CONFIG_LUA_LIB_UTF8));
@@ -200,6 +206,11 @@ ZTEST(script, test_getinfo_of_coroutine)
 /* Lua takes the memory for a long text directly from the heap. */
 ZTEST(script, test_long_texts)
 {
+	/* This test needs the garbage collection. */
+	if (IS_ENABLED(CONFIG_SCRIPT_LUA_GC_OFF)) {
+		ztest_test_skip();
+	}
+
 	/* All texts together are much larger than the heap. */
 	expect("for i = 1, 2000 do string.format('%s', ('x'):rep(300)) end print('end')",
 	       SCRIPT_DONE, "end\n", "");
@@ -210,8 +221,10 @@ ZTEST(script, test_long_texts)
 	expect("for i = 1, 2000 do local t = {('x'):rep(300), i} end\n"
 	       "local s = '' for i = 1, 500 do s = s .. i; ('x'):rep(100 + i) end print(#s)",
 	       SCRIPT_DONE, "1392\n", "");
+}
 
-	/* A text that is really too long */
+ZTEST(script, test_too_long_text)
+{
 	expect("print(pcall(string.rep, 'x', 1000000)); ('x'):rep(1000000)", SCRIPT_FAILED,
 	       "false\tnot enough memory\n", "test:1: not enough memory");
 	expect("local t = {} for i = 1, 2000 do t[i] = ('x' .. i):rep(100) end", SCRIPT_FAILED, "",

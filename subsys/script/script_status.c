@@ -23,11 +23,15 @@ struct entry {
 };
 
 static enum script_phase phase;
+static uint32_t collections;
+static uint32_t longest_pause_us;
 static struct entry entries[CONFIG_SCRIPT_STATUS_STRANDS];
 
 void script_status_reset(void)
 {
 	phase = SCRIPT_PHASE_LOAD;
+	collections = 0;
+	longest_pause_us = 0;
 }
 
 void script_status_phase(enum script_phase new_phase)
@@ -56,6 +60,16 @@ void script_status_clear(size_t index)
 	}
 }
 
+void script_status_collection(uint32_t pause_us, bool complete)
+{
+	K_SPINLOCK(&script_lock) {
+		longest_pause_us = MAX(longest_pause_us, pause_us);
+		if (complete) {
+			collections++;
+		}
+	}
+}
+
 int script_status_get(struct script_status *status, struct script_strand *strands, size_t size)
 {
 	int rc = -ESRCH;
@@ -68,6 +82,8 @@ int script_status_get(struct script_status *status, struct script_strand *strand
 	 */
 	K_SPINLOCK(&script_lock) {
 		status->phase = phase;
+		status->collections = collections;
+		status->longest_pause_us = longest_pause_us;
 		if (script_status_core(status)) {
 			rc = 0;
 			ARRAY_FOR_EACH_PTR(entries, entry) {
