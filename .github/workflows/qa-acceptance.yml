@@ -178,15 +178,36 @@ jobs:
 
       # The step above only configures the tests. Reins has a display to look at,
       # so they also have to run, in the simulator and without a window.
+      # The leak check of AddressSanitizer does not work in this container.
       - name: Run the tests and samples of Reins in the simulator
+        id: reins
         working-directory: workspace
         env:
+          ASAN_OPTIONS: detect_leaks=0
           SDL_VIDEODRIVER: dummy
         run: |
+          # Without Robot Framework, Twister skips the stories and still succeeds.
+          command -v robot
           west twister --verbose --jobs 4 \
             --outdir twister-out-reins --no-clean --inline-logs \
             --platform native_sim/native/64 \
+            --platform qemu_cortex_m3 \
             --testsuite-root bridle/samples/reins \
+            --testsuite-root bridle/tests/subsys/reins
+
+      # Real devices have 32 bit, and there widgets need less memory. The samples
+      # are the same, so the test suites are enough. Also runs if tests failed in
+      # the step before, to see both results.
+      - name: Run the tests of Reins in the simulator with 32 bit
+        if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), steps.reins.outcome) }}
+        working-directory: workspace
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          SDL_VIDEODRIVER: dummy
+        run: |
+          west twister --verbose --jobs 4 \
+            --outdir twister-out-reins-32 --no-clean --inline-logs \
+            --platform native_sim \
             --testsuite-root bridle/tests/subsys/reins
 
       - name: Upload integration test logging
@@ -202,6 +223,13 @@ jobs:
         with:
           name: twister-acceptance.xml
           path: workspace/twister-out*/twister.xml
+
+      - name: Upload the reports of the Reins stories
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reins-stories
+          path: workspace/twister-out-reins/**/log.html
 
 #     - name: Convert integration test reports to annotations
 #       if: always()

@@ -493,6 +493,7 @@ set(pip_requirements_files
     ${BRIDLE_BASE}/zephyr/requirements-doc.txt
     ${BRIDLE_BASE}/zephyr/requirements-build.txt
     ${BRIDLE_BASE}/zephyr/requirements-extras.txt
+    ${BRIDLE_BASE}/zephyr/requirements-reins.txt
   )
 # zephyr-keep-sorted-stop
 

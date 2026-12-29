@@ -6,4 +6,5 @@
 -r requirements-build.txt
 -r requirements-doc.txt
 -r requirements-extras.txt
+-r requirements-reins.txt
 # zephyr-keep-sorted-stop

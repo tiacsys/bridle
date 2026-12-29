@@ -90,6 +90,9 @@ It works like the first one, but with minutes:
 
 :c:func:`reins_back` returns to the page from which the user came.
 
+The calls of :c:func:`reins_lvgl_set_id` have no effect on what the user sees.
+They give names to some elements, so that a test can find them, see :ref:`reins_test_workflow`.
+
 At the end of the file, register the page, and give the app the type of its state:
 
 .. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c

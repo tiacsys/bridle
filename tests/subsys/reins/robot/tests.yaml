@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+    - robot
+  sysbuild: false
+tests:
+  bridle.reins.robot:
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/library.robot
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64

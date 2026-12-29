@@ -88,6 +88,7 @@ static int widgets_open(struct reins_page_context *ctx)
 	obj = lv_slider_create(container);
 	lv_obj_set_width(obj, 200);
 	lv_slider_set_value(obj, 40, LV_ANIM_OFF);
+	reins_lvgl_set_id(obj, "volume");
 	obj = lv_switch_create(container);
 	lv_obj_add_state(obj, LV_STATE_CHECKED);
 	obj = lv_checkbox_create(container);
@@ -198,10 +199,34 @@ ZTEST(reins_shell_display, test_values)
 {
 	run("reins open shop/widgets", 0);
 	run("reins screen", 0);
-	expect("{\"kind\":\"value\",\"value\":40,\"usable\":true,");
+	expect("\"value\":40,\"usable\":true,");
 	expect("{\"kind\":\"switch\",\"value\":1,");
 	expect("{\"kind\":\"switch\",\"text\":\"Gift\",\"value\":0,");
 	expect("{\"kind\":\"choice\",\"text\":\"Blue\",");
+}
+
+/**
+ * @brief Find an element by its id
+ *
+ * The slider has no text, so its id is the only way to tell it from others. The other
+ * elements have no id. If the option is disabled, there are no ids at all.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell_display, test_ids)
+{
+	run("reins open shop/widgets", 0);
+	run("reins screen", 0);
+	if (IS_ENABLED(CONFIG_REINS_ELEMENT_IDS)) {
+		expect("{\"kind\":\"value\",\"id\":\"volume\",\"value\":40,");
+		expect("{\"kind\":\"switch\",\"value\":1,");
+	} else {
+		expect("{\"kind\":\"value\",\"value\":40,");
+		expect_not("\"id\"");
+	}
+
+	/* Without a widget, nothing happens. */
+	reins_lvgl_set_id(NULL, "nothing");
 }
 
 /**

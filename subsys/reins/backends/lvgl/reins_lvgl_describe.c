@@ -73,6 +73,17 @@ static lv_obj_t *name_label(const lv_obj_t *widget)
 	return NULL;
 }
 
+static const char *id_of(const lv_obj_t *obj)
+{
+#ifdef CONFIG_REINS_ELEMENT_IDS
+	return lv_obj_get_name(obj);
+#else
+	ARG_UNUSED(obj);
+
+	return NULL;
+#endif
+}
+
 static void find_kind(lv_obj_t *obj, struct reins_element *element, char *choice)
 {
 #if LV_USE_SWITCH
@@ -148,13 +159,16 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 				/* Already reported with the widget */
 				continue;
 			}
+			element.id = id_of(obj);
 			element.kind = REINS_ELEMENT_TEXT;
 			element.text = lv_label_get_text(obj);
 		} else {
 			const lv_obj_t *label = name_label(obj);
 
+			element.id = id_of(obj);
 			find_kind(obj, &element, choice);
-			if (element.kind == REINS_ELEMENT_OTHER && lv_obj_get_group(obj) == NULL) {
+			if (element.kind == REINS_ELEMENT_OTHER && element.id == NULL &&
+			    lv_obj_get_group(obj) == NULL) {
 				/* Only a container or a decoration */
 				continue;
 			}

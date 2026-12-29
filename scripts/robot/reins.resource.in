@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# The build fills in the paths, so that a story only has to know its build folder:
+#
+#     Resource    ${BUILD_DIR}/reins.resource
+
+*** Settings ***
+Library    @BRIDLE_ROBOT_DIR@/DeviceLibrary.py    ${CURDIR}/@BRIDLE_ROBOT_BINARY@    ${OUTPUT_DIR}
+Library    @BRIDLE_ROBOT_DIR@/ReinsLibrary.py
