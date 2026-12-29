@@ -67,6 +67,7 @@ endchoice
 
 config REINS_LVGL_FONT_MONTSERRAT_DE
 	bool "Montserrat with German letters"
+	default y if REINS_LANGUAGE_DE
 	help
 	  Add the fonts reins_lvgl_montserrat_14, _18 and _28. They are like
 	  Montserrat of LVGL, with the same symbols, and also have the German

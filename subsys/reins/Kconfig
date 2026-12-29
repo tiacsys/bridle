@@ -68,6 +68,13 @@ config REINS_SETTINGS
 
 if REINS_SETTINGS
 
+config REINS_LANGUAGE_DE
+	bool "German"
+	help
+	  Add German to the image, with the translations of Reins and of its
+	  apps. English is always there. With Chestnut, this also adds fonts
+	  with German letters.
+
 config REINS_LANGUAGE_DEFAULT
 	string "Default language"
 	default "en"
