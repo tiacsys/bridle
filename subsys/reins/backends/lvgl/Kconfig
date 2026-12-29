@@ -27,6 +27,10 @@ configdefault LV_Z_ENCODER_INPUT
 configdefault LV_Z_KEYPAD_INPUT
 	default n if REINS_BACKEND_LVGL
 
+# Colors change at once, so that no screenshot shows one that is still fading.
+configdefault LV_THEME_DEFAULT_TRANSITION_TIME
+	default 0 if REINS_BACKEND_LVGL && REINS_SHELL
+
 # The default font of LVGL is the normal font of the theme. LVGL still enables
 # Montserrat 14 for most color formats, but then nothing uses it, and it does not
 # get into the image.

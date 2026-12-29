@@ -1,0 +1,137 @@
+.. _reins_shell_commands:
+
+Shell commands
+##############
+
+With these commands, a test program operates the GUI and finds out what is on the display.
+They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
+
+.. warning::
+
+   The commands can control the whole GUI.
+   They are off by default, do not enable them in a product that you deliver.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Command
+     - Effect
+   * - ``reins screen``
+     - tells what the user sees
+   * - ``reins open <app>[/<page>]``
+     - opens a page, like :c:func:`reins_open` without arguments
+   * - ``reins action <name>``
+     - triggers an :term:`action`
+   * - ``reins capture <file>``
+     - saves a screenshot on the PC, in the simple image format PPM
+
+The names of the actions are ``previous``, ``next``, ``up``, ``down``, ``left``, ``right``, ``select``, ``back`` and ``home``, and those that the product defines with :c:macro:`REINS_ACTION_DEFINE`.
+:ref:`reins_input_and_actions` explains what they do.
+The commands do not need any input device, so they also work for a product that only has a touch panel.
+
+``capture`` only works in the simulator, with a display in the color format RGB565.
+
+Try the commands
+****************
+
+This starts the app of the :ref:`tutorials <reins_tutorials>` with a shell in the terminal:
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/tutorials/second_page -- \
+          -DCONFIG_SHELL=y -DCONFIG_REINS_SHELL=y \
+          -DCONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y -DCONFIG_LOG_BACKEND_NATIVE_POSIX=n
+
+The last two options are only for the simulator.
+Without the first of them, the shell is on a terminal of its own.
+The second one leaves the log to the shell, otherwise two parts of Zephyr write to the same terminal.
+
+To press a button, move the :term:`focus` to it and select it.
+The first ``next`` only shows the focus, and the second one moves it to :guilabel:`Time`:
+
+.. code-block:: none
+
+   uart:~$ reins action next
+   <inf> reins: Action next
+   @reins {"ok":true,"page":"bake/main","settled":true}
+   uart:~$ reins action next
+   <inf> reins: Action next
+   @reins {"ok":true,"page":"bake/main","settled":true}
+   uart:~$ reins action select
+   <inf> reins: Action select
+   <inf> reins: Open: bake/time
+   @reins {"ok":true,"page":"bake/time","settled":true}
+
+Now ``reins screen`` tells what is on the new page.
+The answer is one line, here it is shown on several:
+
+.. code-block:: none
+
+   uart:~$ reins screen
+   @reins {"ok":true,"page":"bake/time","settled":true,"elements":[
+      {"kind":"text","text":"30 min"},
+      {"kind":"button","text":"-5","usable":true,"focused":true},
+      {"kind":"button","text":"Back","usable":true},
+      {"kind":"button","text":"+5","usable":true}]}
+
+Answers
+*******
+
+Each command answers with one line.
+It starts with ``@reins``, so that a program can tell it apart from log messages, and continues with JSON.
+This is the answer if a command is not possible:
+
+.. code-block:: none
+
+   uart:~$ reins open bake/nix
+   @reins {"ok":false,"error":"Page does not exist","name":"bake/nix"}
+
+.. list-table::
+   :header-rows: 1
+
+   * - Key
+     - Meaning
+   * - ``ok``
+     - ``false`` if the command was not possible
+   * - ``error``, ``name``
+     - only if ``ok`` is ``false``: the reason, and what it is about
+   * - ``page``
+     - the visible page after the command
+   * - ``settled``
+     - ``false`` if something was still moving when the command answered
+
+A command answers when its effect is visible: the page has changed, the display is drawn, and nothing moves any more.
+Colors do not fade while the commands are enabled, they change at once.
+So a test program does not need any pauses.
+Animations that never end do not count.
+If it takes longer than :kconfig:option:`CONFIG_REINS_SHELL_TIMEOUT`, the command answers anyway, and ``settled`` is ``false``.
+
+If a page exists but fails to open, ``ok`` is still ``true``.
+Compare ``page`` with the one that you expect.
+
+What the user sees
+******************
+
+The list ``elements`` in the answer of ``reins screen`` has one entry for each element, with these keys:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Key
+     - Meaning
+   * - ``kind``
+     - ``text``, ``button``, ``value`` (such as a slider), ``switch``, ``choice`` or ``other``
+   * - ``text``
+     - the text that belongs to the element, if there is one
+   * - ``value``
+     - only for ``value`` and ``switch``, which is 0 or 1
+   * - ``usable``
+     - the user can operate it
+   * - ``focused``
+     - it has the :term:`focus`, and the user can see that
+   * - ``editing``
+     - the user is changing its value, so actions do not move the focus
+
+The last three only appear if they are ``true``.
+Elements that are hidden, or outside of the visible part of the page, are not in the list.
+The :ref:`dummy backend <reins_test_without_display>` does not draw anything, so its list is always empty.

@@ -12,6 +12,7 @@
 #include <lvgl.h>
 
 #include <bridle/reins/action.h>
+#include <bridle/reins/backend.h>
 #include <bridle/reins/page.h>
 
 /** @brief Measured by the memory check, in bytes of the LVGL heap */
@@ -75,6 +76,15 @@ void reins_lvgl_focus_set(struct reins_lvgl_window *window, uint16_t position);
 
 /** @brief Handle an action of the user */
 void reins_lvgl_focus_action(reins_action_t action);
+
+/** @brief Get the next widget in the tree below root: children first, then siblings */
+lv_obj_t *reins_lvgl_next_in_tree(lv_obj_t *obj, const lv_obj_t *root);
+
+/** @brief Draw all changes. Returns false while something still moves. */
+bool reins_lvgl_settle(void);
+
+/** @brief Report everything that the user sees */
+void reins_lvgl_describe(reins_element_cb_t callback, void *user_data);
 
 #ifdef CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK
 

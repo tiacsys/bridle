@@ -6,6 +6,11 @@
 #ifndef BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_
 #define BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_
 
+#include <stdbool.h>
+
+#include <bridle/reins/action.h>
+#include <bridle/reins/page.h>
+
 /**
  * @brief Check the configuration of the image
  *
@@ -25,6 +30,29 @@ int reins_registry_check(void);
  * submit itself again.
  */
 bool reins_core_page_change_first(void);
+
+/** @brief Has Reins started, and is it not switched off after an error? */
+bool reins_core_is_on(void);
+
+/** @brief The user has triggered an action. Only on the UI thread. */
+void reins_core_trigger(reins_action_t action);
+
+/** @brief Has the home page opened, and is no page change waiting? Only on the UI thread. */
+bool reins_core_is_idle(void);
+
+/** @brief Get the visible page, or NULL. Only on the UI thread. */
+const struct reins_page *reins_core_visible(void);
+
+/**
+ * @brief Save a screenshot on the PC
+ *
+ * @param path Name of the file
+ *
+ * @retval 0        On success
+ * @retval -ENOTSUP The display does not use RGB565
+ * @retval -EIO     The file cannot be written
+ */
+int reins_capture(const char *path);
 
 #ifdef CONFIG_REINS_INPUT
 

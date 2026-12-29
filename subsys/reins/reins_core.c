@@ -435,6 +435,45 @@ bool reins_backend_action(reins_action_t action)
 	return action == REINS_ACTION_BACK && reins_back() == 0;
 }
 
+void reins_core_trigger(reins_action_t action)
+{
+	const char *name = reins_action_name(action);
+
+	if (name != NULL) {
+		LOG_INF("Action %s", name);
+	} else {
+		LOG_INF("Action 0x%04x", action);
+	}
+	reins_backend.action(action);
+}
+
+bool reins_core_is_on(void)
+{
+	bool on = false;
+
+	K_SPINLOCK(&lock) {
+		on = accepting;
+	}
+
+	return on;
+}
+
+bool reins_core_is_idle(void)
+{
+	bool idle = false;
+
+	K_SPINLOCK(&lock) {
+		idle = pending.type == REQUEST_NONE;
+	}
+
+	return started && idle;
+}
+
+const struct reins_page *reins_core_visible(void)
+{
+	return visible != NULL ? visible->record.page : NULL;
+}
+
 /*
  * Startup
  */

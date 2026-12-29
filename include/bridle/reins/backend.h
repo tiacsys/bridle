@@ -32,6 +32,41 @@ extern "C" {
  * @{
  */
 
+/** @brief What an element on the display is for */
+enum reins_element_kind {
+	/** Text that the user can only read */
+	REINS_ELEMENT_TEXT,
+	/** Button */
+	REINS_ELEMENT_BUTTON,
+	/** Number in a range, for example a slider or a progress bar */
+	REINS_ELEMENT_VALUE,
+	/** On or off */
+	REINS_ELEMENT_SWITCH,
+	/** One of several options */
+	REINS_ELEMENT_CHOICE,
+	/** Anything else that the user can operate */
+	REINS_ELEMENT_OTHER,
+};
+
+/** @brief An element on the display, as the user sees it */
+struct reins_element {
+	/** Kind */
+	enum reins_element_kind kind;
+	/** Text, or NULL if there is none. Only valid in the callback. */
+	const char *text;
+	/** Current value, 0 or 1 for a switch */
+	int32_t value;
+	/** The user can operate it */
+	bool usable;
+	/** It has the focus, and the user can see that */
+	bool focused;
+	/** The user is editing its value */
+	bool editing;
+};
+
+/** @brief Receives the elements, one after the other */
+typedef void (*reins_element_cb_t)(const struct reins_element *element, void *user_data);
+
 /**
  * @brief A backend
  *
@@ -74,6 +109,24 @@ struct reins_backend {
 	 * edits a value. Otherwise it calls reins_backend_action().
 	 */
 	void (*action)(reins_action_t action);
+
+	/**
+	 * @brief Draw all changes
+	 *
+	 * Optional, only used by the shell commands. They call it again until it
+	 * returns true.
+	 *
+	 * @return false if something is still moving, for example while a page
+	 *         scrolls. Endless animations do not count.
+	 */
+	bool (*settle)(void);
+
+	/**
+	 * @brief Report every element that the user sees, in the order of the page
+	 *
+	 * Optional, only used by the shell commands.
+	 */
+	void (*describe)(reins_element_cb_t callback, void *user_data);
 };
 
 /**
