@@ -5,4 +5,9 @@ cmake_minimum_required(VERSION 3.28.0)
 find_package(Bridle REQUIRED HINTS $ENV{BRIDLE_BASE})
 project(reins_second_page VERSION 0.1)
 
-target_sources(app PRIVATE src/bake.c)
+target_sources(app PRIVATE
+  src/bake_app.c
+  src/pages/main.c
+  src/pages/time.c
+  )
+target_include_directories(app PRIVATE src)

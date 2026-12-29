@@ -4,53 +4,78 @@ A second page
 #############
 
 **What has to survive a page change belongs into the app state.**
-In this lesson, the app gets a second page for the baking time.
+In this lesson, the app gets a second page for the baking time, and each page gets a file of its own.
 
 .. admonition:: Prerequisites
 
    The app from :ref:`reins_draw_page`.
 
-Move the values into the app state
-**********************************
+Create a file for the app
+*************************
 
 Only one page is open at a time.
 When the user opens the second page, the first one closes, and its :term:`page state` is gone.
 With the code of the last lesson, the temperature would be 180 °C again after every page change.
 
 The :term:`app state` exists all the time, and all pages of the app share it.
-So the values move there, and the page states only keep what is on the display:
+So the values move there.
+Create the file :file:`src/bake_app.h` with everything that both pages need:
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake_app.h
    :language: c
-   :start-at: /* App state
-   :end-before: REINS_TEXT_DEFINE
+   :start-at: #ifndef BAKE_APP_H_
 
-At startup, everything in the app state is zero.
-The first page that opens sets the defaults:
+:c:macro:`REINS_APP_DECLARE` tells the pages the type of the app state.
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+The file :file:`src/bake_app.c` begins with the limits, the start values and the two titles:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake_app.c
    :language: c
-   :start-at: /* Both pages call this
-   :end-before: static lv_obj_t *add_value
+   :start-at: #include <zephyr/logging/log.h>
+   :end-before: void bake_change_target
 
-The new page needs a title and some limits, too:
+Two functions change the values:
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake_app.c
    :language: c
-   :start-at: REINS_TEXT_DEFINE
-   :end-before: /* Both pages call this
+   :start-at: void bake_change_target
+   :end-before: lv_obj_t *bake_add_value
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+Both pages show a large value in the same place, so a function creates it:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake_app.c
    :language: c
-   :start-at: #define DEFAULT_TARGET
-   :end-before: /* App state
+   :start-at: lv_obj_t *bake_add_value
+   :end-before: lv_obj_t *bake_add_button
 
-Open the new page
-*****************
+Move ``add_button()`` from :file:`src/bake.c` to this file.
+It is not ``static`` any more, and gets the name ``bake_add_button()``.
 
-A button :guilabel:`Time` on the main page opens it:
+At the end of the file, register the app with the type of its state:
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake_app.c
+   :language: c
+   :start-at: static void bake_init
+
+Reins calls ``bake_init()`` once, before the first page opens.
+
+Move the main page
+******************
+
+What remains in :file:`src/bake.c` is the main page.
+Move this file to :file:`src/pages/main.c`, and replace the beginning, up to ``colder()``:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/pages/main.c
+   :language: c
+   :start-at: #include <errno.h>
+   :end-before: static void colder
+
+The page state now only keeps what the page needs for its display.
+
+A new button :guilabel:`Time` opens the second page.
+Add its function below ``hotter()``:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/pages/main.c
    :language: c
    :start-at: static void open_time
    :end-before: static int main_open
@@ -58,46 +83,57 @@ A button :guilabel:`Time` on the main page opens it:
 :c:func:`reins_open` only makes a request.
 The page changes after your function has returned.
 
-Both pages show a large value in the same place, so a function creates it:
+Replace the rest of the file, from ``main_open()`` on.
+The function now gets the app state with :c:macro:`REINS_APP_STATE`, and adds the button.
+The last line registers the page, and :c:macro:`REINS_APP_DEFINE` is not here any more:
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
-   :language: c
-   :start-at: static lv_obj_t *add_value
-   :end-before: static lv_obj_t *add_button
-
-``add_button()`` stays as it is.
-The functions of the main page now use the app state:
-
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
-   :language: c
-   :start-at: static void change_target
-   :end-before: static void colder
-
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/pages/main.c
    :language: c
    :start-at: static int main_open
-   :end-before: static void change_minutes
-
-Write the new page
-******************
-
-It works like the first one, but with minutes:
-
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
-   :language: c
-   :start-at: static void change_minutes
-   :end-before: REINS_APP_DEFINE
-
-:c:func:`reins_back` returns to the page from which the user came.
 
 The calls of :c:func:`reins_lvgl_set_id` have no effect on what the user sees.
 They give names to some elements, so that a test can find them, see :ref:`reins_test_workflow`.
 
-At the end of the file, register the page, and give the app the type of its state:
+Name the two files in :file:`CMakeLists.txt`, instead of :file:`src/bake.c`.
+The last line lets the pages find :file:`bake_app.h`:
 
-.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake.c
+.. code-block:: cmake
+
+   target_sources(app PRIVATE
+     src/bake_app.c
+     src/pages/main.c
+     )
+   target_include_directories(app PRIVATE src)
+
+Build and run the app:
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bake
+
+The temperature works as before.
+The button :guilabel:`Time` does nothing yet, because its page does not exist.
+
+Write the new page
+******************
+
+Create the file :file:`src/pages/time.c`.
+The page works like the first one, but with minutes:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/pages/time.c
    :language: c
-   :start-at: REINS_APP_DEFINE
+   :start-at: #include <errno.h>
+
+:c:func:`reins_back` returns to the page from which the user came.
+
+Add the file to :file:`CMakeLists.txt`:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/CMakeLists.txt
+   :language: cmake
+   :start-at: target_sources
+
+The app now has one file for each page, and one for what they share.
+:ref:`reins_app_structure` explains why.
 
 Run it
 ******
