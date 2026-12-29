@@ -30,9 +30,6 @@
 /* More widget memory than one part needs. The test suite "status_bar" checks this. */
 #define PART_SIZE (sizeof(void *) > 4 ? 1280 : 768)
 
-/* Space between two parts, in pixels */
-#define GAP 8
-
 /* If there are many items, the title still gets this part of the width, in percent. */
 #define TITLE_MIN 40
 
@@ -123,6 +120,7 @@ static bool add_control(void)
 
 static int bridle_create(lv_obj_t *bar)
 {
+	int32_t gap = reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL);
 	int items;
 
 	STRUCT_SECTION_COUNT(reins_status_item, &items);
@@ -133,7 +131,7 @@ static int bridle_create(lv_obj_t *bar)
 	lv_obj_set_style_bg_color(bar, reins_lvgl_color(REINS_LVGL_COLOR_SURFACE), 0);
 	lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
 	lv_obj_set_style_text_color(bar, reins_lvgl_color(REINS_LVGL_COLOR_TEXT), 0);
-	lv_obj_set_style_pad_right(bar, GAP, 0);
+	lv_obj_set_style_pad_right(bar, gap, 0);
 	lv_obj_set_flex_flow(bar, LV_FLEX_FLOW_ROW);
 	lv_obj_set_flex_align(bar, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -145,8 +143,8 @@ static int bridle_create(lv_obj_t *bar)
 	lv_obj_set_scrollable(area, false);
 	lv_obj_set_height(area, LV_PCT(100));
 	lv_obj_set_flex_grow(area, 1);
-	lv_obj_set_style_pad_left(area, GAP, 0);
-	lv_obj_set_style_pad_column(area, GAP, 0);
+	lv_obj_set_style_pad_left(area, gap, 0);
+	lv_obj_set_style_pad_column(area, gap, 0);
 	lv_obj_set_flex_flow(area, LV_FLEX_FLOW_ROW);
 	lv_obj_set_flex_align(area, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
 			      LV_FLEX_ALIGN_CENTER);
@@ -171,7 +169,7 @@ static int bridle_create(lv_obj_t *bar)
 		}
 		lv_obj_set_style_text_color(label, reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED),
 					    0);
-		lv_obj_set_style_pad_left(label, GAP, 0);
+		lv_obj_set_style_pad_left(label, gap, 0);
 		/* In front of the more important ones, but after the area */
 		lv_obj_move_to_index(label, 1);
 	}
@@ -181,6 +179,7 @@ static int bridle_create(lv_obj_t *bar)
 
 static void bridle_show(lv_obj_t *bar, const struct reins_status *status)
 {
+	int32_t gap = reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL);
 	bool fits = true;
 	int32_t index = -1;
 	int32_t space;
@@ -192,9 +191,9 @@ static void bridle_show(lv_obj_t *bar, const struct reins_status *status)
 	}
 	lv_obj_update_layout(bar);
 
-	space = lv_obj_get_content_width(bar) - GAP;
+	space = lv_obj_get_content_width(bar) - gap;
 	if (status->control != 0) {
-		space -= lv_obj_get_width(control) + GAP;
+		space -= lv_obj_get_width(control) + gap;
 	}
 	title_min = MIN(width_of(title, status->title), space * TITLE_MIN / 100);
 
@@ -204,7 +203,7 @@ static void bridle_show(lv_obj_t *bar, const struct reins_status *status)
 		lv_obj_t *label = lv_obj_get_child(bar, index--);
 		const char *text = item->text();
 		bool empty = text == NULL || text[0] == '\0';
-		int32_t width = empty ? 0 : GAP + width_of(label, text);
+		int32_t width = empty ? 0 : gap + width_of(label, text);
 
 		fits = fits && width <= space - title_min;
 		if (fits) {

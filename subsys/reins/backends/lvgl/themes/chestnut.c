@@ -52,7 +52,7 @@ static void init_styles(void)
 	 * the frame needs another one.
 	 */
 	lv_style_init(&styles.focused);
-	lv_style_set_outline_color(&styles.focused, reins_lvgl_color(REINS_LVGL_COLOR_TEXT));
+	lv_style_set_outline_color(&styles.focused, reins_lvgl_color(REINS_LVGL_COLOR_FOCUS));
 	lv_style_set_outline_opa(&styles.focused, LV_OPA_COVER);
 	lv_style_set_outline_width(&styles.focused, 3);
 	lv_style_set_outline_pad(&styles.focused, 3);
@@ -114,12 +114,20 @@ static const uint32_t colors[REINS_LVGL_COLOR_COUNT] = {
 	[REINS_LVGL_COLOR_PRIMARY] = REINS_LVGL_RGB(0xe08b4c),
 	[REINS_LVGL_COLOR_ON_PRIMARY] = REINS_LVGL_RGB(0x1c1210),
 	[REINS_LVGL_COLOR_ERROR] = REINS_LVGL_RGB(0xff8a7a),
+	[REINS_LVGL_COLOR_FOCUS] = REINS_LVGL_RGB(0xf6ece4),
 };
 /* clang-format on */
+
+static const uint8_t spacing[REINS_LVGL_SPACING_COUNT] = {
+	[REINS_LVGL_SPACING_SMALL] = 4,
+	[REINS_LVGL_SPACING_NORMAL] = 8,
+	[REINS_LVGL_SPACING_LARGE] = 12,
+};
 
 const struct reins_lvgl_theme reins_lvgl_theme = {
 	.colors = colors,
 	.fonts = reins_lvgl_chestnut_fonts,
+	.spacing = spacing,
 	.init = chestnut_init,
 	.apply = chestnut_apply,
 	.page = chestnut_page,

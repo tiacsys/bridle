@@ -67,7 +67,7 @@ lv_obj_t *reins_layout_content(const struct reins_page_context *ctx,
 	lv_obj_t *content = buckles_container(reins_lvgl_container(ctx), NULL);
 
 	if (content != NULL) {
-		lv_obj_set_style_pad_all(content, BUCKLES_GAP, 0);
+		lv_obj_set_style_pad_all(content, reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL), 0);
 	}
 
 	return finish(ctx, content, buttons, count);

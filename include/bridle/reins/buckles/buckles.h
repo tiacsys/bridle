@@ -18,7 +18,7 @@
  * @since    4.6
  * @version  0.1.0
  *
- * Components are widgets of LVGL in the colors and fonts of the theme. Only call these
+ * Components are widgets of LVGL in the colors, fonts and spaces of the theme. Only call these
  * functions on the UI thread.
  *
  * Each component can have an id, so that tests can find it, see reins_lvgl_set_id().

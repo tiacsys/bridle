@@ -11,9 +11,6 @@
 /** @brief Smallest height and width of everything that a finger has to hit, in pixels */
 #define BUCKLES_TOUCH_SIZE 44
 
-/** @brief Space between parts. The frame of the focus in Chestnut needs 6 pixels. */
-#define BUCKLES_GAP 8
-
 /**
  * @brief More widget memory than any single part needs, not counting its texts
  *

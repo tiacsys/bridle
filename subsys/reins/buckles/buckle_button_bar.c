@@ -18,6 +18,7 @@ LOG_MODULE_DECLARE(buckles, CONFIG_BUCKLES_LOG_LEVEL);
 
 static lv_obj_t *add_button(lv_obj_t *bar, const char *id, lv_event_cb_t clicked, void *user_data)
 {
+	int32_t space = reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL);
 	lv_obj_t *button = lv_button_create(bar);
 
 	if (button == NULL) {
@@ -25,7 +26,7 @@ static lv_obj_t *add_button(lv_obj_t *bar, const char *id, lv_event_cb_t clicked
 	}
 
 	lv_obj_set_height(button, BUCKLES_TOUCH_SIZE);
-	lv_obj_set_style_pad_hor(button, BUCKLES_GAP, 0);
+	lv_obj_set_style_pad_hor(button, space, 0);
 	lv_obj_set_style_pad_ver(button, 0, 0);
 	lv_obj_set_style_shadow_width(button, 0, 0);
 	reins_lvgl_set_id(button, id);
@@ -91,6 +92,7 @@ static bool add_action(lv_obj_t *bar, const struct buckle_button *button)
 
 lv_obj_t *buckle_button_bar_create(lv_obj_t *parent, const struct buckle_button_bar *bar)
 {
+	int32_t space = reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL);
 	lv_obj_t *obj;
 	bool complete;
 
@@ -105,8 +107,8 @@ lv_obj_t *buckle_button_bar_create(lv_obj_t *parent, const struct buckle_button_
 	}
 
 	lv_obj_set_size(obj, LV_PCT(100), LV_SIZE_CONTENT);
-	lv_obj_set_style_pad_all(obj, BUCKLES_GAP, 0);
-	lv_obj_set_style_pad_column(obj, BUCKLES_GAP, 0);
+	lv_obj_set_style_pad_all(obj, space, 0);
+	lv_obj_set_style_pad_column(obj, space, 0);
 	lv_obj_set_flex_flow(obj, LV_FLEX_FLOW_ROW);
 	lv_obj_set_scrollable(obj, false);
 

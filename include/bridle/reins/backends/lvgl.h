@@ -38,6 +38,8 @@ extern "C" {
  * @brief What a color is used for
  *
  * Use these instead of fixed colors, so that the page fits to every theme.
+ *
+ * A theme can leave out the optional roles. They then have the color of another role.
  */
 enum reins_lvgl_color_role {
 	/** Background of a page */
@@ -54,6 +56,11 @@ enum reins_lvgl_color_role {
 	REINS_LVGL_COLOR_ON_PRIMARY,
 	/** Text and symbols for errors, on the background or on a surface */
 	REINS_LVGL_COLOR_ERROR,
+	/**
+	 * Frame around the active widget, on the background or on a surface. Optional, the
+	 * default is #REINS_LVGL_COLOR_TEXT.
+	 */
+	REINS_LVGL_COLOR_FOCUS,
 
 	/** @cond INTERNAL_HIDDEN */
 	REINS_LVGL_COLOR_COUNT,
@@ -71,6 +78,27 @@ enum reins_lvgl_font_role {
 
 	/** @cond INTERNAL_HIDDEN */
 	REINS_LVGL_FONT_COUNT,
+	/** @endcond */
+};
+
+/**
+ * @brief What a space is used for
+ *
+ * All of these roles are optional.
+ */
+enum reins_lvgl_spacing_role {
+	/** Between things that belong together. The default is half of the normal space. */
+	REINS_LVGL_SPACING_SMALL,
+	/**
+	 * Between two widgets, and at the edge of a page. The default is 8 pixels. The frame
+	 * around the active widget needs to fit in it.
+	 */
+	REINS_LVGL_SPACING_NORMAL,
+	/** Inside of a widget, next to its text. The default is 1.5 times the normal space. */
+	REINS_LVGL_SPACING_LARGE,
+
+	/** @cond INTERNAL_HIDDEN */
+	REINS_LVGL_SPACING_COUNT,
 	/** @endcond */
 };
 
@@ -103,6 +131,15 @@ lv_color_t reins_lvgl_color(enum reins_lvgl_color_role role);
  * @return The font, never NULL
  */
 const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role);
+
+/**
+ * @brief Get a space of the current theme
+ *
+ * @param role What the space is used for
+ *
+ * @return The space in pixels
+ */
+int32_t reins_lvgl_spacing(enum reins_lvgl_spacing_role role);
 
 /**
  * @brief Is this much widget memory available in one piece?

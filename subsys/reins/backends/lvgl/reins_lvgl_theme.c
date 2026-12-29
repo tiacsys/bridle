@@ -21,6 +21,15 @@
 
 LOG_MODULE_DECLARE(reins_lvgl, CONFIG_REINS_BACKEND_LVGL_LOG_LEVEL);
 
+/*
+ * New colors come after this one and are optional, so that a theme that does not know them
+ * still works.
+ */
+#define LAST_MANDATORY_COLOR REINS_LVGL_COLOR_ERROR
+
+/* In pixels, if the theme does not say it */
+#define DEFAULT_SPACING 8
+
 #define ROLE_NAME(role) [role] = #role
 
 /* One role per line */
@@ -35,6 +44,11 @@ static const char *const color_names[] = {
 	ROLE_NAME(REINS_LVGL_COLOR_ERROR),
 };
 
+/* The role whose color an optional one has if the theme does not set it */
+static const uint8_t color_defaults[REINS_LVGL_COLOR_COUNT] = {
+	[REINS_LVGL_COLOR_FOCUS] = REINS_LVGL_COLOR_TEXT,
+};
+
 static const char *const font_names[] = {
 	ROLE_NAME(REINS_LVGL_FONT_SMALL),
 	ROLE_NAME(REINS_LVGL_FONT_NORMAL),
@@ -42,14 +56,29 @@ static const char *const font_names[] = {
 };
 /* clang-format on */
 
-BUILD_ASSERT(ARRAY_SIZE(color_names) == REINS_LVGL_COLOR_COUNT);
+BUILD_ASSERT(ARRAY_SIZE(color_names) == LAST_MANDATORY_COLOR + 1);
 BUILD_ASSERT(ARRAY_SIZE(font_names) == REINS_LVGL_FONT_COUNT);
+
+/* The macro REINS_LVGL_RGB() marks the colors that are set. */
+static bool is_set(uint32_t color)
+{
+	return color >= REINS_LVGL_RGB(0);
+}
+
+static uint32_t reins_lvgl_theme_color(const uint32_t *colors, enum reins_lvgl_color_role role)
+{
+	if (role > LAST_MANDATORY_COLOR && !is_set(colors[role])) {
+		role = color_defaults[role];
+	}
+
+	return colors[role];
+}
 
 lv_color_t reins_lvgl_color(enum reins_lvgl_color_role role)
 {
 	__ASSERT_NO_MSG(role < REINS_LVGL_COLOR_COUNT);
 
-	return lv_color_hex(reins_lvgl_theme.colors[role]);
+	return lv_color_hex(reins_lvgl_theme_color(reins_lvgl_theme.colors, role));
 }
 
 const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role)
@@ -57,6 +86,26 @@ const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role)
 	__ASSERT_NO_MSG(role < REINS_LVGL_FONT_COUNT);
 
 	return reins_lvgl_theme.fonts[role];
+}
+
+int32_t reins_lvgl_spacing(enum reins_lvgl_spacing_role role)
+{
+	const uint8_t *spacing = reins_lvgl_theme.spacing;
+
+	__ASSERT_NO_MSG(role < REINS_LVGL_SPACING_COUNT);
+
+	if (spacing != NULL && spacing[role] != 0) {
+		return spacing[role];
+	}
+
+	switch (role) {
+	case REINS_LVGL_SPACING_SMALL:
+		return reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL) / 2;
+	case REINS_LVGL_SPACING_LARGE:
+		return reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL) * 3 / 2;
+	default:
+		return DEFAULT_SPACING;
+	}
 }
 
 /* Called by LVGL, see lvgl_default_font.h. The first time is before is_complete(). */
@@ -70,9 +119,8 @@ static bool is_complete(void)
 {
 	bool complete = true;
 
-	for (size_t i = 0; i < REINS_LVGL_COLOR_COUNT; i++) {
-		if (reins_lvgl_theme.colors == NULL ||
-		    reins_lvgl_theme.colors[i] < REINS_LVGL_RGB(0)) {
+	for (size_t i = 0; i <= LAST_MANDATORY_COLOR; i++) {
+		if (reins_lvgl_theme.colors == NULL || !is_set(reins_lvgl_theme.colors[i])) {
 			LOG_ERR("The theme has no %s", color_names[i]);
 			complete = false;
 		}

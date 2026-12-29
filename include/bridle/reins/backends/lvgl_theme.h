@@ -42,8 +42,8 @@ extern "C" {
 /**
  * @brief A theme
  *
- * It needs a color and a font for each role. If one is missing, Reins writes an
- * error to the log at startup and stays off.
+ * It needs a font for each role, and a color for each role that is not optional. If one
+ * is missing, Reins writes an error to the log at startup and stays off.
  *
  * All functions are optional. They run on the UI thread, apart from `init`.
  */
@@ -56,6 +56,13 @@ struct reins_lvgl_theme {
 
 	/** Array with one font for each role, of the size #REINS_LVGL_FONT_COUNT */
 	const lv_font_t *const *fonts;
+
+	/**
+	 * Array with one space in pixels for each role, of the size
+	 * #REINS_LVGL_SPACING_COUNT. A role with 0 has its default. Without the array, all
+	 * roles have it.
+	 */
+	const uint8_t *spacing;
 
 	/**
 	 * @brief Prepare the styles, called once before any widget is styled
