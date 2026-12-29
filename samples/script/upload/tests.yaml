@@ -30,3 +30,7 @@ common:
     - platform:mps2/an385:CONFIG_QEMU_ICOUNT=n
 tests:
   bridle.sample.script.upload: {}
+  # The test compiles the file before it sends it.
+  bridle.sample.script.upload.noparser:
+    extra_configs:
+      - CONFIG_LUA_PARSER=n

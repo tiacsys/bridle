@@ -12,12 +12,21 @@ Scripts in the firmware
 
    bridle_script(<file> [<file> ...])
 
-This CMake function puts Lua files into the firmware and registers them. The name
+This CMake function puts Lua files into the firmware and registers them. Without
+the parser of Lua, the build compiles them first, see
+:ref:`script_howto_compiled`. The name
 of a script is the name of its file without the extension. Each name must be unique.
 If :kconfig:option:`CONFIG_SCRIPT` is disabled, the function does nothing.
 
 A script can start with a line for a PC, for example ``#!/usr/bin/lua``. The engine
 ignores this line.
+
+.. code-block:: cmake
+
+   bridle_script_compile(<file> <output>)
+
+This CMake function compiles a script, but does not register it. It needs
+:kconfig:option:`CONFIG_SCRIPT_LUA_BYTECODE`.
 
 Engine
 ******

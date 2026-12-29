@@ -66,7 +66,9 @@ Rules
   ``.lua``. MCUmgr cannot write other files, and it cannot read files.
 * A name has 1 to 32 characters: letters, digits, ``_``, ``-`` and ``.``. The
   first character is not ``.``.
-* The file contains Lua text. The engine refuses compiled Lua.
+* The file contains Lua text, or a compiled script if the firmware has
+  :kconfig:option:`CONFIG_SCRIPT_LUA_BYTECODE`, see
+  :ref:`script_howto_compiled`.
 * A file has at most :kconfig:option:`CONFIG_SCRIPT_FS_MAX_SIZE` bytes. The
   engine has a buffer of this size, and it copies the file into it before the
   start.

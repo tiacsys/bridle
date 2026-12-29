@@ -11,6 +11,7 @@ import base64
 import binascii
 import re
 import struct
+import subprocess
 import time
 from pathlib import Path
 
@@ -75,8 +76,22 @@ def upload(dut: DeviceAdapter, data: bytes, offset: int, chunk: int = 64) -> int
     return number[0] if number[0] < 24 else int.from_bytes(number[1:], "big")
 
 
-def test_upload(dut: DeviceAdapter, shell: Shell):
-    data = FILE.read_bytes()
+def content(dut: DeviceAdapter, tmp_path: Path) -> bytes:
+    """The bytes to send: the text, or for a firmware without parser the
+    compiled script."""
+    build_dir = Path(dut.device_config.build_dir)
+    config = (build_dir / "zephyr" / ".config").read_text()
+    if "CONFIG_LUA_PARSER=y" in config:
+        return FILE.read_bytes()
+
+    compiler = build_dir / "bridle-luac" / "bridle-luac"
+    compiled = tmp_path / "blink.luac"
+    subprocess.run([compiler, FILE, compiled], check=True)
+    return compiled.read_bytes()
+
+
+def test_upload(dut: DeviceAdapter, shell: Shell, tmp_path: Path):
+    data = content(dut, tmp_path)
 
     # A transfer that breaks off leaves the script of the firmware.
     assert upload(dut, data, 0) == 64

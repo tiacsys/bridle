@@ -161,8 +161,9 @@ Save flash and RAM
 
 * If all scripts are bytecode, disable :kconfig:option:`CONFIG_LUA_PARSER`. The
   sample is then 20 KB smaller on |zephyr:board:mps2|. The bytecode must come
-  from the same version of Lua, with the same widths of the numbers. There is no
-  compiler for the PC with 32-bit numbers yet. Until then, make the bytecode with
+  from the same version of Lua, with the same widths of the numbers. A build with
+  the script engine makes a compiler for the PC, see
+  :ref:`script_howto_compiled`. Without the engine, make the bytecode with
   ``string.dump`` on a device that has the parser.
 * Disable the libraries that your scripts do not use.
 * Decrease :kconfig:option:`CONFIG_LUA_BUFFER_SIZE`. Lua puts buffers of this

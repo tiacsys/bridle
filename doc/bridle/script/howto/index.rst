@@ -7,6 +7,7 @@ How-to guides
    :maxdepth: 1
 
    send-script
+   compiled-scripts
    end-script
    wait
    watch-script
