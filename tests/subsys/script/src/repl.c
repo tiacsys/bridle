@@ -132,12 +132,22 @@ ZTEST(script, test_repl)
 	check("x\r", "5\n");
 	leave();
 	zassert_str_equal(report.script->name, "repl");
+	zassert_is_null(report.script->text);
+	zassert_true(report.prompt);
 
 	/* The next prompt has no old variables. */
 	open_repl(NULL);
 	check("x\r", "nil\n");
 	leave();
 	expect("print(x)", SCRIPT_DONE, "nil\n", "");
+	zassert_false(report.prompt);
+
+	/* The report is also right if the prompt ends before it opens. */
+	zassert_ok(script_repl_start(NULL, write_console));
+	zassert_ok(script_abort());
+	wait_for_end();
+	zassert_equal(report.result, SCRIPT_ABORTED);
+	zassert_true(report.prompt);
 }
 
 ZTEST(script, test_repl_keys)
@@ -393,6 +403,7 @@ ZTEST(script, test_repl_with_script)
 	leave();
 	zassert_str_equal(output, "");
 	zassert_equal(report.script, &script);
+	zassert_true(report.prompt);
 
 	/* The prompt is the one script that runs. script_stop() calls teardown(). */
 	open_repl(&script);

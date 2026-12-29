@@ -11,6 +11,7 @@ target_sources(app PRIVATE
   src/lifecycle.c
   src/limits.c
   src/main.c
+  src/result.c
   src/strands.c
   src/wait.c
 )

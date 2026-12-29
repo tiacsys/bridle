@@ -24,6 +24,8 @@ static const struct script *running;
 static uint32_t starts;
 static atomic_t stop_request;
 static atomic_t abort_request;
+/* The prompt ends without teardown(), so it is too late for a stop. */
+static bool leaves_prompt;
 static K_SEM_DEFINE(start_sem, 0, 1);
 static K_SEM_DEFINE(wake_sem, 0, 1);
 static atomic_t changes;
@@ -38,7 +40,6 @@ static struct {
 	uint32_t number;
 	bool in_teardown;
 	bool failed;
-	bool stopped;
 	bool aborted;
 	/* The trace used the time of teardown(), thus it is off until the end. */
 	bool trace_ended;
@@ -84,6 +85,7 @@ static int start(const struct script *script, script_repl_write_t write, uint32_
 			}
 			atomic_clear(&stop_request);
 			atomic_clear(&abort_request);
+			leaves_prompt = false;
 			script_status_reset();
 			script_repl_open(write);
 			rc = 0;
@@ -145,7 +147,7 @@ static int request(atomic_t *flag)
 	int rc = -ESRCH;
 
 	K_SPINLOCK(&script_lock) {
-		if (running != NULL) {
+		if (running != NULL && (flag == &abort_request || !leaves_prompt)) {
 			atomic_set(flag, 1);
 			rc = 0;
 		}
@@ -268,11 +270,13 @@ bool script_teardown_begin(void)
 		return false;
 	}
 	/* The user can leave the prompt, and all outputs stay as they are. */
-	if (script_repl_is_open() && atomic_get(&stop_request) == 0) {
+	K_SPINLOCK(&script_lock) {
+		leaves_prompt = script_repl_is_open() && atomic_get(&stop_request) == 0;
+	}
+	if (leaves_prompt) {
 		return false;
 	}
 
-	run.stopped = atomic_get(&stop_request) != 0;
 	script_status_phase(SCRIPT_PHASE_TEARDOWN);
 	run.in_teardown = true;
 	run.teardown_end = sys_timepoint_calc(K_MSEC(CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS));
@@ -327,16 +331,17 @@ void script_fail(const char *fmt, ...)
 	run.failed = true;
 }
 
+/* The requests count, because they can come after the last step of the script. */
 static enum script_result get_result(void)
 {
-	if (run.aborted) {
+	if (run.aborted || atomic_get(&abort_request) != 0) {
 		return SCRIPT_ABORTED;
 	}
 	if (run.failed) {
 		return SCRIPT_FAILED;
 	}
 
-	return run.stopped ? SCRIPT_STOPPED : SCRIPT_DONE;
+	return atomic_get(&stop_request) != 0 ? SCRIPT_STOPPED : SCRIPT_DONE;
 }
 
 static void engine(void *p1, void *p2, void *p3)
@@ -355,15 +360,19 @@ static void engine(void *p1, void *p2, void *p3)
 		run.number = starts;
 
 		report.script = script_running();
+		report.prompt = script_repl_is_open();
 		script_backend_run(report.script);
 
-		report.result = get_result();
 		report.message = run.message;
 		report.duration_ms = (uint32_t)k_uptime_delta(&start);
 		script_backend_heap_get(&report.heap);
 
-		/* From here on, a listener or another thread can start a script. */
+		/*
+		 * From here on, a listener or another thread can start a script. A request
+		 * comes before the result or gets an error.
+		 */
 		K_SPINLOCK(&script_lock) {
+			report.result = get_result();
 			running = NULL;
 		}
 

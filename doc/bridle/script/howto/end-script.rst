@@ -33,7 +33,8 @@ End a script that hangs
       After an abort, outputs keep their last state. For example, a heater stays
       on.
 
-From C code, call :c:func:`script_stop` or :c:func:`script_abort`.
+From C code, call :c:func:`script_stop` or :c:func:`script_abort`. If the function returns
+0, the report never says ``done``. If it returns an error, the script already ended.
 
 If the script does not end, a C function of a service waits for something. The
 engine cannot interrupt a C function. Correct this function, see
