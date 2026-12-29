@@ -104,6 +104,7 @@ This is the answer if a command is not possible:
 
 A command answers when its effect is visible: the page has changed, the display is drawn, and nothing moves any more.
 Colors do not fade while the commands are enabled, they change at once.
+Commands also wait for the end of a :term:`transition`.
 So a test program does not need any pauses.
 Animations that never end do not count.
 If it takes longer than :kconfig:option:`CONFIG_REINS_SHELL_TIMEOUT`, the command answers anyway, and ``settled`` is ``false``.
