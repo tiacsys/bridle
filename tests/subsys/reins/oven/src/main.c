@@ -41,6 +41,11 @@
 #define PAGE_CHANGES    100
 #define WARM_UP_CHANGES 12
 
+/* More widget memory than Monitor needs, also on a 64-bit PC */
+#define LARGE_PIECE 8192
+/* Enough widget memory for the launcher, but not for Monitor */
+#define SMALL_PIECE 1536
+
 static const struct device *const touch = DEVICE_DT_GET(DT_CHOSEN(zephyr_touch));
 
 /* The first temperature that the heater has published in each second */
@@ -300,6 +305,51 @@ ZTEST(reins_oven, test_page_changes)
 	k_timer_stop(&hurry);
 	zassert_equal(widget_memory_used(), start, "%zu bytes instead of %zu", widget_memory_used(),
 		      start);
+}
+
+/**
+ * @brief With little widget memory, Monitor opens completely or not at all
+ *
+ * The launcher closes first if there is not enough memory for both. If the memory is still not
+ * enough, the user is back in the launcher, and Monitor has left nothing behind.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_little_memory)
+{
+	size_t start = 0;
+	int opened = 0;
+
+	for (size_t size = SMALL_PIECE; size <= LARGE_PIECE; size += 128) {
+		bool complete;
+		bool launcher;
+
+		lvgl_lock();
+		widget_memory_leave(size);
+		lvgl_unlock();
+		zassert_ok(reins_open("monitor", NULL, 0));
+		sync();
+		lvgl_lock();
+		widget_memory_release();
+		complete = find("temperature") != NULL && find("state") != NULL &&
+			   find("curve") != NULL;
+		launcher = find("monitor") != NULL;
+		lvgl_unlock();
+
+		zassert_true(complete != launcher, "%zu bytes: neither of the pages", size);
+		opened += complete;
+		/* The heater publishes, so a widget that is gone gets a value now. */
+		k_sleep(SETTLE);
+		zassert_ok(reins_home());
+		k_sleep(SETTLE);
+		if (size == SMALL_PIECE) {
+			start = widget_memory_used();
+		}
+		zassert_equal(widget_memory_used(), start, "%zu bytes instead of %zu, with %zu",
+			      widget_memory_used(), start, size);
+	}
+
+	zassert_true(opened > 0, "Monitor needs more than %d bytes", LARGE_PIECE);
 }
 
 /**
