@@ -72,7 +72,15 @@ def test_trace(dut: DeviceAdapter, shell: Shell):
     assert not any('trace' in line for line in lines)
 
 
+def skip_without_prompt(shell: Shell):
+    # A firmware without the Lua parser has no prompt.
+    if not any('repl' in line for line in shell.exec_command('script --help')):
+        pytest.skip('no prompt')
+
+
 def test_repl(dut: DeviceAdapter, shell: Shell):
+    skip_without_prompt(shell)
+
     def enter(text: str, end: str):
         dut.write(text.encode())
         return dut.readlines_until(regex=end, timeout=10)
@@ -98,6 +106,7 @@ def test_repl(dut: DeviceAdapter, shell: Shell):
 
 
 def test_repl_with_script(dut: DeviceAdapter, shell: Shell):
+    skip_without_prompt(shell)
     dut.write(b'script repl teardown\n')
     dut.write(b'setup()\r')
     dut.write(b'heater.get()\r')

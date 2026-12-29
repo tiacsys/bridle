@@ -69,6 +69,12 @@ Building and Running
      ``/dev/pts/3``. Connect a terminal program to it. Press :kbd:`CTRL+C` to
      stop the program.
 
+Without the parser of Lua
+*************************
+
+With ``-DCONFIG_LUA_PARSER=n``, the build compiles the scripts, and the firmware
+is smaller. The sample behaves the same, see :ref:`script_howto_compiled`.
+
 Sample Output
 =============
 

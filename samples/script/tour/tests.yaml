@@ -24,3 +24,9 @@ common:
     - arch:posix:CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
 tests:
   bridle.sample.script.tour: {}
+  # The build compiles the scripts, and the firmware has no parser.
+  bridle.sample.script.tour.noparser:
+    extra_configs:
+      - CONFIG_LUA_PARSER=n
+      # The prompt needs the parser.
+      - CONFIG_SCRIPT_REPL=n
