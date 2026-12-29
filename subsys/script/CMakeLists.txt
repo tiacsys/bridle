@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+zephyr_library()
+zephyr_library_sources(script.c)
+zephyr_library_sources_ifdef(CONFIG_SCRIPT_PRINTK script_printk.c)
+
+zephyr_linker_sources(SECTIONS script.ld)
+zephyr_iterable_section(NAME script KVMA RAM_REGION GROUP RODATA_REGION)
+zephyr_iterable_section(NAME script_listener KVMA RAM_REGION GROUP RODATA_REGION)
+
+add_subdirectory_ifdef(CONFIG_SCRIPT_BACKEND_LUA backends/lua)

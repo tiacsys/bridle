@@ -1,0 +1,209 @@
+/*
+ * Copyright (c) 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file
+ * @brief Public API of the script engine
+ */
+
+#ifndef BRIDLE_INCLUDE_BRIDLE_SCRIPT_SCRIPT_H_
+#define BRIDLE_INCLUDE_BRIDLE_SCRIPT_SCRIPT_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <zephyr/sys/iterable_sections.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Run scripts on a device
+ * @defgroup script Script engine
+ * @ingroup services
+ * @since 4.6
+ * @version 0.1.0
+ * @{
+ */
+
+/** @brief A script */
+struct script {
+	/** Name, also used in error messages */
+	const char *name;
+	/** Text of the script */
+	const char *text;
+	/** Number of bytes in the text */
+	size_t size;
+};
+
+/**
+ * @brief Register a script
+ *
+ * The CMake function bridle_script() does this for a file.
+ *
+ * @param _id Name of the C variable
+ * @param _name Name of the script, a string
+ * @param _text Text of the script, a constant array
+ * @param _size Number of bytes in the text
+ */
+#define SCRIPT_DEFINE(_id, _name, _text, _size)                                                    \
+	const STRUCT_SECTION_ITERABLE(script, _id) = {                                             \
+		.name = _name,                                                                     \
+		.text = _text,                                                                     \
+		.size = _size,                                                                     \
+	}
+
+/** @brief The reason for the end of a script */
+enum script_result {
+	/** The script reached its end. */
+	SCRIPT_DONE,
+	/** The script had an error. */
+	SCRIPT_FAILED,
+	/** script_stop() ended the script. */
+	SCRIPT_STOPPED,
+	/** script_abort() or the time limit for teardown() ended the script. */
+	SCRIPT_ABORTED,
+};
+
+/** @brief Memory use of a script in bytes */
+struct script_heap {
+	/** Size of the heap */
+	size_t size;
+	/** Current use */
+	size_t used;
+	/** Highest use since the start of the script */
+	size_t peak;
+};
+
+/** @brief Report about the end of a script */
+struct script_report {
+	/** The script that ended */
+	const struct script *script;
+	/** Reason for the end */
+	enum script_result result;
+	/** Message of the first error, or an empty string */
+	const char *message;
+	/** Duration of the run in milliseconds */
+	uint32_t duration_ms;
+	/** Memory use of the run */
+	struct script_heap heap;
+};
+
+/**
+ * @brief Functions that the engine calls for each script
+ *
+ * The engine calls them in its own thread. They must not wait, because the engine
+ * can then not end the script and not start the next one. A function that is not
+ * needed can be NULL. All pointers are valid only during the call.
+ */
+struct script_listener {
+	/**
+	 * The script wrote one line of text. This call can come from a long chain
+	 * of nested calls in the script, so it must use less than 1 KB of stack.
+	 */
+	void (*output)(const struct script *script, const char *line);
+	/**
+	 * The script ended. This call comes exactly once for each successful
+	 * script_start(). The function can start the next script.
+	 */
+	void (*ended)(const struct script_report *report);
+};
+
+/**
+ * @brief Register a listener
+ *
+ * @param _id Name of the C variable
+ * @param _output Function for the output of scripts, or NULL
+ * @param _ended Function for the end of scripts, or NULL
+ */
+#define SCRIPT_LISTENER_DEFINE(_id, _output, _ended)                                               \
+	static const STRUCT_SECTION_ITERABLE(script_listener, _id) = {                             \
+		.output = _output,                                                                 \
+		.ended = _ended,                                                                   \
+	}
+
+/**
+ * @brief Find a registered script
+ *
+ * @param name Name of the script
+ * @return the script, or NULL if there is no script with this name
+ */
+const struct script *script_find(const char *name);
+
+/**
+ * @brief Start a script
+ *
+ * The function does not wait for the script. The script can be a registered
+ * script or a variable of the caller. It must stay valid until the script ends.
+ *
+ * @isr_ok
+ *
+ * @param script The script
+ * @retval 0 The script starts.
+ * @retval -EINVAL The script has no name or no text.
+ * @retval -EBUSY Another script runs.
+ */
+int script_start(const struct script *script);
+
+/**
+ * @brief Stop the running script
+ *
+ * The engine interrupts the script and runs its function teardown(). If
+ * teardown() already runs, this function has no effect. The function does not
+ * wait for the end.
+ *
+ * @isr_ok
+ *
+ * @retval 0 The script ends soon.
+ * @retval -ESRCH No script runs.
+ */
+int script_stop(void);
+
+/**
+ * @brief Abort the running script
+ *
+ * The engine interrupts the script and does not run teardown(). If teardown()
+ * already runs, the engine interrupts it too. The function does not wait for the
+ * end.
+ *
+ * @isr_ok
+ *
+ * @retval 0 The script ends soon.
+ * @retval -ESRCH No script runs.
+ */
+int script_abort(void);
+
+/**
+ * @brief Get the running script
+ *
+ * @isr_ok
+ *
+ * @return the script, or NULL if no script runs
+ */
+const struct script *script_running(void);
+
+/**
+ * @brief Get the memory use of the running script or of the last script
+ *
+ * @param heap Memory use
+ */
+void script_heap_get(struct script_heap *heap);
+
+/**
+ * @brief Get the name of a result
+ *
+ * @param result The result
+ * @return the name, for example "done"
+ */
+const char *script_result_name(enum script_result result);
+
+/** @} */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BRIDLE_INCLUDE_BRIDLE_SCRIPT_SCRIPT_H_ */

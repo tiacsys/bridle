@@ -1,0 +1,226 @@
+/*
+ * Copyright (c) 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <errno.h>
+#include <stdarg.h>
+#include <string.h>
+
+#include <zephyr/kernel.h>
+#include <zephyr/sys/printk.h>
+
+#include <bridle/script/script.h>
+
+#include "script_backend.h"
+
+BUILD_ASSERT(CONFIG_SCRIPT_THREAD_PRIORITY < CONFIG_NUM_PREEMPT_PRIORITIES,
+	     "This priority belongs to the idle thread");
+
+static struct k_spinlock lock;
+static const struct script *running;
+static atomic_t stop_request;
+static atomic_t abort_request;
+static K_SEM_DEFINE(start_sem, 0, 1);
+
+/* Only the thread of the engine uses these variables. */
+static struct {
+	char message[CONFIG_SCRIPT_MESSAGE_SIZE];
+	k_timepoint_t teardown_end;
+	bool in_teardown;
+	bool failed;
+	bool stopped;
+	bool aborted;
+} run;
+
+const struct script *script_find(const char *name)
+{
+	STRUCT_SECTION_FOREACH(script, script) {
+		if (strcmp(script->name, name) == 0) {
+			return script;
+		}
+	}
+
+	return NULL;
+}
+
+const struct script *script_running(void)
+{
+	const struct script *script = NULL;
+
+	K_SPINLOCK(&lock) {
+		script = running;
+	}
+
+	return script;
+}
+
+int script_start(const struct script *script)
+{
+	int rc = -EBUSY;
+
+	if (script == NULL || script->name == NULL || script->text == NULL) {
+		return -EINVAL;
+	}
+
+	K_SPINLOCK(&lock) {
+		if (running == NULL) {
+			running = script;
+			atomic_clear(&stop_request);
+			atomic_clear(&abort_request);
+			rc = 0;
+		}
+	}
+
+	if (rc == 0) {
+		k_sem_give(&start_sem);
+	}
+
+	return rc;
+}
+
+static int request(atomic_t *flag)
+{
+	int rc = -ESRCH;
+
+	K_SPINLOCK(&lock) {
+		if (running != NULL) {
+			atomic_set(flag, 1);
+			rc = 0;
+		}
+	}
+
+	return rc;
+}
+
+int script_stop(void)
+{
+	return request(&stop_request);
+}
+
+int script_abort(void)
+{
+	return request(&abort_request);
+}
+
+void script_heap_get(struct script_heap *heap)
+{
+	script_backend_heap_get(heap);
+}
+
+const char *script_result_name(enum script_result result)
+{
+	static const char *const names[] = {
+		[SCRIPT_DONE] = "done",
+		[SCRIPT_FAILED] = "failed",
+		[SCRIPT_STOPPED] = "stopped",
+		[SCRIPT_ABORTED] = "aborted",
+	};
+
+	return names[result];
+}
+
+bool script_must_end(void)
+{
+	if (atomic_get(&abort_request) != 0) {
+		run.aborted = true;
+	} else if (!run.in_teardown) {
+		return atomic_get(&stop_request) != 0;
+	} else if (!run.aborted && sys_timepoint_expired(run.teardown_end)) {
+		script_fail("teardown() took more than %d ms", CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS);
+		run.aborted = true;
+	}
+
+	return run.aborted;
+}
+
+bool script_teardown_begin(void)
+{
+	if (atomic_get(&abort_request) != 0) {
+		run.aborted = true;
+		return false;
+	}
+
+	run.stopped = atomic_get(&stop_request) != 0;
+	run.in_teardown = true;
+	run.teardown_end = sys_timepoint_calc(K_MSEC(CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS));
+
+	return true;
+}
+
+void script_output(const char *line)
+{
+	const struct script *script = script_running();
+
+	STRUCT_SECTION_FOREACH(script_listener, listener) {
+		if (listener->output != NULL) {
+			listener->output(script, line);
+		}
+	}
+}
+
+void script_fail(const char *fmt, ...)
+{
+	char later[CONFIG_SCRIPT_MESSAGE_SIZE];
+	va_list ap;
+
+	va_start(ap, fmt);
+	vsnprintk(run.failed ? later : run.message, sizeof(later), fmt, ap);
+	va_end(ap);
+
+	/* The report has space for one message only. */
+	if (run.failed) {
+		script_output(later);
+	}
+	run.failed = true;
+}
+
+static enum script_result get_result(void)
+{
+	if (run.aborted) {
+		return SCRIPT_ABORTED;
+	}
+	if (run.failed) {
+		return SCRIPT_FAILED;
+	}
+
+	return run.stopped ? SCRIPT_STOPPED : SCRIPT_DONE;
+}
+
+static void engine(void *p1, void *p2, void *p3)
+{
+	ARG_UNUSED(p1);
+	ARG_UNUSED(p2);
+	ARG_UNUSED(p3);
+
+	while (true) {
+		struct script_report report;
+		int64_t start;
+
+		k_sem_take(&start_sem, K_FOREVER);
+		start = k_uptime_get();
+		memset(&run, 0, sizeof(run));
+
+		report.script = script_running();
+		script_backend_run(report.script);
+
+		report.result = get_result();
+		report.message = run.message;
+		report.duration_ms = (uint32_t)k_uptime_delta(&start);
+		script_backend_heap_get(&report.heap);
+
+		/* From here on, a listener or another thread can start a script. */
+		K_SPINLOCK(&lock) {
+			running = NULL;
+		}
+
+		STRUCT_SECTION_FOREACH(script_listener, listener) {
+			if (listener->ended != NULL) {
+				listener->ended(&report);
+			}
+		}
+	}
+}
+
+K_THREAD_DEFINE(script_engine, CONFIG_SCRIPT_STACK_SIZE, engine, NULL, NULL, NULL,
+		K_PRIO_PREEMPT(CONFIG_SCRIPT_THREAD_PRIORITY), 0, 0);

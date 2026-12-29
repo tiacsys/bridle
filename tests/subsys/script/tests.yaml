@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - script
+  min_flash: 256
+  min_ram: 128
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  extra_configs:
+    # approximately 31 million instructions per second
+    - platform:mps2/an385:CONFIG_QEMU_ICOUNT_SHIFT=5
+    - platform:native_sim/native/64:CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+tests:
+  bridle.subsys.script.default: {}
+  bridle.subsys.script.all_libs:
+    extra_configs:
+      - CONFIG_ASSERT=y
+      - CONFIG_LUA_LIB_COROUTINE=y
+      - CONFIG_LUA_LIB_DEBUG=y
+      - CONFIG_LUA_LIB_UTF8=y
+  bridle.subsys.script.64bit:
+    extra_configs:
+      - CONFIG_LUA_INTEGER_64BIT=y
+      - CONFIG_LUA_FLOAT_64BIT=y
+      - CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+  bridle.subsys.script.no_optimization:
+    filter: CONFIG_ARCH_HAS_STACK_PROTECTION
+    extra_configs:
+      - CONFIG_HW_STACK_PROTECTION=y
+      - CONFIG_LUA_LIB_COROUTINE=y
+      - CONFIG_MAIN_STACK_SIZE=4096
+      - CONFIG_NO_OPTIMIZATIONS=y
+  bridle.subsys.script.stack_protection:
+    filter: CONFIG_ARCH_HAS_STACK_PROTECTION
+    extra_configs:
+      - CONFIG_ASSERT=y
+      - CONFIG_HW_STACK_PROTECTION=y

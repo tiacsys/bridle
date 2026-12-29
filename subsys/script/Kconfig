@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig SCRIPT
+	bool "Script engine [EXPERIMENTAL]"
+	depends on MULTITHREADING
+	select EXPERIMENTAL
+	help
+	  Run scripts in a thread of their own. One script runs at a time.
+
+if SCRIPT
+
+choice SCRIPT_BACKEND
+	prompt "Language of the scripts"
+	default SCRIPT_BACKEND_LUA
+
+rsource "backends/lua/Kconfig"
+
+endchoice
+
+config SCRIPT_STACK_SIZE
+	int "Stack size of the engine"
+	default 16384 if NO_OPTIMIZATIONS
+	default 8192
+	help
+	  Size in bytes of the stack for the thread that runs the scripts.
+	  A script with many nested calls needs more stack.
+
+config SCRIPT_THREAD_PRIORITY
+	int "Priority of the engine"
+	default 14
+	range 0 NUM_PREEMPT_PRIORITIES
+	help
+	  Preemptive priority of the thread that runs the scripts. A script
+	  can use all the time that is left. Thus each thread that must run
+	  during a script needs a higher priority (a lower number).
+
+config SCRIPT_TEARDOWN_TIMEOUT_MS
+	int "Time limit for teardown()"
+	default 5000
+	range 1 3600000
+	help
+	  The engine aborts the function teardown() of a script after this
+	  number of milliseconds.
+
+config SCRIPT_MESSAGE_SIZE
+	int "Size of an error message"
+	default 128
+	range 32 1024
+	help
+	  Size in bytes of the longest error message in a report.
+
+config SCRIPT_PRINTK
+	bool "Show scripts on the console"
+	default y
+	depends on PRINTK
+	help
+	  Write the output and the end of each script to the console.
+
+rsource "backends/lua/Kconfig.options"
+
+endif # SCRIPT
