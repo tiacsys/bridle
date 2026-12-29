@@ -6,9 +6,43 @@
 #ifndef BRIDLE_SUBSYS_SCRIPT_BACKENDS_LUA_SCRIPT_LUA_H_
 #define BRIDLE_SUBSYS_SCRIPT_BACKENDS_LUA_SCRIPT_LUA_H_
 
+#include <stdbool.h>
+
 #include <lua.h>
+
+/* A result in addition to those of lua_resume(): the current step must end. */
+#define SCRIPT_LUA_INTERRUPTED (-1)
+
+struct script_lua_error {
+	/* The coroutine with the error */
+	lua_State *co;
+	/* A message of the engine, or NULL if the error is on the stack of co */
+	const char *text;
+};
 
 /* Open all libraries and functions for scripts. This can raise a Lua error. */
 void script_lua_open_libs(lua_State *L);
+
+/* Add the functions that wait. This can raise a Lua error. */
+void script_lua_open_strands(lua_State *L);
+
+/*
+ * Run the function on the top of the stack, and all functions that it starts. The
+ * result is LUA_OK, SCRIPT_LUA_INTERRUPTED, or an error. The description of an error is
+ * valid until the next call of script_lua_drop_strands().
+ */
+int script_lua_run(lua_State *L, struct script_lua_error *error);
+
+/* True if the engine controls this coroutine. */
+bool script_lua_is_strand(const lua_State *co);
+
+/* Give all coroutines to the garbage collector. */
+void script_lua_drop_strands(lua_State *L);
+
+/* Call the engine during the script code of a coroutine. */
+void script_lua_set_hook(lua_State *co);
+
+/* Run script code. In addition to lua_resume(), it returns SCRIPT_LUA_INTERRUPTED. */
+int script_lua_resume(lua_State *co, lua_State *L, int args);
 
 #endif /* BRIDLE_SUBSYS_SCRIPT_BACKENDS_LUA_SCRIPT_LUA_H_ */

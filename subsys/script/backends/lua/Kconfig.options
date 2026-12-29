@@ -24,4 +24,22 @@ config SCRIPT_LUA_HOOK_INTERVAL
 	  large value, a script with long texts ends late. A value of 50
 	  makes a script about 2 % slower than a value of 100.
 
+config SCRIPT_LUA_MAX_STRANDS
+	int "Functions that run side by side"
+	default 8
+	range 1 64
+	help
+	  Highest number of functions of a script that can run at the same
+	  time, including main(). A function that waits also counts. Each
+	  one needs memory only while it runs.
+
+config SCRIPT_LUA_CHECK_INTERVAL_MS
+	int "Time between two checks of a condition"
+	default 100
+	range 1 60000
+	help
+	  The engine checks the condition of wait_until() after each call of
+	  script_state_changed(), and after this number of milliseconds. The
+	  second check is for services that do not report their changes.
+
 endif # SCRIPT_BACKEND_LUA
