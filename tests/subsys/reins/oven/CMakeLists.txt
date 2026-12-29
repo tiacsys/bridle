@@ -12,9 +12,13 @@ target_sources(app PRIVATE
   ${oven_dir}/alarm.c
   ${oven_dir}/baking.c
   ${oven_dir}/heater.c
-  ${oven_dir}/monitor_app.c
   ${oven_dir}/oven_app.c
   ${oven_dir}/oven_de.c
+  )
+target_sources_ifdef(CONFIG_MONITOR_ONE_FILE app PRIVATE ${oven_dir}/monitor_app.c)
+target_sources_ifdef(CONFIG_MONITOR_MVP app PRIVATE
+  ${oven_dir}/monitor_mvp/monitor_presenter.c
+  ${oven_dir}/monitor_mvp/monitor_view.c
   )
 target_include_directories(app PRIVATE ${oven_dir})
 include(../widget_memory/widget_memory.cmake)

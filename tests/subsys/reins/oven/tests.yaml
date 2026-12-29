@@ -18,3 +18,8 @@ tests:
   bridle.reins.oven.asan:
     extra_configs:
       - CONFIG_ASAN=y
+  # The other version of Monitor
+  bridle.reins.oven.mvp:
+    extra_configs:
+      - CONFIG_ASAN=y
+      - CONFIG_MONITOR_MVP=y

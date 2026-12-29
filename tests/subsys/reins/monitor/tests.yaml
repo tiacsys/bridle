@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+    - reins_sample
+  sysbuild: false
+tests:
+  bridle.reins.monitor.presenter:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m3
+    integration_platforms:
+      - native_sim/native/64
+      - qemu_cortex_m3

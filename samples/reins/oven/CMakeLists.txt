@@ -7,6 +7,11 @@ project(reins_oven VERSION 0.1)
 
 target_sources(app PRIVATE src/baking.c src/heater.c)
 target_sources_ifdef(CONFIG_HEATER_PROGRAM app PRIVATE src/heater_program.c)
-target_sources_ifdef(CONFIG_MONITOR app PRIVATE src/monitor_app.c)
+target_sources_ifdef(CONFIG_MONITOR_ONE_FILE app PRIVATE src/monitor_app.c)
+target_sources_ifdef(CONFIG_MONITOR_MVP app PRIVATE
+  src/monitor_mvp/monitor_presenter.c
+  src/monitor_mvp/monitor_view.c
+  )
 target_sources_ifdef(CONFIG_OVEN app PRIVATE src/alarm.c src/oven_app.c)
 target_sources_ifdef(CONFIG_REINS_LANGUAGE_DE app PRIVATE src/oven_de.c)
+target_include_directories(app PRIVATE src)
