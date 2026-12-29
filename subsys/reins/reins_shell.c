@@ -210,9 +210,32 @@ static void print_element(const struct reins_element *element, void *user_data)
 			     element->editing ? ",\"editing\":true" : "");
 }
 
+/* Which dialog is visible. Then the elements are those of the dialog. */
+static void add_dialog(struct job *job)
+{
+#ifdef CONFIG_REINS_DIALOG
+	static const char *const kinds[] = {
+		[REINS_DIALOG_MESSAGE] = "message",
+		[REINS_DIALOG_CONFIRM] = "confirm",
+		[REINS_DIALOG_CHOICE] = "choice",
+	};
+	bool system;
+	const struct reins_dialog *dialog = reins_dialog_visible(&system);
+
+	if (dialog != NULL) {
+		shell_fprintf_normal(job->sh, ",\"dialog\":{\"kind\":\"%s\",\"system\":%s}",
+				     kinds[dialog->kind], system ? "true" : "false");
+	}
+#else
+	ARG_UNUSED(job);
+#endif
+}
+
 static void add_elements(struct job *job)
 {
 	struct element_list list = {.sh = job->sh};
+
+	add_dialog(job);
 
 	shell_fprintf_normal(job->sh, ",\"elements\":[");
 	if (reins_backend.describe != NULL) {

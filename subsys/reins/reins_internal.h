@@ -14,6 +14,7 @@
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/backend.h>
+#include <bridle/reins/dialog.h>
 #include <bridle/reins/page.h>
 
 /**
@@ -68,6 +69,12 @@ bool reins_core_page_change_first(void);
  * themselves are not lost, only nobody handles them. So call this afterwards.
  */
 void reins_core_wake(void);
+
+/** @brief Let the UI thread run the state machine. From any thread and any interrupt. */
+void reins_core_submit(void);
+
+/** @brief Can this page open a dialog? It is open, and not closing. Only on the UI thread. */
+bool reins_core_takes_dialogs(const struct reins_page_context *ctx);
 
 /** @brief Has Reins started, and is it not switched off after an error? */
 bool reins_core_is_on(void);
@@ -172,6 +179,9 @@ void reins_input_wake(void);
 /** @brief Does the devicetree map an input to this action? */
 bool reins_input_offers(reins_action_t action);
 
+/** @brief Drop all actions that wait, for example because the user has not seen what they reach */
+void reins_input_flush(void);
+
 #else
 
 static inline void reins_input_start(void)
@@ -179,6 +189,10 @@ static inline void reins_input_start(void)
 }
 
 static inline void reins_input_wake(void)
+{
+}
+
+static inline void reins_input_flush(void)
 {
 }
 
@@ -225,5 +239,84 @@ static inline reins_action_t reins_status_bar_control(void)
 
 	return IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_BACK) ? REINS_ACTION_BACK : 0;
 }
+
+/** @brief What a visible dialog does with an action */
+enum reins_dialog_take {
+	/** There is no dialog, so the page and Reins handle the action */
+	REINS_DIALOG_TAKE_NONE,
+	/** The dialog has handled it, or ignores it */
+	REINS_DIALOG_TAKE_DONE,
+	/** The backend can use it in the dialog, for example to move the focus */
+	REINS_DIALOG_TAKE_PASS,
+	/** The dialog of a page closes, and the user goes home */
+	REINS_DIALOG_TAKE_HOME,
+};
+
+#ifdef CONFIG_REINS_DIALOG
+
+/** @brief Handle what has happened: call the callbacks of all dialogs that have an answer */
+void reins_dialog_finish(void);
+
+/**
+ * @brief Show the most important dialog, or hide the one that is not wanted any more
+ *
+ * Only while no page change is running.
+ *
+ * @param ctx The visible page, or NULL
+ *
+ * @return true if a dialog is visible
+ */
+bool reins_dialog_update(const struct reins_page_context *ctx);
+
+/** @brief Cancel the dialog of a page, while the page still exists */
+void reins_dialog_page_closes(const struct reins_page_context *ctx);
+
+/** @brief Cancel all dialogs, because Reins switches off */
+void reins_dialog_off(void);
+
+/** @brief Does reins_dialog_update() have something to do? Actions wait for it. */
+bool reins_dialog_is_busy(void);
+
+/** @brief Let the visible dialog handle an action */
+enum reins_dialog_take reins_dialog_take_action(reins_action_t action);
+
+/** @brief Get the visible dialog, or NULL. Only on the UI thread. */
+const struct reins_dialog *reins_dialog_visible(bool *system);
+
+#else
+
+static inline void reins_dialog_finish(void)
+{
+}
+
+static inline bool reins_dialog_update(const struct reins_page_context *ctx)
+{
+	ARG_UNUSED(ctx);
+
+	return false;
+}
+
+static inline void reins_dialog_page_closes(const struct reins_page_context *ctx)
+{
+	ARG_UNUSED(ctx);
+}
+
+static inline void reins_dialog_off(void)
+{
+}
+
+static inline bool reins_dialog_is_busy(void)
+{
+	return false;
+}
+
+static inline enum reins_dialog_take reins_dialog_take_action(reins_action_t action)
+{
+	ARG_UNUSED(action);
+
+	return REINS_DIALOG_TAKE_NONE;
+}
+
+#endif /* CONFIG_REINS_DIALOG */
 
 #endif /* BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_ */
