@@ -223,6 +223,38 @@ const char *reins_text(const struct reins_text *text)
 	return text->english;
 }
 
+bool reins_format_fits(const char *other, const char *form)
+{
+	ARG_UNUSED(other);
+	ARG_UNUSED(form);
+
+	return false;
+}
+
+int reins_text_plural_check(const struct reins_text_plural *text)
+{
+	ARG_UNUSED(text);
+
+	return 0;
+}
+
+const struct reins_translation_plural *
+reins_translation_plural_find(const struct reins_language *language,
+			      const struct reins_text_plural *text)
+{
+	ARG_UNUSED(language);
+	ARG_UNUSED(text);
+
+	return NULL;
+}
+
+const char *reins_text_plural(const struct reins_text_plural *text, int number)
+{
+	ARG_UNUSED(number);
+
+	return text->other;
+}
+
 const char *reins_action_name(reins_action_t code)
 {
 	STRUCT_SECTION_FOREACH(reins_action, action) {

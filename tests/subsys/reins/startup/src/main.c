@@ -105,7 +105,17 @@ REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
 REINS_LANGUAGE_DEFINE(de, "Deutsch");
 REINS_TRANSLATION_DEFINE(de, plain_title, "Einfach %s");
 
-#define BROKEN_ENTRIES 9
+/* The same for texts with a number: a wrong form in English and in German, */
+REINS_TEXT_PLURAL_DEFINE(plain_minutes, "%s minute", "%d minutes");
+REINS_TEXT_PLURAL_DEFINE(plain_hours, "One hour", "%d hours");
+REINS_TRANSLATION_PLURAL_DEFINE(de, plain_hours, .one = "%s Stunde", .other = "%d Stunden");
+/* a form "other" without the number, and none at all */
+REINS_TEXT_PLURAL_DEFINE(plain_days, "%d day", "%d days");
+REINS_TRANSLATION_PLURAL_DEFINE(de, plain_days, .one = "Ein Tag", .other = "Tage");
+REINS_TEXT_PLURAL_DEFINE(plain_weeks, "%d week", "%d weeks");
+REINS_TRANSLATION_PLURAL_DEFINE(de, plain_weeks, .one = "%d Woche");
+
+#define BROKEN_ENTRIES 13
 #else
 #define BROKEN_ENTRIES 0
 #endif
@@ -173,8 +183,9 @@ static int expected_errors(void)
  * Arrange:
  * - One image has an entry for each kind of mistake: a missing default page, an app and a page
  *   without a title, a page without an open callback, a page that watches a channel without an
- *   update callback, two actions with the same code, and two pages that the product has to
- *   bring, but does not. Its home page and its default language do not exist either.
+ *   update callback, two actions with the same code, wrong forms of texts with a number, and
+ *   two pages that the product has to bring, but does not. Its home page and its default
+ *   language do not exist either.
  * - In another image, the only mistake is that no home page is set.
  *
  * Act:
@@ -188,6 +199,35 @@ static int expected_errors(void)
 ZTEST(reins_startup, test_check)
 {
 	zassert_equal(reins_registry_check(), expected_errors());
+}
+
+/**
+ * @brief The check finds a wrong English form of a text with a number in every image
+ *
+ * An image with English only has no translations to check, but the English forms can still differ.
+ *
+ * @ingroup bridle_reins_startup_tests
+ */
+ZTEST(reins_startup, test_check_plural)
+{
+	static const struct reins_text_plural good = {
+		.id = "good",
+		.one = "One minute",
+		.other = "%d minutes",
+	};
+	static const struct reins_text_plural bad = {
+		.id = "bad",
+		.one = "%s minute",
+		.other = "%d minutes",
+	};
+	static const struct reins_text_plural no_other = {
+		.id = "no_other",
+		.one = "%d minute",
+	};
+
+	zassert_equal(reins_text_plural_check(&good), 0);
+	zassert_equal(reins_text_plural_check(&bad), 1);
+	zassert_equal(reins_text_plural_check(&no_other), 1);
 }
 
 /**

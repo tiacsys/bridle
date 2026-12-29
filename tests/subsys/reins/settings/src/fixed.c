@@ -62,7 +62,21 @@ ZTEST(reins_fixed_language, test_text)
 }
 
 /**
- * @brief The image does not have the other language of the app and its translations
+ * @brief A text with a number is in the fixed language, and in English without a translation
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_fixed_language, test_plural)
+{
+	zassert_str_equal(reins_text_plural(&hello_minutes, 1), "Eine Minute");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 2), "%d Minuten");
+	zassert_str_equal(reins_text_plural(&hello_days, 1), "%d Tag");
+	zassert_str_equal(reins_text_plural(&hello_years, 1), "%d year");
+	zassert_str_equal(reins_text_plural(&hello_years, 2), "%d years");
+}
+
+/**
+ * @brief The image does not have the other languages of the app and their translations
  *
  * @ingroup bridle_reins_settings_tests
  */
@@ -70,12 +84,15 @@ ZTEST(reins_fixed_language, test_only_this_language)
 {
 	int languages;
 	int translations;
+	int plurals;
 
 	STRUCT_SECTION_COUNT(reins_language, &languages);
 	STRUCT_SECTION_COUNT(reins_translation, &translations);
+	STRUCT_SECTION_COUNT(reins_translation_plural, &plurals);
 
 	zassert_equal(languages, 1, "%d languages", languages);
 	zassert_equal(translations, 2, "%d translations", translations);
+	zassert_equal(plurals, 2, "%d translations with a number", plurals);
 }
 
 /**

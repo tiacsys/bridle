@@ -37,6 +37,14 @@ int reins_registry_check(void);
 bool reins_formats_match(const char *english, const char *translation);
 
 /**
+ * @brief Can a form of a text with a number take the arguments of the English "other"?
+ *
+ * The form can leave out the last conversions, because printf() ignores the arguments that are
+ * left. It cannot leave out others, because then the next conversion gets a wrong argument.
+ */
+bool reins_format_fits(const char *other, const char *form);
+
+/**
  * @brief Keep other threads away from the toolkit, until reins_ui_unlock()
  *
  * Every work item of Reins on the UI thread does this first. Never call it with a spinlock,
