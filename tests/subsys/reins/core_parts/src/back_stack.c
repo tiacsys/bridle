@@ -65,4 +65,26 @@ ZTEST(reins_back_stack, test_full)
 	zassert_is_null(reins_back_stack_top());
 }
 
+/**
+ * @brief The records have numbers that start at the oldest one, also after it was dropped
+ *
+ * @ingroup bridle_reins_core_parts_tests
+ */
+ZTEST(reins_back_stack, test_count)
+{
+	zassert_equal(reins_back_stack_count(), 0);
+
+	push(1);
+	push(2);
+	zassert_equal(reins_back_stack_count(), 2);
+	zassert_equal(reins_back_stack_at(0)->focus, 1);
+	zassert_equal(reins_back_stack_at(1)->focus, 2);
+
+	for (int i = 3; i <= CONFIG_REINS_BACK_STACK_SIZE + 1; i++) {
+		push(i);
+	}
+	zassert_equal(reins_back_stack_count(), CONFIG_REINS_BACK_STACK_SIZE);
+	zassert_equal(reins_back_stack_at(0)->focus, 2);
+}
+
 ZTEST_SUITE(reins_back_stack, NULL, NULL, before, NULL, NULL);
