@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/net/http/client.h>
 #include <zephyr/net/socket.h>
 #include <zephyr/net/websocket.h>
 #include <zephyr/sys/byteorder.h>
@@ -265,4 +266,42 @@ ZTEST(telemetry_websocket, test_reader_that_answers)
 	}
 	report_event("still here");
 	expect_message(&first, EVENT);
+}
+
+static size_t page_size;
+static bool page_is_gzip;
+
+static int page_part(struct http_response *response, enum http_final_call final, void *user_data)
+{
+	ARG_UNUSED(final);
+	ARG_UNUSED(user_data);
+
+	if (page_size == 0 && response->body_frag_len >= 2) {
+		page_is_gzip = response->body_frag_start[0] == 0x1f &&
+			       response->body_frag_start[1] == 0x8b;
+	}
+	page_size += response->body_frag_len;
+	return 0;
+}
+
+ZTEST(telemetry_websocket, test_page)
+{
+	struct http_request request = {
+		.method = HTTP_GET,
+		.url = "/",
+		.host = "127.0.0.1",
+		.protocol = "HTTP/1.1",
+		.response = page_part,
+		.recv_buf = first.buffer,
+		.recv_buf_len = sizeof(first.buffer),
+	};
+
+	Z_TEST_SKIP_IFNDEF(CONFIG_TELEMETRY_WEBSOCKET_PAGE);
+
+	first.tcp = open_tcp();
+	zassert_true(http_client_req(first.tcp, &request, TIMEOUT_MS, NULL) > 0);
+	zassert_equal(request.internal.response.http_status_code, 200);
+	zassert_true(page_is_gzip);
+	zassert_equal(page_size, request.internal.response.content_length);
+	zassert_true(page_size > 10000, "%zu", page_size);
 }

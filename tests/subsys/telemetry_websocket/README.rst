@@ -14,5 +14,7 @@ The tests check these points:
 * The next reader can connect immediately after the end of the one before.
 * A reader that hangs or that is silent does not delay the device, and it does
   not keep its place.
+* The device sends the page compressed and complete. For the contents of the
+  page, see :ref:`telemetry_check_page`.
 
 .. table-from-tests-yaml::
