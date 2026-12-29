@@ -42,13 +42,18 @@ include(extensions)
 # invocation is the only source of BOARD.
 if(DEFINED RIG)
   list(TRANSFORM BOARD_ROOT PREPEND "--board-root=" OUTPUT_VARIABLE _rig_broot_args)
+  # Every module's dts_root (zephyr_module.cmake has already appended them
+  # to DTS_ROOT): a promotion target's shield is resolved against the
+  # connector types and headers under these, the roots dts.cmake later
+  # threads to rigc as --connector-dir/--include-dir.
+  list(TRANSFORM DTS_ROOT PREPEND "--dts-root=" OUTPUT_VARIABLE _rig_droot_args)
   # "--rig=${RIG}" MUST be quoted: a list promotion target legitimately
   # contains a `;`, and an UNQUOTED expansion here would list-split it into
   # several execute_process COMMAND arguments, handing list_rigs.py only
   # the first element.
   execute_process(
     COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/../../scripts/list_rigs.py
-      ${_rig_broot_args} "--rig=${RIG}"
+      ${_rig_broot_args} ${_rig_droot_args} "--rig=${RIG}"
       --cmakeformat={NAME}\;{DIR}\;{BOARD}\;{REVISION}\;{VARIANT}\;{PROMOTED}
     OUTPUT_VARIABLE _rig_resolve_out
     ERROR_VARIABLE _rig_resolve_err
@@ -222,7 +227,14 @@ if(_rig_boards_dir_count GREATER 1)
       foreach(_rig_boards_dir ${BOARD_DIRECTORIES})
         file(REAL_PATH "${_rig_boards_dir}" _rig_boards_dir_real)
         if(NOT _rig_boards_dir_real STREQUAL _rig_boards_dts_dir_real)
-          list(APPEND DTS_EXTRA_CPPFLAGS "-isystem" "${_rig_boards_dir}")
+          # One list element per flag ("-isystem<dir>", joined), never the
+          # "-isystem;<dir>" pair: configuration_files.cmake reads this
+          # variable back through zephyr_get(... MERGE ...), which drops
+          # duplicate list ELEMENTS -- with two or more extra dirs (a board
+          # extended by more than one module) every "-isystem" after the
+          # first would vanish and a bare directory would reach cpp as a
+          # second input file.
+          list(APPEND DTS_EXTRA_CPPFLAGS "-isystem${_rig_boards_dir}")
         endif()
       endforeach()
     endif()
