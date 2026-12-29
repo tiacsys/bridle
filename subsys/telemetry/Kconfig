@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig TELEMETRY
+	bool "Telemetry service [EXPERIMENTAL]"
+	depends on MULTITHREADING
+	depends on ZEPHYR_ZCBOR_MODULE
+	depends on !BIG_ENDIAN
+	select EXPERIMENTAL
+	select ZCBOR
+	help
+	  Services report measured values, events and states. A reader gets them
+	  as messages in CBOR, for example to show them on a PC.
+
+if TELEMETRY
+
+config TELEMETRY_DEVICE_NAME
+	string "Name of the device"
+	default "$(BOARD)"
+	help
+	  A reader gets this name in the first message.
+
+config TELEMETRY_BLOCK_SIZE
+	int "Bytes for the samples of a block"
+	default 128
+	range 16 4096
+	help
+	  A block has samples of one group. Large blocks need fewer messages. In
+	  small blocks, groups with few samples waste less memory.
+
+config TELEMETRY_BLOCK_COUNT
+	int "Number of blocks"
+	default 64
+	range 2 4096
+	help
+	  The buffer for samples has this number of blocks. Each group with new
+	  samples uses at least one of them. If no block is free, new samples are
+	  lost.
+
+config TELEMETRY_BLOCK_TIME_MS
+	int "Longest time to fill a block"
+	default 200
+	range 1 60000
+	help
+	  After this time in milliseconds, a waiting reader gets a block that is
+	  not full. A short time shows new samples earlier, but it needs more
+	  messages.
+
+config TELEMETRY_TOLERANCE_US
+	int "Tolerance for the time of a sample"
+	default 1000
+	range 0 1000000
+	help
+	  If the time of a sample differs from the expected time by more than
+	  this number of microseconds, a new block starts. The limit is never
+	  more than half a period.
+
+config TELEMETRY_EVENT_BUFFER_SIZE
+	int "Size of the buffer for events"
+	default 2048
+	range 256 32767
+	help
+	  Size in bytes. An event needs 24 bytes and its texts. If the buffer is
+	  full, new events are lost. The second half is only for the changes of
+	  states, so that many events do not push them out. With the default
+	  value, it has space for approximately 20 changes with short texts.
+
+config TELEMETRY_NAME_SIZE
+	int "Longest name in an event"
+	default 32
+	range 8 128
+	help
+	  The service keeps this number of bytes from the source and from the
+	  kind of an event.
+
+config TELEMETRY_TEXT_SIZE
+	int "Longest text in an event"
+	default 96
+	range 8 1024
+	help
+	  The service keeps this number of bytes from a text. Each state needs
+	  this memory too.
+
+config TELEMETRY_MESSAGE_SIZE
+	int "Size of the longest message"
+	default 2048
+	range 256 65535
+	help
+	  A reader needs a buffer of this size in bytes. The first message
+	  describes all groups, channels and states, and is usually the longest.
+	  All groups must fit into it. States that do not fit follow as events.
+	  At the start, the log shows the size for the longest texts, if it is
+	  larger than this value.
+
+module = TELEMETRY
+module-str = telemetry
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # TELEMETRY

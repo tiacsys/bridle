@@ -1,0 +1,49 @@
+; SPDX-FileCopyrightText: 2026 TiaC Systems
+; SPDX-License-Identifier: Apache-2.0
+
+; Messages of the telemetry service, version 1.
+;
+; A device sends hello first, and then the other messages in any number. A
+; recording is all messages one after the other.
+;
+; Each time is the time since the start of the device in microseconds. It
+; exceeds 32 bits after 71 minutes.
+
+message = hello / block / event / lost
+
+hello = [0, {
+  "version": 1,
+  "device": tstr,
+  "groups": [* group_info],     ; the index in this list is the number of the group
+  "states": [* event],          ; the last known states, each with the time of its change
+                                ; States that do not fit follow directly as events.
+  "now": usec,                  ; the time when the device made this message
+}]
+
+group_info = {
+  "name": tstr,                 ; for example "heater"
+  "type": "i16" / "i32" / "f32",
+  "period": uint,               ; the expected time between two samples in microseconds
+  "channels": [+ channel_info],
+}
+
+; value = raw value * scale + offset
+channel_info = {
+  "name": tstr,
+  "unit": tstr,
+  "scale": float32,
+  "offset": float32,
+}
+
+; The samples of one group, without a gap. Sample n has the time: at + n * period.
+; Encoding 0: raw values, little endian, one value for each channel, sample by sample.
+block = [1, group: uint, at: usec, period: uint, encoding: uint, data: bstr]
+
+; An event, or the change of a state.
+event = [2, at: usec, source: tstr, kind: tstr, value: tstr / int / float32 / bool / null]
+
+; The device dropped samples of a group, or events if group is null. The times
+; are those of the first and of the last dropped item.
+lost = [3, first: usec, last: usec, group: uint / null, count: uint]
+
+usec = uint .size 8
