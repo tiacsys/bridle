@@ -621,7 +621,7 @@ static int print_results(lua_State *L, int rc, lua_KContext context)
 
 	if (lua_gettop(L) > 0) {
 		luaL_checkstack(L, 1, NULL);
-		lua_pushcfunction(L, script_lua_print);
+		lua_pushcfunction(L, script_lua_show);
 		lua_insert(L, 1);
 		lua_call(L, lua_gettop(L) - 1, 0);
 	}

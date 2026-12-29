@@ -156,9 +156,10 @@ struct script_report {
 /**
  * @brief Functions that the engine calls for each script
  *
- * The engine calls them in its own thread. They must not wait, because the engine
- * can then not end the script and not start the next one. A function that is not
- * needed can be NULL. All pointers are valid only during the call.
+ * The engine calls them in its own thread. They must not wait: until a function returns,
+ * script_stop(), script_abort() and the time limit for teardown() cannot end the script,
+ * and the next script cannot start. If a function never returns, the script never ends. A
+ * function that is not needed can be NULL. All pointers are valid only during the call.
  */
 struct script_listener {
 	/**

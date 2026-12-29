@@ -300,6 +300,19 @@ void script_output(const char *line)
 	}
 }
 
+void script_print(const char *line)
+{
+	const struct script *script = script_running();
+
+	/* All of these calls come first, because an output can take long. */
+	STRUCT_SECTION_FOREACH(script_listener, listener) {
+		if (listener->print != NULL) {
+			listener->print(script, line);
+		}
+	}
+	script_output(line);
+}
+
 #ifdef CONFIG_SCRIPT_TRACE
 void script_trace_set(bool on)
 {
@@ -376,6 +389,7 @@ static void engine(void *p1, void *p2, void *p3)
 
 		report.message = run.message;
 		report.duration_ms = (uint32_t)k_uptime_delta(&start);
+		report.end_ticks = k_uptime_ticks();
 		script_backend_heap_get(&report.heap);
 
 		/*

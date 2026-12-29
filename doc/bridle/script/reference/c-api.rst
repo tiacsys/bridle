@@ -53,6 +53,8 @@ Engine
   the report :c:struct:`script_report`. The report also says if the run was a prompt.
 * :c:macro:`SCRIPT_LISTENER_RUN_DEFINE` registers functions for the start and
   the end of each run.
+* :c:macro:`SCRIPT_LISTENER_PRINT_DEFINE` registers functions for the start, each
+  ``print`` and the end of a run. Use it if you need the time of a ``print``.
 
 Scripts in files
 ****************
