@@ -7,6 +7,8 @@
 
 const DEFAULT_ADDRESS = "127.0.0.1:8080";
 const SOCKET_PATH = "/telemetry";
+const ROWS_IN_TABLE = 1000;
+const JOIN_EXPAND = 2;		/* NULL_EXPAND of uPlot, which does not export it */
 const REFRESH_MS = 100;		/* 10 pictures in a second */
 const RETRY_MS = 2000;
 const QUIET_MS = 3000;		/* after this time without data, the page tells it */
@@ -36,8 +38,12 @@ const $ = (id) => document.getElementById(id);
 /*
  * What the page shows: a section of a run of a recording. `fixed` is a range in seconds, or null
  * to follow the newest data.
+ *
+ * With `other`, the page draws this section over the first one. It is from the same recording or
+ * from the second one. `alignKey` is the event with the time 0, and `comparison` the result.
  */
 const view = { recording: null, section: null, run: null, choices: null,
+	       second: null, other: null, alignKey: null, comparison: null,
 	       panels: [], fixed: null, dirty: false, eventsShown: null, colors: {}, drawAt: 0,
 	       notice: "" };
 
@@ -117,6 +123,12 @@ function shownRange() {
 	if (!view.run) {
 		return [0, 1];
 	}
+	if (view.comparison) {
+		const { a, b, zeroA, zeroB } = view.comparison;
+		const first = Math.min(a.first - zeroA, b.first - zeroB) / 1e6;
+
+		return [first, Math.max(a.last - zeroA, b.last - zeroB, first * 1e6 + 1e6) / 1e6];
+	}
 	if (view.section.name !== null) {
 		const { first, last } = view.section;
 
@@ -136,6 +148,45 @@ function shownRange() {
 
 /* ---- the plots ---- */
 
+/* What the plots draw: { run, zero, first, last }, where `zero` has the time 0 on the axis */
+function tracks() {
+	const { comparison, run } = view;
+
+	if (!comparison) {
+		return [{ run, zero: 0, first: -Infinity, last: Infinity }];
+	}
+	return [{ ...comparison.a, zero: comparison.zeroA }, { ...comparison.b, zero: comparison.zeroB }];
+}
+
+/* The times and values of a source: { group, indexes }. */
+function dataOf({ group, indexes }, { zero, first, last }) {
+	if (first === -Infinity) {
+		return [group.time, ...indexes.map((i) => group.values[i])];
+	}
+
+	const at = group.time.map((seconds) => Math.round(seconds * 1e6));
+	const from = at.findIndex((time) => time >= first);
+	const to = from < 0 ? from : at.findLastIndex((time) => time <= last) + 1;
+	const part = (list) => from < 0 ? [] : list.slice(from, Math.max(from, to));
+
+	return [part(at).map((time) => (time - zero) / 1e6),
+		...indexes.map((i) => part(group.values[i]))];
+}
+
+function plotData({ sources }) {
+	const shown = tracks();
+	const tables = sources.map((source, i) => dataOf(source, shown[i]));
+
+	if (tables.length === 1) {
+		return tables[0];
+	}
+	/*
+	 * Both runs get the times of both. A time that only one run has is no gap in the other one,
+	 * but an empty row (null) is a gap up to the next samples of its own run.
+	 */
+	return uPlot.join(tables, tables.map((table) => table.map(() => JOIN_EXPAND)));
+}
+
 function drawBand(u, first, last, fill, text) {
 	const { left, top, width, height } = u.bbox;
 	const from = Math.max(u.valToPos(first / 1e6, "x", true), left);
@@ -154,24 +205,37 @@ function drawBand(u, first, last, fill, text) {
 	}
 }
 
-function drawBehindCurves(u, number) {
-	const run = view.run;
-
+function drawBehindCurves(u, sources) {
 	u.ctx.save();
 	u.ctx.font = `${12 * devicePixelRatio}px system-ui, sans-serif`;
-	for (const { first, last } of run.breaks) {
-		drawBand(u, first, last, view.colors.away, "not connected");
-	}
-	for (const { first, last, group } of run.losses) {
-		if (group === number || group === null) {
-			drawBand(u, first, last, view.colors.lost, group === null ? "events lost" : "lost");
+	tracks().forEach(({ run, zero, first, last }, i) => {
+		const mark = view.comparison ? ` (${"AB"[i]})` : "";
+		const band = (from, to, fill, text) => {
+			if (to >= first && from <= last) {
+				drawBand(u, Math.max(from, first) - zero, Math.min(to, last) - zero, fill,
+					 text + mark);
+			}
+		};
+
+		for (const { first: from, last: to } of run.breaks) {
+			band(from, to, view.colors.away, "not connected");
 		}
-	}
+		for (const { first: from, last: to, group } of run.losses) {
+			if (group === null) {
+				band(from, to, view.colors.lost, "events lost");
+			} else if (sources[i] && run.groups[group] === sources[i].group) {
+				band(from, to, view.colors.lost, "lost");
+			}
+		}
+	});
 	u.ctx.restore();
 }
 
-function eventsIn([from, to]) {
-	return view.run.events.filter(({ time }) => time >= from * 1e6 && time <= to * 1e6);
+/* The events of a track in a range of the axis, with their times on the axis */
+function eventsIn([from, to], { run, zero, first, last }) {
+	return run.events.filter(({ time }) => time >= first && time <= last &&
+					       time - zero >= from * 1e6 && time - zero <= to * 1e6)
+			 .map((event) => ({ ...event, time: event.time - zero }));
 }
 
 function drawEventLines(u) {
@@ -180,21 +244,94 @@ function drawEventLines(u) {
 	u.ctx.save();
 	u.ctx.strokeStyle = view.colors.event;
 	u.ctx.lineWidth = devicePixelRatio;
-	u.ctx.setLineDash([4 * devicePixelRatio, 3 * devicePixelRatio]);
-	u.ctx.beginPath();
-	for (const { time } of eventsIn([u.scales.x.min, u.scales.x.max])) {
-		const x = Math.round(u.valToPos(time / 1e6, "x", true)) + 0.5;
+	tracks().forEach((track, i) => {
+		/* The second run has dots. */
+		u.ctx.setLineDash((i ? [1, 4] : [4, 3]).map((length) => length * devicePixelRatio));
+		u.ctx.beginPath();
+		for (const { time } of eventsIn([u.scales.x.min, u.scales.x.max], track)) {
+			const x = Math.round(u.valToPos(time / 1e6, "x", true)) + 0.5;
 
-		u.ctx.moveTo(x, top);
-		u.ctx.lineTo(x, top + height);
-	}
-	u.ctx.stroke();
+			u.ctx.moveTo(x, top);
+			u.ctx.lineTo(x, top + height);
+		}
+		u.ctx.stroke();
+	});
 	u.ctx.restore();
+}
+
+/*
+ * All channels of a run. The key has the names and the unit, and a number if two groups or two
+ * channels have the same name.
+ */
+function channelsOf(run) {
+	const counts = new Map();
+	const numbered = (...names) => {
+		const key = JSON.stringify(names);
+
+		counts.set(key, (counts.get(key) ?? 0) + 1);
+		return JSON.stringify([key, counts.get(key)]);
+	};
+
+	return new Map(run.groups.flatMap((group) => {
+		const groupKey = numbered(group.name);
+
+		return group.channels.map(({ name, unit }, index) => [numbered(groupKey, name, unit), {
+			group, index, text: `${group.name} ${name}${unit ? ` (${unit})` : ""}`,
+		}]);
+	}));
+}
+
+/* The same channels in the other run. Their numbers can be different. */
+function otherSource(group, indexes) {
+	if (!view.other) {
+		return null;
+	}
+
+	const partners = channelsOf(view.other.run);
+	const found = [...channelsOf(view.run)]
+		.filter(([, channel]) => channel.group === group && indexes.includes(channel.index))
+		.map(([key, { index }]) => ({ partner: partners.get(key), color: indexes.indexOf(index) }))
+		.filter(({ partner }) => partner);
+
+	return found.length === 0 ? null : {
+		group: found[0].partner.group,
+		indexes: found.map(({ partner }) => partner.index),
+		colors: found.map(({ color }) => color),
+	};
+}
+
+function makeSeries(group, index, color, other) {
+	const { name, unit } = group.channels[index];
+	const mark = view.other ? ` ${other ? "B" : "A"}` : "";
+
+	return {
+		label: `${name}${mark}`,
+		stroke: () => view.colors[`series-${color + 1}`],
+		width: other ? 1.5 : 2,
+		dash: other ? [5, 4] : undefined,
+		value: (u, value, series, at) => {
+			const values = u.data[series];
+			let row = at ?? values.length - 1;
+
+			/* Without a cursor, the legend shows the newest value. Two runs have
+			 * different times: undefined says that only the other one has a sample.
+			 */
+			while (row > 0 && values[row] === undefined) {
+				row--;
+			}
+
+			const shown = values[row] ?? null;
+
+			return shown === null ? "–" : `${formatValue(shown)} ${unit}`;
+		},
+	};
 }
 
 /* One panel for the channels of a group that have the same unit. */
 function makePanel(number, indexes) {
 	const group = view.run.groups[number];
+	const other = otherSource(group, indexes);
+	const sources = [{ group, indexes }, ...(other ? [other] : [])];
 	const unit = group.channels[indexes[0]].unit;
 	const box = document.createElement("div");
 	const title = document.createElement("h3");
@@ -238,26 +375,17 @@ function makePanel(number, indexes) {
 			} },
 			{ ...axis, size: AXIS_WIDTH },
 		],
-		legend: { markers: { width: 0, fill: (u, i) => view.colors[`series-${i}`] } },
+		legend: { markers: { width: 0, fill: (u, i) => u.series[i].stroke?.(u, i) } },
 		cursor: { sync: { key: "telemetry" }, drag: { x: true, y: false, setScale: false } },
 		series: [
 			{ label: "Time", value: (u, at, series, index) =>
 				formatTime((index === null ? u.data[0].at(-1) : at) ?? 0) },
-			...indexes.map((index, i) => ({
-				label: group.channels[index].name,
-				stroke: () => view.colors[`series-${i + 1}`],
-				width: 2,
-				value: (u, value, series, at) => {
-					/* Without a cursor, the legend shows the newest value. */
-					const shown = at === null ? u.data[series].at(-1) : value;
-
-					return shown === undefined || shown === null ? "–" :
-					       `${formatValue(shown)} ${unit}`;
-				},
-			})),
+			...indexes.map((index, i) => makeSeries(group, index, i, false)),
+			...(other?.indexes ?? []).map((index, i) =>
+				makeSeries(other.group, index, other.colors[i], true)),
 		],
 		hooks: {
-			drawAxes: [(u) => drawBehindCurves(u, number)],
+			drawAxes: [(u) => drawBehindCurves(u, sources)],
 			draw: [drawEventLines],
 			setSelect: [(u) => {
 				if (u.select.width > 0) {
@@ -267,10 +395,10 @@ function makePanel(number, indexes) {
 				}
 			}],
 		},
-	}, [[], ...indexes.map(() => [])], box);
+	}, [[], ...indexes.map(() => []), ...(other?.indexes ?? []).map(() => [])], box);
 
 	plot.over.addEventListener("dblclick", () => setFixed(null));
-	return { group, indexes, box, plot };
+	return { group, indexes, sources, box, plot };
 }
 
 function makePanels() {
@@ -315,7 +443,7 @@ function showStrip() {
 
 	context.save();
 	context.font = getComputedStyle(strip).font;
-	for (const event of eventsIn(range)) {
+	for (const event of eventsIn(range, tracks()[0])) {
 		const x = left + (event.time / 1e6 - range[0]) * scale;
 		const row = rows.find(({ end }) => end <= x) ??
 			    rows.reduce((best, one) => one.start < best.start ? one : best);
@@ -375,6 +503,32 @@ function showEvents() {
 	}));
 }
 
+function showDifferences() {
+	const { rows, notes } = view.comparison;
+	const seconds = (time) => time === null ? "–" : formatTime(time / 1e6);
+	const make = (name, text) => {
+		const element = document.createElement(name);
+
+		element.textContent = text;
+		return element;
+	};
+
+	$("notes").replaceChildren(...notes.map((note) => make("li", note)));
+	$("differences").replaceChildren(...rows.slice(0, ROWS_IN_TABLE).map((row) => {
+		const line = document.createElement("tr");
+		const { timeA, timeB, difference, uncertain } = row;
+		const last = uncertain ? "?" : `${difference > 0 ? "+" : ""}${seconds(difference)}`;
+
+		line.append(...[row.text, seconds(timeA), seconds(timeB), last].map((text) =>
+			make("td", text)));
+		line.classList.toggle("missing", difference === null);
+		return line;
+	}));
+	$("more").hidden = rows.length <= ROWS_IN_TABLE;
+	$("more").textContent = `The table shows the first ${ROWS_IN_TABLE} of ${rows.length} events. ` +
+				`The CSV file has all of them.`;
+}
+
 /* ---- the whole page ---- */
 
 function showState(state, text) {
@@ -384,7 +538,9 @@ function showState(state, text) {
 
 /* The last message for the user, and the problems of the data */
 function showProblems() {
-	const text = [view.notice, ...(view.run?.problems ?? [])].filter(Boolean).join("\n");
+	const runs = view.run ? [...new Set(tracks().map(({ run }) => run))] : [];
+	const problems = runs.flatMap((run) => [...run.problems]);
+	const text = [view.notice, ...problems].filter(Boolean).join("\n");
 
 	$("problem").textContent = text;
 	$("problem").hidden = !text;
@@ -407,6 +563,7 @@ function setFixed(range) {
 /* The data of each start of the device, and then the runs of the scripts in it */
 function sectionsOf(recording) {
 	const { runs } = recording;
+	const file = view.second ? `, ${recording.name || "live"}` : "";
 
 	return runs.flatMap((run, i) => [wholeSection(run), ...scriptSections(run)].map((section) => {
 		const number = section.number === null ? "" : `${section.number}: `;
@@ -416,7 +573,7 @@ function sectionsOf(recording) {
 		const isRunning = link.live && run === link.recording.run && section.last === run.end;
 		const status = statusOf(section, isRunning);
 
-		return { ...section, text: `${text}${device}${status ? ` (${status})` : ""}` };
+		return { ...section, text: `${text}${device}${status ? ` (${status})` : ""}${file}` };
 	}));
 }
 
@@ -426,44 +583,117 @@ function findSection(sections, wanted) {
 		run === wanted.run && zero === wanted.zero && (name === null) === (wanted.name === null));
 }
 
+/* All sections that can be the second one */
+function otherSections() {
+	return [view.recording, view.second].filter(Boolean).flatMap(sectionsOf);
+}
+
+function updateSections() {
+	view.section = findSection(sectionsOf(view.recording), view.section);
+	if (view.other) {
+		view.other = findSection(otherSections(), view.other);
+		view.comparison = compareSections(view.section, view.other, view.alignKey);
+	}
+}
+
 function showChoices() {
 	const sections = sectionsOf(view.recording);
-	const texts = sections.map(({ text }) => text);
+	const others = otherSections();
+	const common = view.comparison?.common.slice(0, EVENTS_IN_LIST) ?? [];
+	const isScript = view.section.name !== null && view.other?.name;
+	const choices = JSON.stringify([sections, others, common].map((list) =>
+		list.map(({ text, key }) => [text, key])).concat(isScript));
 
-	if (JSON.stringify(texts) !== view.choices) {
-		view.choices = JSON.stringify(texts);
-		$("run").replaceChildren(...texts.map((text, i) => new Option(text, i)));
+	if (choices !== view.choices) {
+		const options = (list) => list.map(({ text }, i) => new Option(text, i));
+
+		view.choices = choices;
+		$("run").replaceChildren(...options(sections));
+		$("other").replaceChildren(new Option("–", -1), ...options(others));
+		$("align").replaceChildren(
+			new Option(isScript ? "Start of the script" : "No certain event", ""),
+			...common.map(({ text, key }) => new Option(text, key)));
 	}
 	$("run").value = sections.indexOf(findSection(sections, view.section));
+	$("other").value = view.other ? others.indexOf(findSection(others, view.other)) : -1;
+	$("align").value = view.comparison?.key ?? "";
+	document.querySelectorAll(".comparing").forEach((element) => {
+		element.hidden = !view.other;
+	});
 }
 
 function chooseRun(index) {
 	showProblem("");
-	showSection(sectionsOf(view.recording)[index]);
+	showSection(sectionsOf(view.recording)[index], view.other);
+}
+
+function chooseOther(index) {
+	showProblem("");
+	showSection(view.section, otherSections()[index] ?? null);
+}
+
+function chooseAlign(key) {
+	view.alignKey = key || null;
+	setFixed(null);
+}
+
+function openSecond(bytes, name = "") {
+	view.second = Recording.fromFile(bytes, name);
+	showProblem("");
+
+	const scripts = (recording) => recording.runs.flatMap(scriptSections);
+	const pair = choosePair(view.section.name === null ? scripts(view.recording) : [view.section],
+				scripts(view.second));
+
+	showSection(...(pair ?? [view.section, wholeSection(view.second.run)]));
 }
 
 function showRecording(recording) {
+	if (view.recording !== recording) {
+		view.second = null;
+	}
 	view.recording = recording;
 	view.choices = null;
+	$("open-second").disabled = false;
 	$("save").disabled = false;
 	$("save-csv").disabled = false;
 	showSection(wholeSection(recording.run));
 }
 
-function showSection(section) {
+function showSection(section, other = null) {
 	const { run } = section;
 
 	view.section = section;
+	view.other = other;
+	view.alignKey = null;
+	view.comparison = null;
+	updateSections();
+	$("single").hidden = other !== null;
+	$("comparison").hidden = other === null;
+	document.querySelector("main").classList.toggle("wide", other !== null);
 	view.run = run;
 	view.eventsShown = null;
 	setFixed(null);
 	/* A run of a script always fills the plots. */
-	$("window").disabled = section.name !== null;
+	$("window").disabled = section.name !== null || other !== null;
 	$("empty").hidden = true;
 	$("device").textContent = run.device;
 	document.title = `${run.device} – Telemetry`;
 	readColors();
 	makePanels();
+	showOnlyInOne();
+}
+
+/* A plot can only compare channels that both runs have. */
+function showOnlyInOne() {
+	const all = view.other ? [channelsOf(view.run), channelsOf(view.other.run)] : [];
+
+	$("only").textContent = all.flatMap((channels, i) => {
+		const missing = [...channels].filter(([key]) => !all[1 - i].has(key));
+
+		return missing.length ? [`Only in ${"AB"[i]}: ${missing.map(([, { text }]) => text).join(", ")}`] :
+					[];
+	}).join(". ");
 }
 
 function render() {
@@ -485,21 +715,27 @@ function render() {
 
 	const started = performance.now();
 
-	view.section = findSection(sectionsOf(view.recording), view.section);
-	for (const { group, indexes, plot } of view.panels) {
-		plot.setData([group.time, ...indexes.map((i) => group.values[i])]);
+	updateSections();
+	for (const panel of view.panels) {
+		panel.plot.setData(plotData(panel));
 	}
 	showStrip();
-	showEvents();
+	if (view.other) {
+		showDifferences();
+	} else {
+		showEvents();
+	}
 	showChoices();
 	$("size").textContent = `${(view.recording.size / 1e6).toFixed(1)} MB`;
 
-	const lost = run.losses.reduce((sum, { group, count }) => {
+	const runs = [...new Set(tracks().map((track) => track.run))];
+	const losses = runs.flatMap((one) => one.losses);
+	const lost = losses.reduce((sum, { group, count }) => {
 		sum[group === null ? "events" : "samples"] += count;
 		return sum;
 	}, { samples: 0, events: 0 });
 
-	$("lost").hidden = run.losses.length === 0;
+	$("lost").hidden = losses.length === 0;
 	$("lost").textContent = `Lost: ${lost.samples} samples, ${lost.events} events`;
 	showProblems();
 
@@ -535,8 +771,13 @@ function receive(bytes) {
 		link.live = true;
 		link.lost = false;
 		link.busyUntil = null;
-		if (view.recording !== link.recording || link.recording.run !== before) {
+		const isNewRun = link.recording.run !== before;
+
+		if (view.recording !== link.recording || (isNewRun && !view.other)) {
 			showRecording(link.recording);
+		} else if (isNewRun) {
+			showProblem("The device started again. The page still shows the comparison. Under " +
+				    "Run, you find the new data.");
 		}
 	} else {
 		link.recording.add(bytes);
@@ -695,6 +936,11 @@ function saveCsv() {
 	}
 }
 
+function saveComparison() {
+	updateSections();
+	save("csv", () => [makeComparisonCsv(view.comparison, $("comma").checked)]);
+}
+
 $("connect").addEventListener("submit", (event) => {
 	event.preventDefault();
 	if (link.wanted) {
@@ -708,9 +954,14 @@ $("window").addEventListener("change", () => setFixed(null));
 $("run").addEventListener("change", ({ target }) => chooseRun(Number(target.value)));
 $("save").addEventListener("click", saveRecording);
 $("save-csv").addEventListener("click", saveCsv);
+$("save-table").addEventListener("click", saveComparison);
 $("comma").checked = usesDecimalComma();
 $("open").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", (event) => readFile(event, openRecording));
+$("other").addEventListener("change", ({ target }) => chooseOther(Number(target.value)));
+$("align").addEventListener("change", ({ target }) => chooseAlign(target.value));
+$("open-second").addEventListener("click", () => $("second-file").click());
+$("second-file").addEventListener("change", (event) => readFile(event, openSecond));
 window.addEventListener("beforeunload", (event) => {
 	if (isUnsaved()) {
 		event.preventDefault();
