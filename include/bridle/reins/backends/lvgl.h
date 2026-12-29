@@ -133,6 +133,23 @@ lv_color_t reins_lvgl_color(enum reins_lvgl_color_role role);
  */
 const lv_font_t *reins_lvgl_font(enum reins_lvgl_font_role role);
 
+#if defined(CONFIG_REINS_LVGL_FONT_MONTSERRAT_DE) || defined(__DOXYGEN__)
+/**
+ * @name Montserrat with German letters
+ *
+ * With the characters and symbols of the fonts of LVGL, and the German letters, the euro
+ * sign, German quotation marks and the dash, see @kconfig{CONFIG_REINS_LVGL_FONT_MONTSERRAT_DE}.
+ * @{
+ */
+/** @brief Montserrat, 14 pixels */
+extern const lv_font_t reins_lvgl_montserrat_14;
+/** @brief Montserrat, 18 pixels */
+extern const lv_font_t reins_lvgl_montserrat_18;
+/** @brief Montserrat, 28 pixels */
+extern const lv_font_t reins_lvgl_montserrat_28;
+/** @} */
+#endif
+
 /**
  * @brief Get a space of the current theme
  *

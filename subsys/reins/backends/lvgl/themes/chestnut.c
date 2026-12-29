@@ -19,9 +19,15 @@
 
 #ifdef CONFIG_REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 const lv_font_t *const reins_lvgl_chestnut_fonts[REINS_LVGL_FONT_COUNT] = {
+#ifdef CONFIG_REINS_LVGL_FONT_MONTSERRAT_DE
+	[REINS_LVGL_FONT_SMALL] = &reins_lvgl_montserrat_14,
+	[REINS_LVGL_FONT_NORMAL] = &reins_lvgl_montserrat_18,
+	[REINS_LVGL_FONT_LARGE] = &reins_lvgl_montserrat_28,
+#else
 	[REINS_LVGL_FONT_SMALL] = &lv_font_montserrat_14,
 	[REINS_LVGL_FONT_NORMAL] = &lv_font_montserrat_18,
 	[REINS_LVGL_FONT_LARGE] = &lv_font_montserrat_28,
+#endif
 };
 #endif
 
