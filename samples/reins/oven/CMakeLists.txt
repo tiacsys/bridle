@@ -12,6 +12,10 @@ target_sources_ifdef(CONFIG_MONITOR_MVP app PRIVATE
   src/monitor_mvp/monitor_presenter.c
   src/monitor_mvp/monitor_view.c
   )
+target_sources_ifdef(CONFIG_MONITOR_MVVM app PRIVATE
+  src/monitor_mvvm/monitor_view.c
+  src/monitor_mvvm/monitor_view_model.c
+  )
 target_sources_ifdef(CONFIG_OVEN app PRIVATE src/alarm.c src/oven_app.c)
 target_sources_ifdef(CONFIG_REINS_LANGUAGE_DE app PRIVATE src/oven_de.c)
 target_include_directories(app PRIVATE src)
