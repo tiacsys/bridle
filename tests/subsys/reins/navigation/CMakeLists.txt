@@ -6,6 +6,7 @@ find_package(Bridle REQUIRED HINTS $ENV{BRIDLE_BASE})
 project(bridle_reins_navigation)
 
 target_sources(app PRIVATE
+  src/dialogs.c
   src/main.c
   )
 target_include_directories(app PRIVATE

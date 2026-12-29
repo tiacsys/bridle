@@ -18,6 +18,7 @@
 static K_MUTEX_DEFINE(mutex);
 static int containers;
 static int failing_creates;
+static int failing_dialogs;
 static bool transitions;
 static atomic_t submitted;
 
@@ -70,6 +71,11 @@ int test_backend_containers(void)
 void test_backend_fail_create(int calls)
 {
 	failing_creates = calls;
+}
+
+void test_backend_fail_dialog(int calls)
+{
+	failing_dialogs = calls;
 }
 
 void test_backend_transitions(bool on)
@@ -205,6 +211,45 @@ static bool test_settle(void)
 	return true;
 }
 
+#ifdef CONFIG_REINS_DIALOG
+
+static bool test_dialog_show(const struct reins_dialog_view *view)
+{
+	check_context();
+	if (failing_dialogs > 0) {
+		failing_dialogs--;
+		return false;
+	}
+	trace_add("dialog:%s", view->dialog->title);
+
+	return reins_dummy_backend.dialog_show(view);
+}
+
+static void test_dialog_hide(void)
+{
+	check_context();
+	trace_add("hide");
+	reins_dummy_backend.dialog_hide();
+}
+
+static uint16_t test_dialog_focus_get(void)
+{
+	check_context();
+
+	return reins_dummy_backend.dialog_focus_get();
+}
+
+/* The page asks before it opens a dialog. */
+static bool test_dialog_fits(const struct reins_dialog_view *view)
+{
+	ARG_UNUSED(view);
+	check_context();
+
+	return failing_dialogs == 0;
+}
+
+#endif /* CONFIG_REINS_DIALOG */
+
 const struct reins_backend reins_backend = {
 	.init = test_init,
 	.work_queue = test_work_queue,
@@ -219,4 +264,10 @@ const struct reins_backend reins_backend = {
 	.action = test_action,
 	.status_bar_show = test_status_bar_show,
 	.settle = test_settle,
+#ifdef CONFIG_REINS_DIALOG
+	.dialog_show = test_dialog_show,
+	.dialog_hide = test_dialog_hide,
+	.dialog_focus_get = test_dialog_focus_get,
+	.dialog_fits = test_dialog_fits,
+#endif
 };

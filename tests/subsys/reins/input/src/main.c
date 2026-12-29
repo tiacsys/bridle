@@ -85,6 +85,20 @@ static bool key_in_action;
 
 static void key(uint16_t code);
 
+/* Select opens a dialog on "hall/main", and the user presses back before it is visible. */
+static bool key_before_dialog;
+static int dialog_answers;
+
+static void dialog_answered(int answer, void *user_data)
+{
+	ARG_UNUSED(answer);
+	ARG_UNUSED(user_data);
+
+	dialog_answers++;
+}
+
+static const struct reins_dialog dialog = {.title = "Door", .answered = dialog_answered};
+
 REINS_TEXT_DEFINE(hall_title, "Hall");
 
 static int open_page(struct reins_page_context *ctx)
@@ -96,9 +110,14 @@ static int open_page(struct reins_page_context *ctx)
 
 static bool main_action(struct reins_page_context *ctx, reins_action_t action)
 {
-	ARG_UNUSED(ctx);
-
 	record(action, false);
+	if (action == REINS_ACTION_SELECT && key_before_dialog) {
+		zassert_true(reins_dialog_open(ctx, &dialog) > 0);
+		key(INPUT_KEY_ESC);
+		/* The input thread puts the action into the queue. */
+		k_sleep(K_MSEC(20));
+		return true;
+	}
 	if (action == REINS_ACTION_SELECT) {
 		if (key_in_action) {
 			key(INPUT_KEY_PAGEDOWN);
@@ -174,6 +193,29 @@ static void before(void *fixture)
 	assert_visible("hall");
 	clear();
 	key_in_action = false;
+	key_before_dialog = false;
+}
+
+/**
+ * @brief An action that has waited cannot answer a dialog that appears after it
+ *
+ * The user has not seen the dialog when they pressed the key, so Reins drops the action.
+ *
+ * @ingroup bridle_reins_input_tests
+ */
+ZTEST(reins_input, test_dialog_drops_waiting)
+{
+	key_before_dialog = true;
+	key(INPUT_KEY_ENTER);
+	sync();
+	zassert_not_null(reins_dummy_dialog(), "the waiting back has cancelled the dialog");
+	zassert_equal(dialog_answers, 0);
+
+	/* The next one is meant for the dialog. */
+	key(INPUT_KEY_ESC);
+	sync();
+	zassert_is_null(reins_dummy_dialog());
+	zassert_equal(dialog_answers, 1);
 }
 
 /**

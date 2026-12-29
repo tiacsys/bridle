@@ -49,6 +49,20 @@ static int shed_open(struct reins_page_context *ctx)
 	return -EIO;
 }
 
+/* One system dialog that is open when Reins switches off */
+static int cancelled;
+static int open_from_callback;
+
+static void dialog_answered(int answer, void *user_data)
+{
+	const struct reins_dialog *dialog = user_data;
+
+	cancelled += answer == REINS_DIALOG_CANCELLED ? 1 : 0;
+	open_from_callback = reins_dialog_open_system(dialog, 0);
+}
+
+static __maybe_unused struct reins_dialog dialog = {.title = "Alarm", .answered = dialog_answered};
+
 REINS_APP_DEFINE(yard, &yard_title, "gate", struct reins_no_state);
 REINS_PAGE_DEFINE(yard, gate, &yard_title, struct reins_no_state, .open = gate_open);
 REINS_PAGE_DEFINE(yard, shed, &yard_title, struct reins_no_state, .open = shed_open);
@@ -93,11 +107,20 @@ ZTEST(reins_home_fails, test_off)
 		zassert_str_equal(test_backend_visible(), "yard/gate");
 		zassert_str_equal(reins_dummy_status_bar(), "Yard | --:--");
 
+		dialog.user_data = &dialog;
+		zassert_true(reins_dialog_open_system(&dialog, 0) > 0);
+		reins_dummy_sync();
+		zassert_not_null(reins_dummy_dialog());
+
 		/* The home page has to close first, and does not open again. */
 		test_backend_fail_create(1);
 		zassert_ok(reins_open("yard/shed", NULL, 0));
 		reins_dummy_sync();
 		zassert_equal(home_calls, 2);
+		/* The dialog is cancelled, and nothing can take its place. */
+		zassert_is_null(reins_dummy_dialog());
+		zassert_equal(cancelled, 1);
+		zassert_equal(open_from_callback, -ENODEV);
 	} else {
 		zassert_equal(home_calls, 1);
 	}
@@ -111,6 +134,7 @@ ZTEST(reins_home_fails, test_off)
 	zassert_equal(reins_replace("yard/shed", NULL, 0), -ENODEV);
 	zassert_equal(reins_back(), -ENODEV);
 	zassert_equal(reins_home(), -ENODEV);
+	zassert_equal(reins_dialog_open_system(&dialog, 0), -ENODEV);
 	zassert_false(reins_dummy_action(REINS_ACTION_HOME));
 	zassert_false(reins_dummy_action(REINS_ACTION_BACK));
 }
