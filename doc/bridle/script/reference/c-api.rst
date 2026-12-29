@@ -65,6 +65,9 @@ start.
 * :c:func:`script_fs_install` makes a complete file a script.
 * :c:func:`script_fs_exists` and :c:func:`script_fs_foreach` find the files.
 
+The option :kconfig:option:`CONFIG_SCRIPT_MCUMGR` receives scripts with MCUmgr,
+see :ref:`script_howto_send`.
+
 Functions of a service
 **********************
 

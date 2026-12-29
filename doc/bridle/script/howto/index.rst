@@ -6,6 +6,7 @@ How-to guides
 .. toctree::
    :maxdepth: 1
 
+   send-script
    end-script
    wait
    watch-script
