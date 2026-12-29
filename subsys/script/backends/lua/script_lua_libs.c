@@ -14,7 +14,7 @@
 #include "script_backend.h"
 #include "script_lua.h"
 
-static int l_print(lua_State *L)
+int script_lua_print(lua_State *L)
 {
 	int count = lua_gettop(L);
 	luaL_Buffer line;
@@ -61,7 +61,7 @@ static int l_setmetatable(lua_State *L)
 }
 
 static const luaL_Reg base_funcs[] = {
-	{"print", l_print},
+	{"print", script_lua_print},
 	{"setmetatable", l_setmetatable},
 	{NULL, NULL},
 };

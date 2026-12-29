@@ -59,6 +59,39 @@ static bool check_interrupt(uint32_t native_sim_us)
 	return interrupted;
 }
 
+#ifdef CONFIG_SCRIPT_REPL
+/*
+ * If an input fills the heap, the user must still be able to free memory with the next
+ * input. Thus the code of an input gets new memory only while this reserve exists. The
+ * engine frees the reserve to load the next input.
+ */
+#define REPL_HEAP_SIZE 4096
+
+static void *repl_reserve;
+static bool repl_needs_reserve;
+
+static void repl_free_reserve(void)
+{
+	sys_heap_free(&heap, repl_reserve);
+	repl_reserve = NULL;
+	repl_needs_reserve = false;
+}
+
+static bool may_grow(void)
+{
+	if (repl_needs_reserve && repl_reserve == NULL) {
+		repl_reserve = sys_heap_alloc(&heap, REPL_HEAP_SIZE);
+	}
+
+	return !repl_needs_reserve || repl_reserve != NULL;
+}
+#else
+static bool may_grow(void)
+{
+	return true;
+}
+#endif
+
 /*
  * With a full heap, Lua can fail to call the hook, because the hook needs space on
  * the Lua stack. Thus the engine also checks here if the step must end.
@@ -71,7 +104,7 @@ static void *heap_alloc(void *ud, void *ptr, size_t osize, size_t nsize)
 		sys_heap_free(&heap, ptr);
 		return NULL;
 	}
-	if ((ptr == NULL || nsize > osize) && step != NULL && check_interrupt(1)) {
+	if ((ptr == NULL || nsize > osize) && step != NULL && (check_interrupt(1) || !may_grow())) {
 		return NULL;
 	}
 
@@ -343,6 +376,212 @@ static void run_protected(lua_State *L, lua_CFunction function, const struct scr
 	interrupted = false;
 }
 
+#ifdef CONFIG_SCRIPT_REPL
+#define SYNTAX_END "<eof>"
+
+struct input {
+	const char *start;
+	struct reader rest;
+};
+
+static const char *read_input(lua_State *L, void *data, size_t *size)
+{
+	struct input *input = data;
+	const char *start = input->start;
+
+	if (start != NULL) {
+		input->start = NULL;
+		*size = strlen(start);
+		return start;
+	}
+
+	return read_part(L, &input->rest, size);
+}
+
+/* Push the function of an input, or an error. An expression returns its values. */
+static int load_input(lua_State *L, const char *text, size_t size)
+{
+	struct input input = {.start = "return ", .rest = {.text = text, .left = size}};
+	int rc = lua_load(L, read_input, &input, "=input", "t");
+
+	if (rc == LUA_ERRSYNTAX) {
+		lua_pop(L, 1);
+		input = (struct input){.rest = {.text = text, .left = size}};
+		rc = lua_load(L, read_input, &input, "=input", "t");
+	}
+
+	return rc;
+}
+
+/* Lua reports an error at the end of the text if more lines can correct it. */
+static bool is_incomplete(lua_State *L, int rc)
+{
+	const char *text = rc == LUA_ERRSYNTAX ? lua_tostring(L, -1) : NULL;
+	size_t end = strlen(SYNTAX_END);
+	size_t length = text != NULL ? strlen(text) : 0;
+
+	return length >= end && strcmp(&text[length - end], SYNTAX_END) == 0;
+}
+
+/* The argument is the number of nested calls. */
+static int nest(lua_State *L)
+{
+	int count = lua_tointeger(L, 1);
+
+	if (count > 0) {
+		lua_pushcfunction(L, nest);
+		lua_pushinteger(L, count - 1);
+		lua_call(L, 1, 0);
+	}
+
+	return 0;
+}
+
+static int print_results(lua_State *L, int rc, lua_KContext context)
+{
+	ARG_UNUSED(rc);
+	ARG_UNUSED(context);
+
+	if (lua_gettop(L) > 0) {
+		luaL_checkstack(L, 1, NULL);
+		lua_pushcfunction(L, script_lua_print);
+		lua_insert(L, 1);
+		lua_call(L, lua_gettop(L) - 1, 0);
+	}
+
+	return 0;
+}
+
+/* The upvalue is the function of the input. */
+static int call_input(lua_State *L)
+{
+	/* From here on, some calls of the input need no new memory. */
+	luaL_checkstack(L, 2 * LUA_MINSTACK, NULL);
+	lua_pushcfunction(L, nest);
+	lua_pushinteger(L, 5);
+	lua_call(L, 1, 0);
+	repl_needs_reserve = true;
+
+	lua_pushvalue(L, lua_upvalueindex(1));
+	lua_callk(L, 0, LUA_MULTRET, 0, print_results);
+
+	return print_results(L, LUA_OK, 0);
+}
+
+static void print_error(lua_State *L, const char *text)
+{
+	if (text == NULL && lua_type(L, -1) == LUA_TSTRING) {
+		text = lua_tostring(L, -1);
+	}
+	script_output(text != NULL ? text : "the error is not a text");
+}
+
+/* The argument is the function of the input. The result is true if there was no error. */
+static int run_input(lua_State *L)
+{
+	struct script_lua_error error;
+	int rc;
+
+	lua_pushcclosure(L, call_input, 1);
+	rc = script_lua_run(L, &error);
+	if (rc != LUA_OK && rc != SCRIPT_LUA_INTERRUPTED) {
+		print_error(error.co, error.text);
+	}
+	script_lua_drop_strands(L);
+	lua_pushboolean(L, rc == LUA_OK);
+
+	return 1;
+}
+
+/* Load the script, but do not call its functions. The result is true for success. */
+static int open_repl(lua_State *L)
+{
+	const struct script *script = lua_touserdata(L, 1);
+	bool success = true;
+
+	script_lua_open_libs(L);
+	if (script->text != NULL) {
+		if (!load(L, script)) {
+			return 0;
+		}
+		/* A script without main() would already do its work here. */
+		success = lua_function_has_text(L, "main");
+		if (success && !run_step(L, script) && !script_repl_cancelled()) {
+			return 0;
+		}
+		success = success && (script_repl_cancelled() || push_function(L, "main"));
+		if (!success) {
+			script_fail("%s: the prompt needs a function main()", script->name);
+		}
+	}
+	lua_pushboolean(L, success);
+
+	return 1;
+}
+
+/* Call a C function with one argument, and return its result. */
+static bool call_protected(lua_State *L, const struct script *script)
+{
+	int rc = lua_pcall(L, 1, 1, 0);
+	bool success = rc == LUA_OK && lua_toboolean(L, -1);
+
+	if (rc != LUA_OK && !interrupted) {
+		if (script != NULL) {
+			report_error(script, L, NULL);
+		} else {
+			print_error(L, NULL);
+		}
+	}
+	lua_settop(L, 0);
+	step = NULL;
+	interrupted = false;
+
+	return success;
+}
+
+static void run_repl(lua_State *L, const struct script *script)
+{
+	bool more = false;
+	const char *text;
+	size_t size;
+
+	lua_pushcfunction(L, open_repl);
+	lua_pushlightuserdata(L, (void *)script);
+	if (!call_protected(L, script)) {
+		return;
+	}
+
+	script_status_phase(SCRIPT_PHASE_REPL);
+	while (true) {
+		int rc;
+
+		text = script_repl_read(more, "lua> ", "...> ", &size);
+		if (text == NULL) {
+			break;
+		}
+
+		rc = load_input(L, text, size);
+		more = is_incomplete(L, rc);
+		if (!more) {
+			if (rc != LUA_OK) {
+				print_error(L, NULL);
+				script_repl_lock();
+			} else {
+				lua_pushcfunction(L, run_input);
+				lua_insert(L, 1);
+				if (!call_protected(L, NULL)) {
+					script_repl_drop_input();
+				}
+			}
+		}
+
+		lua_settop(L, 0);
+		repl_free_reserve();
+		lua_gc(L, LUA_GCCOLLECT);
+	}
+}
+#endif
+
 void script_backend_run(const struct script *script)
 {
 	void *teardown_mem;
@@ -358,7 +597,17 @@ void script_backend_run(const struct script *script)
 		return;
 	}
 
+#ifdef CONFIG_SCRIPT_REPL
+	repl_reserve = NULL;
+	repl_needs_reserve = false;
+	if (script_repl_is_open()) {
+		run_repl(L, script);
+	} else {
+		run_protected(L, run_script, script);
+	}
+#else
 	run_protected(L, run_script, script);
+#endif
 	sys_heap_free(&heap, teardown_mem);
 	if (script_teardown_begin()) {
 		run_protected(L, run_teardown, script);

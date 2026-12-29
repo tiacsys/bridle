@@ -20,6 +20,9 @@ struct script_lua_error {
 	const char *text;
 };
 
+/* The function print() of a script */
+int script_lua_print(lua_State *L);
+
 /* Open all libraries and functions for scripts. This can raise a Lua error. */
 void script_lua_open_libs(lua_State *L);
 

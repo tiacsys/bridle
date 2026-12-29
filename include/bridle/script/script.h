@@ -89,6 +89,8 @@ enum script_phase {
 	SCRIPT_PHASE_MAIN,
 	/** The function teardown() */
 	SCRIPT_PHASE_TEARDOWN,
+	/** The prompt of script_repl_start() */
+	SCRIPT_PHASE_REPL,
 };
 
 /** @brief One of the functions that run side by side */
@@ -212,6 +214,51 @@ int script_stop(void);
  * @retval -ESRCH No script runs.
  */
 int script_abort(void);
+
+/**
+ * @brief Function that writes to the console of the prompt
+ *
+ * The engine calls it in its own thread. The function can wait for the console.
+ *
+ * @param text Text, not always a complete line
+ */
+typedef void (*script_repl_write_t)(const char *text);
+
+/**
+ * @brief Start the prompt
+ *
+ * The prompt counts as the one script that runs, until the user leaves it with Ctrl+D.
+ * Then the report comes with the result @ref SCRIPT_DONE, and teardown() does not run.
+ * script_stop() and script_abort() also end the prompt, and script_stop() runs a
+ * function teardown().
+ *
+ * The output and the errors of each input go to script_listener::output. This function
+ * needs @kconfig{CONFIG_SCRIPT_REPL}.
+ *
+ * @isr_ok
+ *
+ * @param script The engine loads the functions of this script and does not call them. Lines
+ *               outside of functions run.
+ *               The script needs a function main(). NULL starts an empty prompt with
+ *               the name "repl".
+ * @param write Function that writes to the console
+ * @retval 0 The prompt starts.
+ * @retval -EINVAL The script has no name or no text, or write is NULL.
+ * @retval -EBUSY Another script runs.
+ */
+int script_repl_start(const struct script *script, script_repl_write_t write);
+
+/**
+ * @brief Give bytes from the console to the prompt
+ *
+ * Ctrl+C ends the current input at once. Without a prompt, the function has no effect.
+ *
+ * @isr_ok
+ *
+ * @param data The bytes
+ * @param size Number of bytes
+ */
+void script_repl_input(const uint8_t *data, size_t size);
 
 /**
  * @brief Tell the engine that the state of a service changed

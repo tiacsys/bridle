@@ -80,6 +80,41 @@ config SCRIPT_TRACE
 	  script trace. While it is on, a script runs only as fast as the
 	  console can print.
 
+config SCRIPT_REPL
+	bool "Prompt for Lua"
+	depends on SCRIPT_BACKEND_LUA
+	help
+	  Type Lua on the device and see the result at once. The shell gets
+	  the command script repl. Use this option only during development.
+
+if SCRIPT_REPL
+
+config SCRIPT_REPL_INPUT_SIZE
+	int "Longest input"
+	default 2048
+	range 64 65536
+	help
+	  Size in bytes of the buffer for one input. An input can have more
+	  than one line, for example a complete function.
+
+config SCRIPT_REPL_QUEUE_SIZE
+	int "Size of the queue for the console"
+	default 2048
+	range 16 32768
+	help
+	  The queue keeps the bytes that arrive while the engine runs the
+	  last input. A larger queue helps if you paste a long script.
+
+config SCRIPT_REPL_HISTORY_SIZE
+	int "Size of the history"
+	default 256
+	range 16 65536
+	help
+	  Size in bytes of the buffer for the last lines. The cursor keys up
+	  and down select a line.
+
+endif # SCRIPT_REPL
+
 config SCRIPT_SHELL
 	bool "Shell commands for scripts"
 	default y
@@ -106,3 +141,8 @@ configdefault SHELL_THREAD_PRIORITY_OVERRIDE
 
 configdefault SHELL_THREAD_PRIORITY
 	default 13 if SCRIPT_SHELL
+
+# A paste must not lose bytes while the prompt writes.
+
+configdefault SHELL_BACKEND_SERIAL_RX_RING_BUFFER_SIZE
+	default 512 if SCRIPT_REPL && SCRIPT_SHELL

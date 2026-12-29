@@ -37,11 +37,31 @@ static const struct shell *get_shell(void)
 	return script_run_number() == output_run ? atomic_ptr_get(&output_shell) : NULL;
 }
 
+/* The script is a prompt. */
+static bool prompt;
+
+/* Only one shell can start a script at a time. Set the shell first: the script can end soon. */
+static bool set_shell(const struct shell *sh, bool is_prompt)
+{
+	if (!atomic_ptr_cas(&output_shell, NULL, (void *)sh)) {
+		return false;
+	}
+	prompt = is_prompt;
+
+	return true;
+}
+
 static void output(const struct script *script, const char *line)
 {
 	const struct shell *sh = get_shell();
 
-	if (sh != NULL) {
+	if (sh == NULL) {
+		return;
+	}
+
+	if (prompt) {
+		shell_print(sh, "%s", line);
+	} else {
 		shell_print(sh, "[%s] %s", script->name, line);
 	}
 }
@@ -54,6 +74,9 @@ static void ended(const struct script_report *report)
 		return;
 	}
 
+	if (prompt) {
+		shell_set_bypass(sh, NULL, NULL);
+	}
 	/* After the report, the user or a program can start the next script at once. */
 	atomic_ptr_clear(&output_shell);
 	if (report->message[0] != '\0') {
@@ -91,20 +114,29 @@ static int cmd_list(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
+static const struct script *find(const struct shell *sh, const char *name)
+{
+	const struct script *script = script_find(name);
+
+	if (script == NULL) {
+		shell_error(sh, "there is no script %s", name);
+	}
+
+	return script;
+}
+
 static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 {
-	const struct script *script = script_find(argv[1]);
+	const struct script *script = find(sh, argv[1]);
 	int rc = -EBUSY;
 
 	ARG_UNUSED(argc);
 
 	if (script == NULL) {
-		shell_error(sh, "there is no script %s", argv[1]);
 		return -ENOENT;
 	}
 
-	/* The script can end before script_start_run() returns, so set the shell first. */
-	if (atomic_ptr_cas(&output_shell, NULL, (void *)sh)) {
+	if (set_shell(sh, false)) {
 		rc = script_start_run(script, &output_run);
 		if (rc != 0) {
 			atomic_ptr_clear(&output_shell);
@@ -141,6 +173,53 @@ static int cmd_abort(const struct shell *sh, size_t argc, char **argv)
 
 	return request(sh, script_abort());
 }
+
+#ifdef CONFIG_SCRIPT_REPL
+static void write_console(const char *text)
+{
+	const struct shell *sh = atomic_ptr_get(&output_shell);
+
+	if (sh != NULL) {
+		shell_fprintf(sh, SHELL_NORMAL, "%s", text);
+	}
+}
+
+/* During the prompt, the shell gives all bytes to this function. */
+static void receive(const struct shell *sh, uint8_t *data, size_t size, void *user_data)
+{
+	ARG_UNUSED(sh);
+	ARG_UNUSED(user_data);
+
+	script_repl_input(data, size);
+}
+
+static int cmd_repl(const struct shell *sh, size_t argc, char **argv)
+{
+	const struct script *script = NULL;
+	int rc = -EBUSY;
+
+	if (argc > 1) {
+		script = find(sh, argv[1]);
+		if (script == NULL) {
+			return -ENOENT;
+		}
+	}
+
+	if (set_shell(sh, true)) {
+		shell_set_bypass(sh, receive, NULL);
+		rc = script_repl_start_run(script, write_console, &output_run);
+		if (rc != 0) {
+			shell_set_bypass(sh, NULL, NULL);
+			atomic_ptr_clear(&output_shell);
+		}
+	}
+	if (rc != 0) {
+		shell_error(sh, "another script runs");
+	}
+
+	return rc;
+}
+#endif
 
 #ifdef CONFIG_SCRIPT_STATUS
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
@@ -216,6 +295,15 @@ static void get_name(size_t idx, struct shell_static_entry *entry)
 }
 
 SHELL_DYNAMIC_CMD_CREATE(names, get_name);
+
+#ifdef CONFIG_SCRIPT_REPL
+SHELL_SUBCMD_ADD((script), repl, &names,
+		 SHELL_HELP("Type Lua on the device, Ctrl+D ends it.\n"
+			    "With a name, first load this script. Its lines outside of\n"
+			    "functions run at once.",
+			    "[<name>]"),
+		 cmd_repl, 1, 1);
+#endif
 
 SHELL_SUBCMD_SET_CREATE(script_cmds, (script));
 
