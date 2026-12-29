@@ -15,6 +15,7 @@
 #include <bridle/script/script.h>
 
 #include "script_backend.h"
+#include "script_log.h"
 
 #ifdef CONFIG_SHELL_THREAD_PRIORITY_OVERRIDE
 #define SHELL_PRIORITY CONFIG_SHELL_THREAD_PRIORITY
@@ -408,6 +409,10 @@ SHELL_SUBCMD_SET_CREATE(script_cmds, (script));
 
 SHELL_SUBCMD_ADD((script), list, NULL, SHELL_HELP("Show all scripts and the memory use", ""),
 		 cmd_list, 1, 0);
+#ifdef CONFIG_SCRIPT_LOG
+SHELL_SUBCMD_ADD((script), log, NULL, SHELL_HELP("Show the record of the runs", ""),
+		 script_log_command, 1, 0);
+#endif
 SHELL_SUBCMD_ADD((script), start, &names, SHELL_HELP("Start a script", "<name>"), cmd_start, 2, 0);
 SHELL_SUBCMD_ADD((script), stop, NULL, SHELL_HELP("End the script and run its teardown()", ""),
 		 cmd_stop, 1, 0);

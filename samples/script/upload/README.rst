@@ -23,7 +23,7 @@ Requirements
 
 The sample uses a simulated flash. On |zephyr:board:mps2|, the files are in RAM
 and are lost after a reset. |zephyr:board:native_sim| keeps them in a file. The
-sample needs approximately 202 KB of flash and 167 KB of RAM on
+sample needs approximately 210 KB of flash and 169 KB of RAM on
 |zephyr:board:mps2|. 96 KB of this RAM are the simulated flash.
 
 Get the module ``zcbor`` once, and install :command:`smpmgr` on the PC:
@@ -108,6 +108,14 @@ Sample Output
       [blink] blink	2
       [blink] blink	3
       script blink: done after 10 ms, highest memory use 12440 bytes
+
+#. Show the record of the runs, see :ref:`script_howto_log`:
+
+   .. code-block:: console
+
+      uart:~$ script log
+        #  script       version  restart start  duration  result
+        1  blink        c97359b8   1 00:01:12      0.0 s  done
 
 #. To get the script of the firmware back, remove the file:
 

@@ -8,6 +8,7 @@ How-to guides
 
    send-script
    compiled-scripts
+   run-log
    end-script
    wait
    watch-script

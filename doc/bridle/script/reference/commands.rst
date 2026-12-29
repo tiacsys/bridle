@@ -16,6 +16,9 @@ the shell is enabled.
      - Show all scripts, mark the running script, and show the memory use. With
        :kconfig:option:`CONFIG_SCRIPT_FS`, it also shows the source of each
        script.
+   * - ``script log``
+     - Show the record of the runs, with :kconfig:option:`CONFIG_SCRIPT_LOG`,
+       see :ref:`script_howto_log`.
    * - ``script start <name>``
      - Start a script. Only one script runs at a time.
    * - ``script stop``

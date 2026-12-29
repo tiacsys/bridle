@@ -51,6 +51,8 @@ Engine
   the bytes from a console.
 * :c:macro:`SCRIPT_LISTENER_DEFINE` registers functions for the output and for
   the report :c:struct:`script_report`. The report also says if the run was a prompt.
+* :c:macro:`SCRIPT_LISTENER_RUN_DEFINE` registers functions for the start and
+  the end of each run.
 
 Scripts in files
 ****************
@@ -76,6 +78,23 @@ start.
 
 The option :kconfig:option:`CONFIG_SCRIPT_MCUMGR` receives scripts with MCUmgr,
 see :ref:`script_howto_send`.
+
+Record of runs
+**************
+
+The option :kconfig:option:`CONFIG_SCRIPT_LOG` keeps a record of each run, see
+:ref:`script_howto_log`.
+
+.. code-block:: c
+
+   #include <bridle/script/log.h>
+
+.. doxygengroup:: script_log
+   :project: bridle
+
+* :c:func:`script_log_last` returns the number of the last run.
+* :c:func:`script_log_read` reads the record of a run.
+* :c:func:`script_log_lost` counts the records that the engine could not write.
 
 Functions of a service
 **********************

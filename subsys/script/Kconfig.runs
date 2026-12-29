@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config SCRIPT_LOG
+	bool "Record of each run"
+	depends on FILE_SYSTEM
+	select CRC
+	help
+	  Keep a record of each run of a script in files: the name, a checksum
+	  of the content, the start, the duration, the result, and the error
+	  message. The application mounts the file system. A record never
+	  prevents a script. This is a help for development and service, not a
+	  protected audit trail.
+
+if SCRIPT_LOG
+
+config SCRIPT_LOG_PATH
+	string "Folder of the records"
+	default "/lfs/script-log"
+	help
+	  Folder for the records. It must be on a mounted file system, and it
+	  must not be the folder of the scripts. The engine creates the last
+	  part of the path if necessary.
+
+config SCRIPT_LOG_RECORDS
+	int "Number of records"
+	default 16
+	range 2 256
+	help
+	  The engine keeps the records of this number of runs. A new record
+	  replaces the oldest one. After a change of the number, old records
+	  can be hidden and their numbers used again. Remove the folder then.
+
+module = SCRIPT_LOG
+module-str = Record of script runs
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # SCRIPT_LOG
+
+# The first mount of a littlefs formats it, often in the main thread.
+configdefault MAIN_STACK_SIZE
+	default 2048 if SCRIPT_LOG
