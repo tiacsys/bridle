@@ -35,7 +35,9 @@ A language of the image has a code and its own name, for example ``de`` and ``De
 English is always there.
 Add another one with :c:macro:`REINS_LANGUAGE_DEFINE`, and list them with :c:func:`reins_language_next`.
 
-There are no translations yet, so :c:func:`reins_text` returns the English text in each language.
+A translation is :c:macro:`REINS_TRANSLATION_DEFINE`, and :c:func:`reins_text` returns the text in the current language.
+Without a translation, it returns the English text.
+|BRIDLE| has German with :kconfig:option:`CONFIG_REINS_LANGUAGE_DE`, see :ref:`reins_add_language`.
 
 A change
 ********
@@ -43,6 +45,7 @@ A change
 :c:func:`reins_language_set` can be called from any thread.
 
 * The new value applies at once, and the function does not wait for the storage.
+* The visible page, the status bar and a visible dialog show the new texts, after a :term:`transition` has ended.
 * Reins announces it on the ``zbus`` channel :c:var:`reins_language_chan`, on the :term:`UI thread`.
   Several fast changes can result in one message.
 * The same value again gives no message.

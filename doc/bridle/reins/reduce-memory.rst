@@ -208,6 +208,7 @@ Fonts
 =====
 
 Each size of a font needs flash: Montserrat with 14 pixels 13649 bytes, with 18 pixels 19030 bytes, and with 28 pixels 37301 bytes.
+With German, Reins uses fonts with more letters instead, which need 14372, 20058 and 39268 bytes.
 Use the same font for two :term:`roles <role>`, or fonts that only contain the characters you need, see :ref:`reins_change_the_look`.
 
 Save RAM

@@ -71,6 +71,17 @@ Use the left mouse button as the finger on the touch panel, or the arrow keys, :
 :ref:`snippet-reins-sim` lists all keys.
 Press :kbd:`Ctrl+C` in the terminal to stop.
 
+In German
+=========
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -S reins-shell -t run \
+          bridle/samples/reins/oven -- -DEXTRA_CONF_FILE=german.conf
+
+Type ``reins language de`` in the terminal.
+The oven speaks German, see :ref:`reins_add_language`.
+
 With touch only
 ===============
 

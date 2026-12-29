@@ -4,7 +4,7 @@ Let the user change the language
 ################################
 
 This guide shows how to offer more than one language, and how to keep the selection of the user.
-Reins has no translations yet, so the texts stay English.
+The pages then show the texts in this language, see :ref:`reins_add_language` for the translations.
 
 #. Enable the settings and ``zbus`` in :file:`prj.conf`:
 

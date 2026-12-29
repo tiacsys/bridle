@@ -17,6 +17,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    add-status-item
    tell-or-ask
    change-language
+   add-language
    reusable-app
    run-at-startup
    test-without-display

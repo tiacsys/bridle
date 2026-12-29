@@ -78,7 +78,7 @@ What works today
 * A gallery that shows all elements in the theme, see :ref:`reins-gallery-sample`
 * A simulator for the PC, see :ref:`snippet-reins-sim`
 
-Texts are only available in English.
+Texts are available in English and German, see :ref:`reins_add_language` for other languages.
 
 Where to start
 **************
