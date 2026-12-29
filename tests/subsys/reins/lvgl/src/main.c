@@ -281,12 +281,30 @@ struct large_state {
 	uint8_t data[CONFIG_REINS_PAGE_POOL_SIZE];
 };
 
+/* The groups of a button before the page has opened its dialog, and of one after it */
+static lv_group_t *asks_groups[2];
+static int asks_id;
+
+static int asks_open(struct reins_page_context *ctx)
+{
+	static const struct reins_dialog dialog = {.title = "Welcome"};
+
+	add_button(ctx, "Before", back_clicked);
+	asks_groups[0] = lv_obj_get_group(button);
+	asks_id = reins_dialog_open(ctx, &dialog);
+	add_button(ctx, "After", back_clicked);
+	asks_groups[1] = lv_obj_get_group(button);
+
+	return 0;
+}
+
 REINS_APP_DEFINE(bench, &bench_title, "first", struct reins_no_state);
 REINS_PAGE_DEFINE(bench, first, &bench_title, struct reins_no_state, .open = first_open);
 REINS_PAGE_DEFINE(bench, second, &bench_title, struct reins_no_state, .open = second_open,
 		  .action = second_action);
 REINS_PAGE_DEFINE(bench, busy, &bench_title, struct busy_state, .open = busy_open,
 		  .close = busy_close);
+REINS_PAGE_DEFINE(bench, asks, &bench_title, struct reins_no_state, .open = asks_open);
 REINS_PAGE_DEFINE(bench, large, &bench_title, struct large_state, .open = second_open);
 REINS_PAGE_DEFINE(bench, labels, &bench_title, struct reins_no_state, .open = labels_open);
 REINS_PAGE_DEFINE(bench, leaky, &bench_title, struct reins_no_state, .open = leaky_open);
@@ -1246,6 +1264,528 @@ ZTEST(reins_lvgl, test_memory_page_changes)
 	open_page("bench/leaky");
 	go_back();
 	zassert_equal(atomic_get(&warnings), 1);
+}
+
+/*
+ * Dialogs
+ */
+
+#define DIALOG_CYCLES 100
+
+/* What the callbacks of the dialogs have received */
+static int dialog_calls;
+static int dialog_answer;
+
+static void dialog_answered(int answer, void *user_data)
+{
+	ARG_UNUSED(user_data);
+
+	dialog_calls++;
+	dialog_answer = answer;
+}
+
+static const char *const meals[] = {"Bread", "Pizza",  "Cake",     "Roast",    "Fish",
+				    "Soup",  "Cookie", "Sausages", "Potatoes", "Toast"};
+
+static const struct reins_dialog message = {
+	.kind = REINS_DIALOG_MESSAGE,
+	.title = "Oven",
+	.text = "The bread is done.",
+	.answered = dialog_answered,
+};
+
+static const struct reins_dialog question = {
+	.kind = REINS_DIALOG_CONFIRM,
+	.title = "Stop?",
+	.text = "The bread is not done yet.",
+	.answered = dialog_answered,
+};
+
+static const struct reins_dialog choice = {
+	.kind = REINS_DIALOG_CHOICE,
+	.title = "What is in the oven?",
+	.answers = meals,
+	.answer_count = ARRAY_SIZE(meals),
+	.answered = dialog_answered,
+};
+
+/* Longer than the display is high */
+static const struct reins_dialog long_message = {
+	.title = "Cleaning",
+	.text = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20",
+	.answered = dialog_answered,
+};
+
+/* Wait until the dialog is visible and drawn, or gone. */
+static void dialog_sync(void)
+{
+	sync_start();
+	k_sleep(SETTLE);
+	sync_start();
+}
+
+static int open_dialog(const struct reins_dialog *dialog)
+{
+	int id = reins_dialog_open_system(dialog, 0);
+
+	zassert_true(id > 0, "%d", id);
+	dialog_sync();
+
+	return id;
+}
+
+/* The caller has the lock of LVGL, so the dialog appears after it has released it. */
+static int open_dialog_locked(const struct reins_dialog *dialog)
+{
+	return reins_dialog_open_system(dialog, 0);
+}
+
+static void close_dialog(int id)
+{
+	zassert_ok(reins_dialog_close(id));
+	dialog_sync();
+}
+
+/* The element of the visible dialog, or NULL */
+static lv_obj_t *dialog_element(const char *id)
+{
+	lv_obj_t *obj;
+
+	lvgl_lock();
+	obj = lv_obj_find_by_name(lv_layer_top(), id);
+	lvgl_unlock();
+
+	return obj;
+}
+
+static lv_area_t area_of(const char *id)
+{
+	lv_obj_t *obj = dialog_element(id);
+	lv_area_t area = {0};
+
+	zassert_not_null(obj, "%s is not visible", id);
+	lvgl_lock();
+	lv_obj_get_coords(obj, &area);
+	lvgl_unlock();
+
+	return area;
+}
+
+static void press_at(const lv_area_t *area)
+{
+	input_report_abs(touch, INPUT_ABS_X, (area->x1 + area->x2) / 2, false, K_FOREVER);
+	input_report_abs(touch, INPUT_ABS_Y, (area->y1 + area->y2) / 2, false, K_FOREVER);
+	input_report_key(touch, INPUT_BTN_TOUCH, 1, true, K_FOREVER);
+	k_sleep(SETTLE);
+}
+
+static void release(void)
+{
+	release_button();
+	k_sleep(SETTLE);
+	dialog_sync();
+}
+
+static void tap(const char *id)
+{
+	lv_area_t area = area_of(id);
+
+	press_at(&area);
+	release();
+}
+
+/* Is the focus on this element? */
+static bool is_focused(const char *id)
+{
+	lv_obj_t *obj = dialog_element(id);
+
+	return obj != NULL && has_state(obj, LV_STATE_FOCUS_KEY);
+}
+
+static void press_key(uint16_t code)
+{
+	key(code);
+	k_sleep(SETTLE);
+	dialog_sync();
+}
+
+static void dialog_before(void)
+{
+	dialog_calls = 0;
+	dialog_answer = -100;
+	clicks = 0;
+}
+
+/**
+ * @brief Verify that a touch answers a dialog, and does not reach the page below.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_touch)
+{
+	/* Outside of the box, on the page */
+	const lv_area_t corner = {2, 2, 4, 4};
+	int id;
+
+	dialog_before();
+	id = open_dialog(&question);
+	press_at(&corner);
+	release();
+	zassert_equal(dialog_calls, 0);
+	assert_visible("bench/first");
+
+	tap("dialog-yes");
+	zassert_equal(dialog_calls, 1);
+	zassert_equal(dialog_answer, REINS_DIALOG_YES);
+	zassert_is_null(dialog_element("dialog"));
+
+	open_dialog(&message);
+	tap("dialog-ok");
+	zassert_equal(dialog_calls, 2);
+	zassert_equal(dialog_answer, REINS_DIALOG_OK);
+	zassert_equal(clicks, 0, "the page was clicked");
+	zassert_equal(reins_dialog_close(id), -ENOENT);
+}
+
+/**
+ * @brief Verify that a finger which is on the display when a dialog appears or closes does
+ * nothing.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_finger)
+{
+	lv_area_t ok;
+	lv_area_t box;
+	int id;
+
+	dialog_before();
+	id = open_dialog(&message);
+	ok = area_of("dialog-ok");
+	box = area_of("dialog");
+	close_dialog(id);
+	dialog_calls = 0;
+
+	/* The finger is where the button appears. */
+	press_at(&ok);
+	id = open_dialog(&message);
+	release();
+	zassert_equal(dialog_calls, 0, "the finger has answered");
+	tap("dialog-ok");
+	zassert_equal(dialog_calls, 1);
+
+	/* The finger is on the dialog, above the button of the page, when the dialog closes. */
+	id = open_dialog(&message);
+	zassert_true(box.y1 < 120 && box.y2 > 120, "the dialog does not cover the middle");
+	press_button();
+	k_sleep(SETTLE);
+	close_dialog(id);
+	release_button();
+	k_sleep(SETTLE);
+	sync();
+	zassert_equal(clicks, 0, "the finger has clicked on the page");
+	assert_visible("bench/first");
+
+	/* A touch that LVGL has not read yet when the dialog appears. */
+	dialog_calls = 0;
+	lvgl_lock();
+	input_report_abs(touch, INPUT_ABS_X, (ok.x1 + ok.x2) / 2, false, K_FOREVER);
+	input_report_abs(touch, INPUT_ABS_Y, (ok.y1 + ok.y2) / 2, false, K_FOREVER);
+	input_report_key(touch, INPUT_BTN_TOUCH, 1, true, K_FOREVER);
+	k_sleep(K_MSEC(10));
+	id = open_dialog_locked(&message);
+	lvgl_unlock();
+	k_sleep(SETTLE);
+	release();
+	zassert_equal(dialog_calls, 0, "a waiting touch has answered");
+
+	/* The same when the dialog closes, above the button of the page. */
+	lvgl_lock();
+	press_button();
+	k_sleep(K_MSEC(10));
+	(void)reins_dialog_close(id);
+	lvgl_unlock();
+	k_sleep(SETTLE);
+	release_button();
+	k_sleep(SETTLE);
+	sync();
+	zassert_equal(clicks, 0, "a waiting touch has clicked on the page");
+}
+
+/**
+ * @brief Verify that keys answer a dialog, that the focus starts on the answer which changes
+ * nothing, and that it stays inside the dialog.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_keys)
+{
+	bool page_focused;
+
+	dialog_before();
+	open_dialog(&question);
+	/* The first key only shows the focus if the user has touched the display before. */
+	press_key(INPUT_KEY_PAGEDOWN);
+	if (!is_focused("dialog-no")) {
+		press_key(INPUT_KEY_PAGEDOWN);
+	}
+	zassert_true(is_focused("dialog-yes") || is_focused("dialog-no"));
+	for (int i = 0; i < 4; i++) {
+		press_key(INPUT_KEY_PAGEDOWN);
+		page_focused = has_state(button, LV_STATE_FOCUS_KEY);
+		zassert_false(page_focused, "the focus has left the dialog");
+		zassert_true(is_focused("dialog-yes") || is_focused("dialog-no"));
+	}
+	if (is_focused("dialog-no")) {
+		press_key(INPUT_KEY_PAGEDOWN);
+	}
+	press_key(INPUT_KEY_ENTER);
+	zassert_equal(dialog_calls, 1);
+	zassert_equal(dialog_answer, REINS_DIALOG_YES);
+
+	/* Now the focus is visible from the start. */
+	open_dialog(&question);
+	zassert_true(is_focused("dialog-no"));
+	press_key(INPUT_KEY_ENTER);
+	zassert_equal(dialog_answer, REINS_DIALOG_NO);
+	/* The page has its focus again. */
+	zassert_true(has_state(button, LV_STATE_FOCUS_KEY));
+
+	/* Back and home do not close a system dialog. */
+	open_dialog(&choice);
+	press_key(INPUT_KEY_ESC);
+	press_key(INPUT_KEY_HOME);
+	zassert_not_null(dialog_element("dialog"));
+	zassert_equal(dialog_calls, 2);
+	press_key(INPUT_KEY_DOWN);
+	press_key(INPUT_KEY_DOWN);
+	press_key(INPUT_KEY_ENTER);
+	zassert_equal(dialog_calls, 3);
+	zassert_equal(dialog_answer, 2);
+}
+
+/**
+ * @brief Verify that long texts and long lists of answers stay on the display and scroll.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_long)
+{
+	lv_area_t box;
+	lv_area_t ok;
+	lv_area_t before;
+	lv_area_t after;
+
+	dialog_before();
+	open_dialog(&long_message);
+	box = area_of("dialog");
+	ok = area_of("dialog-ok");
+	zassert_true(box.y1 >= 0 && box.y2 < 240, "%d to %d", box.y1, box.y2);
+	zassert_true(ok.y2 < box.y2, "the button is not visible");
+	before = area_of("dialog-text");
+	zassert_true(before.y1 > box.y1, "the text does not start at the top");
+	/* After a touch, the first key only shows the focus. */
+	press_key(INPUT_KEY_DOWN);
+	press_key(INPUT_KEY_DOWN);
+	after = area_of("dialog-text");
+	zassert_true(after.y1 < before.y1, "the text does not scroll");
+	press_key(INPUT_KEY_ENTER);
+	zassert_equal(dialog_calls, 1);
+
+	open_dialog(&choice);
+	box = area_of("dialog");
+	zassert_true(box.y1 >= 0 && box.y2 < 240, "%d to %d", box.y1, box.y2);
+	/* Previous goes from the first answer to the last one. */
+	press_key(INPUT_KEY_PAGEUP);
+	if (dialog_calls == 1) {
+		press_key(INPUT_KEY_ENTER);
+	}
+	zassert_equal(dialog_calls, 2);
+	zassert_equal(dialog_answer, ARRAY_SIZE(meals) - 1, "%d", dialog_answer);
+}
+
+static void dialog_cycles(const struct reins_dialog *dialog, int count)
+{
+	for (int i = 0; i < count; i++) {
+		int id = reins_dialog_open_system(dialog, 0);
+
+		zassert_true(id > 0);
+		sync_start();
+		/* LVGL releases some memory only when it draws. */
+		k_sleep(K_MSEC(40));
+		zassert_ok(reins_dialog_close(id));
+		sync_start();
+	}
+}
+
+/**
+ * @brief Verify that dialogs leave no widget memory behind, and that they do not disturb
+ * the memory check of the pages.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_memory)
+{
+	size_t start;
+	size_t end;
+	int id;
+
+	dialog_before();
+	change_pages(WARM_UP_CHANGES);
+	dialog_cycles(&question, WARM_UP_CHANGES);
+	dialog_cycles(&choice, WARM_UP_CHANGES);
+	k_sleep(SETTLE);
+	start = used();
+	dialog_cycles(&question, DIALOG_CYCLES / 2);
+	dialog_cycles(&choice, DIALOG_CYCLES / 2);
+	k_sleep(SETTLE);
+	end = used();
+	TC_PRINT("Widget memory before and after %d dialogs: %zu and %zu bytes\n", DIALOG_CYCLES,
+		 start, end);
+	zassert_equal(end, start);
+
+	/* Page changes below a dialog, and a dialog that opens and closes around them */
+	id = open_dialog(&choice);
+	change_pages(4);
+	open_page("bench/second");
+	close_dialog(id);
+	change_pages(4);
+	open_page("bench/first");
+	k_sleep(SETTLE);
+	id = open_dialog(&message);
+	open_page("bench/second");
+	close_dialog(id);
+	go_back();
+	k_sleep(SETTLE);
+	change_pages(4);
+	k_sleep(SETTLE);
+	zassert_equal(atomic_get(&warnings), 0, "%s", last_warning);
+
+	/*
+	 * A real leak is still found, also if the page has opened below a dialog which needs
+	 * more than the page leaks. A leak stays for the rest of the suite, so there is only one.
+	 */
+	id = open_dialog(&choice);
+	open_page("bench/leaky");
+	k_sleep(SETTLE);
+	close_dialog(id);
+	zassert_ok(reins_home());
+	sync();
+	k_sleep(SETTLE);
+	zassert_equal(atomic_get(&warnings), 1, "the leak is not reported");
+	zassert_not_null(strstr(last_warning, "bench/leaky"), "%s", last_warning);
+}
+
+/**
+ * @brief Verify that a dialog never crashes LVGL, whatever memory is left, and that a
+ * system dialog appears when memory is free again.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_little_memory)
+{
+	static void *blocks[512];
+	int shown = 0;
+	int waited = 0;
+
+	dialog_before();
+	for (size_t keep = 0; keep < 40; keep += 2) {
+		size_t count = 0;
+		bool visible;
+		int id;
+
+		lvgl_lock();
+		while (count < ARRAY_SIZE(blocks) && (blocks[count] = lv_malloc(512)) != NULL) {
+			count++;
+		}
+		zassert_true(count < ARRAY_SIZE(blocks));
+		for (size_t i = 0; i < keep && count > 0; i++) {
+			lv_free(blocks[--count]);
+		}
+		lvgl_unlock();
+
+		id = reins_dialog_open_system(&question, 0);
+		zassert_true(id > 0);
+		dialog_sync();
+		visible = dialog_element("dialog") != NULL;
+
+		lvgl_lock();
+		while (count > 0) {
+			lv_free(blocks[--count]);
+		}
+		lvgl_unlock();
+
+		if (visible) {
+			shown++;
+		} else {
+			waited++;
+			/* Longer than the time between two tries */
+			k_sleep(K_MSEC(600));
+			dialog_sync();
+			zassert_not_null(dialog_element("dialog"), "the dialog is lost");
+		}
+		close_dialog(id);
+	}
+	zassert_true(shown > 0 && waited > 0, "%d shown, %d waited", shown, waited);
+	zassert_equal(dialog_calls, 20);
+}
+
+/**
+ * @brief Verify that a dialog waits for the end of a transition, and that it stays above a
+ * page change below it.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_transition)
+{
+	lv_area_t ok;
+	bool during;
+	int id;
+
+	need_transition();
+	dialog_before();
+	zassert_ok(reins_open("bench/second", NULL, 0));
+	sync_start();
+	id = reins_dialog_open_system(&message, 0);
+	zassert_true(id > 0);
+	sync_start();
+	during = dialog_element("dialog") != NULL;
+	sync();
+	dialog_sync();
+	zassert_false(during, "the dialog has appeared during the transition");
+	ok = area_of("dialog-ok");
+
+	/* A touch during the next transition does not answer. */
+	zassert_ok(reins_home());
+	sync_start();
+	zassert_not_null(dialog_element("dialog"));
+	press_at(&ok);
+	release();
+	zassert_equal(dialog_calls, 0, "answered during a transition");
+	tap("dialog-ok");
+	zassert_equal(dialog_calls, 1);
+	assert_visible("bench/first");
+}
+
+/**
+ * @brief Verify that a page can open a dialog in open(), and create more widgets after that.
+ *
+ * Keys only reach the widgets of the page if all of them are in its group.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_in_open)
+{
+	bool visible;
+
+	open_page("bench/asks");
+	dialog_sync();
+	visible = dialog_element("dialog") != NULL;
+	zassert_true(asks_id > 0, "%d", asks_id);
+	zassert_true(visible);
+	zassert_not_null(asks_groups[0]);
+	zassert_equal_ptr(asks_groups[0], asks_groups[1], "the button belongs to another page");
+	close_dialog(asks_id);
 }
 
 ZTEST_SUITE(reins_lvgl, NULL, NULL, before, NULL, NULL);
