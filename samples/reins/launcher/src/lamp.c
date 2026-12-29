@@ -99,9 +99,15 @@ static const char *power_text(void)
 static void switch_power(lv_event_t *event)
 {
 	struct main_page *page = lv_event_get_user_data(event);
+	int ret;
 
 	set_power(!power);
-	(void)buckle_list_set_value(page->power, power_text());
+	ret = buckle_list_set_value(page->power, power_text());
+	if (ret != 0) {
+		/* The lamp itself works, and the row is right again when the page opens next time.
+		 */
+		LOG_ERR("The row still shows the old value (%d)", ret);
+	}
 }
 
 static int main_open(struct reins_page_context *ctx)
