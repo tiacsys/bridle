@@ -1,0 +1,45 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Seeeduino Cortex-M0+ "socket,grove" nodes, one per Grove connector.
+ *
+ * They exist alongside the "seeed,grove-connector" nodes, which stay
+ * unchanged. Included at the end of seeeduino_cm0.dts, after the board has
+ * configured &sercom3 and &sercom5.
+ *
+ * The two I2C connectors share their pins. Each is a socket of its own,
+ * because one socket takes one module. The "_socket" suffix keeps the names
+ * clear of "grove_i2c", the label of the I2C controller.
+ */
+
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	grove_i2c_socket_1: connector_grove_i2c_1 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &porta 23 0>,	/* SCL */
+			   <GROVE_SIG1 0 &porta 22 0>;	/* SDA */
+		socket,i2c = <&sercom3>;
+	};
+	grove_i2c_socket_2: connector_grove_i2c_2 {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &porta 23 0>,	/* SCL */
+			   <GROVE_SIG1 0 &porta 22 0>;	/* SDA */
+		socket,i2c = <&sercom3>;
+	};
+	grove_uart_socket: connector_grove_uart {
+		compatible = "socket,grove";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <GROVE_SIG0 0 &portb 23 0>, <GROVE_SIG1 0 &portb 22 0>;	/* RX, TX */
+		socket,uart = <&sercom5>;
+	};
+};

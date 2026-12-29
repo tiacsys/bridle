@@ -7,9 +7,9 @@ Overview
 ********
 
 The Seeeduino Lotus Cortex-M0+ is an Arduino form factor development board
-based on an Atmel SAMD21 ARM with onboard LEDs, USB port, and range of 14
-digital I/O (10 of which support PWM) and 6 analog I/O broken out onto
-|Arduino UNO R3| header and multiple |Grove connectors|.
+based on an Atmel SAMD21 ARM processor with onboard LEDs, a USB port, and a
+range of 14 digital I/Os (10 of which support PWM) and 6 analog I/Os broken
+out onto the |Arduino UNO R3| header and multiple |Grove connectors|.
 
 .. image:: img/seeeduino_lotus.jpg
    :align: center
@@ -29,7 +29,7 @@ Hardware
 - 12 |Grove connectors|
 - |Arduino UNO R3| header
 - Arduino ICSP header
-- `MP2617B`_, switching battery charger (max. 2A)
+- `MP2617B`_ switching battery charger (max. 2 A)
 - JST2.0 Li-Po battery connector
 
 Supported Features
@@ -162,7 +162,7 @@ In addition to the |Arduino UNO R3| header, there are also 12 |Grove connectors|
 These are provided by a specific interface for general signal mapping, the
 |Laced Grove Signal Interface|.
 
-Following mappings are well known:
+The following mappings are available:
 
 .. zephyr-keep-sorted-start re(^\* \|\w)
 
@@ -178,42 +178,141 @@ Following mappings are well known:
    .. group-tab:: GPIO mapping ``grove_gpios``
 
       This is the **GPIO signal line mapping** from the `Arduino Uno R3`_
-      header bindet with :dtcompatible:`arduino-header-r3` to the set of
+      header bound with :dtcompatible:`arduino-header-r3` to the set of
       |Grove connectors| provided as |Laced Grove Signal Interface|.
 
       .. include:: grove_gpios.rsti
 
    .. group-tab:: PWM mapping ``grove_pwms``
 
-      The corresponding mapping is always board or SOC specific. In addition
+      The corresponding mapping is always board- or SoC-specific. In addition
       to the **PWM signal line mapping**, the valid references to the PWM
-      function units in the SOC or on the board are therefore also defined
+      function units in the SoC or on the board are therefore also defined
       as **Grove PWM Labels**. The following table reflects the currently
-      supported mapping for :code:`seeeduino_lotus`, but this list will be
-      growing up with further development and maintenance.
+      supported mapping for :code:`seeeduino_lotus`, but this list will
+      grow with further development and maintenance.
 
-      **This list must not be complete!**
+      **This list may not be complete!**
 
       .. include:: grove_pwms.rsti
 
    .. zephyr-keep-sorted-stop
 
+.. _seeeduino_lotus_grove_sockets:
+
+Grove Sockets
+-------------
+
+.. include:: /includes/grove_sockets.rsti
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket
+     - Connector
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d2``
+     - D2
+     - PA14 (D2)
+     - PA9 (D3)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d3``
+     - D3
+     - PA9 (D3)
+     - PA8 (D4)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d4``
+     - D4
+     - PA8 (D4)
+     - PA15 (D5)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d5``
+     - D5
+     - PA15 (D5)
+     - PA20 (D6)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d6``
+     - D6
+     - PA20 (D6)
+     - PA21 (D7)
+     - GPIO, PWM (TCC0)
+   * - ``grove_d7``
+     - D7
+     - PA21 (D7)
+     - PA6 (D8)
+     - GPIO, PWM (TCC0, TCC1)
+   * - ``grove_a0``
+     - A0
+     - PA2 (A0)
+     - PB8 (A1)
+     - GPIO, ADC
+   * - ``grove_a1``
+     - A1
+     - PB8 (A1)
+     - PB9 (A2)
+     - GPIO, ADC
+   * - ``grove_a2``
+     - A2
+     - PB9 (A2)
+     - PA4 (A3)
+     - GPIO, ADC
+   * - ``grove_i2c_socket_1``
+     - I2C
+     - PA23 (SCL)
+     - PA22 (SDA)
+     - GPIO, I2C (SERCOM3)
+   * - ``grove_i2c_socket_2``
+     - I2C
+     - PA23 (SCL)
+     - PA22 (SDA)
+     - GPIO, I2C (SERCOM3)
+   * - ``grove_uart_socket``
+     - UART
+     - PB23 (RX)
+     - PB22 (TX)
+     - GPIO, UART (SERCOM5)
+
+Neighboring digital and analog connectors share a pin, for example D2 and D3 share
+PA9. The two I2C connectors share their pins, so modules on both of them need
+different I2C addresses.
+
+D2 and D4 share a PWM channel, and so do D3 and D5. A rig cannot use both pins of
+such a pair for PWM. PWM also needs the pin routing, which a rig has to supply in its own overlay. See
+:ref:`rigs4zephyr_explanation_build-integration`.
+
+UART modules are accepted with a warning, but their devicetree nodes are not
+generated yet.
+
+For example, to build for a Grove LED on ``grove_d2``:
+
+.. zephyr-app-commands::
+   :app: zephyr/samples/hello_world
+   :build-dir: seeeduino_lotus
+   :board: seeeduino_lotus
+   :gen-args: -DRIG=grove_led:socket=grove_d2
+   :west-args: -p
+   :goals: build
+   :compact:
+
 System Clock
 ============
 
-The SAMD21 MCU is configured to use the 32 kHz external crystal with
+The SAMD21 MCU is configured to use the 32 kHz external crystal, with
 the on-chip PLL generating the 48 MHz system clock. The internal APB
-and GCLK unit are set up in the same way as the upstream Arduino
+and GCLK units are set up in the same way as the upstream Arduino
 libraries.
 
 GPIO (PWM) Ports
 ================
 
-The SAMD21 MCU has 2 GPIO ports, 3 PWM able Timer/Capture-Counter (TCC) and
-2 simple Timer/Counter (TC). On the Lotus Cortex-M0+, TCC2 channel 1 is
-available on first user LED (blue), all other user LEDs can be controlled
-as GPIO. Only if :kconfig:option:`CONFIG_PWM_SAM0_TCC` is enabled then the
-first user LED (blue) is driven by TCC2 instead of by GPIO. All channels of
+The SAMD21 MCU has 2 GPIO ports, 3 PWM-capable Timer/Counters for Control (TCC)
+and 2 simple Timer/Counters (TC). On the Lotus Cortex-M0+, TCC2 channel 1 is
+available on the first user LED (blue); all other user LEDs can be controlled
+as GPIO. The first user LED (blue) is driven by TCC2 instead of by GPIO only
+if :kconfig:option:`CONFIG_PWM_SAM0_TCC` is enabled. All channels of
 TCC0 are available on the |Arduino UNO R3| header and the |Grove connectors|
 (see above, :ref:`seeeduino_lotus_grove_if`).
 
@@ -222,29 +321,30 @@ ADC/DAC Ports
 
 The SAMD21 MCU has 1 DAC and 1 ADC. On the Lotus Cortex-M0+, the DAC voltage
 output (VOUT) is available on A0 of the |Arduino UNO R3| header. The ADC
-channels 2-5 and 10 are available on A1-A5 of the |Arduino UNO R3| header.
+channels 0, 2-5 and 10 are available on A0-A5 of the |Arduino UNO R3| header.
+A0 can be either the DAC output or an ADC input.
 
-The external voltage reference VREFA can be used optional for the DAC and
-ADC on same time and is available on AREF of the |Arduino UNO R3| header.
+The external voltage reference VREFA can optionally be used for the DAC and
+ADC at the same time and is available on AREF of the |Arduino UNO R3| header.
 
 SPI Port
 ========
 
-The SAMD21 MCU has 6 SERCOM based SPIs. On the Lotus Cortex-M0+, SERCOM1
+The SAMD21 MCU has 6 SERCOM-based SPIs. On the Lotus Cortex-M0+, SERCOM1
 can be put into SPI mode and used to connect to devices over D11 (MOSI),
 D12 (MISO), and D13 (SCK) of the |Arduino UNO R3| header.
 
 I2C Port
 ========
 
-The SAMD21 MCU has 6 SERCOM based I2Cs. On the Lotus Cortex-M0+, SERCOM3
+The SAMD21 MCU has 6 SERCOM-based I2Cs. On the Lotus Cortex-M0+, SERCOM3
 is available on D18 (SDA) and D19 (SCL) of the |Arduino UNO R3| header and
 on pin 1 (SCL) and pin 2 (SDA) of the two Grove I2C connectors.
 
 Serial Port
 ===========
 
-The SAMD21 MCU has 6 SERCOM based USARTs. On the Lotus Cortex-M0+, SERCOM2
+The SAMD21 MCU has 6 SERCOM-based USARTs. On the Lotus Cortex-M0+, SERCOM2
 is available on D0 (RX) and D1 (TX) of the |Arduino UNO R3| header and is the
 Zephyr console. SERCOM5 is available on pin 1 (RX) and pin 2 (TX) of the Grove
 UART connector and is an optional second serial port for applications.
@@ -255,10 +355,10 @@ USB Device Port
 The SAMD21 MCU has a (native) USB device port that can be used to communicate
 with a host PC. See the :external+zephyr:zephyr:code-sample-category:`usb`
 sample applications for more, such as the
-:external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample which sets up a virtual
-serial port that echos characters back to the host PC. As an alternative to the
-default Zephyr console on serial port the Bridle :ref:`snippet-usb-console` can
-be used to enable :external+zephyr:ref:`usb_device_cdc_acm` and switch the
+:external+zephyr:zephyr:code-sample:`usb-cdc-acm` sample, which sets up a virtual
+serial port that echoes characters back to the host PC. As an alternative to the
+default Zephyr console on the serial port, the Bridle :ref:`snippet-usb-console`
+can be used to enable :external+zephyr:ref:`usb_device_cdc_acm` and switch the
 console to USB:
 
    .. container:: highlight-console notranslate literal-block
@@ -274,8 +374,8 @@ console to USB:
 Programming and Debugging
 *************************
 
-The Lotus Cortex-M0+ ships the BOSSA compatible `UF2 bootloader`_ also known as
-`Arduino Zero Bootloader`_, a modern `SAM-BA`_ (Boot Assistant) replacement.
+The Lotus Cortex-M0+ ships with the BOSSA-compatible `UF2 bootloader`_, also
+known as `Arduino Zero Bootloader`_, a modern `SAM-BA`_ (Boot Assistant) replacement.
 The bootloader can be entered by pressing the RST button twice:
 
    .. container:: highlight-console notranslate literal-block
@@ -287,7 +387,7 @@ The bootloader can be entered by pressing the RST button twice:
          Product: |seeeduino_lotus_PStr_UF2|
          Manufacturer: |seeeduino_lotus_VStr_UF2|
 
-Additionally, if :kconfig:option:`CONFIG_USB_CDC_ACM` is enabled then the
+Additionally, if :kconfig:option:`CONFIG_USB_CDC_ACM` is enabled, the
 bootloader will be entered automatically when you run :program:`west flash`.
 
 .. image:: img/seeeduino_lotus_swd.jpg
@@ -297,18 +397,18 @@ bootloader will be entered automatically when you run :program:`west flash`.
 
 .. tip::
 
-   When ever you need to restore this original bootloader you should read
-   and following the directions in `Flashing the Arduino Bootloader using
+   Whenever you need to restore this original bootloader, you should read
+   and follow the directions in `Flashing the Arduino Bootloader using
    DAP Link`_.
    There is also a backup copy of the original bootloader together with
-   a ready to use Segger JFlash control file inside the Bridel project:
+   a ready-to-use Segger J-Flash control file inside the Bridle project:
 
       * :bridle_file:`boards/seeed/seeeduino_lotus/doc/bootloader/samd21_sam_ba.hex`
       * :bridle_file:`boards/seeed/seeeduino_lotus/doc/bootloader/samd21_sam_ba.jflash`
 
-There is also a SWD header (J10, not populated) on board which have to be
-used with tools like Segger J-Link for programming for bootloader restore
-or direct programming and debugging.
+There is also an SWD header (J10, not populated) on the board, which has to be
+used with tools like Segger J-Link to restore the bootloader or for direct
+programming and debugging.
 
 Flashing
 ========
@@ -326,7 +426,7 @@ Flashing
 
 #. Connect the Lotus Cortex-M0+ to your host computer using USB.
 
-#. Connect a 3.3 V USB to serial adapter to the board and to the
+#. Connect a 3.3 V USB-to-serial adapter to the board and to the
    host. See the `Serial Port`_ section above for the board's pin
    connections.
 
@@ -338,14 +438,14 @@ Flashing
       minicom -D /dev/ttyUSB0 -o
 
    The :code:`-o` option tells minicom not to send the modem initialization
-   string. Connection should be configured as follows:
+   string. The connection should be configured as follows:
 
       - Speed: 115200
       - Data: 8 bits
       - Parity: None
       - Stop bits: 1
 
-#. Pressing the RST button twice quickly to enter bootloader mode.
+#. Press the RST button twice quickly to enter bootloader mode.
 
 #. Flash the image:
 
@@ -360,8 +460,8 @@ Debugging
 
 **Debugging is only possible over SWD!**
 
-#. Do the for the debug session necessary steps as before except
-   enter the bootloader mode and the flashing.
+#. Follow the same steps as for flashing, except for entering
+   bootloader mode and flashing the image.
 
 #. Connect the Segger J-Link to the SWD header (J10).
 
@@ -376,7 +476,7 @@ Debugging
       :goals: debug
       :compact:
 
-   You should ends up in a debug console (e.g. a GDB session).
+   You should end up in a debug console (e.g. a GDB session).
 
 More Samples
 ************
@@ -606,7 +706,7 @@ Hello Shell with USB-CDC/ACM Console
 
    .. group-tab:: DAC/ADC
 
-      Operate with the loop-back wire from A0 (DAC CH0 VOUT)
+      Operate with a loopback wire from A0 (DAC CH0 VOUT)
       to A1 (ADC CH2 AIN):
 
       .. container:: highlight highlight-console notranslate
@@ -711,8 +811,8 @@ Hello Shell with USB-CDC/ACM Console
 
             :bgn:`uart:~$` **log enable inf i2c_sam0**
 
-      The I2C address ``0x77`` is a Bosch BMP280 Air Pressure Sensor and their
-      Chip-ID can read from register ``0xd0``. The Chip-ID must be ``0x58``:
+      The I2C address ``0x77`` is a Bosch BMP280 air pressure sensor, and its
+      chip ID can be read from register ``0xd0``. The chip ID must be ``0x58``:
 
       .. container:: highlight highlight-console notranslate
 

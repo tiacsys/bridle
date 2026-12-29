@@ -57,7 +57,7 @@ You never said which Grove socket. On a board with exactly one socket of
 the module's connector type, that is enough: the shortcut infers it, the
 same way ``build-a-rig-that-exists`` describes for
 :ref:`rigs4zephyr_reference_commands`'s ``--boards-for``. ``seeeduino_lotus`` is
-not that board — it carries nine Grove sockets — so the plain command
+not that board — it carries twelve Grove sockets — so the plain command
 above fails at configure, and the failure is worth reading once:
 
 .. code-block:: text
@@ -71,7 +71,7 @@ above fails at configure, and the failure is worth reading once:
      which mates more than one socket of board 'seeeduino_lotus/samd21g18a' --
      add an explicit socket: to pick one
 
-         candidates: grove_d2, grove_d3, grove_d4, grove_d5, grove_d6, grove_d7, grove_a0, grove_a1, grove_a2
+         candidates: grove_d2, grove_d3, grove_d4, grove_d5, grove_d6, grove_d7, grove_a0, grove_a1, grove_a2, grove_i2c_socket_1, grove_i2c_socket_2, grove_uart_socket
 
 **Exactly one** is the rule, and it is strict on purpose. Zero candidates
 is an error naming the connector type the board is missing. Two or more is

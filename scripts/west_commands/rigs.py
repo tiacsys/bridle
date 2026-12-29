@@ -140,28 +140,28 @@ class Rigs(WestCommand):
             '--boards-for',
             metavar='TARGET',
             default=None,
-            help='''instead of listing rigs, print the boards whose typed
-                 sockets satisfy TARGET (name[@rev][/variant][:opts]):
-                 mating, bus-subset exposure, alias-aware reference
-                 resolution and stackability, censused from board
-                 rig-extension SOURCES (no cmake configure). TARGET is
-                 resolved against BOTH namespaces, exactly as --explain
-                 resolves it: a persisted rig, or a discoverable shield
-                 promoted to one -- so "which boards can host this
-                 shield?" is askable without a rig existing for it. A
-                 promoted shield may carry the same ":<key>=<value>"
+            help='''instead of listing rigs, print the boards whose typed sockets
+                 satisfy TARGET (name[@rev][/variant][:opts]): mating,
+                 bus-subset exposure, PWM and ADC positions, alias-aware
+                 reference resolution and stackability, censused from board
+                 SOURCES (no cmake configure). TARGET is resolved against BOTH
+                 namespaces, exactly as --explain resolves it: a persisted rig,
+                 or a discoverable shield promoted to one -- so "which boards
+                 can host this shield?" is askable without a rig existing for
+                 it. A promoted shield may carry the same ":<key>=<value>"
                  assignments a persisted rig's `-DRIG=<target>` accepts, e.g.
                  "<shield>:socket=<label>" -- which is what makes a shield
-                 askable at all on a board carrying more than one socket
-                 of its type. TARGET may also be a `;`-separated LIST of
-                 shields, e.g. "eth_click;temp_click" -- answers boards
-                 where the WHOLE desugared rig resolves clean, socket
-                 exclusivity across elements included. This is NOT a
-                 promise the rig actually builds on a listed board -- GPIO
-                 position routing, CS-pool allocation, address domains and
-                 net analysis need the board's real devicetree, which this
-                 census cannot see. Short-circuits the listing: -f/-n do
-                 not apply.''',
+                 askable at all on a board carrying more than one socket of its
+                 type. TARGET may also be a `;`-separated LIST of shields, e.g.
+                 "eth_click;temp_click" -- answers boards where the WHOLE
+                 desugared rig resolves clean, socket exclusivity across
+                 elements included. This is NOT a promise the rig actually
+                 builds on a listed board -- GPIO position routing, CS-pool
+                 allocation, address domains and net analysis need the board's
+                 real devicetree, which this census cannot see. A board left
+                 out only because several of its sockets match is named on
+                 stderr, with those sockets. Short-circuits the listing: -f/-n
+                 do not apply.''',
         )
         parser.add_argument(
             '--explain',
@@ -411,7 +411,7 @@ class Rigs(WestCommand):
         --explain applies), load it standalone against the connector types
         and headers of every module's dts root (_types/_include_dirs, the
         roots a build threads), then run board_census.boards_for against
-        every censused board rig-extension.
+        every censused board.
         Prints one conforming target per line, sorted; nothing at all,
         exit 0, when none conform -- an empty answer is a fact, not an
         error. A rig that fails to LOAD renders its own diagnostics to
@@ -519,6 +519,34 @@ class Rigs(WestCommand):
         for verdict in sorted(board.boards_for(rig, types, boards), key=lambda v: v.target):
             if verdict.conforms:
                 self.inf(verdict.target)
+
+        choices = [(b.target, board.socket_choices(rig, types, b)) for b in boards]
+        choices = [(target, found) for target, found in choices if found]
+        if choices:
+            print(self._socket_hint(args.boards_for, choices, promoted), file=sys.stderr)
+
+    @staticmethod
+    def _socket_hint(rig_target, choices, promoted):
+        """The boards left out of the answer only because TARGET does not say
+        which of their sockets to use, with the sockets to choose from.
+        `choices` is [(board target, [SocketChoice, ...]), ...]. Goes to
+        stderr: stdout holds the answer alone, one board per line."""
+        lines = ['These boards have several matching sockets, so the rig has to name one:']
+        for target, found in choices:
+            if len(found) == 1:
+                lines.append(f'  {target}: {", ".join(found[0].sockets)}')
+                continue
+            lines.append(f'  {target}')
+            for choice in found:
+                lines.append(f'    {choice.instance}, {choice.option}: {", ".join(choice.sockets)}')
+        target, found = choices[0]
+        if promoted is not None and len(found) == 1 and ';' not in rig_target:
+            lines.append('For example:')
+            lines.append(
+                f'  west build -b {target} <app> -- '
+                f'-DRIG={rig_target}:{found[0].option}={found[0].sockets[0]}'
+            )
+        return '\n'.join(lines)
 
     def _explain(self, args):
         """`--explain`'s implementation: resolve TARGET against BOTH

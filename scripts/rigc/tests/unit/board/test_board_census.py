@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 
-"""board/census.py: the text-only census over board rig-extension SOURCES
-that `west rigs --boards-for` runs against, and `boards_for`'s own
-conformance query over synthetic Rig/Board values.
+"""board/census.py: the text-only census over board SOURCES that
+`west rigs --boards-for` runs against, and `boards_for`'s own conformance
+query over synthetic Rig/Board values.
 
 No corpus rig omits `socket:` today (checked: all 41 instance socket
 references are explicit), so the inference-path tests below are the ONLY
@@ -13,16 +13,34 @@ slice, pure and millisecond-fast."""
 from __future__ import annotations
 
 import textwrap
+from dataclasses import replace
+from pathlib import Path
 
 from rigc.board.census import (
     BoardVerdict,
     CensusBoard,
+    ChannelMap,
+    SocketChoice,
     board_targets,
     boards_for,
     census_board,
+    census_boards,
     scan_socket_nodes,
+    socket_choices,
+    with_channels,
 )
-from rigc.model import Board, BoardSocket, Device, Rig, Shield
+from rigc.diag import SourceRef
+from rigc.model import (
+    Board,
+    BoardSocket,
+    BusRef,
+    ConnectorType,
+    Device,
+    FunctionRef,
+    Instance,
+    Rig,
+    Shield,
+)
 from rigc.tests.unit.analyzer.test_sockets import _ctype, _inst, _parent, _shield
 
 # ---------------------------------------------------------------- census_board fixtures
@@ -173,11 +191,9 @@ def test_census_board_skips_a_board_yml_with_neither_shape() -> None:
 def test_board_targets_skips_a_variant_entry_missing_its_qualifier() -> None:
     """The skip is per ENTRY, not per file: a board.yml whose variants
     mix a complete entry with an incomplete one yields the complete one
-    alone. Pinning this separately from the whole-file skip above because
-    census_boards now short-circuits on `board_targets(...)[1]` being
-    empty -- an entry-level skip that silently emptied the list would
-    make a real board invisible to the census rather than merely
-    partial."""
+    alone. Pinned separately from the whole-file skip above: an
+    entry-level skip that silently emptied the list would make a real
+    board invisible to the census rather than merely partial."""
     mixed = textwrap.dedent("""\
         board:
           extend: some_board
@@ -187,9 +203,70 @@ def test_board_targets_skips_a_variant_entry_missing_its_qualifier() -> None:
             - name: no_qualifier_here
             - not_even_a_mapping
         """)
-    extend, targets = board_targets(mixed)
-    assert extend == "some_board"
-    assert targets == ["some_board/soc1/rig"]
+    assert board_targets(mixed) == [("some_board", "some_board/soc1/rig")]
+
+
+def _native(name: str, *socs: str) -> str:
+    return f"board:\n  name: {name}\n  socs:\n" + "".join(f"    - name: {s}\n" for s in socs)
+
+
+def test_board_targets_of_a_native_board() -> None:
+    cases: list[tuple[str, list[str], list[str]]] = [
+        # Without twister files, board.yml's own SoCs are all there is.
+        (_native("lotus", "samd21"), [], ["lotus/samd21"]),
+        (_native("duo", "soc1", "soc2"), [], ["duo/soc1", "duo/soc2"]),
+        # An identifier may leave out the only SoC; the target never does.
+        (_native("lotus", "samd21"), ["lotus"], ["lotus/samd21"]),
+        # The CPU clusters are named nowhere but in the identifiers.
+        (
+            _native("motion", "rp2350a"),
+            ["motion/rp2350a/hazard3_0", "motion/rp2350a/m33_0"],
+            ["motion/rp2350a/hazard3_0", "motion/rp2350a/m33_0"],
+        ),
+        # Revisions differ in no socket, so they collapse into one target.
+        (_native("mini", "rp2040"), ["mini@4mb/rp2040", "mini@16mb/rp2040"], ["mini/rp2040"]),
+        # Another board's identifier in the same directory is not this board's.
+        (_native("mini", "rp2040"), ["mini_plus/rp2350a"], ["mini/rp2040"]),
+    ]
+    for board_yml, identifiers, expected in cases:
+        twister = [f"# twister\nidentifier: {i}\nname: Some Board\n" for i in identifiers]
+        targets = [target for _name, target in board_targets(board_yml, twister)]
+        assert targets == expected, (board_yml, identifiers)
+
+
+def test_board_targets_of_a_board_yml_declaring_several_boards() -> None:
+    boards = textwrap.dedent("""\
+        boards:
+          - name: one
+            socs: [{name: soc1}]
+          - name: two
+            socs: [{name: soc2}]
+        """)
+    assert board_targets(boards) == [("one", "one/soc1"), ("two", "two/soc2")]
+
+
+def test_census_boards_reads_native_boards_and_extensions_from_a_board_root(
+    tmp_path: Path,
+) -> None:
+    """The edge: what is read from disk, and that a board without sockets
+    is left out rather than listed with none."""
+    for name, board_yml, files in (
+        ("native", _native("native", "soc1"), {"sockets.dtsi": _FRAGMENT_A}),
+        ("extended", _BOARD_YML_ONE_VARIANT, {"ext.dts": _FRAGMENT_B}),
+        ("plain", _native("plain", "soc1"), {"plain.dts": "/ { };\n"}),
+    ):
+        directory = tmp_path / "boards" / "vendor" / name
+        directory.mkdir(parents=True)
+        (directory / "board.yml").write_text(board_yml)
+        for filename, text in files.items():
+            (directory / filename).write_text(text)
+    (tmp_path / "boards/vendor/native/native.yaml").write_text("identifier: native/soc1/cpu0\n")
+
+    found = [(cb.target, cb.dir, set(cb.board.sockets)) for cb in census_boards([str(tmp_path)])]
+    assert found == [
+        ("native/soc1/cpu0", tmp_path / "boards/vendor/native", {"sock_a"}),
+        ("nucleo_f401re/stm32f401xe/rig", tmp_path / "boards/vendor/extended", {"sock_b"}),
+    ]
 
 
 def test_scan_socket_nodes_yields_only_socket_compatible_nodes() -> None:
@@ -384,3 +461,144 @@ def test_boards_for_two_instances_on_a_non_stackable_socket_does_not_conform() -
     verdicts = boards_for(rig, {"arduino-r3": _ctype(stackable=False)}, [_census("t1", board)])
 
     assert verdicts[0].conforms is False
+
+
+# ---------------------------------------------------------------- socket_choices
+
+
+def _three_sockets() -> CensusBoard:
+    """Two sockets with I2C, one without."""
+    i2c = {"i2c": BusRef(label="", path="")}
+    sockets = {
+        label: BoardSocket(
+            label=label, path=f"/{label}", type_name="arduino-r3", gpio_map={}, buses=buses
+        )
+        for label, buses in (("a", i2c), ("b", i2c), ("c", {}))
+    }
+    return _census("t1", Board(name="b", sockets=sockets))
+
+
+def _choices(*instances: Instance) -> list[SocketChoice]:
+    types = {"arduino-r3": _ctype(stackable=False)}
+    return socket_choices(Rig(name="r", instances=list(instances)), types, _three_sockets())
+
+
+def test_socket_choices_names_every_mating_socket() -> None:
+    assert _choices(_inst("i1", None, _shield())) == [SocketChoice("i1", "socket", ["a", "b", "c"])]
+
+
+def test_socket_choices_leaves_out_a_socket_without_the_bus_the_shield_needs() -> None:
+    shield = Shield(
+        name="sh", label="sh", plugs={"plug": "arduino-r3"}, devices=[_device_needing("i2c")]
+    )
+    assert _choices(_inst("i1", None, shield)) == [SocketChoice("i1", "socket", ["a", "b"])]
+
+
+def test_socket_choices_leaves_out_a_socket_another_module_occupies() -> None:
+    found = _choices(_inst("i1", "a", _shield()), _inst("i2", None, _shield()))
+    assert found == [SocketChoice("i2", "socket", ["b", "c"])]
+
+
+def test_socket_choices_names_the_slot_of_a_shield_with_several_plugs() -> None:
+    shield = Shield(name="sh", label="sh", plugs={"left": "arduino-r3", "right": "arduino-r3"})
+    inst = Instance(name="i1", shield=shield, sockets={"left": "a", "right": None})
+    assert _choices(inst) == [SocketChoice("i1", "socket.right", ["b", "c"])]
+
+
+def test_socket_choices_is_empty_when_naming_a_socket_would_not_help() -> None:
+    # Nothing is ambiguous.
+    assert _choices(_inst("i1", "a", _shield())) == []
+    # No socket has the bus.
+    uart = Shield(
+        name="sh", label="sh", plugs={"plug": "arduino-r3"}, devices=[_device_needing("uart")]
+    )
+    assert _choices(_inst("i1", None, uart)) == []
+    # Another module does not fit this board at all.
+    assert _choices(_inst("i1", None, _shield()), _inst("i2", "elsewhere", _shield())) == []
+
+
+# ---------------------------------------------------------------- PWM and ADC
+
+_CHANNEL_FRAGMENT = textwrap.dedent("""\
+    / {
+        both: connector_both {
+            compatible = "socket,grove";
+            #pwm-cells = <2>;
+            pwm-map-mask = <0xffffffff 0x0>;
+            pwm-map = <GROVE_SIG0 0 &tcc0 1 0>, /* <GROVE_VCC 0 &tcc9 9 0>, */
+                      <GROVE_SIG1 0 &tcc1 0 0>;
+            #io-channel-cells = <1>;
+            io-channel-map = <GROVE_SIG0 &adc0 4>;
+        };
+        first: connector_first {
+            compatible = "socket,grove";
+            #pwm-cells = <3>;
+            pwm-map = <0 0 0 &pwm1 3 0 0>;
+        };
+        plain: connector_plain {
+            compatible = "socket,grove";
+        };
+    };
+    """)
+
+
+def _grove() -> ConnectorType:
+    return replace(_ctype(name="grove", stackable=False), index2name={0: "SIG0", 1: "SIG1"})
+
+
+def _using(function: str, position: int) -> Instance:
+    """A module with one device that uses `position` as `function`."""
+    ref = FunctionRef(
+        prop=f"{function}s", position=position, flags=0, src=SourceRef("s", 1), function=function
+    )
+    device = replace(_device_needing("i2c"), bus=None, function_refs=[ref])
+    shield = Shield(name="sh", label="sh", plugs={"plug": "grove"}, devices=[device])
+    return Instance(name="i1", shield=shield, sockets={"plug": None})
+
+
+def test_scan_socket_nodes_reads_the_channel_maps() -> None:
+    found = {n.labels[0]: n.channels for n in scan_socket_nodes("f.dtsi", _CHANNEL_FRAGMENT)}
+    assert found == {
+        "both": {
+            "pwm": ChannelMap(2, [("GROVE_SIG0", "tcc0"), ("GROVE_SIG1", "tcc1")]),
+            "adc": ChannelMap(1, [("GROVE_SIG0", "adc0")]),
+        },
+        "first": {"pwm": ChannelMap(3, [("0", "pwm1")])},
+        "plain": {},
+    }
+
+
+def test_channel_map_rows_may_share_one_pair_of_brackets() -> None:
+    one = _CHANNEL_FRAGMENT.replace("1 0>, /*", "1 0 /*").replace("<GROVE_SIG1", "GROVE_SIG1")
+    assert one != _CHANNEL_FRAGMENT
+    both = next(scan_socket_nodes("f.dtsi", one))
+    assert both.channels["pwm"].rows == [("GROVE_SIG0", "tcc0"), ("GROVE_SIG1", "tcc1")]
+
+
+def test_only_sockets_that_route_the_position_are_offered_for_pwm_and_adc() -> None:
+    board = census_board(_native("b", "soc"), [("f.dtsi", _CHANNEL_FRAGMENT)])[0]
+    types = {"grove": _grove()}
+
+    def offered(function: str, position: int) -> list[str]:
+        rig = Rig(name="r", instances=[_using(function, position)])
+        return [label for c in socket_choices(rig, types, board) for label in c.sockets]
+
+    assert offered("gpio", 0) == ["both", "first", "plain"]
+    assert offered("pwm", 0) == ["both", "first"]
+    assert offered("pwm", 1) == ["both"]
+    assert offered("adc", 0) == ["both"]
+    assert offered("adc", 1) == []
+
+
+def test_boards_for_refuses_a_named_socket_without_the_function() -> None:
+    boards = census_board(_native("b", "soc"), [("f.dtsi", _CHANNEL_FRAGMENT)])
+    for label, conforms in (("first", True), ("plain", False)):
+        rig = Rig(name="r", instances=[replace(_using("pwm", 0), sockets={"plug": label})])
+        verdict = boards_for(rig, {"grove": _grove()}, boards)[0]
+        assert verdict.conforms is conforms, label
+
+
+def test_a_channel_map_row_that_cannot_be_read_rules_nothing_out() -> None:
+    text = _CHANNEL_FRAGMENT.replace("GROVE_SIG1 0 &tcc1", "OTHER_NAME 0 &tcc1")
+    board = census_board(_native("b", "soc"), [("f.dtsi", text)])[0]
+    assert set(with_channels(board, {"grove": _grove()}).sockets["both"].pwm_map) == {0, 1}
