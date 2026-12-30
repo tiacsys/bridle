@@ -17,6 +17,11 @@ common:
     - native_sim/native/64
 tests:
   bridle.reins.assets.flash: {}
+  # The same tests, and more, with pictures from a file system. Its flash is slow.
+  bridle.reins.assets.files:
+    extra_args:
+      - EXTRA_CONF_FILE=files.conf
+      - EXTRA_DTC_OVERLAY_FILE=files.overlay
   # The same pages in a product without pictures
   bridle.reins.assets.off:
     extra_configs:

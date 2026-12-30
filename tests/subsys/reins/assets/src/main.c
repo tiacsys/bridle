@@ -23,7 +23,8 @@
  * @version  1.0.0
  */
 
-#define SETTLE K_MSEC(600)
+/* Longer than a page change, and than loading a picture from slow flash */
+#define SETTLE K_MSEC(1200)
 
 #define WIDTH  DT_PROP(DT_CHOSEN(zephyr_display), width)
 #define HEIGHT DT_PROP(DT_CHOSEN(zephyr_display), height)

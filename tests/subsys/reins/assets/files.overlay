@@ -1,0 +1,32 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+&flash0 {
+	partitions {
+		assets_partition: partition@100000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x00100000 0x00100000>;
+			label = "assets";
+		};
+	};
+};
+
+/ {
+	fstab {
+		compatible = "zephyr,fstab";
+
+		lfs: lfs {
+			compatible = "zephyr,fstab,littlefs";
+			mount-point = "/lfs";
+			partition = <&assets_partition>;
+			automount;
+			read-size = <16>;
+			prog-size = <16>;
+			cache-size = <512>;
+			lookahead-size = <32>;
+			block-cycles = <512>;
+		};
+	};
+};
