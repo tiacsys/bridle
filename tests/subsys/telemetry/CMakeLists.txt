@@ -11,6 +11,7 @@ target_sources(app PRIVATE
   src/events.c
   src/hello.c
   src/main.c
+  src/polled.c
   src/reader.c
   src/signals.c
   src/stress.c

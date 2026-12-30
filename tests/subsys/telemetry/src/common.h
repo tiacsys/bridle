@@ -58,6 +58,9 @@ void expect_lost(const struct telemetry_group *group, uint64_t first, uint64_t l
 		 uint32_t count);
 void expect_nothing(void);
 
+/* The polled groups give no more values, so that other tests see only their own data. */
+void polled_off(void);
+
 /* Compare a string of the decoder. */
 bool same(const struct zcbor_string *string, const char *text);
 

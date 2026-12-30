@@ -7,3 +7,4 @@
 
 ITERABLE_SECTION_ROM(telemetry_group, 4)
 ITERABLE_SECTION_ROM(telemetry_state, 4)
+ITERABLE_SECTION_ROM(telemetry_poll, 4)
