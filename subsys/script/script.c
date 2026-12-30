@@ -149,12 +149,14 @@ void script_wake(void)
 }
 #endif
 
-static int request(atomic_t *flag)
+/* Without a number, the request is for the script that runs. */
+static int request(atomic_t *flag, const uint32_t *number)
 {
 	int rc = -ESRCH;
 
 	K_SPINLOCK(&script_lock) {
-		if (running != NULL && (flag == &abort_request || !leaves_prompt)) {
+		if (running != NULL && (number == NULL || *number == starts) &&
+		    (flag == &abort_request || !leaves_prompt)) {
 			atomic_set(flag, 1);
 			rc = 0;
 		}
@@ -166,12 +168,22 @@ static int request(atomic_t *flag)
 
 int script_stop(void)
 {
-	return request(&stop_request);
+	return request(&stop_request, NULL);
 }
 
 int script_abort(void)
 {
-	return request(&abort_request);
+	return request(&abort_request, NULL);
+}
+
+int script_stop_run(uint32_t number)
+{
+	return request(&stop_request, &number);
+}
+
+int script_abort_run(uint32_t number)
+{
+	return request(&abort_request, &number);
 }
 
 void script_state_changed(void)

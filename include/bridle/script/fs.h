@@ -112,6 +112,20 @@ int script_fs_start_params(const char *name, const struct script_param *params, 
 int script_fs_install(const char *path, const char *name);
 
 /**
+ * @brief Remove the file of a script
+ *
+ * The function does not ask if the script runs. A script that runs does not change, because
+ * the engine has its text in memory. A script of the firmware with the same name is visible
+ * again.
+ *
+ * @param name Name of the script
+ * @retval 0 The file is removed.
+ * @retval -ENOENT There is no file for this name, or the name is not valid.
+ * @return another negative errno code if the file system cannot remove the file
+ */
+int script_fs_remove(const char *name);
+
+/**
  * @brief Check if a script comes from a file
  *
  * @param script The script

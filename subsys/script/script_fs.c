@@ -236,6 +236,30 @@ int script_fs_install(const char *path, const char *name)
 	return rc;
 }
 
+int script_fs_remove(const char *name)
+{
+	char path[PATH_SIZE];
+	int rc;
+
+	if (!script_fs_name_is_valid(name)) {
+		return -ENOENT;
+	}
+	script_path(path, name);
+
+	k_mutex_lock(&lock, K_FOREVER);
+	/* fs_unlink() writes an error message if there is no file. */
+	rc = fs_stat(path, &entry);
+	if (rc == 0 && entry.type != FS_DIR_ENTRY_FILE) {
+		rc = -ENOENT;
+	}
+	if (rc == 0) {
+		rc = fs_unlink(path);
+	}
+	k_mutex_unlock(&lock);
+
+	return rc;
+}
+
 bool script_fs_is_file(const struct script *script)
 {
 	return script == &files[0] || script == &files[1];
