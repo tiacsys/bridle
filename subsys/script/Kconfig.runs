@@ -31,6 +31,17 @@ config SCRIPT_LOG_RECORDS
 	  replaces the oldest one. After a change of the number, old records
 	  can be hidden and their numbers used again. Remove the folder then.
 
+config SCRIPT_LOG_PARAMS_SIZE
+	int "Bytes for the values of the parameters in a record"
+	depends on SCRIPT_PARAMS
+	default 256
+	range 60 1024
+	help
+	  A record keeps the values of all parameters of a run as one text
+	  of this length, for example volume=3 label="test 2". A longer text
+	  ends with "...". A record with more than 60 bytes of values has
+	  more than one file.
+
 module = SCRIPT_LOG
 module-str = Record of script runs
 source "subsys/logging/Kconfig.template.log_config"

@@ -145,6 +145,8 @@ ZTEST(script_fs_shell, test_params)
 	write_text(FOLDER "/dose.lua", "params = { n = 1 }\nfunction main() print(params.n) end\n");
 	text = command("script start dose n=2", 0);
 	zassert_not_null(strstr(text, "[dose] 2"), "%s", text);
+	text = command("script log", 0);
+	zassert_not_null(strstr(text, "     params: n=2\r\n"), "%s", text);
 	/* A wrong start does not fall back to another script. */
 	write_text(FOLDER "/same_name.lua", "print('from the file')");
 	text = command("script start same_name abcdefghijklmnopqrstuvwxyz0123456=1", -ENAMETOOLONG);

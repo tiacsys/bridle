@@ -31,6 +31,13 @@ extern "C" {
 #define SCRIPT_LOG_NAME_MAX  32
 /** @brief Maximum length of the error message in a record */
 #define SCRIPT_LOG_ERROR_MAX 60
+/** @brief Maximum length of the values of the parameters in a record */
+#ifdef CONFIG_SCRIPT_LOG_PARAMS_SIZE
+#define SCRIPT_LOG_PARAMS_MAX CONFIG_SCRIPT_LOG_PARAMS_SIZE
+#else
+/* Without parameters or without the record */
+#define SCRIPT_LOG_PARAMS_MAX 0
+#endif
 
 /**
  * @brief State of a recorded run
@@ -77,6 +84,11 @@ struct script_log_record {
 	char name[SCRIPT_LOG_NAME_MAX + 1];
 	/** Message of the error, or empty. A longer message ends with "...". */
 	char error[SCRIPT_LOG_ERROR_MAX + 1];
+	/**
+	 * Values of the parameters, or empty, for example volume=3 label="test 2". Texts are
+	 * in quotes, with escapes as in C. A longer list ends with "...".
+	 */
+	char params[SCRIPT_LOG_PARAMS_MAX + 1];
 };
 
 /**
