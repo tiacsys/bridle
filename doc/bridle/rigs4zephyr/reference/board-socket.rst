@@ -406,19 +406,39 @@ The connector-type binding's own keys
 Authored once per :term:`connector type`, in
 ``dts/bindings/connectors/<type>.yaml`` — the unified socket+plug contract
 (the socket-side properties above are also declared here, as the real
-edtlib binding; these two are the shield-side extension, opaque to
+edtlib binding; these keys are the shield-side extension, opaque to
 edtlib's own schema, read directly off the raw YAML by
 ``scripts/rigc/registry.py``).
+
+``plug,position-prefix``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:Where: a connector-type binding's top level.
+:Type: a string: the prefix that all macros in
+   ``dt-bindings/connector/<type>.h`` share, for example ``GROVE_``.
+:Required or optional: required if the header defines positions.
+:Refuses: ``lang-connector-binding`` if the key is missing, or if a macro in
+   the header does not start with the prefix.
+
+A position has two names. Devicetree files use the macro,
+``ARDUINO_HEADER_R3_D2``. The short name is the macro without the prefix,
+``D2``. The binding and the config sheet use the short name. ``config:``,
+``via:`` and ``-DRIG=`` accept both names, and messages show both.
+
+Example — ``arduino-r3.yaml``:
+
+.. code-block:: yaml
+
+   plug,position-prefix: ARDUINO_HEADER_R3_
 
 ``plug,positions``
 ~~~~~~~~~~~~~~~~~~~~~
 
 :Where: a connector-type binding's top level.
 :Type: a mapping of position name → ``{function: gpio|analog, optional:
-   bool}``. The name must also appear in the type's own
-   ``dt-bindings/connector/<type>.h`` index header — the loader raises a
-   plain ``KeyError`` at load time if it does not (an authoring-time
-   binding defect, not a rig-content one, so it has no diagnostic code).
+   bool}``. The type's index header
+   ``dt-bindings/connector/<type>.h`` must define the name, otherwise
+   ``rigc`` reports ``lang-connector-binding``.
 :Required or optional: a position absent from this mapping exists in the
    header (real bus copper — SCK/MISO/MOSI, say) but is **not
    claimable**: a shield reference naming it is refused

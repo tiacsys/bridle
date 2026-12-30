@@ -402,7 +402,7 @@ def census_boards(board_roots: list[str] | None = None) -> list[CensusBoard]:
 
 def _routed_positions(rows: list[tuple[str, str]], ctype: ConnectorType) -> dict[int, str]:
     """`rows` as position index -> controller label. A header's position
-    names come without their common prefix ("SIG0" for GROVE_SIG0), so a
+    names come without the prefix of their type ("SIG0" for GROVE_SIG0), so a
     macro matches the longest name it ends in. If any row does not resolve
     (an expression, a macro of another header), EVERY position counts as
     routed: a guess must not rule a board out."""

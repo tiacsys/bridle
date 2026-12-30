@@ -38,6 +38,7 @@ properties:
 # plug,* keys (shield side of the type): opaque to edtlib, read directly by
 # ctypes_registry.py.
 plug,bus-proxies: []
+plug,position-prefix: THREE_CELL_PWM_
 plug,positions:
   SIG0: {function: pwm}
   SIG1: {function: pwm}

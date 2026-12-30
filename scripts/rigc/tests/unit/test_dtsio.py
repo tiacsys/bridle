@@ -7,11 +7,12 @@
 REAL subprocess (gcc) and get their coverage through the frozen suite's
 front door, integration-only by construction -- nothing here calls them.
 What IS unit-testable: `is_int_literal` (pure string classification),
-and `words`/`render_prop`/`src_of`, which operate on a `dtlib.DT` --
+`words`/`render_prop`/`src_of`, which operate on a `dtlib.DT` --
 hermetic and cpp-free as long as the `.dts` text handed to `dtlib.DT()`
 is ALREADY in preprocessed form (no #include, no macros): a hand-written
 synthetic file, never a real board/shield's own content (enforced by
-assert_fixture_local).
+assert_fixture_local) -- and `parse_header_indices`, plain regex + file
+I/O with no cpp involved at all.
 
 `get_dtlib()` is exercised only INDIRECTLY here, by building a real
 `dtlib.DT` from synthetic text -- this needs $ZEPHYR_BASE to locate the
@@ -24,7 +25,18 @@ from __future__ import annotations
 import os
 from textwrap import dedent
 
-from rigc.dtsio import get_dtlib, is_int_literal, linemarker_files, render_prop, src_of, words
+import pytest
+
+from rigc.diag import LoadError
+from rigc.dtsio import (
+    get_dtlib,
+    is_int_literal,
+    linemarker_files,
+    parse_header_indices,
+    render_prop,
+    src_of,
+    words,
+)
 
 # ---------------------------------------------------------------- is_int_literal
 
@@ -293,3 +305,36 @@ def test_linemarker_files_deduplicates_repeated_markers(tmp_path) -> None:
         # 6 "{header}"
         """)
     assert linemarker_files(pre_text, str(tmp_path / "workdir")) == [str(header)]
+
+
+# ---------------------------------------------------------------- parse_header_indices
+
+
+def _header(tmp_path, name: str, defines: str):
+    header_dir = tmp_path / "dt-bindings" / "connector"
+    header_dir.mkdir(parents=True, exist_ok=True)
+    guard = f"DT_BINDINGS_CONNECTOR_{name.upper()}_H_"
+    (header_dir / f"{name}.h").write_text(f"#ifndef {guard}\n#define {guard}\n{defines}#endif\n")
+    return header_dir / f"{name}.h"
+
+
+def test_parse_header_indices_strips_exactly_the_declared_prefix(tmp_path) -> None:
+    path = _header(tmp_path, "t", "#define T_SIG0 0\n#define T_SIG1 1\n")
+    indices, deps = parse_header_indices("t", "T_", header_dirs=[str(tmp_path)])
+    assert indices == {"SIG0": 0, "SIG1": 1}
+    assert str(path.resolve()) in deps
+
+
+def test_parse_header_indices_keeps_what_all_names_share_after_the_prefix(tmp_path) -> None:
+    _header(tmp_path, "grove", "#define GROVE_SIG0 0\n#define GROVE_SIG1 1\n")
+    indices, _deps = parse_header_indices("grove", "GROVE_", header_dirs=[str(tmp_path)])
+    assert indices == {"SIG0": 0, "SIG1": 1}
+
+
+def test_parse_header_indices_a_define_outside_the_declared_prefix_is_a_load_error(
+    tmp_path,
+) -> None:
+    _header(tmp_path, "t", "#define T_SIG0 0\n#define OTHER_SIG1 1\n")
+    with pytest.raises(LoadError) as exc:
+        parse_header_indices("t", "T_", header_dirs=[str(tmp_path)])
+    assert exc.value.diags[-1].code == "lang-connector-binding"

@@ -13,10 +13,8 @@
  * indices and never goes through the connector-type registry at all.
  * FIXTURE_D0/FIXTURE_D1/FIXTURE_CS are the registry-complete type's own
  * claimable positions (fixture-nexus.yaml's plug,positions), consumed by
- * fixtures/reference-shields. The common prefix ctypes_registry.py strips
- * to derive a position's short name is computed over EVERY define in this
- * file at once, so the two groups coexist: "FIXTURE_" is the shared prefix,
- * leaving "POS0"/"POS1" (unclaimable -- absent from plug,positions, so
+ * fixtures/reference-shields. Without the prefix "FIXTURE_" of the binding,
+ * the short names are "POS0"/"POS1" (unclaimable -- absent from plug,positions, so
  * shields.py rejects any attempt to claim them) alongside "D0"/"D1"/"CS"
  * (the claimable set).
  */

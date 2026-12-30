@@ -171,16 +171,14 @@ _DEFINE_RE = re.compile(r"^\s*#define\s+(\w+)\s+(\d+|0x[0-9a-fA-F]+)\s*$", re.M)
 
 def parse_header_indices(
     type_name: str,
+    prefix: str,
     header_dirs: list[str] | None = None,
-) -> tuple[dict, str, Deps]:
+) -> tuple[dict, Deps]:
     """dt-bindings/connector/<type>.h -- the position-index single source
     of truth for connector type_name. Returns ({short position name:
-    index}, prefix, Deps): prefix is the common macro prefix STRIPPED to
-    produce the short names (ARDUINO_HEADER_R3_D7 -> D7, prefix
-    "ARDUINO_HEADER_R3_") -- returned rather than just applied, so a
-    caller needing to re-derive a short name's macro spelling later
-    (model.py::ConnectorType.position_index) does not have to recompute
-    it.
+    index}, Deps). `prefix` comes from the binding (plug,position-prefix)
+    and is removed from each macro: ARDUINO_HEADER_R3_D7 -> D7. A macro
+    without this prefix is an error.
 
     header_dirs is searched in order, first match wins, exactly as cpp
     resolves #include <dt-bindings/connector/x.h> against a -I list --
@@ -194,9 +192,18 @@ def parse_header_indices(
     )
     with open(path) as f:
         defines = {m[1]: int(m[2], 0) for m in _DEFINE_RE.finditer(f.read())}
-    prefix = os.path.commonprefix(list(defines))
+    for name in defines:
+        if not name.startswith(prefix):
+            raise LoadError(
+                error(
+                    "lang-connector-binding",
+                    f"connector type '{type_name}' declares plug,position-prefix "
+                    f"'{prefix}', but its header defines '{name}'",
+                    (SourceRef(path, 1),),
+                )
+            )
     indices = {name[len(prefix) :]: val for name, val in defines.items()}
-    return indices, prefix, touch(path)
+    return indices, touch(path)
 
 
 def source_files(dt, exclude_dir: str) -> list[str]:
