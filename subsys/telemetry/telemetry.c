@@ -89,8 +89,12 @@ BUILD_ASSERT(CONFIG_TELEMETRY_MESSAGE_SIZE >=
 	     "The longest message does not fit into CONFIG_TELEMETRY_MESSAGE_SIZE");
 
 RING_BUF_DECLARE(events, CONFIG_TELEMETRY_EVENT_BUFFER_SIZE);
-/* Only changes of states can use this last part. Thus many events do not push them out. */
-#define STATE_RESERVE (CONFIG_TELEMETRY_EVENT_BUFFER_SIZE / 2)
+/*
+ * Events cannot use this last part, so that many of them do not push out the changes of
+ * states. Rare events can use one half of it, but never the last quarter of the buffer.
+ */
+#define EVENT_RESERVE (CONFIG_TELEMETRY_EVENT_BUFFER_SIZE / 2)
+#define RARE_RESERVE  (CONFIG_TELEMETRY_EVENT_BUFFER_SIZE / 4)
 /* Events that were lost after the last one in the buffer */
 static struct telemetry_loss lost_events;
 
@@ -335,21 +339,33 @@ static size_t text_length(const struct telemetry_value *value)
 		       : 0;
 }
 
-void telemetry_event(uint64_t at, const char *source, const char *kind,
-		     struct telemetry_value value)
+static void add_event(uint64_t at, const char *source, const char *kind,
+		      struct telemetry_value value, size_t reserve)
 {
 	size_t length = text_length(&value);
 	bool news = false;
 
 	K_SPINLOCK(&lock) {
 		if (active) {
-			(void)put_event(at, source, kind, &value, length, STATE_RESERVE);
+			(void)put_event(at, source, kind, &value, length, reserve);
 			news = true;
 		}
 	}
 	if (news) {
 		k_sem_give(&wake);
 	}
+}
+
+void telemetry_event(uint64_t at, const char *source, const char *kind,
+		     struct telemetry_value value)
+{
+	add_event(at, source, kind, value, EVENT_RESERVE);
+}
+
+void telemetry_event_rare(uint64_t at, const char *source, const char *kind,
+			  struct telemetry_value value)
+{
+	add_event(at, source, kind, value, RARE_RESERVE);
 }
 
 static bool is_equal(const struct telemetry_state_data *data, const struct telemetry_value *value,

@@ -318,6 +318,23 @@ void telemetry_event(uint64_t at, const char *source, const char *kind,
 		     struct telemetry_value value);
 
 /**
+ * @brief Report an event that comes seldom and must not get lost
+ *
+ * Like telemetry_event(), but the event can also use one half of the part of the buffer that
+ * events cannot use. So many other events do not push it out. A quarter of the buffer stays
+ * for the changes of states. Use this function only for a few events that come seldom, for
+ * example some at the start of a run. Do not use it for events that can come all the time,
+ * or it does not help the rare ones.
+ *
+ * @param at Time of the event, see telemetry_now()
+ * @param source Name of the service that reports the event
+ * @param kind What happened
+ * @param value A value that belongs to the event, or telemetry_null()
+ */
+void telemetry_event_rare(uint64_t at, const char *source, const char *kind,
+			  struct telemetry_value value);
+
+/**
  * @brief Set a state
  *
  * If the value is different from the last one, the reader gets an event. If this event is lost,
