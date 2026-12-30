@@ -22,7 +22,7 @@
  * @brief Divide a page into rows and three columns
  *
  * The parts of a page are below each other and share the height, so they fit on small displays,
- * too. The buttons are in the last row.
+ * too. Buttons with a text are in a line of their own, see oven_add_line().
  *
  * @param container Container of the page
  * @param rows      Heights as LVGL needs them, they have to stay valid
@@ -64,8 +64,15 @@ lv_obj_t *oven_add_button(lv_obj_t *parent, const char *string, const struct rei
 lv_obj_t *oven_add_repeat_button(lv_obj_t *parent, const char *string, lv_event_cb_t pressed,
 				 void *data);
 
-/** @brief Add a line for settings that are next to each other */
-lv_obj_t *oven_add_settings(lv_obj_t *parent);
+/**
+ * @brief Add a line for parts that are next to each other
+ *
+ * If they do not fit, because a language needs longer texts, the line gets a second row.
+ *
+ * @param parent Parent
+ * @param place  Where the parts are if there is space left
+ */
+lv_obj_t *oven_add_line(lv_obj_t *parent, lv_flex_align_t place);
 
 /** @brief Add a line across a bar, so the cook sees how far the oven is from its target */
 lv_obj_t *oven_add_mark(lv_obj_t *bar);

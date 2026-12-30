@@ -99,14 +99,19 @@ lv_obj_t *oven_add_repeat_button(lv_obj_t *parent, const char *string, lv_event_
 	return button;
 }
 
-lv_obj_t *oven_add_settings(lv_obj_t *parent)
+lv_obj_t *oven_add_line(lv_obj_t *parent, lv_flex_align_t place)
 {
 	lv_obj_t *row = lv_obj_create(parent);
 
 	if (row != NULL) {
 		lv_obj_remove_style_all(row);
-		lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-		lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+		lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
+		lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW_WRAP);
+		lv_obj_set_flex_align(row, place, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+		lv_obj_set_style_pad_row(row, reins_lvgl_spacing(REINS_LVGL_SPACING_SMALL), 0);
+		/* The frame of the focus is outside of a button. */
+		lv_obj_set_overflow_visible(row, true);
+		lv_obj_set_scrollable(row, false);
 		lv_obj_set_style_pad_column(row, reins_lvgl_spacing(REINS_LVGL_SPACING_LARGE), 0);
 	}
 

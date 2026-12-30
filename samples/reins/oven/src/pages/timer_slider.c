@@ -67,15 +67,20 @@ static int timer_open(struct reins_page_context *ctx)
 	lv_obj_t *container = reins_lvgl_container(ctx);
 	struct timer_page *page = ctx->state;
 	struct timer_view *view = &page->view;
+	lv_obj_t *buttons;
 	lv_obj_t *button;
 	lv_obj_t *start;
 
 	oven_set_grid(container, rows);
 	view->minutes = oven_add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT);
 	view->slider = lv_slider_create(container);
-	button = oven_add_button(container, NULL, &oven_back, back, &page->presenter);
+	buttons = oven_add_line(container, LV_FLEX_ALIGN_SPACE_EVENLY);
+	if (buttons == NULL) {
+		return -ENOMEM;
+	}
+	button = oven_add_button(buttons, NULL, &oven_back, back, &page->presenter);
 	/* The presenter sets the text. */
-	start = oven_add_button(container, "", NULL, start_or_stop, &page->presenter);
+	start = oven_add_button(buttons, "", NULL, start_or_stop, &page->presenter);
 	if (view->minutes == NULL || view->slider == NULL || button == NULL || start == NULL) {
 		return -ENOMEM;
 	}
@@ -89,8 +94,7 @@ static int timer_open(struct reins_page_context *ctx)
 	lv_obj_set_width(view->slider, LV_PCT(100));
 	oven_put_in_row(view->minutes, 0);
 	oven_put_in_row(view->slider, 1);
-	oven_put_button(button, LV_GRID_ALIGN_START, 0, 2);
-	oven_put_button(start, LV_GRID_ALIGN_END, 2, 2);
+	oven_put_in_row(buttons, 2);
 	lv_slider_set_range(view->slider, OVEN_MINUTES_MIN, OVEN_MINUTES_MAX);
 	timer_presenter_init(&page->presenter, view, ctx);
 	lv_obj_add_event_cb(view->slider, slider_moved, LV_EVENT_VALUE_CHANGED, &page->presenter);
