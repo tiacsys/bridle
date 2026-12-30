@@ -11,6 +11,7 @@
 
 #include <zephyr/fs/fs.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/crc.h>
 #include <zephyr/sys/printk.h>
 
 #include <bridle/script/fs.h>
@@ -211,6 +212,43 @@ int script_fs_start_params(const char *name, const struct script_param *params, 
 int script_fs_start(const char *name)
 {
 	return script_fs_start_params(name, NULL, 0, NULL);
+}
+
+int script_fs_version(const char *name, uint32_t *size, uint32_t *version)
+{
+	/* The buffer of the script can be in use. The lock protects this one too. */
+	static uint8_t part[64];
+	char path[PATH_SIZE];
+	struct fs_file_t file;
+	uint32_t crc = 0;
+	ssize_t count;
+	int rc;
+
+	if (!script_fs_name_is_valid(name)) {
+		return -ENOENT;
+	}
+	script_path(path, name);
+	fs_file_t_init(&file);
+
+	k_mutex_lock(&lock, K_FOREVER);
+	rc = check_file(path);
+	if (rc == 0) {
+		*size = entry.size;
+		rc = fs_open(&file, path, FS_O_READ);
+	}
+	if (rc == 0) {
+		while ((count = fs_read(&file, part, sizeof(part))) > 0) {
+			crc = crc32_ieee_update(crc, part, count);
+		}
+		rc = (int)count;
+		(void)fs_close(&file);
+	}
+	if (rc == 0) {
+		*version = crc;
+	}
+	k_mutex_unlock(&lock);
+
+	return rc;
 }
 
 int script_fs_install(const char *path, const char *name)

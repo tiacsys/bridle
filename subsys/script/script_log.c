@@ -398,6 +398,17 @@ static void params(const struct script *script, const struct script_param *list,
 SCRIPT_LISTENER_PARAMS_DEFINE(script_log_params, params);
 #endif
 
+uint32_t script_log_current(void)
+{
+	uint32_t number;
+
+	k_mutex_lock(&lock, K_FOREVER);
+	number = current;
+	k_mutex_unlock(&lock);
+
+	return number;
+}
+
 uint32_t script_log_last(void)
 {
 	uint32_t number;
