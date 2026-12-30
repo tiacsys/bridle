@@ -4,7 +4,7 @@
  */
 
 /*
- * Functions that wait, and functions that run side by side
+ * Functions that wait, functions that run side by side, and timers
  *
  * Each step of a script, for example main(), consists of strands. The first strand
  * runs the step itself, parallel() and spawn() add more. A strand is a coroutine of
@@ -27,6 +27,7 @@
 #include "script_lua.h"
 
 #define HANDLE_TYPE "handle"
+#define TIMER_TYPE  "timer"
 #define NEVER       INT64_MAX
 
 /* Checks of a condition in one step, if the services report changes all the time */
@@ -42,8 +43,22 @@ enum wait {
 	WAIT_CONDITION,
 	WAIT_CHILDREN,
 	WAIT_JOIN,
+	WAIT_TIMER,
 	/* The strand yielded, but not in a function of this file. */
 	WAIT_UNKNOWN,
+};
+
+/* A handle of timer.start() */
+struct timer {
+	/* End of the time in ticks */
+	int64_t deadline;
+	/* The argument of timer.start() */
+	lua_Number seconds;
+	/* The result of join(), valid if joined is true */
+	lua_Number late;
+	/* A join() returned or warned, or cancel() ended the timer. */
+	bool joined;
+	bool cancelled;
 };
 
 struct strand {
@@ -53,6 +68,8 @@ struct strand {
 	struct strand *parent;
 	/* End of the wait in ticks */
 	int64_t deadline;
+	/* The timer to wait for. It is on the stack of co. */
+	const struct timer *timer;
 	uint32_t id;
 	/* ID of the strand to wait for */
 	uint32_t join_id;
@@ -118,6 +135,7 @@ static const char *wait_name(const struct strand *s)
 		[WAIT_CONDITION] = "wait_until",
 		[WAIT_CHILDREN] = "parallel",
 		[WAIT_JOIN] = "join",
+		[WAIT_TIMER] = "join",
 	};
 
 	return names[s->wait];
@@ -430,6 +448,139 @@ static int l_finished(lua_State *L)
 	return 1;
 }
 
+#ifdef CONFIG_SCRIPT_LUA_TIMER
+
+static int l_timer_start(lua_State *L)
+{
+	int64_t deadline = get_deadline(L, 1);
+	struct timer *t;
+
+	t = lua_newuserdatauv(L, sizeof(*t), 0);
+	*t = (struct timer){.deadline = deadline, .seconds = lua_tonumber(L, 1)};
+	luaL_setmetatable(L, TIMER_TYPE);
+
+	return 1;
+}
+
+static struct timer *check_timer(lua_State *L)
+{
+	return luaL_checkudata(L, 1, TIMER_TYPE);
+}
+
+/*
+ * Print a warning with the line that called join(). Without line numbers, the warning has
+ * the name of the script only. This function raises an error if the heap is full.
+ */
+static void warn_late(lua_State *L, lua_Number seconds, int64_t ticks)
+{
+	/* In hundredths of a second, rounded up, thus never 0 */
+	uint64_t late = DIV_ROUND_UP(k_ticks_to_us_ceil64(ticks), 10000);
+	lua_Debug ar;
+	const char *time;
+	int line = 0;
+
+	/* A C function such as pcall() can be between join() and the script. */
+	for (int level = 1; line <= 0 && lua_getstack(L, level, &ar) != 0; level++) {
+		lua_getinfo(L, "Sl", &ar);
+		line = ar.currentline;
+	}
+
+	/* Lua shows a float with a whole value as "5.0". */
+	if (seconds <= MAX_SECONDS && (lua_Number)(int)seconds == seconds) {
+		time = lua_pushfstring(L, "%d", (int)seconds);
+	} else {
+		time = lua_pushfstring(L, "%f", (LUAI_UACNUMBER)seconds);
+	}
+	if (line > 0) {
+		lua_pushfstring(L, "%s:%d", ar.short_src, line);
+	} else {
+		lua_pushstring(L, script_running()->name);
+	}
+	script_print(lua_pushfstring(L,
+				     "%s: warning: timer of %s s expired %d.%d%d s before join()",
+				     lua_tostring(L, -1), time, (int)(late / 100),
+				     (int)(late / 10 % 10), (int)(late % 10)));
+	lua_pop(L, 3);
+}
+
+/* The result of join() is on the top of the stack. */
+static int timer_join_end(lua_State *L, int status, lua_KContext context)
+{
+	ARG_UNUSED(status);
+	ARG_UNUSED(context);
+
+	check_wait(L, "join");
+	check_timer(L)->joined = true;
+
+	return 1;
+}
+
+/*
+ * The time of the call decides if the script is late. The function also yields if it
+ * has nothing to wait for, thus the other functions run.
+ */
+static int l_timer_join(lua_State *L)
+{
+	struct timer *t = check_timer(L);
+	int64_t late;
+
+	check_wait(L, "join");
+	lua_settop(L, 1);
+	late = k_uptime_ticks() - t->deadline;
+
+	current->timer = t;
+	current->deadline = t->deadline;
+	current->wait = WAIT_TIMER;
+
+	if (!t->joined && late > 0) {
+		/* If the warning fails, this call does not count. */
+		warn_late(L, t->seconds, late);
+		t->late = (lua_Number)k_ticks_to_us_floor64(late) / 1000000;
+		t->joined = true;
+	}
+	if (t->joined) {
+		current->deadline = 0;
+	}
+	/* A join() that waits is in time, also if the engine wakes it later. */
+	lua_pushnumber(L, t->joined ? t->late : 0);
+
+	return lua_yieldk(L, 0, 0, timer_join_end);
+}
+
+static int l_timer_cancel(lua_State *L)
+{
+	struct timer *t = check_timer(L);
+
+	t->cancelled = true;
+	/* A join() after cancel() does not warn. An earlier result stays. */
+	t->joined = true;
+
+	return 0;
+}
+
+static int l_timer_finished(lua_State *L)
+{
+	const struct timer *t = check_timer(L);
+
+	lua_pushboolean(L, t->cancelled || k_uptime_ticks() >= t->deadline);
+
+	return 1;
+}
+
+static const luaL_Reg timer_functions[] = {
+	{"start", l_timer_start},
+	{NULL, NULL},
+};
+
+static const luaL_Reg timer_methods[] = {
+	{"cancel", l_timer_cancel},
+	{"finished", l_timer_finished},
+	{"join", l_timer_join},
+	{NULL, NULL},
+};
+
+#endif /* CONFIG_SCRIPT_LUA_TIMER */
+
 /* clang-format off */
 static const luaL_Reg functions[] = {
 	{"parallel", l_parallel},
@@ -447,6 +598,18 @@ static const luaL_Reg methods[] = {
 	{NULL, NULL},
 };
 
+/* The metatable of a handle. Without __metatable, a script could set __gc. */
+static void new_type(lua_State *L, const char *name, const luaL_Reg *type_methods)
+{
+	luaL_newmetatable(L, name);
+	lua_pushboolean(L, 0);
+	lua_setfield(L, -2, "__metatable");
+	lua_newtable(L);
+	luaL_setfuncs(L, type_methods, 0);
+	lua_setfield(L, -2, "__index");
+	lua_pop(L, 1);
+}
+
 void script_lua_open_strands(lua_State *L)
 {
 	memset(strands, 0, sizeof(strands));
@@ -459,13 +622,12 @@ void script_lua_open_strands(lua_State *L)
 	}
 	lua_rawsetp(L, LUA_REGISTRYINDEX, &anchors);
 
-	/* Without __metatable, a script could set __gc. */
-	luaL_newmetatable(L, HANDLE_TYPE);
-	lua_pushboolean(L, 0);
-	lua_setfield(L, -2, "__metatable");
-	luaL_newlib(L, methods);
-	lua_setfield(L, -2, "__index");
-	lua_pop(L, 1);
+	new_type(L, HANDLE_TYPE, methods);
+#ifdef CONFIG_SCRIPT_LUA_TIMER
+	new_type(L, TIMER_TYPE, timer_methods);
+	luaL_newlib(L, timer_functions);
+	lua_setglobal(L, "timer");
+#endif
 
 	lua_pushglobaltable(L);
 	luaL_setfuncs(L, functions, 0);
@@ -481,6 +643,8 @@ static bool is_ready(const struct strand *s)
 		return s->children == 0;
 	case WAIT_JOIN:
 		return find(s->join_id) == NULL;
+	case WAIT_TIMER:
+		return s->timer->cancelled || k_uptime_ticks() >= s->deadline;
 	default:
 		return true;
 	}
@@ -546,7 +710,7 @@ static bool wait_for_strands(lua_State *L)
 			end = MIN(end,
 				  now + k_ms_to_ticks_ceil64(CONFIG_SCRIPT_LUA_CHECK_INTERVAL_MS));
 		}
-		if (s->wait == WAIT_CONDITION || s->wait == WAIT_TIME) {
+		if (s->wait == WAIT_CONDITION || s->wait == WAIT_TIME || s->wait == WAIT_TIMER) {
 			end = MIN(end, s->deadline);
 		}
 	}
