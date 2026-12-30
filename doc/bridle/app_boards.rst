@@ -333,7 +333,8 @@ Shields included in tiac-bridle
 The following shields are defined in the :file:`bridle/boards/shields/` folder.
 Also see the :ref:`boards-shields` section in this documentation.
 
-The shields for Grove buttons, LEDs and sensors are used in a :ref:`rig <rigs4zephyr>`,
+The Grove base shields and the shields for Grove buttons, LEDs and sensors
+are used in a :ref:`rig <rigs4zephyr>`,
 with ``-DRIG`` instead of ``--shield``. Their pages show how.
 
 +------------------------------------------+------------------------------------------------+----------------------------------------+
@@ -360,18 +361,13 @@ with ``-DRIG`` instead of ``--shield``. Their pages show how.
 |                                          | :ref:`tcs_604_ard_shield`                      | | ``tcs_604_ard``                      |
 |                                          |                                                | | ``tcs_604_x_grove_testbed``          |
 +------------------------------------------+------------------------------------------------+----------------------------------------+
-| :ref:`grove_shield`                      | :ref:`grove_base_shield_rig`                   | | ``grove_base_v1``                    |
+| :ref:`Seeed Studio Grove <grove_shield>` | :ref:`grove_base_shield_rig`                   | | ``grove_base_v1``                    |
 |                                          |                                                | | ``grove_base_v2``                    |
-|                                          |                                                | | ``grove_base_rpipico_v1``            |
-|                                          |                                                | | ``grove_base_xiao_v1``               |
-|                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_base_shield_v2`                    | ``seeed_grove_base_v2``                |
-|                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_base_shield_v1`                    | ``seeed_grove_base_v1``                |
-|                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_base_shield_xiao_v1`               | ``seeed_grove_xiao_v1``                |
-|                                          +------------------------------------------------+----------------------------------------+
-|                                          | :ref:`grove_rpipico_shield_v1`                 | ``seeed_grove_rpipico_v1``             |
+|                                          | - :ref:`grove_base_shield_v2`                  | | ``grove_base_rpipico_v1``            |
+|                                          | - :ref:`grove_base_shield_v13`                 | | ``grove_base_xiao_v1``               |
+|                                          | - :ref:`grove_base_shield_v12`                 |                                        |
+|                                          | - :ref:`grove_rpipico_shield_v1`               |                                        |
+|                                          | - :ref:`grove_base_shield_xiao_v1`             |                                        |
 |                                          +------------------------------------------------+----------------------------------------+
 |                                          | :ref:`grove_button_shield`                     | | ``grove_btn``                        |
 |                                          |                                                | | ``grove_dual_button``                |

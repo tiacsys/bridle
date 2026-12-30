@@ -100,12 +100,11 @@ Bridle's Grove support is a large example of this. The board directories
 hold 80 ``*grove*connector*.dtsi`` files spread across 13 directories,
 which between them define 37 distinct ``grove_<n>_header`` labels. Board
 files alias one label onto another (``grove_d2_header: &grove_d3_header``)
-wherever the silkscreen and the wiring disagree. The ``grove`` base shield
-alone ships 98 overlays, most of them per-board adaptations under
-``boards/shields/grove/boards/``. The legacy button reaches its pin
-through yet another label, ``grove_gpios``. Some boards define it
-themselves; on others it exists only once one of the ``grove`` base
-shields has been applied.
+wherever the silkscreen and the wiring disagree. The old Grove base shields
+alone have 98 overlays, most of them per-board adaptations. The legacy
+button reaches its pin through yet another label, ``grove_gpios``. Some
+boards define it themselves; on others it exists only once one of the old
+base shields has been applied.
 
 A rig turns the convention into data. A :term:`connector type`
 (``dts/bindings/connectors/grove.yaml`` and its header of position

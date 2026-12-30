@@ -25,9 +25,11 @@ import yaml
 from harness import REPO_ROOT
 
 #: Files and folders that still refer to an old shield. A new entry means that
-#: removing the shield gets harder: change the reference instead. The ones left
-#: need typed sockets on the Grove base shields first.
+#: removing the shield gets harder: change the reference instead. tcs_604_ard
+#: still uses the old button, LED and sensor shields. x_grove_testbed also uses
+#: the old base shields, and so CI still tests these.
 KNOWN = [
+    ".github/workflows/qa-acceptance.yml",
     "boards/shields/tcs_604_ard",
     "boards/shields/x_grove_testbed",
     "tests/shields/x_grove_testbed",

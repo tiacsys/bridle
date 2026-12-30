@@ -1,9 +1,9 @@
-.. _tests-shields-grove-dts-bindings:
+.. _tests-shields-grove-legacy-dts-bindings:
 
-Grove Interconnect Shields DTS Binding
-######################################
+Grove Base Shields DTS Binding (deprecated)
+###########################################
 
-This integration test verifies the DTS binding of the :ref:`grove_base_shield`
+This integration test verifies the DTS binding of the :ref:`grove_shield_legacy`
 against all possible :external+zephyr:term:`boards <board>`
 and shields that are supported by :external+zephyr:ref:`Zephyr <boards>`
 and :ref:`Bridle <boards>`.
@@ -19,7 +19,7 @@ hours to complete (:bbl:`≈2.65h` for :ibl:`≈12 test scenarios` on
              --verbose \
              --inline-logs \
              --quarantine-list bridle/tests/quarantine.yaml \
-             --testsuite-root bridle/tests/shields/grove/dts_bindings
+             --testsuite-root bridle/tests/shields/grove_legacy/dts_bindings
 
 With the option :code:`--cmake-only` the time for testing can be reduced
 significantly, but then the runtime filter will not act as expected and
@@ -33,7 +33,7 @@ the filtering rules become ineffective – :brd:`MAY FAIL – NOT EVALUATED`:
              --cmake-only \
              --inline-logs \
              --quarantine-list bridle/tests/quarantine.yaml \
-             --testsuite-root bridle/tests/shields/grove/dts_bindings
+             --testsuite-root bridle/tests/shields/grove_legacy/dts_bindings
 
 Even more time can be saved with the option :code:`--integration` by limiting
 the test runs to the boards currently supported by this shield and that will
@@ -49,4 +49,4 @@ be used for maintenance (checks only :bbl:`≈1.93%` of all platforms in about
              --inline-logs \
              --integration \
              --quarantine-list bridle/tests/quarantine.yaml \
-             --testsuite-root bridle/tests/shields/grove/dts_bindings
+             --testsuite-root bridle/tests/shields/grove_legacy/dts_bindings

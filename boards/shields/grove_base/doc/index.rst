@@ -1,21 +1,184 @@
 .. image:: /images/seeed_grove.png
    :align: right
 
+.. _grove_shield:
 .. _grove_base_shield_rig:
 
-Grove Base Shields for Rigs
-###########################
+Grove Base Shields
+##################
 
 A Grove base shield adds `Grove System`_ connectors to a board with an Arduino,
 a Raspberry Pi Pico or a Seeed Studio XIAO header. The shields on this page are
 used in a :ref:`rig <rigs4zephyr>`: they add typed Grove :term:`socket`\ s for the
-Grove modules that support rigs. The hardware is described on these pages:
+Grove modules that support rigs. For an introduction to the hardware, see
+`Preface - Getting Started`_, `Introduction to Grove`_ and the
+`Grove standard interfaces`_.
 
-* :ref:`grove_base_shield_v2` (V2.0 and V2.1)
-* :ref:`grove_base_shield_v13`
-* :ref:`grove_base_shield_v12`
-* :ref:`grove_rpipico_shield_v1`
-* :ref:`grove_base_shield_xiao_v1`
+.. _grove_base_shield:
+
+Grove Base Shield
+*****************
+
+The `Grove Base Shield`_ is an Arduino Shield that breaks out the Arduino
+pins to Grove connectors. Once you plug the Base shield on the Arduino,
+you will be able to plug a Grove module to one of the Grove connectors
+on the Base Shield. All I/O ports of the Arduino are exposed and adapted
+into Grove connectors which include digital I/O, analog I/O, and specialized
+ports (I2C, SPI, UART).
+
+Versions
+========
+
+There are three versions, but nowadays only version 2 should be used actively.
+Here find the comparison between various versions of Grove Base Shield:
+
++-----------------------+------------------+------------------+------------------+------------------+
+| Parameter             | Base Shield V2.1 | Base Shield V2.0 | Base Shield V1.3 | Base Shield V1.2 |
++=======================+==================+==================+==================+==================+
+| Release Date          | Aug 2015         | Mar 2014         | Aug 2012         | Oct 2011         |
++-----------------------+------------------+------------------+------------------+------------------+
+| Operation Voltage     | 3.3V or 5V       | 3.3V or 5V       | 5V only          | 5V only          |
++-----------------------+------------------+------------------+------------------+------------------+
+| Operation Temperature | -25℃ to +85℃     |                  |                  |                  |
++-----------------------+------------------+------------------+------------------+------------------+
+| Grove Connectors      | 16               | 16               | 16               | 22               |
++-----------------------+------------------+------------------+------------------+------------------+
+| Digital Ports         | 7 +1 (UART)      | 7 +1 (UART)      | 7 +1 (UART)      | 14               |
++-----------------------+------------------+------------------+------------------+------------------+
+| Analog Ports          | 4                | 4                | 4                | 5                |
++-----------------------+------------------+------------------+------------------+------------------+
+| UART Ports            | 1                | 1                | 1                | 1                |
++-----------------------+------------------+------------------+------------------+------------------+
+| I2C Ports             | 4                | 4                | 4                | 2                |
++-----------------------+------------------+------------------+------------------+------------------+
+| SPI Ports             |                  |                  |                  | 1                |
++-----------------------+------------------+------------------+------------------+------------------+
+
+:Digital Ports: see `Grove Digital Layout`_
+:Analog Ports: see `Grove Analog Layout`_
+:UART Ports: see `Grove UART Layout`_
+:I2C Ports: see `Grove I2C Layout`_
+:SPI Ports: The `Grove System`_ does not specify an SPI port.
+   The port listed here was therefore only provided exclusively
+   and without standardization on the very first shield.
+
+.. toctree::
+   :caption: Supported Grove Base Shields
+   :maxdepth: 1
+   :reversed:
+   :glob:
+
+   *grove_base*/index
+
+.. _grove_rpipico_shield:
+
+Grove Basic Kit for Raspberry Pi Pico
+*************************************
+
+The `Grove Basic Kit for Pi Pico`_ comes with an carrier board for Raspberry Pi
+Pico that breaks out the Raspberry Pi Pico pins to Grove connectors. Once you
+plug the Shield on the Raspberry Pi Pico, you will be able to plug a Grove
+module to one of the Grove connectors on the shield. Most of all I/O ports
+of the Raspberry Pi Pico are exposed and adapted into Grove connectors which
+include digital I/O, analog I/O, and specialized ports (I2C, SPI, UART).
+
+Versions
+========
+
+Currently there is only one version known:
+
++-----------------------+-----------------------+
+| Parameter             | Shield for Pi Pico V1 |
++=======================+=======================+
+| Release Date          | Jan 2021              |
++-----------------------+-----------------------+
+| Operation Voltage     | 3.3V or 5V            |
++-----------------------+-----------------------+
+| Operation Temperature | -25℃ to +85℃          |
++-----------------------+-----------------------+
+| Grove Connectors      | 10                    |
++-----------------------+-----------------------+
+| Digital Ports         | 3 +2 (UART) +2 (I2C)  |
++-----------------------+-----------------------+
+| Analog Ports          | 3                     |
++-----------------------+-----------------------+
+| UART Ports            | 2                     |
++-----------------------+-----------------------+
+| I2C Ports             | 2                     |
++-----------------------+-----------------------+
+| SPI Ports             | 1                     |
++-----------------------+-----------------------+
+
+:Digital Ports: see `Grove Digital Layout`_
+:Analog Ports: see `Grove Analog Layout`_
+:UART Ports: see `Grove UART Layout`_
+:I2C Ports: see `Grove I2C Layout`_
+:SPI Ports: The `Grove System`_ does not specify an SPI port.
+   The port listed here is an simple 2x3 pin header.
+
+.. toctree::
+   :caption: Supported Grove Basic Kit for Raspberry Pi Pico
+   :maxdepth: 1
+   :reversed:
+   :glob:
+
+   *grove_rpipico*/index
+
+.. _grove_base_shield_xiao:
+
+Grove Base Shield for XIAO
+**************************
+
+The `Grove Base Shield for XIAO`_ is a plug-and-play Grove extension board that
+breaks out the `Seeed Studio XIAO`_ pins to Grove connectors. Once you plug the
+Base shield on a XIAO board, you will be able to plug a Grove module to one of
+the Grove connectors on the Base Shield. All I/O ports of the XIAO board are
+exposed and adapted into Grove connectors which include digital I/O, analog I/O,
+and specialized ports (I2C, SPI, UART).
+
+Versions
+========
+
+Currently there is only one version known:
+
++-----------------------+----------------------------+
+| Parameter             | Base Shield for XIAO V1    |
++=======================+============================+
+| Release Date          | Apr 2020                   |
++-----------------------+----------------------------+
+| Operation Voltage     | 3.3V / 3.7V (LiPo-Battery) |
++-----------------------+----------------------------+
+| Operation Temperature | -40℃ to +85℃               |
++-----------------------+----------------------------+
+| Grove Connectors      | 2 x 4 (breack-off)         |
++-----------------------+----------------------------+
+| Digital Ports         | 5 +1 (UART) +2 (I2C)       |
++-----------------------+----------------------------+
+| Analog Ports          | 8 (shared with digital)    |
++-----------------------+----------------------------+
+| UART Ports            | 1                          |
++-----------------------+----------------------------+
+| I2C Ports             | 2                          |
++-----------------------+----------------------------+
+| SPI Ports             | 1 (PCB or 2 Grove Conn.)   |
++-----------------------+----------------------------+
+
+:Digital Ports: see `Grove Digital Layout`_
+:Analog Ports: see `Grove Analog Layout`_
+:UART Ports: see `Grove UART Layout`_
+:I2C Ports: see `Grove I2C Layout`_
+:SPI Ports: The `Grove System`_ does not specify an SPI port.
+   The port listed here is either the Flash SPI bonding pad
+   area on PCB bottom side or the signals shared with on the
+   Grove connectors for D8/A8 until A10/D10.
+
+.. toctree::
+   :caption: Supported Grove Base Shields for XIAO
+   :maxdepth: 1
+   :reversed:
+   :glob:
+
+   *grove_xiao*/index
 
 Utilization
 ***********
@@ -25,6 +188,21 @@ Requirements
 
 The shields need a board with a typed Arduino, Pico or XIAO socket.
 :ref:`rigs4zephyr_reference_boards` lists the boards.
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Shield in a rig
+     - Hardware
+   * - ``grove_base_v2``
+     - :ref:`grove_base_shield_v2` (V2.0 and V2.1)
+   * - ``grove_base_v1``
+     - :ref:`grove_base_shield_v13` and :ref:`grove_base_shield_v12`
+   * - ``grove_base_rpipico_v1``
+     - :ref:`grove_rpipico_shield_v1`
+   * - ``grove_base_xiao_v1``
+     - :ref:`grove_base_shield_xiao_v1`
 
 Arduino header
 --------------
