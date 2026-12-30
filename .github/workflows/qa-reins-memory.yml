@@ -13,6 +13,7 @@ on:
       - 'include/bridle/reins/**'
       - 'samples/reins/**'
       - 'scripts/reins/**'
+      - 'scripts/robot/**'
       - 'subsys/reins/**'
       - 'subsys/Kconfig*'
       # detect changes in the board and its displays
