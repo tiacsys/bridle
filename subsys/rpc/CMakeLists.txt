@@ -20,3 +20,5 @@ if(EXISTS ${APPLICATION_SOURCE_DIR}/VERSION)
 elseif(DEFINED APP_BUILD_VERSION)
   zephyr_library_compile_definitions(RPC_BUILD_VERSION="${APP_BUILD_VERSION}")
 endif()
+
+add_subdirectory_ifdef(CONFIG_RPC_TCP tcp)

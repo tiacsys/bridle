@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig RPC_TCP
+	bool "RPC over TCP"
+	depends on NET_SOCKETS
+	depends on NET_TCP
+	# Only used if the address is empty
+	imply NET_IPV4_MAPPING_TO_IPV6 if NET_IPV4 && NET_IPV6
+	help
+	  A client connects to a TCP port of the device. Each message has its
+	  length in front of it, as 4 bytes, big endian. There is no login and
+	  no encryption: everybody who reaches the port controls the device.
+
+if RPC_TCP
+
+config RPC_TCP_HOST
+	string "IP address of the server"
+	default "127.0.0.1" if NET_IPV4
+	default "::1"
+	help
+	  The server accepts connections only at this IP address of the
+	  device. With the default, only programs on the same machine can
+	  connect. This is for the native simulator: a device with a real
+	  network needs its own address here. An empty string means all
+	  addresses. A name such as "localhost" is an error.
+
+	  There is no login. With another address than the default, everybody
+	  in the network can call all methods.
+
+config RPC_TCP_PORT
+	int "Port of the server"
+	default 8081
+	range 1 65535
+
+config RPC_TCP_CONNECTIONS
+	int "Number of connections"
+	default 2
+	range 2 16
+	help
+	  Only one client can use the device. A second connection is for a
+	  client that comes back before the device knows that the old
+	  connection is broken, and for the answer to other clients. Each
+	  connection needs a buffer of RPC_MESSAGE_SIZE bytes, and a socket.
+	  The server needs one more socket.
+
+config RPC_TCP_STACK_SIZE
+	int "Stack size of the thread"
+	default 4096 if 64BIT || NO_OPTIMIZATIONS
+	default 2048
+
+config RPC_TCP_THREAD_PRIORITY
+	int "Priority of the thread"
+	default 12
+	range 0 NUM_PREEMPT_PRIORITIES
+	help
+	  Preemptive priority of the thread that receives the messages. It
+	  must be higher (a smaller number) than the one of the service. Then
+	  the service gets a message before it decides that a client is lost.
+
+endif # RPC_TCP

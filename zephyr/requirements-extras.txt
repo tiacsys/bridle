@@ -14,3 +14,6 @@ pyserial>=3.5
 
 # used for west-command testing, also used by twister
 pytest>=9.2
+
+# used by the PC programs of the samples rpc and telemetry
+cbor2>=5.6

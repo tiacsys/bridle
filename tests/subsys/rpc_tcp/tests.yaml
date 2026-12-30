@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - rpc
+    - net
+  min_flash: 256
+  min_ram: 256
+tests:
+  bridle.subsys.rpc.tcp:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - mps2/an385
+    integration_platforms:
+      - native_sim
+      - native_sim/native/64
+      - mps2/an385
+  # Without IPv4, and with a version from the option
+  bridle.subsys.rpc.tcp.ipv6:
+    platform_allow:
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+    extra_configs:
+      - CONFIG_NET_IPV4=n
+      - CONFIG_NET_IPV6=y
+      - CONFIG_RPC_APP_VERSION="1.2.3-option"
+  # 7 connections as in samples/rpc, and 2 more because the clients are in the same firmware. A
+  # closed connection keeps its place for the default time.
+  bridle.subsys.rpc.tcp.limits:
+    platform_allow:
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+    extra_configs:
+      - CONFIG_NET_MAX_CONN=9
+      - CONFIG_NET_MAX_CONTEXTS=9
+      - CONFIG_NET_TCP_TIME_WAIT_DELAY=1500
