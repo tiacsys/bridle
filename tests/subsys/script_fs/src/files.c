@@ -106,6 +106,15 @@ ZTEST(script_fs, test_install)
 	zassert_ok(fs_unlink("/lfs/new"));
 }
 
+ZTEST(script_fs, test_remove)
+{
+	write_text(FOLDER "/blink.lua", "x = 1");
+	zassert_ok(script_fs_remove("blink"));
+	zassert_false(script_fs_exists("blink"));
+	zassert_equal(script_fs_remove("blink"), -ENOENT);
+	zassert_equal(script_fs_remove("../blink"), -ENOENT);
+}
+
 ZTEST(script_fs, test_replace_while_running)
 {
 	write_text(FOLDER "/loop.lua", "function main() print('one') repeat until false end\n"

@@ -77,6 +77,30 @@ ZTEST(script, test_stop_during_setup)
 	zassert_str_equal(output, "teardown\n");
 }
 
+/* A request with the number of another run has no effect. */
+ZTEST(script, test_end_one_run)
+{
+	static const char text[] = "function main() sleep(60) end";
+	const struct script script = {.name = "test", .text = text, .size = sizeof(text) - 1};
+	uint32_t number;
+
+	zassert_ok(script_start_params(&script, NULL, 0, &number));
+	zassert_equal(script_stop_run(number - 1), -ESRCH);
+	zassert_equal(script_abort_run(number + 1), -ESRCH);
+	k_msleep(10);
+	zassert_not_null(script_running());
+
+	zassert_ok(script_stop_run(number));
+	wait_for_end();
+	zassert_equal(report.result, SCRIPT_STOPPED);
+	zassert_equal(script_stop_run(number), -ESRCH);
+
+	zassert_ok(script_start_params(&script, NULL, 0, &number));
+	zassert_ok(script_abort_run(number));
+	wait_for_end();
+	zassert_equal(report.result, SCRIPT_ABORTED);
+}
+
 ZTEST(script, test_abort)
 {
 	start(SETUP TEARDOWN "function main() " HANG "end");

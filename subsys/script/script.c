@@ -439,3 +439,17 @@ static void engine(void *p1, void *p2, void *p3)
 
 K_THREAD_DEFINE(script_engine, CONFIG_SCRIPT_STACK_SIZE, engine, NULL, NULL, NULL,
 		K_PRIO_PREEMPT(CONFIG_SCRIPT_THREAD_PRIORITY), 0, 0);
+
+int script_stop_run(uint32_t number)
+{
+	ARG_UNUSED(number);
+
+	return -ENOSYS;
+}
+
+int script_abort_run(uint32_t number)
+{
+	ARG_UNUSED(number);
+
+	return -ENOSYS;
+}

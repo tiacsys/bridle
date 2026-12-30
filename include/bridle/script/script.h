@@ -431,6 +431,34 @@ int script_stop(void);
 int script_abort(void);
 
 /**
+ * @brief Stop one run
+ *
+ * As script_stop(), but only if this run is the one that runs. The engine compares the number
+ * and stops in one step. Use this function if the request can come late, for example from
+ * another computer: it never stops the next script.
+ *
+ * @isr_ok
+ *
+ * @param number Number of the run, see script_start_params()
+ * @retval 0 The script ends soon.
+ * @retval -ESRCH This run does not run, or it is too late, see script_stop().
+ */
+int script_stop_run(uint32_t number);
+
+/**
+ * @brief Abort one run
+ *
+ * As script_abort(), but only if this run is the one that runs, see script_stop_run().
+ *
+ * @isr_ok
+ *
+ * @param number Number of the run, see script_start_params()
+ * @retval 0 The script ends soon.
+ * @retval -ESRCH This run does not run, or it is too late, see script_abort().
+ */
+int script_abort_run(uint32_t number);
+
+/**
  * @brief Function that writes to the console of the prompt
  *
  * The engine calls it in its own thread. The function can wait for the console.

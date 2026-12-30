@@ -240,3 +240,10 @@ bool script_fs_is_file(const struct script *script)
 {
 	return script == &files[0] || script == &files[1];
 }
+
+int script_fs_remove(const char *name)
+{
+	ARG_UNUSED(name);
+
+	return -ENOSYS;
+}
