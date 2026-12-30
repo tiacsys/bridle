@@ -109,6 +109,22 @@ Icons
 
 - :c:enum:`reins_icon_size`
 
+Assets
+******
+
+:ref:`reins_add_picture` describes how a page uses them.
+
+.. doxygengroup:: reins_asset
+   :project: bridle
+
+.. rubric:: Structures
+
+- :c:struct:`reins_asset`
+
+.. rubric:: Macros
+
+- :c:macro:`REINS_ASSETS`
+
 Language
 ********
 
@@ -355,6 +371,7 @@ LVGL themes
 
 - :c:func:`reins_lvgl_contrast()`
 - :c:func:`reins_lvgl_check_contrast()`
+- :c:func:`reins_lvgl_check_picture_contrast()`
 
 .. rubric:: Variables
 

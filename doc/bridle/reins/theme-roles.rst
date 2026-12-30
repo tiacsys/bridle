@@ -131,3 +131,13 @@ Without it, a dialog is plain:
 
 If the box is translucent, the page changes the color behind the text.
 :c:func:`reins_lvgl_check_dialog_contrast` checks that the user can read the text over a white and over a black page.
+
+Pictures behind a page
+**********************
+
+A page can have a :ref:`picture as its background <reins_add_picture>`.
+:c:member:`reins_lvgl_theme.picture_opa` says how much of it the user sees, and the color of the background covers the rest.
+Without this member, 10 % is visible.
+In Chestnut, it is 17 %, see :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_PICTURE`.
+
+:c:func:`reins_lvgl_check_picture_contrast` checks that the user can read the text over a white and over a black picture.
