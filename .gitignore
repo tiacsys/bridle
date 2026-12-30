@@ -337,6 +337,9 @@ tags
 # Additional local ignores.
 doc/**/*_warnings.txt
 
+# Answers and preferences of a developer for coding agents, see AGENTS.md
+AGENTS.local.md
+
 # Make sure to include everything in lib/
 !lib
 
