@@ -13,6 +13,8 @@
 
 #define MINUTES_STEP 5
 
+REINS_TEXT_DEFINE(bake_shorter, "-5");
+REINS_TEXT_DEFINE(bake_longer, "+5");
 REINS_TEXT_DEFINE(bake_back, "Back");
 
 /* Page state, it exists while the page is open. */
@@ -59,9 +61,9 @@ static int time_open(struct reins_page_context *ctx)
 
 	page->bake = REINS_APP_STATE(bake, ctx);
 	page->minutes = bake_add_value(container);
-	less = bake_add_button(container, "-5", shorter, page);
-	done = bake_add_button(container, reins_text(&bake_back), back, NULL);
-	more = bake_add_button(container, "+5", longer, page);
+	less = bake_add_button(container, &bake_shorter, shorter, page);
+	done = bake_add_button(container, &bake_back, back, NULL);
+	more = bake_add_button(container, &bake_longer, longer, page);
 	if (page->minutes == NULL || less == NULL || done == NULL || more == NULL) {
 		return -ENOMEM;
 	}

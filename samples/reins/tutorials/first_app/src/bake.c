@@ -20,7 +20,7 @@ static int main_open(struct reins_page_context *ctx)
 		return -ENOMEM;
 	}
 
-	lv_label_set_text(label, reins_text(&bake_title));
+	reins_lvgl_set_text(label, &bake_title);
 	lv_obj_center(label);
 
 	return 0;

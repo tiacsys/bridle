@@ -28,6 +28,7 @@ void bake_change_minutes(struct bake *bake, int step);
 
 /* Widgets that both pages use */
 lv_obj_t *bake_add_value(lv_obj_t *parent);
-lv_obj_t *bake_add_button(lv_obj_t *parent, const char *text, lv_event_cb_t clicked, void *data);
+lv_obj_t *bake_add_button(lv_obj_t *parent, const struct reins_text *text, lv_event_cb_t clicked,
+			  void *data);
 
 #endif /* BAKE_APP_H_ */

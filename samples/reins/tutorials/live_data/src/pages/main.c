@@ -17,6 +17,8 @@
 #define TARGET_STEP 10
 
 REINS_TEXT_DEFINE(bake_target, "Target %d °C");
+REINS_TEXT_DEFINE(bake_colder, "-10");
+REINS_TEXT_DEFINE(bake_hotter, "+10");
 
 /* Page state, it exists while the page is open. */
 struct main_page {
@@ -62,9 +64,9 @@ static int main_open(struct reins_page_context *ctx)
 
 	page->temperature = bake_add_value(container);
 	page->target = lv_label_create(container);
-	cold = bake_add_button(container, "-10", colder, page);
-	time = bake_add_button(container, reins_text(&bake_time), open_time, NULL);
-	hot = bake_add_button(container, "+10", hotter, page);
+	cold = bake_add_button(container, &bake_colder, colder, page);
+	time = bake_add_button(container, &bake_time, open_time, NULL);
+	hot = bake_add_button(container, &bake_hotter, hotter, page);
 	if (page->temperature == NULL || page->target == NULL || cold == NULL || time == NULL ||
 	    hot == NULL) {
 		return -ENOMEM;

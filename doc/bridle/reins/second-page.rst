@@ -50,6 +50,14 @@ Both pages show a large value in the same place, so a function creates it:
 
 Move ``add_button()`` from :file:`src/bake.c` to this file.
 It is not ``static`` any more, and gets the name ``bake_add_button()``.
+It also takes a text of Reins now, instead of a string:
+
+.. literalinclude:: ../../../samples/reins/tutorials/second_page/src/bake_app.c
+   :language: c
+   :start-at: lv_obj_t *bake_add_button
+   :end-before: static void bake_init
+
+With :c:func:`reins_lvgl_set_text`, the button follows the language of the user, also while its page is open.
 
 At the end of the file, register the app with the type of its state:
 

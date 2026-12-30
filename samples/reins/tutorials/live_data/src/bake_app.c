@@ -45,7 +45,8 @@ lv_obj_t *bake_add_value(lv_obj_t *parent)
 	return label;
 }
 
-lv_obj_t *bake_add_button(lv_obj_t *parent, const char *text, lv_event_cb_t clicked, void *data)
+lv_obj_t *bake_add_button(lv_obj_t *parent, const struct reins_text *text, lv_event_cb_t clicked,
+			  void *data)
 {
 	lv_obj_t *button = lv_button_create(parent);
 	lv_obj_t *label;
@@ -59,7 +60,7 @@ lv_obj_t *bake_add_button(lv_obj_t *parent, const char *text, lv_event_cb_t clic
 		return NULL;
 	}
 
-	lv_label_set_text(label, text);
+	reins_lvgl_set_text(label, text);
 	lv_obj_center(label);
 	lv_obj_add_event_cb(button, clicked, LV_EVENT_CLICKED, data);
 
