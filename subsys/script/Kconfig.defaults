@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Defaults for symbols of other services. subsys/Kconfig reads this file before these services,
+# because the first default wins.
+
+# The methods of scripts write files. On 64-bit, the default of the RPC is larger already.
+configdefault RPC_STACK_SIZE
+	default 3072 if SCRIPT_RPC && SCRIPT_FS && !64BIT && !NO_OPTIMIZATIONS

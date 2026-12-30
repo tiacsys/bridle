@@ -159,6 +159,28 @@ config SCRIPT_PRINTK
 	help
 	  Write the output and the end of each script to the console.
 
+config SCRIPT_RPC
+	bool "Scripts over the RPC"
+	default y
+	depends on RPC
+	select CRC if SCRIPT_FS
+	help
+	  A client of the RPC service sends scripts, starts them, stops them
+	  and reads their results. While a script runs, the controlling methods
+	  of all other groups return "busy". Sending and removing a script
+	  needs CONFIG_SCRIPT_FS.
+
+config SCRIPT_RPC_ABORT_TIMEOUT_MS
+	int "Time until the abort after a lost client"
+	default 12000
+	range 1 7200000
+	depends on SCRIPT_RPC
+	help
+	  The time for a script of a client that was lost, from the stop until
+	  the abort. It counts only until teardown() starts, because teardown()
+	  has a limit of its own, see SCRIPT_TEARDOWN_TIMEOUT_MS. With the
+	  abort, teardown() does not run.
+
 config SCRIPT_TELEMETRY
 	bool "Events of scripts in the telemetry"
 	default y
