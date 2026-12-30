@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..buskind import bus_kind_of, is_bus_kind
 from ..diag import Diagnostic, SourceRef, error
@@ -131,21 +131,9 @@ def _compose_buses(
                 )
             elif offered:
                 parent_bus = parent.buses[offered[0]]
-                buses[kind] = BusRef(
-                    label=parent_bus.label,
-                    path=parent_bus.path,
-                    cs_pool=exposed.cs_pool.get(kind),
-                    # existing_cs_gpios/existing_child_regs are facts of
-                    # the PHYSICAL controller (parent_bus.path), not of
-                    # the exposing carrier -- a pass-through composition
-                    # must carry them over unchanged, the same as
-                    # label/path themselves, so analyzer/cs.py sees the
-                    # board's own wiring identically whether a device
-                    # reaches this controller directly or through a
-                    # carrier's re-exported socket.
-                    existing_cs_gpios=parent_bus.existing_cs_gpios,
-                    existing_child_regs=parent_bus.existing_child_regs,
-                )
+                # Everything else is a fact of the physical controller, not of
+                # the carrier, so it is the same behind the carrier.
+                buses[kind] = replace(parent_bus, cs_pool=exposed.cs_pool.get(kind))
             else:
                 missing[kind] = (parent, slot)
         else:  # new scope: ("scope", dev-label)

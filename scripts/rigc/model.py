@@ -373,6 +373,9 @@ class BusRef:
     # Empty when the board authored no children on this bus. SPI-only,
     # same gate as existing_cs_gpios.
     existing_child_regs: frozenset[int] = field(default_factory=frozenset)
+    # Whether the board has the controller switched on. If not, the emitter
+    # does it for a bus in use.
+    enabled: bool = True
 
 
 #: How a board switches one pin to its PWM controller: the pin groups to copy

@@ -168,6 +168,23 @@ def test_bus_ref_projects_label_and_path() -> None:
     assert "uart" not in socket.buses
 
 
+def test_bus_ref_knows_whether_the_board_enables_the_controller(tmp_path: Path) -> None:
+    text = _BOARD_DTS.read_text()
+    node = "i2c_ctrl@30 {"
+    assert text.count(node) == 1
+    off = tmp_path / "off.dts"
+    off.write_text(text.replace(node, f'{node}\n\t\tstatus = "disabled";'))
+    ensure_devicetree_on_path()
+    from devicetree import edtlib
+
+    edt = edtlib.EDT(str(off), [str(_BINDINGS_DIR)], default_prop_types=True)
+    buses = project.project_edt(edt, "fixture-board").sockets["fixture_socket"].buses
+
+    assert _socket().buses["i2c"].enabled
+    assert not buses["i2c"].enabled
+    assert buses["spi"].enabled
+
+
 def test_authored_cs_pool_is_read_verbatim_onto_its_own_bus() -> None:
     """cs_pool lives on BusRef, not on BoardSocket -- authored
     verbatim onto the ONE bus (spi) that carries a cs-pool property."""

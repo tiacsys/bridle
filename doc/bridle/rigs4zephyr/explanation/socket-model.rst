@@ -243,6 +243,9 @@ dropping the value silently.
 Pinctrl: select, never author
 -------------------------------
 
+If the board has a bus controller switched off, ``rigc`` enables it in a rig
+that uses the bus.
+
 Pin multiplexing is SoC knowledge, and it belongs to the board. For a PWM
 or ADC use, ``rigc`` enables the controller the position resolved to
 (``&tcc0 { status = "okay"; };``). For PWM, the pin also has to be switched to
