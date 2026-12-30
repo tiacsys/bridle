@@ -51,7 +51,7 @@ enum motion {
 	/* On a page that has just opened */
 	ONCE,
 	/* In the element with the focus */
-	ENDLESS,
+	FOCUSED,
 };
 
 /* How many pixels of the text do not fit? */
@@ -60,7 +60,16 @@ static int32_t hidden_width(const lv_obj_t *label)
 	return MAX(0, ((const lv_label_t *)label)->text_size.x - lv_obj_get_content_width(label));
 }
 
+/*
+ * The element with the focus if its text has rolled often enough, or NULL. If the page deletes it,
+ * a new one can get the same address, so this has to become NULL.
+ */
+static const lv_obj_t *rested;
+
 static void stop(lv_obj_t *label);
+static void rolled_once(lv_anim_t *anim);
+static lv_obj_t *element_of(const lv_obj_t *label);
+static enum motion motion_of(const lv_obj_t *label);
 
 static bool is_hidden(const lv_obj_t *obj)
 {
@@ -118,6 +127,11 @@ static void turned(lv_anim_t *anim)
 
 	lv_anim_set_duration(anim, duration);
 	lv_anim_set_reverse_duration(anim, duration);
+	/* A text that fits does not move, so its rounds do not count. The page can change it. */
+	if (motion_of(anim->var) == FOCUSED && CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS > 0 &&
+	    hidden_width(anim->var) == 0) {
+		lv_anim_set_repeat_count(anim, CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS);
+	}
 }
 
 static enum motion motion_of(const lv_obj_t *label)
@@ -129,7 +143,7 @@ static enum motion motion_of(const lv_obj_t *label)
 		return STILL;
 	}
 
-	return lv_anim_get_repeat_count(anim) == LV_ANIM_REPEAT_INFINITE ? ENDLESS : ONCE;
+	return anim->completed_cb == rolled_once ? ONCE : FOCUSED;
 }
 
 static void stop(lv_obj_t *label)
@@ -144,8 +158,28 @@ static void rolled_once(lv_anim_t *anim)
 	stop(anim->var);
 }
 
+static void element_deleted(lv_event_t *event)
+{
+	if (lv_event_get_current_target_obj(event) == rested) {
+		rested = NULL;
+	}
+}
+
+/* The text of the element with the focus has made all its rounds. */
+static void rolled_enough(lv_anim_t *anim)
+{
+	lv_obj_t *element = element_of(anim->var);
+
+	stop(anim->var);
+	lv_obj_remove_event_cb(element, element_deleted);
+	if (lv_obj_add_event_cb(element, element_deleted, LV_EVENT_DELETE, NULL) != NULL) {
+		rested = element;
+	}
+}
+
 static void start(lv_obj_t *label, enum motion motion)
 {
+	const uint32_t rounds = CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS;
 	lv_anim_t anim;
 
 	/* The dots are good enough if there is little memory. LVGL also needs some to draw. */
@@ -164,8 +198,9 @@ static void start(lv_obj_t *label, enum motion motion)
 	lv_anim_set_values(&anim, 0, PROGRESS_END);
 	lv_anim_set_duration(&anim, duration_of(label));
 	lv_anim_set_reverse_duration(&anim, duration_of(label));
-	if (motion == ENDLESS) {
-		lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
+	if (motion == FOCUSED) {
+		lv_anim_set_repeat_count(&anim, rounds > 0 ? rounds : LV_ANIM_REPEAT_INFINITE);
+		lv_anim_set_completed_cb(&anim, rolled_enough);
 	} else {
 		lv_anim_set_completed_cb(&anim, rolled_once);
 	}
@@ -266,8 +301,15 @@ static enum motion wanted(lv_obj_t *label, const struct update *update)
 		return STILL;
 	}
 	if (update->focused) {
+		if (!lv_obj_has_state(element_of(label), LV_STATE_FOCUS_KEY)) {
+			return STILL;
+		}
+		/* Another text of the same element can still have a way to go. */
+		if (element_of(label) == rested) {
+			return motion_of(label);
+		}
 		/* Also a text that fits now, because the page can change it. */
-		return lv_obj_has_state(element_of(label), LV_STATE_FOCUS_KEY) ? ENDLESS : STILL;
+		return FOCUSED;
 	}
 	/* If a dialog or a transition stops a text, it does not start again. */
 	if (motion_of(label) == ONCE ||
@@ -303,6 +345,9 @@ void reins_lvgl_roll_update(const struct reins_lvgl_window *window, bool focused
 		update.root = window->obj;
 		/* The dots and the height of a new label are only known after that. */
 		lv_obj_update_layout(window->obj);
+	}
+	if (opened || !focused || window == NULL || rested != lv_group_get_focused(window->group)) {
+		rested = NULL;
 	}
 	/* All screens and layers, because the last text can be on another page */
 	lv_obj_tree_walk(NULL, update_label, &update);
