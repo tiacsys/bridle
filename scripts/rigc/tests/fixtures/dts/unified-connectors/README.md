@@ -1,7 +1,7 @@
 # unified-connectors
 
 Byte-identical copies of the production connector-type bindings under
-`dts/bindings/connectors/` (`arduino-r3.yaml`, `rpipico-r3.yaml`, `grove.yaml`, `i2c-port.yaml`,
+`dts/bindings/connectors/` (`arduino-r3.yaml`, `rpipico-r3.yaml`, `xiao.yaml`, `grove.yaml`, `i2c-port.yaml`,
 `mikrobus.yaml`), used by `test_connector_bindings.py`
 (`scripts/rigc/tests/integration/`).
 

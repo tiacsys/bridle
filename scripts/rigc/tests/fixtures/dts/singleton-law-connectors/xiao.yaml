@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Seeed Studio XIAO connector: the header on a board and the plug on a shield.
+
+  It has the signals D0 to D10. The type expects I2C on D4 and D5, SPI on D8 to
+  D10, and UART on D6 and D7. A board offers a bus only if it is on these pins, in
+  the order that is described below. Which pins have PWM or ADC depends on the
+  board.
+
+  Use the XIAO_HEADER_* positions from <dt-bindings/connector/xiao.h> in all
+  maps. A board can keep its "seeed,xiao-gpio" node alongside the socket. It has
+  the same numbers.
+
+compatible: "socket,xiao"
+
+include: [gpio-nexus.yaml, base.yaml]
+
+properties:
+  "#gpio-cells":
+    type: int
+    required: true
+    const: 2
+
+  socket,i2c:
+    type: phandle
+    description: I2C controller with SDA on D4 and SCL on D5 (absent = not offered)
+
+  socket,spi:
+    type: phandle
+    description: |
+      SPI controller with SCK on D8, MISO on D9 and MOSI on D10
+      (absent = not offered)
+
+  socket,uart:
+    type: phandle
+    description: UART controller with TX on D6 and RX on D7 (absent = not offered)
+
+  socket,stackable:
+    type: boolean
+    description: Several shields can be stacked on this socket.
+
+  socket,cs-pool:
+    type: array
+    description: |
+      Positions that rigc can use as SPI chip select, in this order. There is no
+      default, because the header has no fixed pin for it.
+
+  # Only for sockets with PWM or ADC signals. pwm-nexus.yaml and
+  # io-channel-nexus.yaml are not included because they make the maps required.
+  pwm-map:
+    type: compound
+  pwm-map-mask:
+    type: array
+  pwm-map-pass-thru:
+    type: array
+  "#pwm-cells":
+    type: int
+  io-channel-map:
+    type: compound
+  io-channel-map-mask:
+    type: array
+  io-channel-map-pass-thru:
+    type: array
+  "#io-channel-cells":
+    type: int
+
+gpio-cells:
+  - pin
+  - flags
+
+plug,bus-proxies: [i2c, spi, uart]
+plug,position-prefix: XIAO_HEADER_
+plug,positions:
+  D0: {function: gpio}
+  D1: {function: gpio}
+  D2: {function: gpio}
+  D3: {function: gpio}
+  D4: {function: gpio}
+  D5: {function: gpio}
+  D6: {function: gpio}
+  D7: {function: gpio}
+  D8: {function: gpio}
+  D9: {function: gpio}
+  D10: {function: gpio}
+# Where each bus runs, claimable or not: rigc warns when a rig uses one of
+# these pins for something else while the bus is in use.
+plug,bus-positions:
+  i2c: [D4, D5]
+  spi: [D8, D9, D10]
+  uart: [D6, D7]

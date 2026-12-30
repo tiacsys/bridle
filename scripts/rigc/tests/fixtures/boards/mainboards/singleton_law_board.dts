@@ -9,11 +9,13 @@
 #include <dt-bindings/connector/mikrobus.h>
 #include <dt-bindings/connector/grove.h>
 #include <dt-bindings/connector/rpipico-r3.h>
+#include <dt-bindings/connector/xiao.h>
 
 /*
  * Singleton-identity-law fixture board (promoted shield == 1-instance rig):
  * one socket per REAL connector type an ELIGIBLE (no-required-param)
- * corpus shield plugs into -- arduino-r3, rpipico-r3, mikrobus, grove, i2c-port --
+ * corpus shield plugs into -- arduino-r3, rpipico-r3, xiao, mikrobus, grove,
+ * i2c-port --
  * so test_singleton_identity_law.py can mate a REAL shield (never a
  * fixture one) through to full emission without a real Zephyr board
  * configure. Same idea as test_reference_shields.py's board.dts, applied
@@ -231,5 +233,24 @@
 			   <RPIPICO_HEADER_R3_A1 0 &nexus_gpio 74 0>,
 			   <RPIPICO_HEADER_R3_A2 0 &nexus_gpio 75 0>;
 		socket,i2c-d6 = <&nexus_i2c>;
+	};
+
+	nexus_xiao: connector_xiao {
+		compatible = "socket,xiao";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <XIAO_HEADER_D0 0 &nexus_gpio 80 0>,
+			   <XIAO_HEADER_D1 0 &nexus_gpio 81 0>,
+			   <XIAO_HEADER_D2 0 &nexus_gpio 82 0>,
+			   <XIAO_HEADER_D3 0 &nexus_gpio 83 0>,
+			   <XIAO_HEADER_D4 0 &nexus_gpio 84 0>,
+			   <XIAO_HEADER_D5 0 &nexus_gpio 85 0>,
+			   <XIAO_HEADER_D6 0 &nexus_gpio 86 0>,
+			   <XIAO_HEADER_D7 0 &nexus_gpio 87 0>,
+			   <XIAO_HEADER_D8 0 &nexus_gpio 88 0>,
+			   <XIAO_HEADER_D9 0 &nexus_gpio 89 0>,
+			   <XIAO_HEADER_D10 0 &nexus_gpio 90 0>;
+		socket,i2c = <&nexus_i2c>;
 	};
 };

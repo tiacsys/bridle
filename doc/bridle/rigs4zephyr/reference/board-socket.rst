@@ -365,9 +365,9 @@ Chip-select pool
    node) gets no such backfill at all: authoring nothing there means an
    empty pool, full stop, since a plain ``dtlib`` parse never consults the
    binding's schema default. No production board socket in this tree
-   authors an explicit override today — every real one relies on the
-   connector type's own default, shown below.
-:Refuses: ``phys-cs`` (the pool is exhausted — see
+   authors an explicit override today. The ``xiao`` type has no default, so a
+   shield there has to set ``shield,cs-position``.
+:Refuses: ``phys-cs`` (the pool is empty or exhausted — see
    :ref:`rigs4zephyr_reference_shield-template`'s ``shield,cs-position`` entry).
 
 Example — connector-type default, ``dts/bindings/connectors/arduino-r3.yaml``:
@@ -409,8 +409,8 @@ Mating multiplicity
 :Type: boolean (a bare, valueless devicetree property).
 :Required or optional: optional, and **the presence itself is the fact**:
    its absence means the connector type mates exactly one shield per
-   socket (``arduino-r3``/``i2c-port`` declare it; ``grove``/``mikrobus``
-   do not — a mikroBUS socket is one module per socket by design, its own
+   socket (``arduino-r3``, ``rpipico-r3`` and ``xiao`` declare it; ``grove`` and
+   ``mikrobus`` do not — a mikroBUS socket is one module per socket by design, its own
    binding says so directly).
 :Refuses: ``phys-mating`` (more than one instance resolves to the same
    physical socket, and its connector type is not stackable).
