@@ -16,6 +16,7 @@ The firmware contains these scripts:
 * :file:`wait.lua` waits for a pump, first with success and then with a timeout.
 * :file:`parallel.lua` controls the pump and the heater side by side.
 * :file:`background.lua` switches the heater on and off while the pump moves.
+* :file:`timer.lua` gives the pump a fixed time, first enough and then too short.
 * :file:`cycle.lua` controls the pump and the heater until you end it.
 * :file:`hang.lua` calculates until you end it.
 
@@ -32,7 +33,7 @@ The tutorial :ref:`script_tutorial_first_script` uses this sample.
 Requirements
 ************
 
-The sample needs approximately 168 KB of flash and 57 KB of RAM on
+The sample needs approximately 170 KB of flash and 57 KB of RAM on
 |zephyr:board:mps2|. It uses no peripherals except the console.
 
 The automatic tests use the following platforms (located
@@ -84,22 +85,22 @@ On |zephyr:board:mps2|:
 
    uart:~$ script start hello
    [hello] Hello from Lua
-   script hello: done after 50 ms, highest memory use 12868 bytes
+   script hello: done after 50 ms, highest memory use 13200 bytes
    uart:~$ script start error
    [error] low	10
    error:7: attempt to perform arithmetic on a nil value (field 'high')
-   script error: failed after 60 ms, highest memory use 13332 bytes
+   script error: failed after 60 ms, highest memory use 13664 bytes
    uart:~$ script start teardown
    [teardown] power	20
    [teardown] power	0
    teardown:10: the test failed
-   script teardown: failed after 60 ms, highest memory use 15428 bytes
+   script teardown: failed after 60 ms, highest memory use 15760 bytes
    uart:~$ script start wait
    [wait] the pump moves 5 ml
    [wait] ready
    [wait] the pump moves 100 ml
    wait:12: timeout after 1 s
-   script wait: failed after 1580 ms, highest memory use 15140 bytes
+   script wait: failed after 1580 ms, highest memory use 15472 bytes
    uart:~$ script start parallel
    [parallel] power	20
    [parallel] power	60
@@ -107,11 +108,16 @@ On |zephyr:board:mps2|:
    [parallel] heater ready
    [parallel] pump ready
    [parallel] both ready
-   script parallel: done after 580 ms, highest memory use 16924 bytes
+   script parallel: done after 580 ms, highest memory use 17256 bytes
    uart:~$ script start background
    [background] ready	true
    [background] power	0
-   script background: done after 570 ms, highest memory use 15924 bytes
+   script background: done after 570 ms, highest memory use 16256 bytes
+   uart:~$ script start timer
+   [timer] 1 s is over
+   [timer] timer:8: warning: timer of 0.1 s expired 0.40 s before join()
+   [timer] late	true
+   script timer: done after 1600 ms, highest memory use 15832 bytes
    uart:~$ script start cycle
    uart:~$ script status
    script cycle: main
@@ -119,14 +125,14 @@ On |zephyr:board:mps2|:
      line 7: waits in sleep
      line 16: waits in wait_until
    garbage collection: 1 complete, longest pause 362 us
-   memory: 16456 of 32768 bytes used, highest use 16456 bytes
+   memory: 16788 of 32768 bytes used, highest use 16788 bytes
    uart:~$ script stop
-   script cycle: stopped after 2000 ms, highest memory use 16456 bytes
+   script cycle: stopped after 2000 ms, highest memory use 16788 bytes
    uart:~$ script start hang
    [hang] power	20
    uart:~$ script stop
    [hang] power	0
-   script hang: stopped after 1000 ms, highest memory use 14560 bytes
+   script hang: stopped after 1000 ms, highest memory use 14892 bytes
    uart:~$ script repl
    lua> 6 * 7
    42

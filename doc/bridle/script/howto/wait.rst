@@ -46,6 +46,28 @@ A command such as ``pump.move(5)`` starts something and returns at once.
 
 * To wait for a fixed time, use ``sleep(0.5)``.
 
+Give an action a fixed time
+***************************
+
+``sleep`` counts from its call. To count from an earlier point, start a timer there,
+and call ``join()`` where the script must wait for the rest of the time:
+
+.. literalinclude:: ../../../../samples/script/tour/scripts/timer.lua
+   :language: lua
+   :start-at: local function dispense
+   :end-before: function teardown
+
+The second call of ``dispense`` needs more than its time. Then ``join()`` prints a
+warning and returns how late the script was. A strict script stops at this point:
+
+.. code-block:: lua
+
+   assert(t:join() == 0, "too late")
+
+``finished()`` tells if the time is over. A ``wait_until`` with this function is
+slower to continue than ``join()``. For all rules, see
+:ref:`script_lua_functions_timers`.
+
 Do things side by side
 **********************
 

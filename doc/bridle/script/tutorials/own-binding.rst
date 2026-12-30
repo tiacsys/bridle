@@ -45,7 +45,7 @@ Copy the sample
 
       uart:~$ script start blink
       [blink] blinked 5 times
-      script blink: done after 2150 ms, highest memory use 14464 bytes
+      script blink: done after 2150 ms, highest memory use 14796 bytes
 
 #. Press :kbd:`CTRL+A` :kbd:`x` to exit QEMU.
 
@@ -146,7 +146,7 @@ does both under its lock.
       uart:~$ script start blink
       [blink] on	true
       [blink] on	false
-      script blink: done after 570 ms, highest memory use 13988 bytes
+      script blink: done after 570 ms, highest memory use 14320 bytes
 
 To call ``led.toggle()`` by hand at a :ref:`prompt <script_howto_prompt>`, add
 ``-- -DCONFIG_SCRIPT_REPL=y`` to the build command.
@@ -162,7 +162,7 @@ Check a wrong call
 
       uart:~$ script start blink
       blink:2: bad argument #1 to 'toggle' (too many arguments)
-      script blink: failed after 50 ms, highest memory use 14092 bytes
+      script blink: failed after 50 ms, highest memory use 14424 bytes
 
    The message contains the name of the script and the line. For a function with
    arguments, see how ``l_blink`` checks the type and the range of each argument.

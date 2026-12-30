@@ -39,17 +39,17 @@ The sample :ref:`script-tour-sample` on |zephyr:board:mps2| needs:
      - With parser
      - Without parser
    * - Flash
-     - 167,012 bytes
-     - 148,444 bytes
+     - 174,512 bytes
+     - 152,908 bytes
    * - Static RAM
-     - 53,288 bytes
-     - 53,288 bytes
+     - 58,280 bytes
+     - 53,416 bytes
    * - Heap of the script ``hello``
-     - 12,356 bytes
-     - 12,180 bytes
+     - 13,200 bytes
+     - 12,512 bytes
    * - Heap of the script ``parallel``
-     - 16,924 bytes
-     - 15,140 bytes
+     - 17,256 bytes
+     - 15,472 bytes
 
 Compile a script and send it
 ****************************

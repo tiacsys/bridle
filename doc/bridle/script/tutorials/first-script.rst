@@ -32,7 +32,7 @@ Run the sample
 
       uart:~$ script start hello
       [hello] Hello from Lua
-      script hello: done after 50 ms, highest memory use 12868 bytes
+      script hello: done after 50 ms, highest memory use 13200 bytes
 
    Each line of a script starts with its name. The last line is the report of the
    engine.
@@ -73,7 +73,7 @@ Write a script
 
       uart:~$ script start first
       [first] My first script
-      script first: done after 50 ms, highest memory use 12868 bytes
+      script first: done after 50 ms, highest memory use 13200 bytes
 
 Control the heater
 ******************
@@ -103,7 +103,7 @@ Control the heater
       uart:~$ script start first
       [first] power	50
       [first] power	0
-      script first: done after 70 ms, highest memory use 14492 bytes
+      script first: done after 70 ms, highest memory use 14824 bytes
 
 The engine calls ``main()`` first and ``teardown()`` at the end.
 
@@ -127,8 +127,9 @@ End a script that hangs
       hello
       parallel
       teardown
+      timer
       wait
-      memory: 14408 of 32768 bytes used, highest use 14408 bytes
+      memory: 14740 of 32768 bytes used, highest use 14740 bytes
 
 #. Stop the script. The engine calls ``teardown()``, and the heater is off:
 
@@ -136,7 +137,7 @@ End a script that hangs
 
       uart:~$ script stop
       [first] power	0
-      script first: stopped after 2000 ms, highest memory use 14408 bytes
+      script first: stopped after 2000 ms, highest memory use 14740 bytes
 
 You wrote a script that controls a service, and you ended it safely.
 

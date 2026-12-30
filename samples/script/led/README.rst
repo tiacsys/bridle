@@ -118,7 +118,7 @@ On |zephyr:board:mps2|:
 
    uart:~$ script start blink
    [blink] blinked 5 times
-   script blink: done after 2150 ms, highest memory use 14464 bytes
+   script blink: done after 2150 ms, highest memory use 14796 bytes
    uart:~$ led on
    uart:~$ led status
    on

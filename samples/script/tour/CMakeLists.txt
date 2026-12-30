@@ -21,5 +21,6 @@ bridle_script(
   scripts/hello.lua
   scripts/parallel.lua
   scripts/teardown.lua
+  scripts/timer.lua
   scripts/wait.lua
 )

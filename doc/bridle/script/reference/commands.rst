@@ -60,7 +60,7 @@ Status
      line 7: waits in sleep
      line 16: waits in wait_until
    garbage collection: 1 complete, longest pause 362 us
-   memory: 16456 of 32768 bytes used, highest use 16456 bytes
+   memory: 16788 of 32768 bytes used, highest use 16788 bytes
 
 The first line shows the phase: ``load``, ``setup``, ``main``, ``teardown`` or
 ``prompt``. In the
@@ -93,7 +93,7 @@ Report
 .. code-block:: console
 
    error:7: attempt to perform arithmetic on a nil value (field 'high')
-   script error: failed after 60 ms, highest memory use 13332 bytes
+   script error: failed after 60 ms, highest memory use 13664 bytes
 
 The first line shows the name of the script, the line number, and the message. It
 comes only after an error. The second line shows one of these results:

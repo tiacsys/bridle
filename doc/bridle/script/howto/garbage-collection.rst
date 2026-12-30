@@ -18,7 +18,7 @@ Choose a mode
       script hang: main
         line 8: calculates
       garbage collection: 1 complete, longest pause 362 us
-      memory: 14560 of 32768 bytes used, highest use 14560 bytes
+      memory: 14892 of 32768 bytes used, highest use 14892 bytes
 
 #. Select one of these options:
 

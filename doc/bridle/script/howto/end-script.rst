@@ -16,7 +16,7 @@ End a script that hangs
 
       uart:~$ script stop
       [hang] power	0
-      script hang: stopped after 1000 ms, highest memory use 14560 bytes
+      script hang: stopped after 1000 ms, highest memory use 14892 bytes
 
 #. If ``teardown()`` hangs too, wait. The engine aborts it after 5 seconds. The
    option :kconfig:option:`CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS` changes this limit.
@@ -26,7 +26,7 @@ End a script that hangs
    .. code-block:: console
 
       uart:~$ script abort
-      script hang: aborted after 2000 ms, highest memory use 14560 bytes
+      script hang: aborted after 2000 ms, highest memory use 14892 bytes
 
    .. warning::
 
