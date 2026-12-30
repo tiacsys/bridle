@@ -520,9 +520,8 @@ def test_pwm_map_multi_parent_channel_count_is_the_single_row_read(tmp_path: Pat
 
 # ------------------------------------------------- pwm_cells / adc_cells
 #
-# A carrier does not get to choose its own cell count -- BoardSocket must
-# carry the count a real
-# socket's own pwm-map/io-channel-map actually declares, not just the
+# A carrier only passes on what has its own cell count, so BoardSocket must
+# carry the count a real socket's own pwm-map/io-channel-map actually declares, not just the
 # resolved (ctrl, channel) pair, so a carrier passing it through can be
 # checked against it later (analyzer/sockets.py's compose_socket).
 

@@ -156,8 +156,9 @@ already settled.
      - :ref:`rigs4zephyr_reference_api_loader`
      - A claimed position index does not exist on the plug's connector
        type, or names bus copper rather than a claimable position
-       (electrical realization is not modeled). Check the index against
-       the connector type's declared positions.
+       (electrical realization is not modeled). The rows of a carrier's
+       ``pwm-map`` and ``io-channel-map`` must lead to existing positions too.
+       Check the index against the connector type's declared positions.
    * - ``lang-promote-opts``
      - :ref:`rigs4zephyr_reference_api_cli`
      - A ``--promote``/``-DRIG=`` promotion target's option grammar
@@ -340,9 +341,10 @@ already settled.
    * - ``phys-function``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A PWM/ADC function reference targets a socket position that offers
-       no such channel (no ``pwm-map``/``io-channel-map`` entry), or
-       authors PWM flags on a 2-cell (channel, period) socket that has no
-       cell to carry them. Check the socket's own PWM/ADC map at that
+       no such channel (no ``pwm-map``/``io-channel-map`` entry), also
+       through a carrier whose board socket does not offer it or has another
+       cell count, or authors PWM flags on a 2-cell (channel, period) socket
+       that has no cell to carry them. Check the socket's own PWM/ADC map at that
        position.
    * - ``phys-label``
      - :ref:`rigs4zephyr_reference_api_analyzer`
@@ -399,11 +401,9 @@ already settled.
    * - ``phys-subset``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A shield's devices need a bus the resolved socket does not expose
-       — subset exposure is declared by absence — or, for a carrier, a
-       pass-through/PWM/ADC-map row's declared cell count or routed
-       position does not match what the named parent socket actually
-       offers. Check the socket's declared ``socket,<bus>`` set, or the
-       carrier's exposed-socket cell counts, against the parent.
+       — subset exposure is declared by absence — or a carrier passes on a
+       bus that its parent socket does not expose. Check the socket's
+       declared ``socket,<bus>`` set.
    * - ``phys-unemitted``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - **Warning.** A device sits on a bus ``rigc`` accepts but cannot emit

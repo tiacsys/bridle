@@ -147,6 +147,35 @@ def test_exposed_socket_bus_prop_must_be_plug_or_device(tmp_path) -> None:
     assert diags[0].code == "lang-exposed"
 
 
+def test_exposed_socket_rows_to_a_position_the_plug_does_not_have(tmp_path) -> None:
+    """The analyzer drops rows that a board does not route, so a wrong
+    position must be found here."""
+    _shields, diags = _one_shield(
+        tmp_path,
+        """
+\t\tfx: fx {
+\t\t\tplug: plug {
+\t\t\t\tcompatible = "shield,plug";
+\t\t\t\tshield,plugs = "fixture-type";
+\t\t\t};
+\t\t\tao: ao {
+\t\t\t\tcompatible = "socket,grove";
+\t\t\t\t#gpio-cells = <2>;
+\t\t\t\tgpio-map = <0 0 &plug 0 0>;
+\t\t\t\t#pwm-cells = <2>;
+\t\t\t\tpwm-map = <0 0 &plug 98 0 0>;
+\t\t\t\t#io-channel-cells = <1>;
+\t\t\t\tio-channel-map = <0 &plug 99>;
+\t\t\t};
+\t\t};
+""",
+    )
+    assert [d.code for d in diags] == ["lang-position"] * 2
+    for diag, prop, pos in zip(diags, ("pwm-map", "io-channel-map"), ("98", "99"), strict=True):
+        assert f"'{prop}'" in diag.message
+        assert pos in diag.message
+
+
 # --------------------------------------- exposed sockets: pwm/adc pass-through
 
 

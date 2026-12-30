@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from ..buskind import bus_kind_of, is_bus_kind
@@ -200,28 +200,12 @@ def compose_socket(
             gpio_map[pos] = parent.gpio_map[parent_pos]
         # else: parent fragment doesn't route it -> stays socket-local (net key)
 
-    pwm_map, pwm_nexus_rows, pwm_cells, d = _compose_channel_map(
-        "pwm",
-        exposed.pwm_map,
-        exposed.pwm_cells,
-        carrier_name,
-        exposed,
-        parents,
-        inst_src,
-        is_plural,
+    pwm_map, pwm_nexus_rows, pwm_cells, pwm_unrouted = _compose_channel_map(
+        "pwm", exposed.pwm_map, exposed.pwm_cells, parents
     )
-    diags += d
-    adc_map, adc_nexus_rows, adc_cells, d = _compose_channel_map(
-        "adc",
-        exposed.adc_map,
-        exposed.adc_cells,
-        carrier_name,
-        exposed,
-        parents,
-        inst_src,
-        is_plural,
+    adc_map, adc_nexus_rows, adc_cells, adc_unrouted = _compose_channel_map(
+        "adc", exposed.adc_map, exposed.adc_cells, parents
     )
-    diags += d
 
     buses, d, bus_scope_entries = _compose_buses(
         socket_label, carrier_name, exposed, parents, inst_src, is_plural
@@ -257,136 +241,53 @@ def compose_socket(
         pwm_nexus_rows=pwm_nexus_rows,
         adc_nexus_rows=adc_nexus_rows,
         parents=dict(parents),
+        unrouted=pwm_unrouted | adc_unrouted,
     )
     return socket, diags, scope_entries
-
-
-def _require_matching_cells(
-    fn: str,
-    prop: str,
-    exposed_map: dict[int, tuple[str, int, int]],
-    declared_cells: int | None,
-    carrier_name: str,
-    exposed: ExposedSocket,
-    parents: dict[str, BoardSocket],
-    inst_src: SourceRef | None,
-    is_plural: bool,
-    parent_cells_of: Callable[[BoardSocket], int | None],
-) -> tuple[set[str], list[Diagnostic]]:
-    """The require-and-check rule (see `_compose_channel_map`'s own
-    docstring), lifted out: each distinct slot a row draws from must
-    declare the same #<prop>-cells as the carrier itself, checked ONCE
-    per slot (not once per row, so a plural carrier passing several
-    positions through one mismatched slot gets one finding, not N
-    duplicates). Returns the refused ("bad") slots plus the diagnostics
-    naming both counts and both sides."""
-    diags: list[Diagnostic] = []
-    bad_slots: set[str] = set()
-    for slot in sorted({slot for slot, _pp, _f in exposed_map.values()}):
-        parent = parents[slot]
-        parent_cells = parent_cells_of(parent)
-        if parent_cells == declared_cells:
-            continue
-        bad_slots.add(slot)
-        slot_note = f" (slot '{slot}')" if is_plural else ""
-        refs = tuple(x for x in (exposed.src, parent.src, inst_src) if x)
-        diags.append(
-            error(
-                "phys-subset",
-                f"carrier '{carrier_name}' declares #{prop}-cells = <{declared_cells}> "
-                f"on exposed socket '{exposed.name}', but its parent socket "
-                f"'{parent.label}'{slot_note} declares #{prop}-cells = "
-                f"<{parent_cells}> -- a carrier does not get to choose its own "
-                "cell count, it inherits whatever the board it lands on declares",
-                refs,
-            )
-        )
-    return bad_slots, diags
 
 
 def _compose_channel_map(
     fn: str,
     exposed_map: dict[int, tuple[str, int, int]],
     declared_cells: int | None,
-    carrier_name: str,
-    exposed: ExposedSocket,
     parents: dict[str, BoardSocket],
-    inst_src: SourceRef | None,
-    is_plural: bool,
-) -> tuple[dict[int, tuple[str, int]], list[tuple[int, str, int]], int | None, list[Diagnostic]]:
+) -> tuple[
+    dict[int, tuple[str, int]],
+    list[tuple[int, str, int]],
+    int | None,
+    dict[tuple[str, int], tuple[BoardSocket, int, int | None]],
+]:
     """The pwm/adc twin of `compose_socket`'s own gpio_map loop above,
-    factored out because PWM and ADC need IDENTICAL treatment -- a
-    branch handling one function while leaving a silent hole for the
-    other is exactly the divergence this factoring rules out -- at BOTH
-    of the places gpio and pwm/adc genuinely differ:
+    one function for both, because PWM and ADC need identical treatment.
 
-      A row whose parent does not route it is an ERROR here, never
-      gpio_map's own "stays socket-local" silent drop: an unrouted
-      analog position is not a meaningful net, it is a mistake.
-
-      The carrier's own declared cell count (`declared_cells`,
-      ExposedSocket.pwm_cells/.adc_cells) must equal the resolved
-      parent's (BoardSocket.pwm_cells/.adc_cells) or the whole slot is
-      refused up front, naming BOTH counts and BOTH sides (the
-      carrier's shield name and the parent socket's own label) --
-      checked ONCE per distinct slot a row actually draws from, not once
-      per row, so a plural carrier passing several positions through one
-      mismatched slot gets one finding, not N duplicates.
+    A row is left out of the map and recorded as unrouted if its parent
+    does not route it, or if the parent has another cell count than the
+    carrier declares (`declared_cells`). A carrier fits many boards and may
+    offer more than the one it is on. An unrouted analog position is not a
+    net, so a shield that uses it is refused (phys-function,
+    analyzer/gpio.py).
 
     `fn` is "pwm" or "adc"; `exposed_map`/`declared_cells` are that
     function's own ExposedSocket fields. Returns (composed map, nexus
-    rows, this socket's OWN carried cell count, diagnostics) -- the cell
-    count is None whenever nothing actually composed (mirrors nexus_rows
-    being empty in the same case: a socket with no resolved rows for a
-    function has no nexus to synthesize for it either)."""
-    diags: list[Diagnostic] = []
-    if not exposed_map:
-        return {}, [], None, diags
-
-    prop = "pwm" if fn == "pwm" else "io-channel"
-    parent_map_of = (lambda p: p.pwm_map) if fn == "pwm" else (lambda p: p.adc_map)
-    parent_cells_of = (lambda p: p.pwm_cells) if fn == "pwm" else (lambda p: p.adc_cells)
-
-    bad_slots, d = _require_matching_cells(
-        fn,
-        prop,
-        exposed_map,
-        declared_cells,
-        carrier_name,
-        exposed,
-        parents,
-        inst_src,
-        is_plural,
-        parent_cells_of,
-    )
-    diags += d
-
+    rows, this socket's OWN carried cell count, unrouted rows as in
+    BoardSocket.unrouted) -- the cell count is None whenever nothing
+    actually composed (mirrors nexus_rows being empty in the same case: a
+    socket with no resolved rows for a function has no nexus to synthesize
+    for it either)."""
     composed: dict[int, tuple[str, int]] = {}
     nexus_rows: list[tuple[int, str, int]] = []
+    unrouted: dict[tuple[str, int], tuple[BoardSocket, int, int | None]] = {}
     for pos, (slot, parent_pos, _filler) in exposed_map.items():
-        if slot in bad_slots:
-            continue
         parent = parents[slot]
-        parent_map = parent_map_of(parent)
-        if parent_pos not in parent_map:
-            slot_note = f" (slot '{slot}')" if is_plural else ""
-            refs = tuple(x for x in (exposed.src, parent.src, inst_src) if x)
-            diags.append(
-                error(
-                    "phys-subset",
-                    f"carrier '{carrier_name}' passes {fn.upper()} through socket "
-                    f"'{exposed.name}' at position {pos}, but its parent socket "
-                    f"'{parent.label}'{slot_note} does not route it there (no "
-                    f"{prop}-map entry at parent position {parent_pos})",
-                    refs,
-                )
-            )
+        parent_map, parent_cells = parent.channels(fn)
+        if parent_pos not in parent_map or parent_cells != declared_cells:
+            unrouted[(fn, pos)] = (parent, parent_pos, declared_cells)
             continue
         composed[pos] = parent_map[parent_pos]
         nexus_rows.append((pos, parent.nexus_label or parent.label, parent_pos))
 
     cells = declared_cells if composed else None
-    return composed, nexus_rows, cells, diags
+    return composed, nexus_rows, cells, unrouted
 
 
 def _subject(inst: Instance, slot: str) -> str:

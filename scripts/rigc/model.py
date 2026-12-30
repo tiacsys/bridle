@@ -204,9 +204,8 @@ class ExposedSocket:
     adc_map: dict[int, tuple[str, int, int]] = field(default_factory=dict)
     # The carrier's OWN declared #pwm-cells / #io-channel-cells: mandatory
     # alongside the corresponding map, read here so compose_socket can
-    # refuse a disagreement against the resolved parent's own count
-    # without re-deriving it. None when the socket carries no map for
-    # that function.
+    # compare it with the resolved parent's own count. None when the socket
+    # carries no map for that function.
     pwm_cells: int | None = None
     adc_cells: int | None = None
     # per-qualified-bus authored cs-pool override, keyed the same way
@@ -432,7 +431,20 @@ class BoardSocket:
     # emitter/overlay.py's transitive `visit` for nexus-chain synthesis
     # (a carrier stacked on a carrier).
     parents: dict[str, BoardSocket] = field(default_factory=dict)
+    # The rows of a carrier's pwm-map and io-channel-map that the parent does
+    # not route, or only with another cell count: ("pwm" or "adc", position)
+    # -> (parent, its position, the carrier's cell count). They are legal as
+    # long as no shield uses them.
+    unrouted: dict[tuple[str, int], tuple[BoardSocket, int, int | None]] = field(
+        default_factory=dict
+    )
     src: SourceRef | None = None
+
+    def channels(self, fn: str) -> tuple[dict[int, tuple[str, int]], int | None]:
+        """The map and the cell count of `fn`, "pwm" or "adc"."""
+        if fn == "pwm":
+            return self.pwm_map, self.pwm_cells
+        return self.adc_map, self.adc_cells
 
 
 @dataclass

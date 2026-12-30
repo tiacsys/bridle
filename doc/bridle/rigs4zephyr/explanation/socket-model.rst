@@ -184,10 +184,8 @@ carrier's socket, not only where it ends up. Internally, the analyzer
 still resolves every position to its SoC pin for conflict detection, so
 the synthesized nexus doesn't weaken any check.
 
-A carrier doesn't choose its own cell counts. It inherits them from the
-socket it lands on, and a carrier socket that declares a different
-``#pwm-cells`` or ``#io-channel-cells`` from its parent is refused with
-``phys-subset``.
+A carrier only passes on PWM and ADC of a parent socket that has the same
+``#pwm-cells`` or ``#io-channel-cells``.
 
 Routed and unrouted rows
 --------------------------
@@ -199,9 +197,14 @@ route. How ``rigc`` handles that depends on the signal type:
   pin is still a real net between the carrier and whatever is plugged
   into it, so ``rigc`` tracks it by socket and position instead of by SoC
   pin.
-- **PWM and ADC: an unrouted row is an error** (``phys-subset``). An
-  analog or timer position without a controller behind it isn't a net;
-  it's a mistake.
+- **PWM and ADC: the row is left out.** A carrier fits many boards, so it
+  may offer more PWM and ADC positions than the board it's on. The same goes for
+  a parent socket with another cell count. Only a shield that uses such a
+  position is refused, with ``phys-function``. The message names the
+  socket and the position where the signal ends.
+
+A PWM or ADC row that leads to a position that the connector type doesn't have
+is always an error (``lang-position``).
 
 The same rule applies on a board socket. A shield that uses a position as
 PWM or ADC where the socket has no matching map entry is refused with
@@ -209,6 +212,10 @@ PWM or ADC where the socket has no matching map entry is refused with
 a ``pwm-map``, and only ``grove_a0`` to ``grove_a2`` carry an
 ``io-channel-map``. So ``grove_pwm_led`` is accepted on ``grove_d2`` and
 refused on ``grove_a0``.
+
+Buses are different: a carrier socket that passes on I2C, SPI or UART needs a
+parent socket with this bus. Otherwise, every shield in it is refused with
+``phys-subset``, also one that doesn't use the bus.
 
 Cell counts follow upstream bindings
 --------------------------------------

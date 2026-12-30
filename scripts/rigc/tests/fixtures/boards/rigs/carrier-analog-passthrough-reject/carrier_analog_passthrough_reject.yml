@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 instances:
-  # Unrouted: the carrier's own pwm-map claims a parent position
-  # (99) the parent socket never routes as PWM at all.
+  # Unrouted: the consumer uses a PWM position that the carrier leads to
+  # parent position 1, where the parent socket has no PWM.
   - name: carrier
     shield: fixture_analog_carrier
   - name: pwm_consumer
     shield: fixture_analog_pwm_consumer
     socket: carrier.ca_out_unrouted
 
-  # Require-and-check: the carrier's own declared #pwm-cells (3)
+  # Another cell count: the carrier's own declared #pwm-cells (3)
   # disagrees with the resolved parent socket's own (2).
   - name: carrier2
     shield: fixture_analog_carrier_mismatch

@@ -580,8 +580,8 @@ def _channel_nexus_block(
     for adc's single-cell form) is passed through UNTOUCHED to the
     parent -- it belongs to whatever the consuming shield's own ref
     supplies, chased through by dtc, not decided by rigc.
-    `cells` is the PARENT's own declared count (a carrier inherits it,
-    never chooses its own), so the node this function renders always
+    `cells` is the carrier's declared count. A row is only composed if the
+    parent has the same one, so the node this function renders always
     presents the SAME cell count its own parent does, chaining correctly
     however many carriers deep the composition goes."""
     mask = " ".join(["0xffffffff"] + ["0x00000000"] * (cells - 1))

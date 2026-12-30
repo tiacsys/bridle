@@ -769,7 +769,7 @@ def _ncells(node, function: str) -> int:
     return _FUNCTION_DEFAULT_CELLS[function]
 
 
-def _valid_position(prop, pos: int, ctype) -> tuple[bool, list[Diagnostic]]:
+def _existing_position(prop, pos: int, ctype) -> tuple[bool, list[Diagnostic]]:
     if ctype and pos not in ctype.index2name:
         return False, [
             error(
@@ -779,6 +779,13 @@ def _valid_position(prop, pos: int, ctype) -> tuple[bool, list[Diagnostic]]:
                 (src_of(prop),),
             )
         ]
+    return True, []
+
+
+def _valid_position(prop, pos: int, ctype) -> tuple[bool, list[Diagnostic]]:
+    ok, diags = _existing_position(prop, pos, ctype)
+    if not ok:
+        return False, diags
     if ctype and ctype.index2name[pos] not in ctype.positions:
         return False, [
             error(
@@ -1054,9 +1061,12 @@ def _parse_channel_map(
             )
             i += row_len
             continue
-        slot, _pctype = plug_entry
+        slot, pctype = plug_entry
         parent_pos = cells[i + declared_cells + 1]
-        result[pos] = (slot, parent_pos, 0)
+        ok, d = _existing_position(node.props[prop_name], parent_pos, pctype)
+        diags += d
+        if ok:
+            result[pos] = (slot, parent_pos, 0)
         i += row_len
     return result, declared_cells, diags
 

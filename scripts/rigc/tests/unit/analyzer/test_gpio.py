@@ -383,6 +383,28 @@ def test_collect_gpio_nets_channel_ref_missing_map_entry_is_phys_function() -> N
     assert "socket,pwm-map" not in diags[0].message
 
 
+def test_collect_gpio_nets_follows_an_unrouted_row_through_two_carriers() -> None:
+    board = _socket(label="board")
+    lower = _socket(label="lower.s")
+    lower.unrouted = {("adc", 1): (board, 7, 1)}
+    upper = _socket(label="upper.s")
+    upper.unrouted = {("adc", 0): (lower, 1, 1)}
+    dev = _dev("sensor")
+    dev.function_refs.append(
+        FunctionRef(prop="io-channels", position=0, flags=0, function="adc", src=None)  # type: ignore[arg-type]
+    )
+    inst = _inst("sensor_1")
+    inst.shield.devices.append(dev)
+    rig = Rig(name="r", instances=[inst])
+
+    _result, diags = collect_gpio_nets(rig, {"sensor_1": {"plug": upper}}, {"t": _ctype("T_")})
+
+    assert [d.code for d in diags] == ["phys-function"]
+    assert "socket 'upper.s' passes it on to position D7 (T_D7) of socket 'board'" in (
+        diags[0].message
+    )
+
+
 def test_collect_gpio_nets_channel_ref_missing_map_entry_names_the_real_adc_property() -> None:
     """The ADC twin of the case above: the diagnostic names the real DTS
     property, "io-channel-map", never the nonexistent "socket,adc-map"."""

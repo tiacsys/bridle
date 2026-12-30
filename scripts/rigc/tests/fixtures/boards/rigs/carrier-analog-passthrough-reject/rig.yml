@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Carrier PWM/ADC pass-through fixture rig (REJECT case,
-# unrouted analog position + carrier/parent cell-count
-# require-and-check): TWO independent reject scenarios in one rig
+# shields that use an unrouted PWM position, or PWM of a parent
+# with another cell count): TWO independent reject scenarios in one rig
 # (neither instance pair interacts with the other), so a single run
 # proves both sentences at once.
 rig:
