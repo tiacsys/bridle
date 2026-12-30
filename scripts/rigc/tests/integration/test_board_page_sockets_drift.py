@@ -13,7 +13,8 @@ is held to the same rule: every build target ``west rigs --boards-for`` can
 answer, with the type and the number of its sockets.
 
 A board with an ``arduino_r3_socket.dtsi`` has an "Arduino Socket" section that
-names the socket.
+names the socket, and one with a ``rpipico_r3_socket.dtsi`` a "Pico Socket"
+section.
 
 On a board page only the names are compared. Pins and functions are not: the page shows them
 for people, in another form than the devicetree.
@@ -32,7 +33,7 @@ from rigc.board.census import census_boards, scan_socket_nodes
 SOCKET_FILES = sorted((REPO_ROOT / "boards").glob("*/*/grove_sockets.dtsi"))
 
 #: Connector types by their name on the overview page.
-TYPES = {"Grove": "grove", "Arduino": "arduino-r3"}
+TYPES = {"Grove": "grove", "Arduino": "arduino-r3", "Pico": "rpipico-r3"}
 
 #: The first cell of a table row holding one inline literal: a socket's name.
 _ROW_RE = re.compile(r"^   \* - ``(\w+)``$", re.M)
@@ -44,8 +45,8 @@ OVERVIEW = REPO_ROOT / "doc" / "bridle" / "rigs4zephyr" / "reference" / "boards.
 _OVERVIEW_ROW_RE = re.compile(
     r"^   \* - :ref:`(?P<board>[\w-]+)`\n"
     r"     - (?P<targets>.+(?:\n       .+)*)\n"
-    r"     - :ref:`(?P<count>\d+) (?P<name>Grove|Arduino) "
-    r"<(?P<link>\w+)_(?:grove_sockets|arduino_socket)>`$",
+    r"     - :ref:`(?P<count>\d+) (?P<name>Grove|Arduino|Pico) "
+    r"<(?P<link>\w+)_(?:grove_sockets|arduino_socket|pico_socket)>`$",
     re.M,
 )
 
@@ -68,15 +69,17 @@ def test_board_page_lists_the_declared_sockets(dtsi: Path):
     assert documented == declared
 
 
-def test_arduino_board_page_names_the_declared_socket():
-    files = sorted((REPO_ROOT / "boards").glob("*/*/arduino_r3_socket.dtsi"))
+@pytest.mark.parametrize("name, connector", [("Arduino", "arduino_r3"), ("Pico", "rpipico_r3")])
+def test_board_page_names_the_socket_of_its_header(name: str, connector: str):
+    files = sorted((REPO_ROOT / "boards").glob(f"*/*/{connector}_socket.dtsi"))
     assert files
     for dtsi in files:
         declared = [node.labels[0] for node in scan_socket_nodes(str(dtsi), dtsi.read_text())]
         page = (dtsi.parent / "doc" / "index.rst").read_text()
-        _, found, section = page.partition("\nArduino Socket\n**************\n")
-        assert found, f"{dtsi.parent.name}: no 'Arduino Socket' section"
-        assert declared and all(f"``{name}``" in section for name in declared)
+        title = f"{name} Socket"
+        _, found, section = page.partition(f"\n{title}\n{'*' * len(title)}\n")
+        assert found, f"{dtsi.parent.name}: no '{title}' section"
+        assert declared and all(f"``{label}``" in section for label in declared)
 
 
 def test_the_overview_page_lists_every_board_with_sockets():

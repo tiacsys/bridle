@@ -1,0 +1,278 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The header of the Raspberry Pi Pico as a typed socket for rigs. It exists
+ * alongside the "raspberrypi,pico-header-r3" node.
+ *
+ * The buses are on the pins that the board selects by default. I2C0, on GP4
+ * and GP5, is not offered: rigc cannot choose between two I2C buses yet.
+ */
+
+#include <zephyr/dt-bindings/gpio/raspberrypi-pico-header-r3.h>
+#include <zephyr/dt-bindings/pinctrl/rpi-pico-rp2040-pinctrl.h>
+
+/ {
+	rpipico_r3: connector_rpipico_r3 {
+		compatible = "socket,rpipico-r3";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <RPIPICO_HEADER_R3_D0 0 &gpio0 0 0>,
+			   <RPIPICO_HEADER_R3_D1 0 &gpio0 1 0>,
+			   <RPIPICO_HEADER_R3_D2 0 &gpio0 2 0>,
+			   <RPIPICO_HEADER_R3_D3 0 &gpio0 3 0>,
+			   <RPIPICO_HEADER_R3_D4 0 &gpio0 4 0>,
+			   <RPIPICO_HEADER_R3_D5 0 &gpio0 5 0>,
+			   <RPIPICO_HEADER_R3_D6 0 &gpio0 6 0>,
+			   <RPIPICO_HEADER_R3_D7 0 &gpio0 7 0>,
+			   <RPIPICO_HEADER_R3_D8 0 &gpio0 8 0>,
+			   <RPIPICO_HEADER_R3_D9 0 &gpio0 9 0>,
+			   <RPIPICO_HEADER_R3_D10 0 &gpio0 10 0>,
+			   <RPIPICO_HEADER_R3_D11 0 &gpio0 11 0>,
+			   <RPIPICO_HEADER_R3_D12 0 &gpio0 12 0>,
+			   <RPIPICO_HEADER_R3_D13 0 &gpio0 13 0>,
+			   <RPIPICO_HEADER_R3_D14 0 &gpio0 14 0>,
+			   <RPIPICO_HEADER_R3_D15 0 &gpio0 15 0>,
+			   <RPIPICO_HEADER_R3_D16 0 &gpio0 16 0>,
+			   <RPIPICO_HEADER_R3_D17 0 &gpio0 17 0>,
+			   <RPIPICO_HEADER_R3_D18 0 &gpio0 18 0>,
+			   <RPIPICO_HEADER_R3_D19 0 &gpio0 19 0>,
+			   <RPIPICO_HEADER_R3_D20 0 &gpio0 20 0>,
+			   <RPIPICO_HEADER_R3_D21 0 &gpio0 21 0>,
+			   <RPIPICO_HEADER_R3_D22 0 &gpio0 22 0>,
+			   <RPIPICO_HEADER_R3_A0 0 &gpio0 26 0>,
+			   <RPIPICO_HEADER_R3_A1 0 &gpio0 27 0>,
+			   <RPIPICO_HEADER_R3_A2 0 &gpio0 28 0>;
+
+		#pwm-cells = <3>;
+		pwm-map-mask = <0xffffffff 0 0>;
+		pwm-map-pass-thru = <0 0xffffffff 0xffffffff>;
+		pwm-map = <RPIPICO_HEADER_R3_D0 0 0 &pwm 0 0 0>,
+			  <RPIPICO_HEADER_R3_D1 0 0 &pwm 1 0 0>,
+			  <RPIPICO_HEADER_R3_D2 0 0 &pwm 2 0 0>,
+			  <RPIPICO_HEADER_R3_D3 0 0 &pwm 3 0 0>,
+			  <RPIPICO_HEADER_R3_D4 0 0 &pwm 4 0 0>,
+			  <RPIPICO_HEADER_R3_D5 0 0 &pwm 5 0 0>,
+			  <RPIPICO_HEADER_R3_D6 0 0 &pwm 6 0 0>,
+			  <RPIPICO_HEADER_R3_D7 0 0 &pwm 7 0 0>,
+			  <RPIPICO_HEADER_R3_D8 0 0 &pwm 8 0 0>,
+			  <RPIPICO_HEADER_R3_D9 0 0 &pwm 9 0 0>,
+			  <RPIPICO_HEADER_R3_D10 0 0 &pwm 10 0 0>,
+			  <RPIPICO_HEADER_R3_D11 0 0 &pwm 11 0 0>,
+			  <RPIPICO_HEADER_R3_D12 0 0 &pwm 12 0 0>,
+			  <RPIPICO_HEADER_R3_D13 0 0 &pwm 13 0 0>,
+			  <RPIPICO_HEADER_R3_D14 0 0 &pwm 14 0 0>,
+			  <RPIPICO_HEADER_R3_D15 0 0 &pwm 15 0 0>,
+			  <RPIPICO_HEADER_R3_D16 0 0 &pwm 0 0 0>,
+			  <RPIPICO_HEADER_R3_D17 0 0 &pwm 1 0 0>,
+			  <RPIPICO_HEADER_R3_D18 0 0 &pwm 2 0 0>,
+			  <RPIPICO_HEADER_R3_D19 0 0 &pwm 3 0 0>,
+			  <RPIPICO_HEADER_R3_D20 0 0 &pwm 4 0 0>,
+			  <RPIPICO_HEADER_R3_D21 0 0 &pwm 5 0 0>,
+			  <RPIPICO_HEADER_R3_D22 0 0 &pwm 6 0 0>,
+			  <RPIPICO_HEADER_R3_A0 0 0 &pwm 10 0 0>,
+			  <RPIPICO_HEADER_R3_A1 0 0 &pwm 11 0 0>,
+			  <RPIPICO_HEADER_R3_A2 0 0 &pwm 12 0 0>;
+		socket,pwm-pinctrl-d0 = <&rpipico_pwm_gp0>;
+		socket,pwm-pinctrl-d1 = <&rpipico_pwm_gp1>;
+		socket,pwm-pinctrl-d2 = <&rpipico_pwm_gp2>;
+		socket,pwm-pinctrl-d3 = <&rpipico_pwm_gp3>;
+		socket,pwm-pinctrl-d4 = <&rpipico_pwm_gp4>;
+		socket,pwm-pinctrl-d5 = <&rpipico_pwm_gp5>;
+		socket,pwm-pinctrl-d6 = <&rpipico_pwm_gp6>;
+		socket,pwm-pinctrl-d7 = <&rpipico_pwm_gp7>;
+		socket,pwm-pinctrl-d8 = <&rpipico_pwm_gp8>;
+		socket,pwm-pinctrl-d9 = <&rpipico_pwm_gp9>;
+		socket,pwm-pinctrl-d10 = <&rpipico_pwm_gp10>;
+		socket,pwm-pinctrl-d11 = <&rpipico_pwm_gp11>;
+		socket,pwm-pinctrl-d12 = <&rpipico_pwm_gp12>;
+		socket,pwm-pinctrl-d13 = <&rpipico_pwm_gp13>;
+		socket,pwm-pinctrl-d14 = <&rpipico_pwm_gp14>;
+		socket,pwm-pinctrl-d15 = <&rpipico_pwm_gp15>;
+		socket,pwm-pinctrl-d16 = <&rpipico_pwm_gp16>;
+		socket,pwm-pinctrl-d17 = <&rpipico_pwm_gp17>;
+		socket,pwm-pinctrl-d18 = <&rpipico_pwm_gp18>;
+		socket,pwm-pinctrl-d19 = <&rpipico_pwm_gp19>;
+		socket,pwm-pinctrl-d20 = <&rpipico_pwm_gp20>;
+		socket,pwm-pinctrl-d21 = <&rpipico_pwm_gp21>;
+		socket,pwm-pinctrl-d22 = <&rpipico_pwm_gp22>;
+		socket,pwm-pinctrl-a0 = <&rpipico_pwm_gp26>;
+		socket,pwm-pinctrl-a1 = <&rpipico_pwm_gp27>;
+		socket,pwm-pinctrl-a2 = <&rpipico_pwm_gp28>;
+
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0>;
+		io-channel-map = <RPIPICO_HEADER_R3_A0 &adc 0>,
+				 <RPIPICO_HEADER_R3_A1 &adc 1>,
+				 <RPIPICO_HEADER_R3_A2 &adc 2>;
+
+		socket,i2c-d6 = <&i2c1>;
+		socket,spi-d16 = <&spi0>;
+		socket,uart-d0 = <&uart0>;
+		socket,stackable;
+	};
+};
+
+/*
+ * One setting per PWM pin. No driver uses them: rigc copies the ones that a rig
+ * needs into the settings of the PWM controller.
+ */
+&pinctrl {
+	rpipico_pwm_gp0: rpipico_pwm_gp0 {
+		group0_pwm {
+			pinmux = <PWM_0A_P0>;
+		};
+	};
+
+	rpipico_pwm_gp1: rpipico_pwm_gp1 {
+		group1_pwm {
+			pinmux = <PWM_0B_P1>;
+		};
+	};
+
+	rpipico_pwm_gp2: rpipico_pwm_gp2 {
+		group2_pwm {
+			pinmux = <PWM_1A_P2>;
+		};
+	};
+
+	rpipico_pwm_gp3: rpipico_pwm_gp3 {
+		group3_pwm {
+			pinmux = <PWM_1B_P3>;
+		};
+	};
+
+	rpipico_pwm_gp4: rpipico_pwm_gp4 {
+		group4_pwm {
+			pinmux = <PWM_2A_P4>;
+		};
+	};
+
+	rpipico_pwm_gp5: rpipico_pwm_gp5 {
+		group5_pwm {
+			pinmux = <PWM_2B_P5>;
+		};
+	};
+
+	rpipico_pwm_gp6: rpipico_pwm_gp6 {
+		group6_pwm {
+			pinmux = <PWM_3A_P6>;
+		};
+	};
+
+	rpipico_pwm_gp7: rpipico_pwm_gp7 {
+		group7_pwm {
+			pinmux = <PWM_3B_P7>;
+		};
+	};
+
+	rpipico_pwm_gp8: rpipico_pwm_gp8 {
+		group8_pwm {
+			pinmux = <PWM_4A_P8>;
+		};
+	};
+
+	rpipico_pwm_gp9: rpipico_pwm_gp9 {
+		group9_pwm {
+			pinmux = <PWM_4B_P9>;
+		};
+	};
+
+	rpipico_pwm_gp10: rpipico_pwm_gp10 {
+		group10_pwm {
+			pinmux = <PWM_5A_P10>;
+		};
+	};
+
+	rpipico_pwm_gp11: rpipico_pwm_gp11 {
+		group11_pwm {
+			pinmux = <PWM_5B_P11>;
+		};
+	};
+
+	rpipico_pwm_gp12: rpipico_pwm_gp12 {
+		group12_pwm {
+			pinmux = <PWM_6A_P12>;
+		};
+	};
+
+	rpipico_pwm_gp13: rpipico_pwm_gp13 {
+		group13_pwm {
+			pinmux = <PWM_6B_P13>;
+		};
+	};
+
+	rpipico_pwm_gp14: rpipico_pwm_gp14 {
+		group14_pwm {
+			pinmux = <PWM_7A_P14>;
+		};
+	};
+
+	rpipico_pwm_gp15: rpipico_pwm_gp15 {
+		group15_pwm {
+			pinmux = <PWM_7B_P15>;
+		};
+	};
+
+	rpipico_pwm_gp16: rpipico_pwm_gp16 {
+		group16_pwm {
+			pinmux = <PWM_0A_P16>;
+		};
+	};
+
+	rpipico_pwm_gp17: rpipico_pwm_gp17 {
+		group17_pwm {
+			pinmux = <PWM_0B_P17>;
+		};
+	};
+
+	rpipico_pwm_gp18: rpipico_pwm_gp18 {
+		group18_pwm {
+			pinmux = <PWM_1A_P18>;
+		};
+	};
+
+	rpipico_pwm_gp19: rpipico_pwm_gp19 {
+		group19_pwm {
+			pinmux = <PWM_1B_P19>;
+		};
+	};
+
+	rpipico_pwm_gp20: rpipico_pwm_gp20 {
+		group20_pwm {
+			pinmux = <PWM_2A_P20>;
+		};
+	};
+
+	rpipico_pwm_gp21: rpipico_pwm_gp21 {
+		group21_pwm {
+			pinmux = <PWM_2B_P21>;
+		};
+	};
+
+	rpipico_pwm_gp22: rpipico_pwm_gp22 {
+		group22_pwm {
+			pinmux = <PWM_3A_P22>;
+		};
+	};
+
+	rpipico_pwm_gp26: rpipico_pwm_gp26 {
+		group26_pwm {
+			pinmux = <PWM_5A_P26>;
+		};
+	};
+
+	rpipico_pwm_gp27: rpipico_pwm_gp27 {
+		group27_pwm {
+			pinmux = <PWM_5B_P27>;
+		};
+	};
+
+	rpipico_pwm_gp28: rpipico_pwm_gp28 {
+		group28_pwm {
+			pinmux = <PWM_6A_P28>;
+		};
+	};
+};

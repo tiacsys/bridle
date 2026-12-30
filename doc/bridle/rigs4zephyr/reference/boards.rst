@@ -40,6 +40,12 @@ the last column leads to the socket names, their pins and their functions.
      - ``picoboy_color_plus/rp2350a/hazard3_0``
        ``picoboy_color_plus/rp2350a/m33_0``
      - :ref:`1 Grove <picoboy_color_plus_grove_sockets>`
+   * - :ref:`rpi_pico_board-extensions`
+     - ``rpi_pico/rp2040/bbe``
+       ``rpi_pico/rp2040/mcuboot/bbe``
+       ``rpi_pico/rp2040/w/bbe``
+       ``rpi_pico/rp2040/w/mcuboot/bbe``
+     - :ref:`1 Pico <rpi_pico_pico_socket>`
    * - :ref:`seeeduino_cm0`
      - ``seeeduino_cm0/samd21g18a``
      - :ref:`3 Grove <seeeduino_cm0_grove_sockets>`
@@ -47,8 +53,8 @@ the last column leads to the socket names, their pins and their functions.
      - ``seeeduino_lotus/samd21g18a``
      - :ref:`12 Grove <seeeduino_lotus_grove_sockets>`
 
-A board with an Arduino socket also takes Grove modules, with a base shield
-between them. See :ref:`grove_base_shield_rig`.
+A board with an Arduino or a Pico socket also takes Grove modules, with a base
+shield between them. See :ref:`grove_base_shield_rig`.
 
 A board that is not listed here still builds as usual, and classic shields work
 on it. It just cannot take a rig.
