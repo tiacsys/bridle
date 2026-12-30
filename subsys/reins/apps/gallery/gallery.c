@@ -16,6 +16,7 @@
 #include <bridle/reins/buckles/list.h>
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 LOG_MODULE_REGISTER(reins_app_gallery, CONFIG_REINS_APP_GALLERY_LOG_LEVEL);
 
@@ -53,6 +54,6 @@ static int main_open(struct reins_page_context *ctx)
 
 REINS_APP_DEFINE(gallery, &gallery_title, "main", struct reins_no_state,
 		 .order = CONFIG_REINS_APP_GALLERY_ORDER,
-		 .hidden = IS_ENABLED(CONFIG_REINS_APP_GALLERY_HIDDEN));
+		 .hidden = IS_ENABLED(CONFIG_REINS_APP_GALLERY_HIDDEN), .icon = &icon_design_ideas);
 
 REINS_PAGE_DEFINE(gallery, main, &gallery_title, struct reins_no_state, .open = main_open);

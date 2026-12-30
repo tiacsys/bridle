@@ -13,6 +13,7 @@
 #include <zephyr/sys/util.h>
 
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "lamp_app.h"
 
@@ -86,4 +87,5 @@ static void lamp_init(void *state)
 }
 
 REINS_APP_DEFINE(lamp, &lamp_title, "main", struct lamp, .order = CONFIG_LAMP_ORDER,
-		 .hidden = IS_ENABLED(CONFIG_LAMP_HIDDEN), .init = lamp_init);
+		 .hidden = IS_ENABLED(CONFIG_LAMP_HIDDEN), .icon = &icon_lightbulb,
+		 .init = lamp_init);

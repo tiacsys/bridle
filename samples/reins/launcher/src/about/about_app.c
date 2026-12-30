@@ -8,6 +8,7 @@
 #include <zephyr/sys/util.h>
 
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "about_app.h"
 
@@ -29,4 +30,4 @@ lv_obj_t *about_add_text(lv_obj_t *parent, const char *id)
 }
 
 REINS_APP_DEFINE(about, &about_title, "main", struct reins_no_state, .order = CONFIG_ABOUT_ORDER,
-		 .hidden = IS_ENABLED(CONFIG_ABOUT_HIDDEN));
+		 .hidden = IS_ENABLED(CONFIG_ABOUT_HIDDEN), .icon = &icon_question_circle);

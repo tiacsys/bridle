@@ -21,6 +21,7 @@
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "service/heater.h"
 #include "monitor_presenter.h"
@@ -192,7 +193,8 @@ static int monitor_update(struct reins_page_context *ctx, const struct zbus_chan
 }
 
 REINS_APP_DEFINE(monitor, &monitor_title, "main", struct reins_no_state,
-		 .order = CONFIG_MONITOR_ORDER, .hidden = IS_ENABLED(CONFIG_MONITOR_HIDDEN));
+		 .order = CONFIG_MONITOR_ORDER, .hidden = IS_ENABLED(CONFIG_MONITOR_HIDDEN),
+		 .icon = &icon_data_trending);
 REINS_PAGE_DEFINE(monitor, main, &monitor_title, struct monitor_page, .open = monitor_open,
 		  .update = monitor_update);
 REINS_PAGE_WATCH(monitor, main, heater_channel);

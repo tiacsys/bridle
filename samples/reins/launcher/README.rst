@@ -24,7 +24,8 @@ With a width of 240 pixels, this item is hidden on pages with a long title.
 The device has no source for the time, so the clock shows ``--:--``.
 
 The apps do not know the launcher.
-They only say in which order they want to appear, see :ref:`reins_show_in_launcher`.
+They only have an icon and say in which order they want to appear, see :ref:`reins_show_in_launcher`.
+To see them as a grid of tiles, add ``-DCONFIG_REINS_APP_LAUNCHER_PAGE_MAIN_GRID=y`` to the commands below.
 
 Each page uses a :term:`layout`:
 

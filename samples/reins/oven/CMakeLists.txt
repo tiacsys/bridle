@@ -23,3 +23,6 @@ target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_BUTTONS app PRIVATE src/pages/timer_
 target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_SLIDER app PRIVATE src/pages/timer_slider.c)
 target_sources_ifdef(CONFIG_REINS_LANGUAGE_DE app PRIVATE src/oven_de.c)
 target_include_directories(app PRIVATE src)
+
+# What the launcher shows
+reins_icons(COLOR data_trending food LAUNCHER)
