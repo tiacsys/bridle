@@ -9,7 +9,7 @@ target_sources(app PRIVATE src/main.c)
 
 # Scripts without names and line numbers, also in a firmware with the parser
 set(dir ${ZEPHYR_BINARY_DIR}/include/generated)
-foreach(name fault raise wait)
+foreach(name fault raise timer wait)
   set(stripped ${CMAKE_CURRENT_BINARY_DIR}/${name}_stripped.luac)
   add_custom_command(
     OUTPUT ${stripped}
