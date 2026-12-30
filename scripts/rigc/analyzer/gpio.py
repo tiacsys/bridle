@@ -374,13 +374,11 @@ def _resolve_jumper(
         )
         return None
     # `sel` is the RAW rig-file value (Instance.jumpers is dict[str, object] on
-    # purpose): either a position NAME to look up, or a position index given
-    # directly. Anything else -- and any index outside the jumper's domain --
-    # falls through to the one domain diagnostic below, which is why the
-    # isinstance guard joins that condition rather than raising its own.
-    pos: object = (
-        ctype.positions[sel].index if isinstance(sel, str) and sel in ctype.positions else sel
-    )
+    # purpose): a position name in either spelling, or a position index.
+    # Anything else -- and any index outside the jumper's domain -- falls
+    # through to the one domain diagnostic below.
+    resolved = ctype.position_index(sel) if isinstance(sel, str) else None
+    pos: object = resolved if resolved is not None else sel
     if not isinstance(pos, int) or pos not in jmp.positions():
         diags.append(
             error(

@@ -148,7 +148,7 @@ def load_types(
             stackable, cs_pool = _socket_facts(binding)
 
             try:
-                indices, hdeps = parse_header_indices(name, header_dirs)
+                indices, prefix, hdeps = parse_header_indices(name, header_dirs)
             except FileNotFoundError as e:
                 raise _binding_error(
                     name,
@@ -185,5 +185,6 @@ def load_types(
                 stackable=stackable,
                 cs_pool=cs_pool,
                 bus_positions={b: [indices[p] for p in ps] for b, ps in bus_positions.items()},
+                position_prefix=prefix,
             )
     return types, deps

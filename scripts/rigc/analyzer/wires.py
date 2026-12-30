@@ -51,8 +51,9 @@ def _resolve_via_route(
         else None
     )
     ctype = types[socket.type_name] if socket is not None else None
-    if ctype is not None and route in ctype.positions:
-        return ctype.positions[route].index, diags
+    resolved = ctype.position_index(route) if ctype is not None else None
+    if resolved is not None:
+        return resolved, diags
     diags.append(
         error(
             "phys-wire",

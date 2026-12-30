@@ -197,8 +197,9 @@ a per-variant board or socket table.
       One entry per :term:`routing jumper` or strap this instance sets,
       keyed by the config element's own **devicetree label** — never its
       node name, and with no hyphen/underscore normalization. The value
-      is spelled as the config sheet spells it: a position name
-      (``D2``) for a jumper, an integer for a strap. Naming a label the
+      is a position name for a jumper, an integer for a strap. A position
+      name is the short name (``D2``) or the macro
+      (``ARDUINO_HEADER_R3_D2``). Naming a label the
       shield has no config element for is refused
       (``lang-config``, listing the real labels).
 
@@ -232,7 +233,8 @@ a per-variant board or socket table.
 
    ``route:``
       Required. Either a bare value (``adhoc`` — a hand-run wire, no
-      further claim) or a mapping naming ``via:`` — a connector position
+      further claim) or a mapping naming ``via:`` — a connector position,
+      as short name or as macro,
       the wire is routed through. A mapping with no ``via:`` key is
       refused (``lang-schema``).
 
