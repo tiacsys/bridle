@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+DT_CHOSEN_ENTROPY := zephyr,entropy
+
+config BOOT_NUMBER
+	bool "Number for each start of the device"
+	imply ENTROPY_GENERATOR if $(dt_chosen_enabled,$(DT_CHOSEN_ENTROPY)) && !ARCH_POSIX
+	help
+	  A random number that is different at each start. With it, a program
+	  on a PC knows that the device started again. Without an entropy
+	  driver, the number is not unique.
