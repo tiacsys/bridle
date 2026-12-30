@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # zephyr-keep-sorted-start
+add_subdirectory_ifdef(CONFIG_RPC rpc)
 add_subdirectory_ifdef(CONFIG_SCRIPT script)
 add_subdirectory_ifdef(CONFIG_SHELL shell)
 add_subdirectory_ifdef(CONFIG_TELEMETRY telemetry)
