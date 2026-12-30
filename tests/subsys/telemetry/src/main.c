@@ -143,6 +143,7 @@ static void close_reader(void *fixture)
 	ARG_UNUSED(fixture);
 
 	telemetry_close(&reader);
+	polled_off();
 }
 
 ZTEST_SUITE(telemetry, NULL, NULL, NULL, close_reader, NULL);

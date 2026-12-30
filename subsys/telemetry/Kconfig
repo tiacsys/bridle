@@ -55,6 +55,26 @@ config TELEMETRY_TOLERANCE_US
 	  this number of microseconds, a new block starts. The limit is never
 	  more than half a period.
 
+config TELEMETRY_POLL
+	bool "Polled groups"
+	# They wake up at absolute times.
+	depends on TIMEOUT_64BIT
+	help
+	  Groups that the service samples, see TELEMETRY_POLLED_GROUP_DEFINE().
+	  A service with such a group selects this option. It needs the system
+	  work queue.
+
+config TELEMETRY_RATE_MAX_HZ
+	int "Highest rate of the polled groups"
+	depends on TELEMETRY_POLL
+	default 100
+	range 1 1000000
+	help
+	  All groups that the service samples use one time grid with this number
+	  of steps in a second. The rate of each group must divide this value,
+	  and this value must divide 1000000. Thus each period is a whole number
+	  of microseconds. No timer runs at this rate if no group needs it.
+
 config TELEMETRY_EVENT_BUFFER_SIZE
 	int "Size of the buffer for events"
 	default 2048

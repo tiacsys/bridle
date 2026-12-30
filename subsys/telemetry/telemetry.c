@@ -19,6 +19,7 @@
 #include <bridle/telemetry/telemetry.h>
 
 #include "telemetry_message.h"
+#include "telemetry_poll.h"
 
 LOG_MODULE_REGISTER(telemetry, CONFIG_TELEMETRY_LOG_LEVEL);
 
@@ -175,8 +176,9 @@ static struct telemetry_block *open_block(const struct telemetry_group *group, u
 	return block;
 }
 
-void telemetry_samples(const struct telemetry_group *group, uint64_t at, const void *samples,
-		       size_t count)
+/* Only for the reader with the number "only", or for each reader if it is 0. */
+static void put_samples(uint32_t only, const struct telemetry_group *group, uint64_t at,
+			const void *samples, size_t count)
 {
 	const uint8_t *next = samples;
 	const size_t size = sample_size(group);
@@ -188,7 +190,7 @@ void telemetry_samples(const struct telemetry_group *group, uint64_t at, const v
 		struct telemetry_block *block = group->data->open;
 		size_t part;
 
-		if (!active) {
+		if (!active || (only != 0 && only != session)) {
 			k_spin_unlock(&lock, key);
 			return;
 		}
@@ -225,6 +227,44 @@ void telemetry_samples(const struct telemetry_group *group, uint64_t at, const v
 		k_sem_give(&wake);
 	}
 }
+
+void telemetry_samples(const struct telemetry_group *group, uint64_t at, const void *samples,
+		       size_t count)
+{
+	put_samples(0, group, at, samples, count);
+}
+
+#ifdef CONFIG_TELEMETRY_POLL
+void telemetry_session_samples(uint32_t only, const struct telemetry_group *group, uint64_t at,
+			       const void *sample)
+{
+	put_samples(only, group, at, sample, 1);
+}
+
+uint32_t telemetry_reader_session(void)
+{
+	uint32_t open = 0;
+
+	K_SPINLOCK(&lock) {
+		open = active ? session : 0;
+	}
+
+	return open;
+}
+
+void telemetry_session_schedule(uint32_t only, struct k_work_q *queue,
+				struct k_work_delayable *work, k_timeout_t timeout)
+{
+	K_SPINLOCK(&lock) {
+		if (active && only == session) {
+			int rc = k_work_reschedule_for_queue(queue, work, timeout);
+
+			__ASSERT(rc >= 0, "Cannot schedule the polled groups: %d", rc);
+			ARG_UNUSED(rc);
+		}
+	}
+}
+#endif /* CONFIG_TELEMETRY_POLL */
 
 /* Put an event into the buffer, and leave some space free. The lock is held. Return false if the
  * event is lost.
@@ -587,6 +627,9 @@ int telemetry_open(struct telemetry_reader *reader)
 		hello_sent = false;
 		states_sent = false;
 		active = true;
+#ifdef CONFIG_TELEMETRY_POLL
+		telemetry_poll_start();
+#endif
 		ret = 0;
 	}
 

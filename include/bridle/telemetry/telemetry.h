@@ -330,6 +330,87 @@ void telemetry_event(uint64_t at, const char *source, const char *kind,
 void telemetry_state_set(const struct telemetry_state *state, uint64_t at,
 			 struct telemetry_value value);
 
+/**
+ * @brief Measure one sample of a polled group, see TELEMETRY_POLLED_GROUP_DEFINE()
+ *
+ * The service calls the function when the group is due, and only while there is a reader. It
+ * runs in the system work queue. It must be short and must not wait: all other work of this
+ * queue waits for it.
+ *
+ * @param values Where to write the raw values: one for each channel, in the type of the group
+ * @param first This is the first call for this reader. A function that needs the value of the
+ *              last call, for example for an average, starts again here.
+ *
+ * @retval 0 Success, the service reports the values.
+ * @return A negative error code if there are no values. The reader sees a gap.
+ */
+typedef int (*telemetry_poll_t)(void *values, bool first);
+
+/** @cond INTERNAL_HIDDEN */
+struct telemetry_poll_data {
+	/* The next grid step at which the group is due */
+	uint64_t next;
+	/* The reader of the value above */
+	uint32_t session;
+	bool first;
+};
+
+/* The start of the messages of the build for a wrong rate */
+#define Z_TELEMETRY_RATE(_name, _rate_hz) "Group " _name ": the rate " STRINGIFY(_rate_hz) " Hz "
+
+struct telemetry_poll {
+	const struct telemetry_group *group;
+	telemetry_poll_t function;
+	void *values;
+	struct telemetry_poll_data *data;
+	/* Grid steps between two samples */
+	uint32_t steps;
+};
+/** @endcond */
+
+/**
+ * @brief Define a group that the service samples
+ *
+ * The service calls the function of the group. All polled groups use one time grid:
+ * @p _rate_hz must divide @kconfig{CONFIG_TELEMETRY_RATE_MAX_HZ}, and the samples are at
+ * whole multiples of the period since the start of the device. Groups that are due at the
+ * same time get the same time.
+ *
+ * The group needs @kconfig{CONFIG_TELEMETRY_POLL}. Select it in the Kconfig option of your
+ * service.
+ *
+ * @param _id Name of the C variable of the group, see TELEMETRY_GROUP_DEFINE()
+ * @param _name Name of the group, a string
+ * @param _type Type of the raw values, see @ref telemetry_type
+ * @param _rate_hz Samples in a second. It is not higher than
+ *                 @kconfig{CONFIG_SYS_CLOCK_TICKS_PER_SEC}.
+ * @param _function Function that measures a sample, see @ref telemetry_poll_t
+ * @param ... The channels, each with TELEMETRY_CHANNEL()
+ */
+#if defined(CONFIG_TELEMETRY_POLL) || defined(__DOXYGEN__)
+#define TELEMETRY_POLLED_GROUP_DEFINE(_id, _name, _type, _rate_hz, _function, ...)                 \
+	BUILD_ASSERT(                                                                              \
+		(_rate_hz) > 0 && CONFIG_TELEMETRY_RATE_MAX_HZ % MAX(_rate_hz, 1) == 0,            \
+		Z_TELEMETRY_RATE(_name, _rate_hz) "does not divide CONFIG_TELEMETRY_RATE_MAX_HZ"); \
+	BUILD_ASSERT((_rate_hz) <= CONFIG_SYS_CLOCK_TICKS_PER_SEC,                                 \
+		     Z_TELEMETRY_RATE(_name,                                                       \
+				      _rate_hz) "is higher than CONFIG_SYS_CLOCK_TICKS_PER_SEC");  \
+	TELEMETRY_GROUP_DEFINE(_id, _name, _type, USEC_PER_SEC / MAX(_rate_hz, 1), __VA_ARGS__);   \
+	/* 4 bytes for each value are enough for all types. */                                     \
+	static uint32_t _id##_values[ARRAY_SIZE(_id##_channels)];                                  \
+	static struct telemetry_poll_data _id##_poll_data;                                         \
+	static const STRUCT_SECTION_ITERABLE(telemetry_poll, _id##_poll) = {                       \
+		.group = &_id,                                                                     \
+		.function = _function,                                                             \
+		.values = _id##_values,                                                            \
+		.data = &_id##_poll_data,                                                          \
+		.steps = CONFIG_TELEMETRY_RATE_MAX_HZ / MAX(_rate_hz, 1),                          \
+	}
+#else
+#define TELEMETRY_POLLED_GROUP_DEFINE(_id, _name, _type, _rate_hz, _function, ...)                 \
+	BUILD_ASSERT(0, "Group " _name ": a polled group needs CONFIG_TELEMETRY_POLL")
+#endif
+
 /** @} */
 
 /**

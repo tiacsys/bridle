@@ -104,6 +104,73 @@ block before it, plus its number of samples * period. If the new block is more t
 period later than expected, samples are missing. If the difference is smaller, the period
 is not exact.
 
+Polled groups
+=============
+
+Some values have no rate of their own, for example the number of free buffers. For such
+a value, define a polled group. The service calls your function when the group is due:
+
+.. code-block:: c
+
+   static int measure(void *values, bool first)
+   {
+           int32_t *raw = values;
+
+           raw[0] = free_buffers();
+
+           return 0;
+   }
+
+   TELEMETRY_POLLED_GROUP_DEFINE(pool_group, "pool", TELEMETRY_I32, 1, measure,
+                                 TELEMETRY_CHANNEL("free", "", 1.0f, 0.0f));
+
+This group has one sample each second. The function writes one raw value for each channel.
+If it returns a negative error code, there is no sample, and the reader sees a gap.
+
+Polled groups need :kconfig:option:`CONFIG_TELEMETRY_POLL`. Select it in the Kconfig
+option of your service. Without it, the service has no code for polled groups, and the
+macro stops the build.
+
+.. code-block:: kconfig
+
+   config POOL_TELEMETRY
+           bool "Report the free buffers of the pool"
+           depends on TELEMETRY && TIMEOUT_64BIT
+           select TELEMETRY_POLL
+
+The service calls the functions only while there is a reader. ``first`` is true at the
+first call for a reader. Use it if the function needs the values of its last call, for
+example for an average.
+
+The time grid
+-------------
+
+All polled groups use one time grid:
+
+* The rate of each group divides :kconfig:option:`CONFIG_TELEMETRY_RATE_MAX_HZ` (default
+  100 Hz). This highest rate divides 1000000, thus each period is a whole number of
+  microseconds. A rate is not higher than
+  :kconfig:option:`CONFIG_SYS_CLOCK_TICKS_PER_SEC`. Else the build stops.
+* The samples are at whole multiples of the period since the start of the device. Groups
+  that are due at the same time get the same time. A reader gets the first sample at the
+  first of these times after it opened.
+* No timer runs at the highest rate. The service wakes up only when a group is due.
+
+The function runs at the first tick of the kernel that is not before the time of the
+sample. Thus it can be up to one tick late.
+
+The work queue
+--------------
+
+The functions run in the system work queue. Each function must be short and must not wait.
+All other work of this queue waits for it, and a long function adds jitter to the other
+work.
+
+The queue can also be late because of other work. Then a group gets one sample for the
+last of its times that passed, and the earlier times are a gap. There are no two samples
+with the same time, and the service does not call a function several times to catch up.
+The value of such a sample is newer than its time.
+
 Events
 ======
 

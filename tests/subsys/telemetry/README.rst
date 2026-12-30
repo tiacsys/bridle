@@ -13,6 +13,8 @@ These tests report data and read the messages. They cover:
 * two readers, a close at any time, and a reader thread that is aborted
 * changes of states during many events
 * states that do not fit into the hello message
+* polled groups: the common time grid, no calls without a reader, a late work
+  queue, and a reader that closes and opens fast
 
 .. code-block:: console
 

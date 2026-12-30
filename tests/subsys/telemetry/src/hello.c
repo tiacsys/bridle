@@ -37,7 +37,8 @@ ZTEST(telemetry, test_hello_lists_the_channels)
 	read_hello();
 	zassert_true(same(&hello->map_device, "test device"));
 	zassert_between_inclusive(hello->map_now, before, telemetry_now());
-	zassert_equal(hello->map_groups_group_info_m_count, 3);
+	/* With the two polled groups of polled.c */
+	zassert_equal(hello->map_groups_group_info_m_count, 5);
 
 	group = &hello->map_groups_group_info_m[group_index(&adc)];
 	zassert_true(same(&group->group_info_name, "adc"));
