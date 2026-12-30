@@ -94,6 +94,16 @@ Building and Running
   to the build for |zephyr:board:native_sim|. In the browser, you can then
   :ref:`compare two runs of the script <telemetry_compare>`.
 
+* With the CPU load and the memory: add
+  ``-DEXTRA_CONF_FILE="websocket.conf;script.conf;metrics.conf"`` to the build for
+  |zephyr:board:native_sim|. The browser then also shows the groups ``kernel`` and
+  ``script``, see :ref:`telemetry_metrics`. The memory of the script rises in three steps,
+  and falls again. On |zephyr:board:native_sim|, C code takes no simulated time, thus the
+  CPU load of this sample stays near 0 %. A long calculation in a script does count. For real
+  values, use ``-DEXTRA_CONF_FILE="script.conf;metrics.conf"`` for |zephyr:board:mps2| or
+  hardware. The sample then needs approximately 146 KB of flash and 70 KB of RAM on
+  |zephyr:board:mps2|.
+
 Sample Output
 =============
 
@@ -129,5 +139,5 @@ The events of the script, without the lines of the other sources:
         5.001 s  script print: step 1
         6.003 s  script print: step 2
         7.005 s  script print: step 3
-        8.007 s  script start: None
-        8.007 s  script end: done
+        9.009 s  script start: None
+        9.009 s  script end: done
