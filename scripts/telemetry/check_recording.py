@@ -43,6 +43,9 @@ def hello(now: int, states=(), device: str = 'check', groups=GROUPS) -> bytes:
     content = {
         'version': 1,
         'device': device,
+        'boot': 0x123456789ABC,
+        # The page ignores a key of a later version.
+        'later': [1, {'a': None}],
         'groups': [dict(zip(names, group, strict=True)) for group in groups],
         'states': list(states),
         'now': now,

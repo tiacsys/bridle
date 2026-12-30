@@ -36,6 +36,10 @@ extern "C" {
  */
 #define DEFAULT_MAX_QTY 8
 
+struct map_boot {
+	uint64_t map_boot;
+};
+
 struct channel_info {
 	struct zcbor_string channel_info_name;
 	struct zcbor_string channel_info_unit;
@@ -76,6 +80,8 @@ struct event {
 
 struct hello {
 	struct zcbor_string map_device;
+	struct map_boot map_boot;
+	bool map_boot_present;
 	struct group_info map_groups_group_info_m[8];
 	size_t map_groups_group_info_m_count;
 	struct event map_states_event_m[8];

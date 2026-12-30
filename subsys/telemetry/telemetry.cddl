@@ -14,6 +14,8 @@ message = hello / block / event / lost
 hello = [0, {
   "version": 1,
   "device": tstr,
+  ? "boot": uint .size 8,       ; number of this start of the device, up to 48 bits. A recording
+                                ; from an older version does not have it.
   "groups": [* group_info],     ; the index in this list is the number of the group
   "states": [* event],          ; the last known states, each with the time of its change
                                 ; States that do not fit follow directly as events.
