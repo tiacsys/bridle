@@ -5,6 +5,7 @@
 zephyr_library_sources(
   reins_lvgl.c
   reins_lvgl_focus.c
+  reins_lvgl_icon.c
   reins_lvgl_text.c
   reins_lvgl_theme.c
   )

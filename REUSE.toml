@@ -455,6 +455,32 @@ Bridle-Description = "WeAct BluePill+ STM32F1 Board STM32CubeMX Configuration"
 [[annotations]]
 path = [
     # zephyr-keep-sorted-start
+    "subsys/reins/icons/material/*.svg",
+    # zephyr-keep-sorted-stop
+]
+SPDX-License-Identifier = "Apache-2.0"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-FileComment = "Symbols with one color for Reins. Only those that an app or Reins uses are linked into the firmware."
+Bridle-Description = "Material Symbols for Reins"
+Bridle-Origin = "https://github.com/google/material-design-icons"
+Bridle-Kconfig-Condition = "CONFIG_REINS_ICONS"
+
+[[annotations]]
+path = [
+    # zephyr-keep-sorted-start
+    "subsys/reins/icons/fluent/*.svg",
+    # zephyr-keep-sorted-stop
+]
+SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = "2020 Microsoft Corporation"
+SPDX-FileComment = "Icons with their own colors for Reins. Only those that an app or Reins uses are linked into the firmware."
+Bridle-Description = "Fluent UI System Icons for Reins"
+Bridle-Origin = "https://github.com/microsoft/fluentui-system-icons"
+Bridle-Kconfig-Condition = "CONFIG_REINS_ICONS"
+
+[[annotations]]
+path = [
+    # zephyr-keep-sorted-start
     "subsys/reins/backends/lvgl/fonts/*",
     # zephyr-keep-sorted-stop
 ]

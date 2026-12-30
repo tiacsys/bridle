@@ -56,16 +56,23 @@ static lv_obj_t *add_value(lv_obj_t *row, const char *text)
 
 static bool add_content(lv_obj_t *obj, const struct buckle_row *row)
 {
+	/* Without CONFIG_REINS_ICONS, the icon has no picture. */
+	bool has_icon_id =
+		row->icon_id != NULL && reins_lvgl_icon(row->icon_id, REINS_ICON_SMALL) != NULL;
 	lv_obj_t *title;
 	lv_obj_t *value;
 
-	if (row->icon != NULL) {
+	if (row->icon != NULL || has_icon_id) {
 		lv_obj_t *icon = lv_image_create(obj);
 
 		if (icon == NULL) {
 			return false;
 		}
-		lv_image_set_src(icon, row->icon);
+		if (has_icon_id) {
+			reins_lvgl_set_icon(icon, row->icon_id, REINS_ICON_SMALL);
+		} else {
+			lv_image_set_src(icon, row->icon);
+		}
 		/* Symbols have different widths, but the titles should start at the same place. */
 		lv_obj_set_style_min_width(icon, ICON_SIZE, 0);
 	}

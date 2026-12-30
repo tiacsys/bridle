@@ -80,6 +80,9 @@ if(CONFIG_REINS_SHELL AND CONFIG_NATIVE_LIBRARY)
   configure_file(${BRIDLE_ROBOT_DIR}/reins.resource.in ${CMAKE_BINARY_DIR}/reins.resource @ONLY)
 endif()
 
+# The others use reins_icons(), which this defines.
+add_subdirectory(icons)
+
 # zephyr-keep-sorted-start
 add_subdirectory_ifdef(CONFIG_BUCKLES buckles)
 add_subdirectory_ifdef(CONFIG_REINS_BACKEND_LVGL backends/lvgl)

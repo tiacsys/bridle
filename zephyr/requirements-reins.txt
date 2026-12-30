@@ -6,3 +6,10 @@ robotframework>=7.4,<8.0
 
 # used by scripts/reins/record.py for the animated pictures
 pillow~=13.0
+
+# used by scripts/reins/icons.py for the icons, in each build of Reins with LVGL
+resvg_py~=0.6.0
+
+# used by the converter for images of LVGL, which scripts/reins/icons.py calls
+lz4~=4.4
+pypng~=0.20220715.0
