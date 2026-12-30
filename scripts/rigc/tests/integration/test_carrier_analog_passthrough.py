@@ -9,7 +9,7 @@ carrier plugs -- a shape none of the real board sockets in the corpus
 happen to carry, which is why this witness needs a
 fixture board rather than nucleo_grove_farm on nucleo_f401re/frdm_k64f.
 
-Two rigs (both driven through the real CLI, `python -m rigc expand`):
+Three rigs (all driven through the real CLI, `python -m rigc expand`):
 
   carrier-analog-passthrough (ACCEPT) -- fixture_analog_carrier
     re-exports ONE socket (ca_out) carrying gpio+pwm+adc rows; a PWM
@@ -18,10 +18,13 @@ Two rigs (both driven through the real CLI, `python -m rigc expand`):
     overlay, and that one synthesized node carries all three maps
     together.
 
+  carrier-analog-passthrough-unused (ACCEPT) -- the same mistakes as in
+    the reject rig, but the shields use only GPIO.
+
   carrier-analog-passthrough-reject -- two INDEPENDENT reject instance
-    pairs in one rig: an unrouted PWM position is an error, never gpio's
-    own silent drop, and a carrier's declared #pwm-cells disagreeing
-    with the resolved parent's is refused (require-and-check).
+    pairs in one rig: a shield that uses an unrouted PWM position is
+    refused, and so is one that uses PWM through a carrier whose
+    #pwm-cells differ from those of the board.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ _CONNECTOR_INCLUDE = FIXTURES_DIR / "include"
 _BOARD_DTS = FIXTURES_DIR / "boards" / "mainboards" / "carrier_analog_board.dts"
 _SHIELDS = FIXTURES_DIR / "boards" / "rigs" / "carrier-analog-passthrough" / "shields"
 _ACCEPT_RIG = FIXTURES_DIR / "boards" / "rigs" / "carrier-analog-passthrough" / "rig.yml"
+_UNUSED_RIG = FIXTURES_DIR / "boards" / "rigs" / "carrier-analog-passthrough-unused" / "rig.yml"
 _REJECT_RIG = FIXTURES_DIR / "boards" / "rigs" / "carrier-analog-passthrough-reject" / "rig.yml"
 
 
@@ -101,32 +105,40 @@ def test_accept_synthesized_nexus_carries_all_three_maps_on_one_node(tmp_path: P
     assert "&ca_adc { status = \"okay\"; };" in overlay
 
 
-def test_reject_unrouted_pwm_position_is_a_loud_phys_subset(tmp_path: Path) -> None:
-    """A PWM/ADC row whose parent does not
-    route it is an ERROR, not a silent drop."""
+def test_accept_ignores_pwm_rows_that_no_shield_uses(tmp_path: Path) -> None:
+    """The rig plugs a shield that uses only GPIO into two sockets. Their
+    pwm-map leads to a position without PWM, and to a parent with another
+    cell count. The sockets are emitted without a pwm-map."""
     out_dir = tmp_path / "out"
-    result = _run(_REJECT_RIG, out_dir)
+    result = _run(_UNUSED_RIG, out_dir)
 
-    assert result.returncode != 0, "expected reject (unrouted position + require-and-check)"
-    assert "[phys-subset]" in result.stderr
-    assert "carrier '" in result.stderr
-    assert "PWM" in result.stderr
-    assert "does not route it" in result.stderr
-    assert "99" in result.stderr
+    assert result.returncode == 0, result.stderr
+    overlay = (out_dir / "rig-gen.overlay").read_text()
+    for name in ("carrier_ca_out_unrouted", "carrier2_ca_out3"):
+        node = overlay.split(f"{name}: {name} {{")[1].split("\n\t};")[0]
+        assert "gpio-map = " in node
+        assert "pwm" not in node
 
 
-def test_reject_require_and_check_names_both_counts_and_both_sides(tmp_path: Path) -> None:
-    """require-and-check: a
-    declared count disagreeing with the resolved parent's is refused,
-    naming BOTH numbers and both sides -- the carrier's shield/instance
-    name and the parent socket's own label -- so a reader can tell which
-    to change without opening either file."""
+def test_reject_a_shield_that_uses_an_unrouted_pwm_position(tmp_path: Path) -> None:
+    """The message names the carrier's socket, and the socket and position
+    of the board where the row ends."""
     out_dir = tmp_path / "out"
     result = _run(_REJECT_RIG, out_dir)
 
     assert result.returncode != 0
-    assert "carrier2" in result.stderr
-    assert "ca_socket" in result.stderr
-    assert "<3>" in result.stderr
-    assert "<2>" in result.stderr
-    assert "does not get to choose its own cell count" in result.stderr
+    assert "[phys-function]" in result.stderr
+    assert "socket 'carrier.ca_out_unrouted' passes it on to position" in result.stderr
+    assert "SIG1" in result.stderr
+    assert "of socket 'ca_socket', which offers no pwm on it (no pwm-map entry)" in result.stderr
+
+
+def test_reject_a_shield_that_uses_pwm_with_another_cell_count(tmp_path: Path) -> None:
+    """The message names both sockets and both counts."""
+    out_dir = tmp_path / "out"
+    result = _run(_REJECT_RIG, out_dir)
+
+    assert result.returncode != 0
+    assert result.stderr.count("[phys-function]") == 2
+    assert "socket 'carrier2.ca_out3' passes it on to position" in result.stderr
+    assert "which has #pwm-cells = <2> and not <3> like 'carrier2.ca_out3'" in result.stderr

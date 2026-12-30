@@ -2,17 +2,11 @@
  * SPDX-FileCopyrightText: 2026 TiaC Systems
  * SPDX-License-Identifier: Apache-2.0
  *
- * Fixture carrier, require-and-check reject witness (the carrier's
- * declared cell count must match the resolved parent's): its OWN
- * exposed socket declares #pwm-cells = <3>, and its rows resolve through
- * a plug whose own parent count is the generic 3 (a plug node declares no
- * cells of its own; the generic default applies) -- self-consistent
- * (the row parses fine, 3 child + phandle + 3 parent = 7 words), but
- * DISAGREEING with the resolved parent socket's own #pwm-cells = <2>
- * (carrier_analog_board.dts's ca_socket). compose_socket must refuse
- * this at composition, naming BOTH counts and both sides, rather than
- * silently trusting the carrier's own claim or crashing on the
- * mismatch.
+ * Fixture carrier with another cell count than the board: its exposed
+ * socket declares #pwm-cells = <3>, the socket of the board
+ * (carrier_analog_board.dts's ca_socket) <2>. The row itself is correct, 3
+ * child cells, the phandle and 3 parent cells. A shield that uses the PWM
+ * is refused, one that uses only GPIO is not.
  */
 
 / {

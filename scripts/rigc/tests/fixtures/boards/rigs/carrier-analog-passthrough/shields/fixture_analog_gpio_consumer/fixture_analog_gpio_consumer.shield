@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Fixture consumer, GPIO only (test_carrier_analog_passthrough.py): it uses
+ * the position that fixture_analog_pwm_consumer uses for PWM.
+ */
+
+/ {
+	shield-templates {
+		fixture_analog_gpio_consumer: fixture_analog_gpio_consumer {
+			plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "fixture-analog-nexus";
+			};
+
+			gpio {
+				fagc_led: led {
+					compatible = "vnd,gpio-device";
+					gpios = <&plug 0 0>;
+				};
+			};
+		};
+	};
+};

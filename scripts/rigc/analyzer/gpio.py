@@ -248,6 +248,31 @@ def _collect_gpio(
     )
 
 
+def _why_unrouted(
+    socket: BoardSocket, fn: str, pos: int, types: dict[str, ConnectorType]
+) -> tuple[str, SourceRef | None]:
+    """Why `socket` has no `fn` at `pos`, and where to look. A row of a
+    carrier is followed through all carriers to the socket where it ends."""
+    end, last, cells = socket, socket, None
+    while (fn, pos) in end.unrouted:
+        last = end
+        end, pos, cells = end.unrouted[(fn, pos)]
+    if end is socket:
+        return f"socket '{socket.label}' offers no {fn} on it (no {_MAP_PROP[fn]} entry)", end.src
+    where = (
+        f"socket '{socket.label}' passes it on to position "
+        f"{types[end.type_name].posname_qualified(pos)} of socket '{end.label}'"
+    )
+    end_map, end_cells = end.channels(fn)
+    if pos in end_map:
+        cells_prop = _MAP_PROP[fn].replace("-map", "-cells")
+        return (
+            f"{where}, which has #{cells_prop} = <{end_cells}> and not <{cells}> "
+            f"like '{last.label}'"
+        ), end.src
+    return f"{where}, which offers no {fn} on it (no {_MAP_PROP[fn]} entry)", end.src
+
+
 def _collect_channel(
     inst: Instance,
     dev: Device,
@@ -271,13 +296,13 @@ def _collect_channel(
     fmap = socket.pwm_map if fn == "pwm" else socket.adc_map
     resolved = fmap.get(pos)
     if resolved is None:
+        reason, reason_src = _why_unrouted(socket, fn, pos, types)
         diags.append(
             error(
                 "phys-function",
                 f"'{inst.name}/{dev.name}: {ref.prop}' uses position "
-                f"{ctype.posname_qualified(pos)} as {fn.upper()}, but socket "
-                f"'{socket.label}' offers no {fn} on it (no {_MAP_PROP[fn]} entry)",
-                tuple(x for x in (ref.src, socket.src) if x),
+                f"{ctype.posname_qualified(pos)} as {fn.upper()}, but {reason}",
+                tuple(x for x in (ref.src, reason_src) if x),
             )
         )
         return

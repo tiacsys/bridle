@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+instances:
+  # The PWM row of the socket leads nowhere, but the shield uses only GPIO.
+  - name: carrier
+    shield: fixture_analog_carrier
+  - name: gpio_consumer
+    shield: fixture_analog_gpio_consumer
+    socket: carrier.ca_out_unrouted
+
+  # The same with a PWM row that has another cell count than the board.
+  - name: carrier2
+    shield: fixture_analog_carrier_mismatch
+  - name: gpio_consumer2
+    shield: fixture_analog_gpio_consumer
+    socket: carrier2.ca_out3
