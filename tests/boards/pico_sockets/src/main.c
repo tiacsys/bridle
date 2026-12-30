@@ -95,12 +95,23 @@ DT_FOREACH_PROP_ELEM(USER, io_channels, CHECK_ADC)
 
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_i2c_d6, group1), pinmux, 0) == I2C1_SDA_P6);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_i2c_d6, group1), pinmux, 1) == I2C1_SCL_P7);
+BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_i2c_d4, group1), pinmux, 0) == I2C0_SDA_P4);
+BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_i2c_d4, group1), pinmux, 1) == I2C0_SCL_P5);
+BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_uart_d4, group1), pinmux, 0) == UART1_TX_P4);
+BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_uart_d4, group2), pinmux, 0) == UART1_RX_P5);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_uart_d0, group1), pinmux, 0) == UART0_TX_P0);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_uart_d0, group2), pinmux, 0) == UART0_RX_P1);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_spi_d16, group1), pinmux, 0) == SPI0_CSN_P17);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_spi_d16, group1), pinmux, 1) == SPI0_SCK_P18);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_spi_d16, group1), pinmux, 2) == SPI0_TX_P19);
 BUILD_ASSERT(DT_PROP_BY_IDX(BUS_PINS(socket_spi_d16, group2), pinmux, 0) == SPI0_RX_P16);
+
+/* I2C0 is not on D8 and D9 by default, so the socket names the settings. */
+#define I2C_D8_PINS DT_CHILD(DT_PROP(SOCKET, socket_pinctrl_i2c_d8), group1)
+
+BUILD_ASSERT(DT_SAME_NODE(DT_PROP(SOCKET, socket_i2c_d8), DT_NODELABEL(i2c0)));
+BUILD_ASSERT(DT_PROP_BY_IDX(I2C_D8_PINS, pinmux, 0) == I2C0_SDA_P8);
+BUILD_ASSERT(DT_PROP_BY_IDX(I2C_D8_PINS, pinmux, 1) == I2C0_SCL_P9);
 
 int main(void)
 {
