@@ -37,6 +37,12 @@ A run gives these events, all with the source ``script``:
        own numbers, see :ref:`script_howto_log`.
    * - ``start``
      - Name of the script, or null after its end. For the prompt, the kind is ``prompt``.
+   * - ``param``
+     - One value of a parameter, for example ``volume=3``. Each declared parameter
+       gives one event, also with its default, see :ref:`script_howto_params`.
+   * - ``params``
+     - All values in one text, for example ``label="test 2" volume=3``, or null
+       without parameters.
    * - ``print``
      - The text, with the time of the call.
    * - ``error``
@@ -46,17 +52,27 @@ A run gives these events, all with the source ``script``:
 
 * The script never waits for the telemetry. If it prints faster than the reader reads, some
   lines are lost, and the reader gets their number.
-* All of them except ``print`` are states. At the start of a run, ``error`` and ``end``
-  change to null. If the reader is very slow, changes of states can be lost too. Then it gets
-  only the last value of each state later, and a complete short run can be missing. Compare
-  the numbers of the runs to find such a gap.
+* All of them except ``print`` and ``param`` are states. At the start of a run, ``error``,
+  ``params`` and ``end`` change to null. If the reader is very slow, changes of
+  states can be lost too. Then it gets only the last value of each state later,
+  and a complete short run can be missing. Compare the numbers of the runs to
+  find such a gap.
 * A reader that connects during a run gets the states in the first message, thus it knows
   the name and the start time. If a run starts while the service makes this message, it can
   have the new name and the ``end`` of the run before. Compare the times: an ``end`` before the
   time of ``start`` belongs to an older run.
 * A text ends after :kconfig:option:`CONFIG_TELEMETRY_TEXT_SIZE` bytes, or at the first zero
   byte. Each byte that is not UTF-8 becomes ``?``.
-* In the prompt, only ``print`` gives an event. Results and errors of an input do not.
+* The values have the form of the record of runs, see :ref:`script_howto_log`. Texts are in
+  quotes. So a text that ends with ``...`` without a closing quote is cut. ``params``
+  is often cut before the events ``param``, because it has all values in one text. To
+  see more, increase :kconfig:option:`CONFIG_TELEMETRY_TEXT_SIZE`. Many parameters also
+  need a larger :kconfig:option:`CONFIG_TELEMETRY_EVENT_BUFFER_SIZE`, or some events are
+  lost.
+* The events ``param`` can also use the part of the event buffer for the states.
+  So many lines of ``print`` before the check do not push them out.
+* In the prompt, only ``print`` gives an event of an input. Results and errors of an input do
+  not. A script that the prompt loaded has the events of its parameters.
 
 The sample :ref:`telemetry-sample` shows these events with the file :file:`script.conf`.
 

@@ -186,6 +186,9 @@ To read the values of each run, register a listener with
 parameters, also the defaults. A script can change ``params`` later, and the
 listener does not see this.
 
+The record of runs and the telemetry show the values of each run, see
+:ref:`script_howto_log` and :ref:`script_howto_telemetry`.
+
 Cost
 ****
 
