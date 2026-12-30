@@ -43,7 +43,7 @@ To see the gallery in your own product, see :ref:`reins_write_theme`.
    * - ``gallery/bar``
      - A bar, and buttons that change its value.
        The page ``gallery/effects`` opens it if bars move.
-   * - ``gallery/morning``
+   * - ``gallery/morning``, ``gallery/evening``
      - Texts in front of a picture, only with :kconfig:option:`CONFIG_REINS_ASSETS`, see :ref:`reins_add_picture`.
    * - ``gallery/list``, ``gallery/content``, ``gallery/plain``
      - The three :ref:`layouts <reins_layouts>`.
@@ -98,6 +98,16 @@ With effects
 
 Open the page ``gallery/effects``.
 Without this file, all effects are off.
+
+With pictures from files
+========================
+
+Here the pictures behind the pages ``gallery/morning`` and ``gallery/evening`` are in a file system, and there is only RAM for one of them:
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/gallery -- \
+          -DEXTRA_CONF_FILE=files.conf -DEXTRA_DTC_OVERLAY_FILE=files.overlay
 
 With another theme
 ==================
