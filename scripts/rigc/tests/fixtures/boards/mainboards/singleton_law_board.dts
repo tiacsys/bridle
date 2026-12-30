@@ -8,11 +8,12 @@
 #include <dt-bindings/connector/arduino-r3.h>
 #include <dt-bindings/connector/mikrobus.h>
 #include <dt-bindings/connector/grove.h>
+#include <dt-bindings/connector/rpipico-r3.h>
 
 /*
  * Singleton-identity-law fixture board (promoted shield == 1-instance rig):
  * one socket per REAL connector type an ELIGIBLE (no-required-param)
- * corpus shield plugs into -- arduino-r3, mikrobus, grove, i2c-port --
+ * corpus shield plugs into -- arduino-r3, rpipico-r3, mikrobus, grove, i2c-port --
  * so test_singleton_identity_law.py can mate a REAL shield (never a
  * fixture one) through to full emission without a real Zephyr board
  * configure. Same idea as test_reference_shields.py's board.dts, applied
@@ -196,5 +197,39 @@
 	nexus_i2c_port: connector_i2c_port {
 		compatible = "socket,i2c-port";
 		socket,i2c = <&nexus_i2c>;
+	};
+
+	nexus_rpipico_r3: connector_rpipico_r3 {
+		compatible = "socket,rpipico-r3";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <RPIPICO_HEADER_R3_D0 0 &nexus_gpio 50 0>,
+			   <RPIPICO_HEADER_R3_D1 0 &nexus_gpio 51 0>,
+			   <RPIPICO_HEADER_R3_D2 0 &nexus_gpio 52 0>,
+			   <RPIPICO_HEADER_R3_D3 0 &nexus_gpio 53 0>,
+			   <RPIPICO_HEADER_R3_D4 0 &nexus_gpio 54 0>,
+			   <RPIPICO_HEADER_R3_D5 0 &nexus_gpio 55 0>,
+			   <RPIPICO_HEADER_R3_D6 0 &nexus_gpio 56 0>,
+			   <RPIPICO_HEADER_R3_D7 0 &nexus_gpio 57 0>,
+			   <RPIPICO_HEADER_R3_D8 0 &nexus_gpio 58 0>,
+			   <RPIPICO_HEADER_R3_D9 0 &nexus_gpio 59 0>,
+			   <RPIPICO_HEADER_R3_D10 0 &nexus_gpio 60 0>,
+			   <RPIPICO_HEADER_R3_D11 0 &nexus_gpio 61 0>,
+			   <RPIPICO_HEADER_R3_D12 0 &nexus_gpio 62 0>,
+			   <RPIPICO_HEADER_R3_D13 0 &nexus_gpio 63 0>,
+			   <RPIPICO_HEADER_R3_D14 0 &nexus_gpio 64 0>,
+			   <RPIPICO_HEADER_R3_D15 0 &nexus_gpio 65 0>,
+			   <RPIPICO_HEADER_R3_D16 0 &nexus_gpio 66 0>,
+			   <RPIPICO_HEADER_R3_D17 0 &nexus_gpio 67 0>,
+			   <RPIPICO_HEADER_R3_D18 0 &nexus_gpio 68 0>,
+			   <RPIPICO_HEADER_R3_D19 0 &nexus_gpio 69 0>,
+			   <RPIPICO_HEADER_R3_D20 0 &nexus_gpio 70 0>,
+			   <RPIPICO_HEADER_R3_D21 0 &nexus_gpio 71 0>,
+			   <RPIPICO_HEADER_R3_D22 0 &nexus_gpio 72 0>,
+			   <RPIPICO_HEADER_R3_A0 0 &nexus_gpio 73 0>,
+			   <RPIPICO_HEADER_R3_A1 0 &nexus_gpio 74 0>,
+			   <RPIPICO_HEADER_R3_A2 0 &nexus_gpio 75 0>;
+		socket,i2c-d6 = <&nexus_i2c>;
 	};
 };
