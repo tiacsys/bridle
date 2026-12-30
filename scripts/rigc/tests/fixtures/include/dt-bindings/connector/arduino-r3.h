@@ -2,17 +2,8 @@
  * SPDX-FileCopyrightText: 2026 TiaC Systems
  * SPDX-License-Identifier: Apache-2.0
  *
- * Arduino Uno (R3) position indices, as consumed by shield `.shield`
- * templates (`#include <dt-bindings/connector/arduino-r3.h>`) and by
- * `rigc.registry` (the same header, single source of truth for
- * both consumers).
- *
- * The real board socket node (e.g.
- * boards/extend/st/nucleo_f401re/arduino_r3_socket.dtsi) instead includes
- * upstream's own <zephyr/dt-bindings/gpio/arduino-header-r3.h> directly —
- * values are IDENTICAL (checked at promotion time), so this is not a second
- * source of truth for the *values*, just the path shields and rigc
- * already depend on.
+ * Positions of the Arduino Uno R3 connector, for shield files and for rigc.
+ * The values are those of <zephyr/dt-bindings/gpio/arduino-header-r3.h>.
  */
 #ifndef DT_BINDINGS_CONNECTOR_ARDUINO_R3_H_
 #define DT_BINDINGS_CONNECTOR_ARDUINO_R3_H_

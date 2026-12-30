@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 
-"""The documentation lists exactly the Grove sockets the boards declare.
+"""The documentation lists exactly the sockets the boards declare.
 
 Every board with a ``grove_sockets.dtsi`` has a hand-written "Grove Sockets"
 table in ``doc/index.rst``. A socket added, renamed or removed in the
@@ -10,7 +10,10 @@ devicetree must show up there too, or a reader is given a name that
 
 The overview page of all boards with typed sockets (``reference/boards.rst``)
 is held to the same rule: every build target ``west rigs --boards-for`` can
-answer, with the number of its sockets.
+answer, with the type and the number of its sockets.
+
+A board with an ``arduino_r3_socket.dtsi`` has an "Arduino Socket" section that
+names the socket.
 
 On a board page only the names are compared. Pins and functions are not: the page shows them
 for people, in another form than the devicetree.
@@ -19,6 +22,7 @@ for people, in another form than the devicetree.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -27,17 +31,21 @@ from rigc.board.census import census_boards, scan_socket_nodes
 
 SOCKET_FILES = sorted((REPO_ROOT / "boards").glob("*/*/grove_sockets.dtsi"))
 
+#: Connector types by their name on the overview page.
+TYPES = {"Grove": "grove", "Arduino": "arduino-r3"}
+
 #: The first cell of a table row holding one inline literal: a socket's name.
 _ROW_RE = re.compile(r"^   \* - ``(\w+)``$", re.M)
 
 OVERVIEW = REPO_ROOT / "doc" / "bridle" / "rigs4zephyr" / "reference" / "boards.rst"
 
 #: A row of the overview table: board label, build targets, socket count and
-#: the board whose "Grove Sockets" section the count links to.
+#: type, and the board whose section on its sockets the count links to.
 _OVERVIEW_ROW_RE = re.compile(
-    r"^   \* - :ref:`(?P<board>\w+)`\n"
+    r"^   \* - :ref:`(?P<board>[\w-]+)`\n"
     r"     - (?P<targets>.+(?:\n       .+)*)\n"
-    r"     - :ref:`(?P<count>\d+) Grove <(?P<link>\w+)_grove_sockets>`$",
+    r"     - :ref:`(?P<count>\d+) (?P<name>Grove|Arduino) "
+    r"<(?P<link>\w+)_(?:grove_sockets|arduino_socket)>`$",
     re.M,
 )
 
@@ -60,13 +68,25 @@ def test_board_page_lists_the_declared_sockets(dtsi: Path):
     assert documented == declared
 
 
+def test_arduino_board_page_names_the_declared_socket():
+    files = sorted((REPO_ROOT / "boards").glob("*/*/arduino_r3_socket.dtsi"))
+    assert files
+    for dtsi in files:
+        declared = [node.labels[0] for node in scan_socket_nodes(str(dtsi), dtsi.read_text())]
+        page = (dtsi.parent / "doc" / "index.rst").read_text()
+        _, found, section = page.partition("\nArduino Socket\n**************\n")
+        assert found, f"{dtsi.parent.name}: no 'Arduino Socket' section"
+        assert declared and all(f"``{name}``" in section for name in declared)
+
+
 def test_the_overview_page_lists_every_board_with_sockets():
     documented = [
-        (target, int(row["count"]), row["link"])
+        (target, {TYPES[row["name"]]: int(row["count"])}, row["link"])
         for row in _OVERVIEW_ROW_RE.finditer(OVERVIEW.read_text())
         for target in re.findall(r"``(\S+)``", row["targets"])
     ]
     declared = [
-        (cb.target, len(cb.board.sockets), cb.board.name) for cb in census_boards([str(REPO_ROOT)])
+        (cb.target, Counter(s.type_name for s in cb.board.sockets.values()), cb.board.name)
+        for cb in census_boards([str(REPO_ROOT)])
     ]
     assert documented == declared

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+tests:
+  boards.arduino_sockets:
+    tags:
+      - boards
+      - arduino
+      - rigs
+    build_only: true
+    platform_allow:
+      - nucleo_f401re/stm32f401xe/bbe
+    integration_platforms:
+      - nucleo_f401re/stm32f401xe/bbe
