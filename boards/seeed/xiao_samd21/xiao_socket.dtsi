@@ -1,0 +1,44 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The header of the XIAO SAMD21 as a typed socket for rigs. It exists alongside
+ * the "seeed,xiao-gpio" node.
+ *
+ * ADC is only on D1 and D2, because the pin settings of the board only have
+ * these two. PWM is not offered: the board does not set up a timer for the
+ * header.
+ */
+
+#include <dt-bindings/connector/xiao.h>
+
+/ {
+	xiao: connector_xiao {
+		compatible = "socket,xiao";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map = <XIAO_HEADER_D0 0 &porta 2 0>,
+			   <XIAO_HEADER_D1 0 &porta 4 0>,
+			   <XIAO_HEADER_D2 0 &porta 10 0>,
+			   <XIAO_HEADER_D3 0 &porta 11 0>,
+			   <XIAO_HEADER_D4 0 &porta 8 0>,
+			   <XIAO_HEADER_D5 0 &porta 9 0>,
+			   <XIAO_HEADER_D6 0 &portb 8 0>,
+			   <XIAO_HEADER_D7 0 &portb 9 0>,
+			   <XIAO_HEADER_D8 0 &porta 7 0>,
+			   <XIAO_HEADER_D9 0 &porta 5 0>,
+			   <XIAO_HEADER_D10 0 &porta 6 0>;
+
+		#io-channel-cells = <1>;
+		io-channel-map-mask = <0xffffffff>;
+		io-channel-map-pass-thru = <0>;
+		io-channel-map = <XIAO_HEADER_D1 &adc 4>,
+				 <XIAO_HEADER_D2 &adc 18>;
+
+		socket,i2c = <&sercom2>;
+		socket,spi = <&sercom0>;
+		socket,uart = <&sercom4>;
+		socket,stackable;
+	};
+};
