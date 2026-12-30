@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/gpio/arduino-header-r3.h>
+
+/ {
+	zephyr,user {
+		/* the buttons, and the pins of the header they have to be on */
+		buttons = <&d3_gdb_key1 &d3_gdb_key2
+			   &d5_gdb_key1 &d5_gdb_key2
+			   &d7_gdb_key1 &d7_gdb_key2
+			   &a1_gdb_key1 &a1_gdb_key2
+			   &a3_gdb_key1 &a3_gdb_key2>;
+		expected-gpios = <&arduino_header ARDUINO_HEADER_R3_D3 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_D4 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_D5 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_D6 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_D7 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_D8 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_A1 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_A2 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_A3 0>,
+				 <&arduino_header ARDUINO_HEADER_R3_A4 0>;
+	};
+};

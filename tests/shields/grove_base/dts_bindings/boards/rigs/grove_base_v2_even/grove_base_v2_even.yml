@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+instances:
+  - name: base
+    shield: grove_base_v2
+  - name: uart
+    shield: grove_dual_button
+    socket: base.grove_uart
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d2
+    shield: grove_dual_button
+    socket: base.grove_d2
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d4
+    shield: grove_dual_button
+    socket: base.grove_d4
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d6
+    shield: grove_dual_button
+    socket: base.grove_d6
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d8
+    shield: grove_dual_button
+    socket: base.grove_d8
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: a0
+    shield: grove_dual_button
+    socket: base.grove_a0
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: a2
+    shield: grove_dual_button
+    socket: base.grove_a2
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c_1
+    shield: grove_dual_button
+    socket: base.grove_i2c_1
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c_2
+    shield: grove_dual_button
+    socket: base.grove_i2c_2
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c_3
+    shield: grove_dual_button
+    socket: base.grove_i2c_3
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c_4
+    shield: grove_dual_button
+    socket: base.grove_i2c_4
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1

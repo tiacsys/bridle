@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+instances:
+  - name: base
+    shield: grove_base_v2
+  - name: d3
+    shield: grove_dual_button
+    socket: base.grove_d3
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d5
+    shield: grove_dual_button
+    socket: base.grove_d5
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d7
+    shield: grove_dual_button
+    socket: base.grove_d7
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: a1
+    shield: grove_dual_button
+    socket: base.grove_a1
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: a3
+    shield: grove_dual_button
+    socket: base.grove_a3
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: grove_bme280
+    shield: grove_bme280
+    socket: base.grove_i2c_1
+  - name: grove_dps310
+    shield: grove_dps310
+    socket: base.grove_i2c_4
