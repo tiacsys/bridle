@@ -14,6 +14,7 @@ if(CONFIG_SCRIPT_LOG AND CONFIG_SCRIPT_SHELL)
 endif()
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_MCUMGR script_mcumgr.c)
 zephyr_library_sources_ifdef(CONFIG_SCRIPT_TELEMETRY script_telemetry.c)
+zephyr_library_sources_ifdef(CONFIG_SCRIPT_TELEMETRY_MEMORY script_telemetry_memory.c)
 
 if(CONFIG_SCRIPT_MCUMGR AND CONFIG_MCUMGR_GRP_FS)
   # Both answer the same commands, and only one of them can protect the files.
