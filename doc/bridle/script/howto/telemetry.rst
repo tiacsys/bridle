@@ -42,7 +42,7 @@ A run gives these events, all with the source ``script``:
    * - ``error``
      - The error message, only after an error.
    * - ``end``
-     - ``done``, ``failed``, ``stopped`` or ``aborted``.
+     - ``done``, ``failed``, ``stopped``, ``aborted`` or ``refused``.
 
 * The script never waits for the telemetry. If it prints faster than the reader reads, some
   lines are lost, and the reader gets their number.

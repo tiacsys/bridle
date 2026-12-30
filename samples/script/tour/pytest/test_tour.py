@@ -38,6 +38,21 @@ def test_script(dut: DeviceAdapter, shell: Shell, name: str, end: str, expected:
 
 
 @pytest.mark.parametrize(
+    'values, end, expected',
+    [
+        ('', 'done', '[dose] test 1 5 ml'),
+        ('volume=3 doses=2 label="test 2"', 'done', '[dose] test 2 2 3 ml'),
+        ('volume=30', 'refused', 'dose: parameter volume: more than the maximum 20'),
+        ('volume=2.5', 'refused', 'dose: parameter volume: needs a whole number'),
+    ],
+)
+def test_params(dut: DeviceAdapter, shell: Shell, values: str, end: str, expected: str):
+    lines = run(dut, f'start dose {values}', f'script dose: {end}')
+    text = '\n'.join(' '.join(line.split()) for line in lines)
+    assert ' '.join(expected.split()) in text
+
+
+@pytest.mark.parametrize(
     'command, end, teardown', [('stop', 'stopped', 1), ('abort', 'aborted', 0)]
 )
 def test_end(dut: DeviceAdapter, shell: Shell, command: str, end: str, teardown: int):

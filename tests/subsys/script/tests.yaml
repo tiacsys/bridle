@@ -49,6 +49,8 @@ tests:
   bridle.subsys.script.collect_off:
     extra_configs:
       - CONFIG_SCRIPT_LUA_GC_OFF=y
+      # One configuration without parameters
+      - CONFIG_SCRIPT_PARAMS=n
       - CONFIG_SCRIPT_PRINTK=n
       - CONFIG_SCRIPT_REPL=y
   bridle.subsys.script.no_optimization:

@@ -499,13 +499,42 @@ static bool load(lua_State *L, const struct script *script)
 	return rc == LUA_OK;
 }
 
+#ifndef CONFIG_SCRIPT_PARAMS
+/* A script with parameters would get its declarations as values. */
+static bool script_lua_params(lua_State *L, const struct script *script, bool has_main)
+{
+	bool declared;
+
+	ARG_UNUSED(has_main);
+
+	lua_pushglobaltable(L);
+	lua_pushliteral(L, "params");
+	declared = lua_rawget(L, -2) == LUA_TTABLE;
+	lua_pop(L, 2);
+	if (declared) {
+		script_fail("%s: params needs CONFIG_SCRIPT_PARAMS", script->name);
+	}
+
+	return !declared;
+}
+#endif
+
 static int run_script(lua_State *L)
 {
 	const struct script *script = lua_touserdata(L, 1);
 	bool has_setup;
+	bool has_main;
 
 	script_lua_open_libs(L);
 	if (!load(L, script) || !run_step(L, script)) {
+		return 0;
+	}
+
+	has_main = push_function(L, "main");
+	if (has_main) {
+		lua_pop(L, 1);
+	}
+	if (!script_lua_params(L, script, has_main)) {
 		return 0;
 	}
 
@@ -689,6 +718,8 @@ static int open_repl(lua_State *L)
 		success = success && (script_repl_cancelled() || push_function(L, "main"));
 		if (!success) {
 			script_fail("%s: the prompt needs a function main()", script->name);
+		} else if (!script_repl_cancelled() && !script_lua_params(L, script, true)) {
+			return 0;
 		}
 	}
 	lua_pushboolean(L, success);

@@ -221,3 +221,55 @@ ZTEST(script, test_shell_prompt_before_report)
 	ZASSERT_CONTAINS(only_report("script repl: done"), "lua> 6 * 7");
 }
 #endif
+
+#ifdef CONFIG_SCRIPT_PARAMS
+ZTEST(script, test_shell_params)
+{
+	const char *text;
+	char many[CONFIG_SHELL_CMD_BUFF_SIZE];
+	size_t used;
+
+	execute("script start dose", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 5\ttest");
+
+	execute("script start dose volume=3 label=\"test 2\"", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 3\ttest 2");
+
+	execute("script start dose label='say \"a=b\"' volume=\"2\"", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 2\tsay \"a=b\"");
+
+	execute("script start dose label=", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 5\t\r\n");
+
+	/* The shell treats these characters as wildcards in the names of commands. */
+	execute("script start dose label=a*?", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 5\ta*?");
+
+	execute("script start dose volume=2.5", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 2.5\ttest");
+
+	execute("script start dose volume=7", 0);
+	text = result();
+	ZASSERT_CONTAINS(text, "dose: parameter volume: more than the maximum 5");
+	ZASSERT_CONTAINS(text, "script dose: refused");
+
+	ZASSERT_CONTAINS(execute("script start dose volume", -EINVAL),
+			 "use name=value, not volume");
+	ZASSERT_CONTAINS(execute("script start dose =3", -EINVAL), "use name=value, not =3");
+	ZASSERT_CONTAINS(
+		execute("script start dose abcdefghijklmnopqrstuvwxyz0123456=1", -ENAMETOOLONG),
+		"a name is longer than 32 bytes");
+
+	used = snprintk(many, sizeof(many), "script start dose");
+	for (int i = 0; i <= CONFIG_SCRIPT_PARAMS_MAX; i++) {
+		used += snprintk(&many[used], sizeof(many) - used, " a=1");
+	}
+	/* The shell has its own limit of words. */
+	zassert_not_equal(shell_execute_cmd(shell_backend_dummy_get_ptr(), many), 0);
+	zassert_is_null(script_running());
+
+	/* The next start works. */
+	execute("script start dose volume=1", 0);
+	ZASSERT_CONTAINS(result(), "[dose] 1\ttest");
+}
+#endif

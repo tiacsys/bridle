@@ -100,6 +100,57 @@ static void print_memory(const struct shell *sh)
 		    heap.size, heap.peak);
 }
 
+#ifdef CONFIG_SCRIPT_PARAMS
+/* One command at a time uses this array, see set_shell(). */
+static struct script_param values[CONFIG_SCRIPT_PARAMS_MAX];
+
+/*
+ * Read the arguments "name=value". The shell has removed the quotes, so the type of
+ * a value comes from the declaration in the script. Returns the number of values.
+ */
+static int read_values(const struct shell *sh, size_t argc, char **argv)
+{
+	int rc;
+
+	for (size_t i = 0; i < argc; i++) {
+		char *equals = strchr(argv[i], '=');
+
+		if (equals == NULL || equals == argv[i]) {
+			shell_error(sh, "use name=value, not %s", argv[i]);
+			return -EINVAL;
+		}
+		if (i < ARRAY_SIZE(values)) {
+			*equals = '\0';
+			values[i] = script_param_untyped(argv[i], equals + 1);
+		}
+	}
+
+	rc = script_params_check(values, argc);
+	if (rc == -E2BIG) {
+		shell_error(sh, "a script has at most %d parameters", CONFIG_SCRIPT_PARAMS_MAX);
+	} else if (rc == -ENAMETOOLONG) {
+		shell_error(sh, "a name is longer than %d bytes", SCRIPT_PARAM_NAME_MAX);
+	} else if (rc == -ENOSPC) {
+		shell_error(sh, "the names and values need more than %d bytes",
+			    CONFIG_SCRIPT_PARAMS_SIZE);
+	}
+
+	return rc == 0 ? (int)argc : rc;
+}
+#else
+static const struct script_param *const values;
+
+static int read_values(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(sh);
+	ARG_UNUSED(argv);
+	ARG_UNUSED(argc);
+
+	/* The command takes no values then. */
+	return 0;
+}
+#endif
+
 #if !defined(CONFIG_SCRIPT_FS) || defined(CONFIG_SCRIPT_REPL)
 static const struct script *find(const struct shell *sh, const char *name)
 {
@@ -159,17 +210,17 @@ static void show_file_error(const struct shell *sh, const char *name, int rc)
  * Start the script of a file, or else the script of the firmware. A bad file or
  * file system never stops a script of the firmware.
  */
-static int start_by_name(const struct shell *sh, const char *name, uint32_t *number)
+static int start_by_name(const struct shell *sh, const char *name, size_t count, uint32_t *number)
 {
 	const struct script *script = script_find(name);
-	int rc = script_fs_start_run(name, number);
+	int rc = script_fs_start_params(name, values, count, number);
 
 	if (rc != 0 && rc != -EBUSY) {
 		if (rc != -ENOENT) {
 			show_file_error(sh, name, rc);
 		}
 		if (script != NULL) {
-			rc = script_start_run(script, number);
+			rc = script_start_params(script, values, count, number);
 		} else if (rc == -ENOENT) {
 			shell_error(sh, "there is no script %s", name);
 		}
@@ -185,13 +236,14 @@ static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 {
 	int rc;
 
-	ARG_UNUSED(argc);
-
 	if (!set_shell(sh, false)) {
 		shell_error(sh, "another script runs");
 		return -EBUSY;
 	}
-	rc = start_by_name(sh, argv[1], &output_run);
+	rc = read_values(sh, argc - 2, &argv[2]);
+	if (rc >= 0) {
+		rc = start_by_name(sh, argv[1], rc, &output_run);
+	}
 	if (rc != 0) {
 		atomic_ptr_clear(&output_shell);
 	}
@@ -213,22 +265,25 @@ static void show_scripts(const struct shell *sh)
 static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 {
 	const struct script *script = find(sh, argv[1]);
-	int rc = -EBUSY;
-
-	ARG_UNUSED(argc);
+	int rc;
 
 	if (script == NULL) {
 		return -ENOENT;
 	}
+	if (!set_shell(sh, false)) {
+		shell_error(sh, "another script runs");
+		return -EBUSY;
+	}
 
-	if (set_shell(sh, false)) {
-		rc = script_start_run(script, &output_run);
+	rc = read_values(sh, argc - 2, &argv[2]);
+	if (rc >= 0) {
+		rc = script_start_params(script, values, rc, &output_run);
 		if (rc != 0) {
-			atomic_ptr_clear(&output_shell);
+			shell_error(sh, "another script runs");
 		}
 	}
 	if (rc != 0) {
-		shell_error(sh, "another script runs");
+		atomic_ptr_clear(&output_shell);
 	}
 
 	return rc;
@@ -415,7 +470,14 @@ SHELL_SUBCMD_ADD((script), list, NULL, SHELL_HELP("Show all scripts and the memo
 SHELL_SUBCMD_ADD((script), log, NULL, SHELL_HELP("Show the record of the runs", ""),
 		 script_log_command, 1, 0);
 #endif
+#ifdef CONFIG_SCRIPT_PARAMS
+SHELL_SUBCMD_ADD((script), start, &names,
+		 SHELL_HELP("Start a script, with values for its parameters",
+			    "<name> [<parameter>=<value> ...]"),
+		 cmd_start, 2, SHELL_OPT_ARG_CHECK_SKIP);
+#else
 SHELL_SUBCMD_ADD((script), start, &names, SHELL_HELP("Start a script", "<name>"), cmd_start, 2, 0);
+#endif
 SHELL_SUBCMD_ADD((script), stop, NULL, SHELL_HELP("End the script and run its teardown()", ""),
 		 cmd_stop, 1, 0);
 SHELL_SUBCMD_ADD((script), abort, NULL, SHELL_HELP("End the script without its teardown()", ""),

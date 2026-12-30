@@ -260,7 +260,10 @@ static void ended(const struct script_report *report)
 		/* For example after an unmount or a format during the run */
 		warn(-ENOENT);
 	} else if (current != 0) {
-		run.state = (uint8_t)report->result | (report->prompt ? PROMPT : 0);
+		/* The one result with another number in the record. */
+		run.state = (report->result == SCRIPT_REFUSED ? SCRIPT_LOG_REFUSED
+							      : (uint8_t)report->result) |
+			    (report->prompt ? PROMPT : 0);
 		run.duration_ms = report->duration_ms;
 
 		/* First the message. The file of the run says that the run ended. */

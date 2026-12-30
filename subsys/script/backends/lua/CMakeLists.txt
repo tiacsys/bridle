@@ -7,6 +7,7 @@ zephyr_library_sources(
   script_lua_libs.c
   script_lua_strands.c
 )
+zephyr_library_sources_ifdef(CONFIG_SCRIPT_PARAMS script_lua_params.c)
 zephyr_library_include_directories(../..)
 
 if(NOT CONFIG_LUA_PARSER AND NOT CONFIG_SCRIPT_LUA_BYTECODE)

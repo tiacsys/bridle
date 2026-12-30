@@ -50,6 +50,34 @@ config SCRIPT_MESSAGE_SIZE
 	help
 	  Size in bytes of the longest error message in a report.
 
+config SCRIPT_PARAMS
+	bool "Parameters for scripts"
+	default y
+	help
+	  A script declares its parameters in the table params. A start can
+	  give other values than the defaults.
+
+if SCRIPT_PARAMS
+
+config SCRIPT_PARAMS_MAX
+	int "Maximum number of parameters"
+	default 16
+	range 1 64
+	help
+	  Number of parameters that a script can declare, and number of values
+	  that a start can give.
+
+config SCRIPT_PARAMS_SIZE
+	int "Bytes for the names and texts of the values"
+	default 256
+	range 40 4096
+	help
+	  The engine keeps a copy of the values of a start in this buffer. It
+	  needs the bytes of each name and of each text, and one byte more for
+	  each of them.
+
+endif # SCRIPT_PARAMS
+
 config SCRIPT_STATUS
 	bool "Status of the running script"
 	default y

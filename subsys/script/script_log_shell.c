@@ -22,6 +22,9 @@ static const char *state_name(enum script_log_state state)
 	if (state == SCRIPT_LOG_RUNNING) {
 		return "running";
 	}
+	if (state == SCRIPT_LOG_REFUSED) {
+		return script_result_name(SCRIPT_REFUSED);
+	}
 	if (state >= SCRIPT_LOG_NO_END) {
 		return "no end";
 	}

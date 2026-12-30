@@ -17,7 +17,7 @@ sample :ref:`script-tour-sample`:
      line 7: waits in sleep
      line 16: waits in wait_until
    garbage collection: 1 complete, longest pause 362 us
-   memory: 16788 of 32768 bytes used, highest use 16788 bytes
+   memory: 17000 of 32768 bytes used, highest use 17000 bytes
 
 ``main()`` waits in line 21 for two functions. One of them sleeps, for example
 in line 7, the other one waits for the pump. If a script hangs, the status shows where:
@@ -28,7 +28,7 @@ in line 7, the other one waits for the pump. If a script hangs, the status shows
    script hang: main
      line 8: calculates
    garbage collection: 1 complete, longest pause 362 us
-   memory: 14892 of 32768 bytes used, highest use 14892 bytes
+   memory: 15000 of 32768 bytes used, highest use 15000 bytes
 
 If a C function of a service blocks, the script is perhaps already some lines after the
 line in the status.

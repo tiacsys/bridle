@@ -60,7 +60,7 @@ struct script {
 /**
  * @brief The reason for the end of a script
  *
- * If several reasons apply, the order is: aborted, failed, stopped. After a successful
+ * If several reasons apply, the order is: aborted, refused, failed, stopped. After a successful
  * script_stop() or script_abort(), the result is never @ref SCRIPT_DONE.
  */
 enum script_result {
@@ -72,6 +72,11 @@ enum script_result {
 	SCRIPT_STOPPED,
 	/** script_abort() or the time limit for teardown() ended the script. */
 	SCRIPT_ABORTED,
+	/**
+	 * The values of the start do not fit the parameters of the script. setup() and main()
+	 * did not run. An error in the declaration of a script is @ref SCRIPT_FAILED.
+	 */
+	SCRIPT_REFUSED,
 };
 
 /** @brief Memory use of a script in bytes */
@@ -153,6 +158,98 @@ struct script_report {
 	struct script_heap heap;
 };
 
+/** @brief Maximum length of the name of a parameter in bytes */
+#define SCRIPT_PARAM_NAME_MAX 32
+
+/** @brief The type of the value of a parameter */
+enum script_param_type {
+	/** true or false */
+	SCRIPT_PARAM_BOOLEAN,
+	/** Whole number */
+	SCRIPT_PARAM_INTEGER,
+	/** Number, also with a fraction */
+	SCRIPT_PARAM_NUMBER,
+	/** Text */
+	SCRIPT_PARAM_TEXT,
+	/**
+	 * A text as a user typed it, for example in a shell. The declaration in the script says
+	 * how to read it: as a whole number, a number, true or false, or a text.
+	 */
+	SCRIPT_PARAM_UNTYPED,
+};
+
+/**
+ * @brief The value of one parameter of a run
+ *
+ * The members are in the same order as in the values of the RPC service.
+ */
+struct script_param {
+	/** Name, 1 to @ref SCRIPT_PARAM_NAME_MAX bytes and a zero byte */
+	const char *name;
+	/** The type selects the member of the union. */
+	enum script_param_type type;
+	union {
+		/** Value of true or false */
+		bool boolean;
+		/** Value of a whole number */
+		int64_t integer;
+		/** Value of a number */
+		double number;
+		/** Value of a text, with a zero byte at its end */
+		const char *text;
+	};
+};
+
+/** @brief Make the value of a whole number */
+static inline struct script_param script_param_integer(const char *name, int64_t value)
+{
+	struct script_param param = {.name = name, .type = SCRIPT_PARAM_INTEGER};
+
+	param.integer = value;
+
+	return param;
+}
+
+/** @brief Make the value of a number */
+static inline struct script_param script_param_number(const char *name, double value)
+{
+	struct script_param param = {.name = name, .type = SCRIPT_PARAM_NUMBER};
+
+	param.number = value;
+
+	return param;
+}
+
+/** @brief Make the value of true or false */
+static inline struct script_param script_param_boolean(const char *name, bool value)
+{
+	struct script_param param = {.name = name, .type = SCRIPT_PARAM_BOOLEAN};
+
+	param.boolean = value;
+
+	return param;
+}
+
+/** @brief Make the value of a text */
+static inline struct script_param script_param_text(const char *name, const char *value)
+{
+	struct script_param param = {.name = name, .type = SCRIPT_PARAM_TEXT};
+
+	param.text = value;
+
+	return param;
+}
+
+/** @brief Make a value from a text that a user typed, see @ref SCRIPT_PARAM_UNTYPED */
+static inline struct script_param script_param_untyped(const char *name, const char *value)
+{
+	struct script_param param = script_param_text(name, value);
+
+	param.type = SCRIPT_PARAM_UNTYPED;
+
+	return param;
+}
+
 /**
  * @brief Functions that the engine calls for each script
  *
@@ -168,6 +265,15 @@ struct script_listener {
 	 * returns.
 	 */
 	void (*started)(const struct script *script);
+	/**
+	 * The values of the parameters of this run, after the engine checked them and before
+	 * setup() runs. The list has all parameters that the script declares, sorted by name,
+	 * also those with their default. No value has the type @ref SCRIPT_PARAM_UNTYPED.
+	 * The call does not come for a script without parameters or after a wrong value. Use
+	 * less than 1 KB of stack here too.
+	 */
+	void (*params)(const struct script *script, const struct script_param *params,
+		       size_t count);
 	/**
 	 * The script called print(). This call comes before the one of
 	 * script_listener::output, so that a slow console does not change its time. It
@@ -230,6 +336,17 @@ struct script_listener {
 	}
 
 /**
+ * @brief Register a listener for the values of the parameters of each run
+ *
+ * @param _id Name of the C variable
+ * @param _params Function for the values, see script_listener::params
+ */
+#define SCRIPT_LISTENER_PARAMS_DEFINE(_id, _params)                                                \
+	static const STRUCT_SECTION_ITERABLE(script_listener, _id) = {                             \
+		.params = _params,                                                                 \
+	}
+
+/**
  * @brief Find a registered script
  *
  * @param name Name of the script
@@ -251,6 +368,37 @@ const struct script *script_find(const char *name);
  * @retval -EBUSY Another script runs.
  */
 int script_start(const struct script *script);
+
+/**
+ * @brief Start a script with values for its parameters
+ *
+ * The script declares its parameters in the table @c params. A parameter without a value in
+ * this list keeps its default. The engine copies the names and the texts, so the caller can
+ * free them after the return.
+ *
+ * The engine checks the values against the declaration after the lines outside of all
+ * functions ran. A wrong value ends the run with an error, see script_report::message.
+ *
+ * This function needs @kconfig{CONFIG_SCRIPT_PARAMS} if @p count is not 0.
+ *
+ * @isr_ok
+ *
+ * @param script The script, as for script_start()
+ * @param params The values, or NULL without values
+ * @param count Number of values
+ * @param[out] number Number of the run since the start of the device, or NULL. It is only set
+ *                    if the script starts.
+ * @retval 0 The script starts.
+ * @retval -EINVAL The script or a value is not valid: no name, an unknown type or a text
+ *                 that is NULL.
+ * @retval -ENAMETOOLONG A name is longer than @ref SCRIPT_PARAM_NAME_MAX.
+ * @retval -E2BIG More than CONFIG_SCRIPT_PARAMS_MAX values.
+ * @retval -ENOSPC The names and texts need more than CONFIG_SCRIPT_PARAMS_SIZE bytes.
+ * @retval -ENOTSUP @kconfig{CONFIG_SCRIPT_PARAMS} is off.
+ * @retval -EBUSY Another script runs.
+ */
+int script_start_params(const struct script *script, const struct script_param *params,
+			size_t count, uint32_t *number);
 
 /**
  * @brief Stop the running script

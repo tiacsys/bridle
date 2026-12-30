@@ -76,6 +76,21 @@ int script_fs_foreach(void (*function)(const char *name, void *user_data), void 
 int script_fs_start(const char *name);
 
 /**
+ * @brief Read a script from its file and start it with values for its parameters
+ *
+ * As script_fs_start(), and the values as for script_start_params().
+ *
+ * @param name Name of the script
+ * @param params The values, or NULL without values
+ * @param count Number of values
+ * @param[out] number Number of the run, or NULL
+ * @return as script_fs_start() and script_start_params(). The values are checked first, so
+ *         -EINVAL, -ENAMETOOLONG, -E2BIG, -ENOSPC and -ENOTSUP are about them.
+ */
+int script_fs_start_params(const char *name, const struct script_param *params, size_t count,
+			   uint32_t *number);
+
+/**
  * @brief Move a complete file into the folder of the scripts
  *
  * Use this function for a transfer: write the script to another file first,

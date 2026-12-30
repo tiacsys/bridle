@@ -71,6 +71,15 @@ void script_lua_set_hook(lua_State *co);
 int script_lua_resume(lua_State *co, lua_State *L, int args);
 
 /*
+ * Check the table params against the values of the run, and put the values into
+ * it. Returns false after an error. This can raise a Lua error for a lack of
+ * memory, and then the table has not changed.
+ */
+#ifdef CONFIG_SCRIPT_PARAMS
+bool script_lua_params(lua_State *L, const struct script *script, bool has_main);
+#endif
+
+/*
  * Check the header of a compiled script and skip it. If the header does not fit,
  * the function reports the error and returns false. Else *stripped tells if the
  * script has no names and line numbers.
