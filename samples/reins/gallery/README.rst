@@ -109,7 +109,7 @@ This command shows the gallery in Meadow, the theme of the tests:
           -DCONFIG_MEADOW_THEME=y
 
 Meadow has no style for a slider, so only the frames of the sliders are visible.
-Its fonts have no symbols, so there is an empty box in place of each icon.
+Its fonts have no symbols, but the icons do not come from a font, so they are all there.
 
 .. rubric:: Sample Output
 
