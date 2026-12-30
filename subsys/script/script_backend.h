@@ -45,6 +45,13 @@ void script_params_store(const struct script_param *params, size_t count);
 /* The values of the running script. Each text ends with a zero byte. */
 const struct script_param *script_params_of_run(size_t *count);
 
+/*
+ * Write "name=value name=value" for the record and the telemetry, with texts in
+ * quotes. If the list does not fit into the buffer, it ends with "...".
+ */
+void script_params_format(const struct script_param *params, size_t count, char *buffer,
+			  size_t size);
+
 /* Give the values that the backend checked to the listeners. */
 void script_params_report(const struct script *script, const struct script_param *params,
 			  size_t count);

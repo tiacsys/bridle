@@ -335,6 +335,50 @@ ZTEST(script_telemetry, test_stop_and_abort_of_the_prompt)
 	}
 }
 
+/* The values of a run come as one event for each parameter, and as one state. */
+ZTEST(script_telemetry, test_params)
+{
+	static const char text[] = "params = { n = 1, s = 'x' } function main() print('p') end";
+
+	for (int i = 0; i < 2; i++) {
+		run(text);
+		next_null("end");
+		if (i > 0) {
+			next_null("params");
+		}
+		(void)next_run();
+		next_text("start", "test");
+		next_text("param", "n=1");
+		next_text("param", "s=\"x\"");
+		next_text("params", "n=1 s=\"x\"");
+		next_text("print", "p");
+		next_null("start");
+		next_text("end", "done");
+		expect_nothing();
+	}
+
+	/* A text that is too long ends with "...", without the closing quote. */
+	run("params = { s = ('x'):rep(40) } function main() end");
+	next_null("end");
+	next_null("params");
+	(void)next_run();
+	next_text("start", "test");
+	next_text("param", "s=\"xxxxxxxxxxxxxxxxxxxxxxxxxx...");
+	next_text("params", "s=\"xxxxxxxxxxxxxxxxxxxxxxxxxx...");
+	next_null("start");
+	next_text("end", "done");
+
+	/* A run without parameters removes the values. */
+	run("");
+	next_null("end");
+	next_null("params");
+	(void)next_run();
+	next_text("start", "test");
+	next_null("start");
+	next_text("end", "done");
+	expect_nothing();
+}
+
 /* The first message says that a script runs since this time. */
 ZTEST(script_telemetry, test_reader_during_a_run)
 {
@@ -342,7 +386,7 @@ ZTEST(script_telemetry, test_reader_during_a_run)
 	int found = 0;
 
 	telemetry_close(&reader);
-	start("sleep(0.2) print('late')");
+	start("params = { n = 2 } function main() sleep(0.2) print('late') end");
 	k_msleep(100);
 	zassert_ok(telemetry_open(&reader));
 	zassert_true(read_message() > 0);
@@ -359,12 +403,16 @@ ZTEST(script_telemetry, test_reader_during_a_run)
 			zassert_equal(state->event_value_choice, event_value_tstr_c);
 			zassert_true(same(&state->event_value_tstr, "test"));
 			found++;
+		} else if (same(&state->event_kind, "params")) {
+			zassert_equal(state->event_value_choice, event_value_tstr_c);
+			zassert_true(same(&state->event_value_tstr, "n=2"));
+			found++;
 		} else if (same(&state->event_kind, "end")) {
 			zassert_equal(state->event_value_choice, event_value_null_m_c);
 			found++;
 		}
 	}
-	zassert_equal(found, 3);
+	zassert_equal(found, 4);
 	zassert_ok(k_sem_take(&end_sem, K_SECONDS(1)));
 	next_text("print", "late");
 	next_null("start");
@@ -394,3 +442,21 @@ static void after(void *fixture)
 }
 
 ZTEST_SUITE(script_telemetry, NULL, NULL, before, after, NULL);
+
+/* The events of the parameters come at the start. Many lines of print() must not push them out. */
+ZTEST(script_telemetry, test_params_after_many_lines)
+{
+	int values = 0;
+	bool lost = false;
+
+	run("for i = 1, 200 do print(i) end params = { a = 1, b = 2 } function main() end");
+	while (read_message() > 0) {
+		if (message.message_choice != message_event_m_c) {
+			lost = true;
+		} else if (same(&event->event_kind, "param")) {
+			values++;
+		}
+	}
+	zassert_true(lost, "the lines did not fill the buffer");
+	zassert_equal(values, 2, "%d", values);
+}

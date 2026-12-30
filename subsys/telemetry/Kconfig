@@ -112,9 +112,10 @@ config TELEMETRY_EVENT_BUFFER_SIZE
 	range 256 32767
 	help
 	  Size in bytes. An event needs 24 bytes and its texts. If the buffer is
-	  full, new events are lost. The second half is only for the changes of
-	  states, so that many events do not push them out. With the default
-	  value, it has space for approximately 20 changes with short texts.
+	  full, new events are lost. Events can fill one half of the buffer, and
+	  rare events three quarters. The last quarter is only for the changes of
+	  states, so that events do not push them out. With the default value, it
+	  has space for approximately 10 changes with short texts.
 
 config TELEMETRY_NAME_SIZE
 	int "Longest name in an event"

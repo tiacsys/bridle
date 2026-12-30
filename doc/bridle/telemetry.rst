@@ -304,8 +304,15 @@ service does not count this as a loss.
 The buffer for samples has :kconfig:option:`CONFIG_TELEMETRY_BLOCK_COUNT` blocks with
 :kconfig:option:`CONFIG_TELEMETRY_BLOCK_SIZE` bytes each. With the default values, the
 eight channels of the sample fill it in approximately 7 s. The buffer for events has
-:kconfig:option:`CONFIG_TELEMETRY_EVENT_BUFFER_SIZE` bytes. Its second half is only for
-the changes of states. Thus many events do not push them out.
+:kconfig:option:`CONFIG_TELEMETRY_EVENT_BUFFER_SIZE` bytes. Events can fill one half of
+it. The last quarter is only for the changes of states. Thus many events do not push them
+out.
+
+A source can report an event with :c:func:`telemetry_event_rare`. Such an event can also
+use the third quarter of the buffer. So the events of :c:func:`telemetry_event` do not
+push it out. Use it only for a few events that come seldom and that a reader must not
+miss, for example the values at the start of a run. Do not use it for an event that can
+come all the time: then it fills its part, and the other rare events get lost.
 
 On :zephyr:board:`mps2`, the service needs approximately 5 KB of flash and 14 KB of RAM
 with the default values. The library zcbor needs flash too. The buffer of the reader

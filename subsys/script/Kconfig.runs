@@ -7,10 +7,10 @@ config SCRIPT_LOG
 	select CRC
 	help
 	  Keep a record of each run of a script in files: the name, a checksum
-	  of the content, the start, the duration, the result, and the error
-	  message. The application mounts the file system. A record never
-	  prevents a script. This is a help for development and service, not a
-	  protected audit trail.
+	  of the content, the start, the duration, the result, the error
+	  message, and the values of the parameters. The application mounts
+	  the file system. A record never prevents a script. This is a help
+	  for development and service, not a protected audit trail.
 
 if SCRIPT_LOG
 
@@ -30,6 +30,17 @@ config SCRIPT_LOG_RECORDS
 	  The engine keeps the records of this number of runs. A new record
 	  replaces the oldest one. After a change of the number, old records
 	  can be hidden and their numbers used again. Remove the folder then.
+
+config SCRIPT_LOG_PARAMS_SIZE
+	int "Bytes for the values of the parameters in a record"
+	depends on SCRIPT_PARAMS
+	default 256
+	range 60 1024
+	help
+	  A record keeps the values of all parameters of a run as one text
+	  of this length, for example volume=3 label="test 2". A longer text
+	  ends with "...". A record with more than 60 bytes of values has
+	  more than one file.
 
 module = SCRIPT_LOG
 module-str = Record of script runs

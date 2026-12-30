@@ -164,9 +164,10 @@ config SCRIPT_TELEMETRY
 	default y
 	depends on TELEMETRY
 	help
-	  Report the start, each print() and the end of a script to the
-	  telemetry service. If a script prints too fast for the reader, some
-	  lines are lost. The script does not wait.
+	  Report the start, the values of the parameters, each print() and
+	  the end of a script to the telemetry service. If a script prints
+	  too fast for the reader, some lines are lost. The script does not
+	  wait.
 
 config SCRIPT_TELEMETRY_MEMORY
 	bool "Memory of scripts in the telemetry"

@@ -7,10 +7,10 @@
  * The record of each run, in the files of one folder.
  *
  * The record of the run n is in the slot n % CONFIG_SCRIPT_LOG_RECORDS. So a new
- * record replaces the oldest one. A slot has a file for the run and, after an
- * error, a file for the message. Both have at most 64 bytes: littlefs keeps
- * such a file with the data of the folder, and it needs no block of its own, if
- * its cache has 64 bytes or more.
+ * record replaces the oldest one. A slot has a file for the run, after an error
+ * a file for the message, and with parameters one or more files for their values.
+ * All have at most 64 bytes: littlefs keeps such a file with the data of the
+ * folder, and it needs no block of its own, if its cache has 64 bytes or more.
  *
  * The listener of the engine writes in the thread of the engine: before the
  * script runs, and after its end. So a record is there also if the device
@@ -32,6 +32,7 @@
 
 #include <bridle/script/log.h>
 
+#include "script_backend.h"
 #include "script_log.h"
 
 LOG_MODULE_REGISTER(script_log, CONFIG_SCRIPT_LOG_LOG_LEVEL);
@@ -65,7 +66,17 @@ struct error_file {
 	char text[SCRIPT_LOG_ERROR_MAX];
 };
 
-BUILD_ASSERT(sizeof(struct run_file) <= 64 && sizeof(struct error_file) <= 64);
+/*
+ * A part of the values of a run. A file of up to 64 bytes needs no block of its own, so
+ * a long text is in more than one file.
+ */
+struct params_file {
+	uint32_t number;
+	char text[60];
+};
+
+BUILD_ASSERT(sizeof(struct run_file) <= 64 && sizeof(struct error_file) <= 64 &&
+	     sizeof(struct params_file) <= 64);
 
 /* The lock protects all variables and the files. */
 static K_MUTEX_DEFINE(lock);
@@ -78,6 +89,7 @@ static uint32_t current;
 /* The buffers are not on the stack, because the stack of a shell is small. */
 static struct run_file run;
 static struct error_file message;
+static struct params_file values;
 static struct fs_dirent entry;
 static struct fs_file_t file;
 
@@ -216,6 +228,65 @@ static int write_run(void)
 	return write_file(path, &run, offsetof(struct run_file, name) + run.name_length);
 }
 
+#ifdef CONFIG_SCRIPT_PARAMS
+#define PARAMS_PART  sizeof(values.text)
+#define PARAMS_PARTS DIV_ROUND_UP(SCRIPT_LOG_PARAMS_MAX, PARAMS_PART)
+
+/* The files are "p", "p1", "p2" and so on. */
+static void part_path(char *path, uint32_t number, size_t part)
+{
+	char suffix[8] = "p";
+
+	if (part > 0) {
+		snprintk(suffix, sizeof(suffix), "p%u", (unsigned int)part);
+	}
+	slot_path(path, number, suffix);
+}
+
+/* The number of the run is in each file, so the files of an old run do no harm. */
+static void read_values(uint32_t number, char *text)
+{
+	char path[PATH_SIZE];
+	size_t used = 0;
+
+	for (size_t part = 0; part < PARAMS_PARTS; part++) {
+		int size;
+
+		/* fs_open() writes an error message if there is no file. */
+		part_path(path, number, part);
+		if (fs_stat(path, &entry) != 0) {
+			break;
+		}
+		size = read_file(path, &values, sizeof(values)) -
+		       (int)offsetof(struct params_file, text);
+		if (size <= 0 || values.number != number) {
+			break;
+		}
+		memcpy(&text[used], values.text, MIN((size_t)size, SCRIPT_LOG_PARAMS_MAX - used));
+		used += MIN((size_t)size, SCRIPT_LOG_PARAMS_MAX - used);
+		if (size < (int)PARAMS_PART) {
+			break;
+		}
+	}
+}
+#endif
+
+/*
+ * The values of an old run must not stay in the slot. The first part is enough: the
+ * other parts have the number of their run, and nobody reads them without the first
+ * one. Each file that the engine looks for delays the start of the script.
+ */
+static void remove_values(uint32_t number)
+{
+	char path[PATH_SIZE];
+
+	slot_path(path, number, "p");
+	/* fs_unlink() writes an error message if there is no file. */
+	if (IS_ENABLED(CONFIG_SCRIPT_PARAMS) && fs_stat(path, &entry) == 0) {
+		(void)fs_unlink(path);
+	}
+}
+
 static void started(const struct script *script)
 {
 	uint64_t now = k_uptime_get();
@@ -239,6 +310,9 @@ static void started(const struct script *script)
 		run.version = version;
 		run.name_length = cut(run.name, sizeof(run.name), script->name);
 		rc = write_run();
+	}
+	if (rc == 0) {
+		remove_values(run.number);
 	}
 	if (rc == 0) {
 		last = run.number;
@@ -289,6 +363,41 @@ static void ended(const struct script_report *report)
 
 SCRIPT_LISTENER_RUN_DEFINE(script_log, started, ended);
 
+#ifdef CONFIG_SCRIPT_PARAMS
+static void params(const struct script *script, const struct script_param *list, size_t count)
+{
+	/* The buffer is not on the stack, as the others. */
+	static char line[SCRIPT_LOG_PARAMS_MAX + 1];
+	char path[PATH_SIZE];
+	size_t length;
+	int rc;
+
+	ARG_UNUSED(script);
+
+	k_mutex_lock(&lock, K_FOREVER);
+	if (current != 0) {
+		script_params_format(list, count, line, sizeof(line));
+		length = strlen(line);
+		/* The first part last: with it, all parts are there, also after a loss of power. */
+		rc = 0;
+		for (size_t part = DIV_ROUND_UP(length, PARAMS_PART); part-- > 0 && rc == 0;) {
+			size_t size = MIN(length - part * PARAMS_PART, PARAMS_PART);
+
+			values.number = current;
+			memcpy(values.text, &line[part * PARAMS_PART], size);
+			part_path(path, current, part);
+			rc = write_file(path, &values, offsetof(struct params_file, text) + size);
+		}
+		if (rc != 0) {
+			warn(rc);
+		}
+	}
+	k_mutex_unlock(&lock);
+}
+
+SCRIPT_LISTENER_PARAMS_DEFINE(script_log_params, params);
+#endif
+
 uint32_t script_log_last(void)
 {
 	uint32_t number;
@@ -331,6 +440,9 @@ int script_log_read(uint32_t number, struct script_log_record *record)
 				memcpy(record->error, message.text, run.error_length);
 			}
 		}
+#ifdef CONFIG_SCRIPT_PARAMS
+		read_values(number, record->params);
+#endif
 		rc = 0;
 	}
 	k_mutex_unlock(&lock);

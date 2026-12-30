@@ -189,6 +189,52 @@ ZTEST(telemetry, test_state_changes_during_many_events)
 	zassert_equal(last, 902);
 }
 
+static void flood_rare(int first, int count)
+{
+	for (int i = 0; i < count; i++) {
+		telemetry_event_rare(first + i, "test", "rare", telemetry_integer(first + i));
+	}
+}
+
+/* Count the changes of the state of the heater that the reader still gets. */
+static int read_changes(void)
+{
+	int changes = 0;
+
+	while (read_message(K_NO_WAIT) > 0) {
+		if (message.message_choice == message_event_m_c &&
+		    same(&message.message_event_m.event_source, "heater")) {
+			changes++;
+		}
+	}
+
+	return changes;
+}
+
+/* Rare events have more space than others, but they do not hide the states. */
+ZTEST(telemetry, test_state_changes_during_many_rare_events)
+{
+	telemetry_state_set(&heater_state, 0, telemetry_null());
+	open_reader();
+	flood_rare(1, 300);
+	telemetry_state_set(&heater_state, 301, telemetry_text("heating"));
+	flood_rare(302, 500);
+	telemetry_state_set(&heater_state, 802, telemetry_null());
+	zassert_equal(read_changes(), 2);
+}
+
+/* Some short runs with some rare events each, and the reader does not read in between. */
+ZTEST(telemetry, test_states_of_runs_with_rare_events)
+{
+	telemetry_state_set(&heater_state, 0, telemetry_null());
+	open_reader();
+	for (int run = 1; run <= 6; run++) {
+		telemetry_state_set(&heater_state, 100 * run, telemetry_integer(run));
+		flood_rare(100 * run + 1, 16);
+	}
+	zassert_equal(read_changes(), 6);
+}
+
 /* If the change of a state is lost, the reader gets the last value later. */
 ZTEST(telemetry, test_lost_state)
 {

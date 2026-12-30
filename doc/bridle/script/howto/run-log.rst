@@ -13,6 +13,8 @@ after a restart.
      7  heat         5b1c9e02   3 00:04:10     61.2 s  done
      8  heat         5b1c9e02   3 00:07:31      3.4 s  failed: heat:4: the sensor failed
      9  heat         77a0c3d1   4 00:00:12      0.0 s  no end
+    10  dose         020d4c45   4 00:00:20      0.6 s  done
+        params: doses=2 label="test 2" volume=3
 
 Enable the records
 ******************
@@ -24,7 +26,9 @@ as for scripts in files, see :ref:`script_howto_send`. The folder is
 record replaces the oldest one. After a change of this number, old records can
 be hidden and their numbers used again, so remove the folder then.
 
-The records need approximately 2 KB of flash and 1 KB of RAM.
+The records need approximately 2 KB of flash and 1 KB of RAM. With
+:kconfig:option:`CONFIG_SCRIPT_PARAMS`, the values need about 2 KB of flash
+more.
 
 The fields
 **********
@@ -57,6 +61,12 @@ The fields
        ``(prompt)`` after the result means that the run was a prompt, see
        :ref:`script_howto_prompt`. Its name is the script that it loaded, or
        ``repl`` with the version 0. A prompt without an end has no such mark.
+   * - ``params``
+     - In a line of its own: the values of the parameters, also the defaults, see
+       :ref:`script_howto_params`. Texts are in quotes, with the escapes ``\"``,
+       ``\\``, ``\n``, ``\r``, ``\t`` and ``\xNN``. A list of more than
+       :kconfig:option:`CONFIG_SCRIPT_LOG_PARAMS_SIZE` bytes ends with ``...``.
+       A run with the result ``refused`` has no values, only the error.
 
 A function in C reads the records, see :ref:`script_reference_c_api`.
 
@@ -76,7 +86,8 @@ Limits
 Wear of the flash
 *****************
 
-Each run writes two or three small files. A test with a littlefs on a simulated
+Each run writes two or three small files. A run with parameters also writes one
+file for each 60 bytes of the values. A test with a littlefs on a simulated
 flash with blocks of 1 KiB measured this:
 
 .. list-table::
@@ -92,6 +103,14 @@ flash with blocks of 1 KiB measured this:
    * - With an error
      - approximately 270
      - 1 in 4 runs
+   * - With 240 bytes of values
+     - approximately 900
+     - 17 in 20 runs
+
+With such long values, 64 records do not fit into a file system of 64 KB, and
+records get lost. The default of 16 records fits. With the default of
+:kconfig:option:`CONFIG_SCRIPT_LOG_PARAMS_SIZE`, the values also need about
+0.6 KB of RAM.
 
 Each start of the device writes one more small file. A script that runs all the
 time in short runs wears the flash: for example, one run each second erases

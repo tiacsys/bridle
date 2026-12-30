@@ -11,6 +11,9 @@
 #include <zephyr/drivers/flash/flash_simulator.h>
 #include <zephyr/fs/fs.h>
 #include <zephyr/kernel.h>
+#ifdef CONFIG_SHELL_BACKEND_DUMMY
+#include <zephyr/shell/shell_dummy.h>
+#endif
 #include <zephyr/storage/flash_map.h>
 #include <zephyr/sys/crc.h>
 #include <zephyr/ztest.h>
@@ -391,7 +394,9 @@ ZTEST(script_log, test_power_failure)
 	int cut;
 
 	write_text(FOLDER "/ok.lua", "print('ok')");
-	write_text(FOLDER "/bad.lua", "error('new')");
+	/* The values of this run need three files. */
+	write_text(FOLDER "/bad.lua", "params = { s = ('x'):rep(150) }\n"
+				      "function main() error('new') end");
 	flash_simulator_set_callbacks(flash, &callbacks);
 
 	for (cut = 0;; cut++) {
@@ -426,6 +431,9 @@ ZTEST(script_log, test_power_failure)
 		}
 		zassert_equal(script_log_last(), number + 1, "cut %d", cut);
 		zassert_str_equal(read_record(number + 1)->name, "bad", "cut %d", cut);
+		/* The complete list or none: s="xxx...xxx" has 154 bytes. */
+		zassert_true(strlen(record.params) == 0 || strlen(record.params) == 154,
+			     "cut %d: %s", cut, record.params);
 		if (record.state == SCRIPT_LOG_NO_END) {
 			zassert_str_equal(record.error, "", "cut %d", cut);
 		} else {
@@ -435,4 +443,88 @@ ZTEST(script_log, test_power_failure)
 	}
 	TC_PRINT("power failures at %d flash operations\n", cut);
 	zassert_true(cut > 100, "%d", cut);
+}
+
+/* A record has the values of the parameters of a run. */
+ZTEST(script_log, test_params)
+{
+	static const char text[] = "params = { n = 1, s = 'x', f = 0.5, b = true }\n"
+				   "function main() end\n";
+	const struct script_param values[] = {
+		script_param_integer("n", -2),
+		script_param_integer("f", 3),
+		script_param_text("s", "a \"b\"\\\n\x01"),
+	};
+	static char text_value[241];
+	struct script_param value;
+	uint32_t number;
+
+	write_text(FOLDER "/dose.lua", text);
+	zassert_ok(script_fs_start("dose"));
+	zassert_equal(wait_end(), SCRIPT_DONE);
+	zassert_str_equal(last_record()->params, "b=true f=0.5 n=1 s=\"x\"", "%s", record.params);
+
+	zassert_ok(script_fs_start_params("dose", values, ARRAY_SIZE(values), NULL));
+	zassert_equal(wait_end(), SCRIPT_DONE);
+	zassert_str_equal(last_record()->params, "b=true f=3.0 n=-2 s=\"a \\\"b\\\"\\\\\\n\\x01\"",
+			  "%s", record.params);
+
+	/* The record has all values that fit into one start, also in more than one file. */
+	{
+		static char expected[sizeof(text_value) + 32];
+		const size_t lengths[] = {60 - 20 - 1, 100, 200};
+
+		for (size_t i = 0; i < ARRAY_SIZE(lengths); i++) {
+			memset(text_value, 'x', lengths[i]);
+			text_value[lengths[i]] = '\0';
+			value = script_param_text("s", text_value);
+			snprintk(expected, sizeof(expected), "b=true f=0.5 n=1 s=\"%s\"",
+				 text_value);
+			zassert_ok(script_fs_start_params("dose", &value, 1, NULL));
+			zassert_equal(wait_end(), SCRIPT_DONE);
+			zassert_str_equal(last_record()->params, expected, "%s", record.params);
+		}
+
+		/* A list that is too long ends with "...", and never in a character. */
+		for (size_t i = 0; i < 240; i += 2) {
+			memcpy(&text_value[i], "\xc3\xa9", 2);
+		}
+		text_value[240] = '\0';
+	}
+	value = script_param_text("s", text_value);
+	zassert_ok(script_fs_start_params("dose", &value, 1, NULL));
+	zassert_equal(wait_end(), SCRIPT_DONE);
+	number = script_log_last();
+	/* "b=true f=0.5 n=1 s=\"" has 20 bytes, and 116 characters of 2 bytes follow. */
+	zassert_equal(strlen(last_record()->params), 255, "%s", record.params);
+	zassert_str_equal(&record.params[252], "...", "%s", record.params);
+	zassert_equal((uint8_t)record.params[251], 0xa9, "%s", record.params);
+
+	/* A wrong value: the error, and no values */
+	value = script_param_integer("m", 1);
+	zassert_ok(script_fs_start_params("dose", &value, 1, NULL));
+	zassert_equal(wait_end(), SCRIPT_REFUSED);
+	zassert_equal(last_record()->state, SCRIPT_LOG_REFUSED);
+	zassert_str_equal(record.params, "");
+#ifdef CONFIG_SHELL_BACKEND_DUMMY
+	{
+		const struct shell *sh = shell_backend_dummy_get_ptr();
+		size_t size;
+
+		shell_backend_dummy_clear_output(sh);
+		zassert_ok(shell_execute_cmd(sh, "script log"));
+		zassert_not_null(strstr(shell_backend_dummy_get_output(sh, &size),
+					"  refused: dose: parameter m:"));
+	}
+#endif
+
+	restart();
+	zassert_not_equal(read_record(number)->params[0], '\0');
+
+	/* A new record in the same slot has no old values. */
+	for (int i = 0; i < CONFIG_SCRIPT_LOG_RECORDS; i++) {
+		start_file("plain", "x = 1");
+		zassert_equal(wait_end(), SCRIPT_DONE);
+		zassert_str_equal(last_record()->params, "", "%s", record.params);
+	}
 }
