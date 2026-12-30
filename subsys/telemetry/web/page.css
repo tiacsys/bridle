@@ -37,6 +37,9 @@ form { display: flex; gap: 8px; align-items: center; margin-left: auto; }
 label { color: var(--ink-2); }
 input, select, button { font: inherit; }
 #choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px 0; }
+#choice select { max-width: 30em; }
+#choice b { color: var(--ink); }
+#only { color: var(--ink-2); }
 #size { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 #state::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px;
@@ -49,7 +52,8 @@ input, select, button { font: inherit; }
 	   border-left: 4px solid var(--critical); white-space: pre-line; }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; padding: 12px 16px; }
-@media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+main.wide { grid-template-columns: minmax(0, 1fr) 420px; }
+@media (max-width: 800px) { main, main.wide { grid-template-columns: minmax(0, 1fr); } }
 #strip { position: relative; height: 85px; overflow: hidden; font-size: 12px; }
 #strip > span { position: absolute; border-left: 1px solid var(--event); }
 #strip > span > span { position: relative; z-index: 1; display: block; padding-left: 4px; overflow: hidden;
@@ -70,3 +74,14 @@ dd { margin: 0; }
 #events li { display: grid; grid-template-columns: 6em 1fr; gap: 8px; padding: 2px 0;
 	     border-top: 1px solid var(--grid); overflow-wrap: anywhere; }
 #events time { color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+#comparison { max-height: 85vh; overflow-y: auto; }
+#comparison table { width: 100%; border-collapse: collapse; }
+#comparison thead { position: sticky; top: 0; background: var(--plane); }
+#comparison th { color: var(--ink-2); font-weight: normal; }
+#comparison :is(th, td) { padding: 2px 4px; border-bottom: 1px solid var(--grid); text-align: right;
+			  font-variant-numeric: tabular-nums; }
+#comparison :is(th, td):first-child { text-align: left; overflow-wrap: anywhere; }
+#comparison .missing { color: var(--ink-2); font-style: italic; }
+#notes { margin: 0 0 8px; padding: 0; list-style: none; }
+#notes li { margin-bottom: 4px; padding: 4px 8px; background: var(--surface);
+	    border-left: 4px solid var(--warning); overflow-wrap: anywhere; }

@@ -37,9 +37,14 @@ SPDX-License-Identifier: Apache-2.0
 <span id="size"></span>
 </header>
 <div id="choice">
-<label>Run <select id="run"></select></label>
+<label>Run <b class="comparing" hidden>A</b> <select id="run"></select></label>
+<label>Compare with <b class="comparing" hidden>B</b> <select id="other"></select></label>
+<button id="open-second" type="button" disabled>Open second recording</button>
+<input id="second-file" type="file" hidden>
+<label class="comparing" hidden>Align at <select id="align"></select></label>
 <button id="save-csv" type="button" disabled>Save as CSV</button>
 <label><input id="comma" type="checkbox"> Decimal comma</label>
+<span id="only"></span>
 </div>
 <p id="problem" role="alert" hidden></p>
 <main>
@@ -49,10 +54,22 @@ SPDX-License-Identifier: Apache-2.0
 <p id="empty">Connect to a device, or open a recording.</p>
 </section>
 <aside>
+<div id="single">
 <h2>States</h2>
 <dl id="states"></dl>
 <h2>Events</h2>
 <ol id="events"></ol>
+</div>
+<div id="comparison" hidden>
+<h2>Events of both runs</h2>
+<ul id="notes"></ul>
+<button id="save-table" type="button">Save table as CSV</button>
+<table>
+<thead><tr><th>Event</th><th>A</th><th>B</th><th>B − A</th></tr></thead>
+<tbody id="differences"></tbody>
+</table>
+<p id="more" hidden></p>
+</div>
 </aside>
 </main>
 <script src="uplot/uPlot.iife.min.js"></script>
@@ -60,6 +77,7 @@ SPDX-License-Identifier: Apache-2.0
 <script src="run.js"></script>
 <script src="recording.js"></script>
 <script src="sections.js"></script>
+<script src="compare.js"></script>
 <script src="export.js"></script>
 <script src="page.js"></script>
 </body>
