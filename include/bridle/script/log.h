@@ -32,7 +32,12 @@ extern "C" {
 /** @brief Maximum length of the error message in a record */
 #define SCRIPT_LOG_ERROR_MAX 60
 
-/** @brief State of a recorded run. The first values are those of enum script_result. */
+/**
+ * @brief State of a recorded run
+ *
+ * The values up to SCRIPT_LOG_ABORTED are those of enum script_result. A new value comes at
+ * the end, because the records keep the numbers.
+ */
 enum script_log_state {
 	/** The script reached its end. */
 	SCRIPT_LOG_DONE,
@@ -46,6 +51,8 @@ enum script_log_state {
 	SCRIPT_LOG_RUNNING,
 	/** There is no end. For example, the device restarted during the run. */
 	SCRIPT_LOG_NO_END,
+	/** The values of the start did not fit, see SCRIPT_REFUSED. */
+	SCRIPT_LOG_REFUSED,
 };
 
 /** @brief A recorded run */

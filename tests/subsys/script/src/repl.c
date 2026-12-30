@@ -459,6 +459,23 @@ ZTEST(script, test_repl_with_script)
 }
 
 #ifdef CONFIG_SCRIPT_STATUS
+#ifdef CONFIG_SCRIPT_PARAMS
+/* The prompt loads a script with the defaults of its parameters. */
+ZTEST(script, test_repl_params)
+{
+	static const char text[] = "params = { n = { 4, max = 5 } }\nfunction main() end";
+	static const struct script script = {
+		.name = "test",
+		.text = text,
+		.size = sizeof(text) - 1,
+	};
+
+	open_repl(&script);
+	check("params.n + 1\r", "5\n");
+	leave();
+}
+#endif
+
 ZTEST(script, test_repl_status)
 {
 	struct script_status status;

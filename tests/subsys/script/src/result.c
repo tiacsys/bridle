@@ -139,3 +139,14 @@ ZTEST(script, test_request_while_leaving_prompt)
 	zassert_true(IS_ENABLED(CONFIG_ARCH_POSIX) || (count[0] > 0 && count[1] > 0));
 }
 #endif
+
+#ifndef CONFIG_SCRIPT_PARAMS
+/* Without the feature, a script must not run with its declarations as values. */
+ZTEST(script, test_without_params)
+{
+	expect("params = { n = 1 } print('a') function setup() print('setup') end "
+	       "function main() end",
+	       SCRIPT_FAILED, "a\n", "test: params needs CONFIG_SCRIPT_PARAMS");
+	expect("params = 1 function main() print(params) end", SCRIPT_DONE, "1\n", "");
+}
+#endif

@@ -136,3 +136,17 @@ ZTEST(script_fs_shell, test_damaged_file_system)
 	zassert_not_null(strstr(command("script start same_name", 0), "from the firmware"));
 	flash_area_close(area);
 }
+
+/* A script from a file gets values too. */
+ZTEST(script_fs_shell, test_params)
+{
+	const char *text;
+
+	write_text(FOLDER "/dose.lua", "params = { n = 1 }\nfunction main() print(params.n) end\n");
+	text = command("script start dose n=2", 0);
+	zassert_not_null(strstr(text, "[dose] 2"), "%s", text);
+	/* A wrong start does not fall back to another script. */
+	write_text(FOLDER "/same_name.lua", "print('from the file')");
+	text = command("script start same_name abcdefghijklmnopqrstuvwxyz0123456=1", -ENAMETOOLONG);
+	zassert_is_null(strstr(text, "from the"), "%s", text);
+}

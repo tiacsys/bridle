@@ -208,6 +208,17 @@ int script_fs_start(const char *name)
 	return script_fs_start_run(name, NULL);
 }
 
+int script_fs_start_params(const char *name, const struct script_param *params, size_t count,
+			   uint32_t *number)
+{
+	ARG_UNUSED(name);
+	ARG_UNUSED(params);
+	ARG_UNUSED(count);
+	ARG_UNUSED(number);
+
+	return -ENOTSUP;
+}
+
 int script_fs_install(const char *path, const char *name)
 {
 	char target[PATH_SIZE];

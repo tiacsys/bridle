@@ -18,12 +18,14 @@ target_sources(app PRIVATE
   src/timer.c
   src/wait.c
 )
+target_sources_ifdef(CONFIG_SCRIPT_PARAMS app PRIVATE src/params.c)
 target_sources_ifdef(CONFIG_SCRIPT_REPL app PRIVATE src/repl.c)
 target_sources_ifdef(CONFIG_SCRIPT_STATUS app PRIVATE src/collect.c src/status.c)
 target_sources_ifdef(CONFIG_SCRIPT_TRACE app PRIVATE src/trace.c)
 target_sources_ifdef(CONFIG_SHELL app PRIVATE src/shell.c)
 
 bridle_script(
+  src/dose.lua
   src/endless/endless_add.lua
   src/endless/endless_cancel.lua
   src/endless/endless_close.lua

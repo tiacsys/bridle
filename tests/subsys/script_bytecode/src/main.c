@@ -89,6 +89,42 @@ ZTEST(script_bytecode, test_stripped_timer)
 	zassert_not_null(strstr(output, "test: warning: timer of 0 s expired "), "%s", output);
 }
 
+/* A compiled script has parameters, with and without names and line numbers. */
+ZTEST(script_bytecode, test_params)
+{
+	static const char names[] __aligned(4) = {
+#include <params.luac.inc>
+	};
+	static const char stripped[] __aligned(4) = {
+#include <params_stripped.luac.inc>
+	};
+	const struct {
+		const char *data;
+		size_t size;
+	} scripts[] = {{names, sizeof(names)}, {stripped, sizeof(stripped)}};
+	const struct script_param values[] = {
+		script_param_untyped("volume", "3"),
+		script_param_untyped("volume", "7"),
+	};
+
+	for (size_t i = 0; i < ARRAY_SIZE(scripts); i++) {
+		const struct script script = {
+			.name = "test",
+			.text = scripts[i].data,
+			.size = scripts[i].size,
+		};
+
+		output[0] = '\0';
+		zassert_ok(script_start_params(&script, &values[0], 1, NULL));
+		zassert_equal(wait_end(), SCRIPT_DONE, "%s", message);
+		zassert_str_equal(output, "3\ttest\n", "%s", output);
+		zassert_ok(script_start_params(&script, &values[1], 1, NULL));
+		zassert_equal(wait_end(), SCRIPT_REFUSED);
+		zassert_str_equal(message, "test: parameter volume: more than the maximum 5", "%s",
+				  message);
+	}
+}
+
 /* Run a script that waits in line 2, and return the line of the status. */
 static int line_of_status(const void *data, size_t size)
 {
