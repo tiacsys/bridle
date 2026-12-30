@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+sample:
+  description: Control a device from a PC
+  name: rpc
+common:
+  tags:
+    - bridle
+    - rpc
+    - net
+  # Tests that run at the same time on one PC need different ports.
+  extra_configs:
+    - platform:native_sim/native:CONFIG_RPC_TCP_PORT=28081
+    - platform:native_sim/native/64:CONFIG_RPC_TCP_PORT=28082
+tests:
+  bridle.sample.rpc:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim
+      - native_sim/native/64
+    harness: pytest
+    harness_config:
+      pytest_root:
+        - pytest/test_client.py
+  # A client has no way to a board in QEMU.
+  bridle.sample.rpc.board:
+    build_only: true
+    platform_allow:
+      - mps2/an385
+    integration_platforms:
+      - mps2/an385
+  # Both servers are in one firmware.
+  bridle.sample.rpc.telemetry:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim
+      - native_sim/native/64
+    extra_args:
+      - EXTRA_CONF_FILE=telemetry.conf
+    extra_configs:
+      - platform:native_sim/native:CONFIG_RPC_TCP_PORT=28083
+      - platform:native_sim/native/64:CONFIG_RPC_TCP_PORT=28084
+      - platform:native_sim/native:CONFIG_TELEMETRY_WEBSOCKET_PORT=28085
+      - platform:native_sim/native/64:CONFIG_TELEMETRY_WEBSOCKET_PORT=28086
+    harness: pytest
+    harness_config:
+      pytest_root:
+        - pytest/test_telemetry.py
