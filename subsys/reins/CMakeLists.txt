@@ -81,6 +81,7 @@ if(CONFIG_REINS_SHELL AND CONFIG_NATIVE_LIBRARY)
 endif()
 
 # The others use reins_icons(), which this defines.
+add_subdirectory(assets)
 add_subdirectory(icons)
 
 # zephyr-keep-sorted-start

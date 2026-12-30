@@ -4,6 +4,7 @@
 # These files belong to the library of Reins.
 zephyr_library_sources(
   reins_lvgl.c
+  reins_lvgl_asset.c
   reins_lvgl_focus.c
   reins_lvgl_icon.c
   reins_lvgl_text.c

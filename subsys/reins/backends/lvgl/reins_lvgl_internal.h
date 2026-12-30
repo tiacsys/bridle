@@ -15,6 +15,7 @@
 #include <bridle/reins/action.h>
 #include <bridle/reins/backend.h>
 #include <bridle/reins/backends/lvgl.h>
+#include <bridle/reins/backends/lvgl_theme.h>
 #include <bridle/reins/page.h>
 
 /** @brief Measured by the memory check, in bytes of the LVGL heap */
@@ -30,6 +31,12 @@ struct reins_lvgl_memory {
 	/** The page before this one has closed later, and something has changed until then */
 	bool changed;
 };
+
+/** @brief How much of a picture the user sees behind a page, never 0 */
+static inline lv_opa_t reins_lvgl_picture_opa(void)
+{
+	return reins_lvgl_theme.picture_opa != 0 ? reins_lvgl_theme.picture_opa : LV_OPA_10;
+}
 
 /** @brief The container of an open page */
 struct reins_lvgl_window {

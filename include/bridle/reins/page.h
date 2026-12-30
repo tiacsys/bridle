@@ -26,6 +26,7 @@
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/app.h>
+#include <bridle/reins/asset.h>
 #include <bridle/reins/text.h>
 
 #ifdef __cplusplus
@@ -91,6 +92,11 @@ struct reins_page {
 	uint16_t order;
 	/** Hide the status bar while the page is open, the page then gets the whole display */
 	bool hide_status_bar;
+	/**
+	 * Large pictures that the page needs, made with REINS_ASSETS(), or NULL. Reins takes care
+	 * of them, the page only says where the user sees them.
+	 */
+	const struct reins_asset *const *assets;
 
 	/**
 	 * @brief Create the content of the page, mandatory

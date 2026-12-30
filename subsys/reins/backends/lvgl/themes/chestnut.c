@@ -221,6 +221,9 @@ const struct reins_lvgl_theme reins_lvgl_theme = {
 	.colors = colors,
 	.fonts = reins_lvgl_chestnut_fonts,
 	.spacing = spacing,
+#ifdef CONFIG_REINS_ASSETS
+	.picture_opa = LV_OPA_COVER * CONFIG_REINS_LVGL_THEME_CHESTNUT_PICTURE / 100,
+#endif
 	.init = chestnut_init,
 	.apply = chestnut_apply,
 	.page = chestnut_page,

@@ -284,6 +284,21 @@ config REINS_ICON_LARGE
 
 endif # REINS_ICONS
 
+config REINS_ASSETS
+	bool "Large pictures for pages"
+	depends on REINS_BACKEND_LVGL
+	select LV_USE_IMAGE
+	select LV_DRAW_SW_SUPPORT_RGB565 if LV_USE_DRAW_SW
+	select LV_DRAW_SW_SUPPORT_RGB565A8 if LV_USE_DRAW_SW
+	help
+	  Make the pictures that the CMake function reins_assets() names, for
+	  example the backgrounds of pages. A picture needs 2 bytes of flash
+	  for each pixel, so one for a display with 320 x 240 pixels needs
+	  150 KB. The build needs the Python packages in
+	  zephyr/requirements-reins.txt.
+
+	  Without this option, the pages have the plain background of the theme.
+
 config REINS_LAYOUTS
 	bool "Layouts for pages"
 	depends on REINS_BACKEND_LVGL

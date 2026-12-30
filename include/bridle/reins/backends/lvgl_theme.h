@@ -65,6 +65,13 @@ struct reins_lvgl_theme {
 	const uint8_t *spacing;
 
 	/**
+	 * How much of a picture the user sees behind the content of a page, from 1 to
+	 * `LV_OPA_COVER`. The color of the background covers the rest, so that all texts are
+	 * easy to read, see reins_lvgl_check_picture_contrast(). With 0, it is `LV_OPA_10`.
+	 */
+	lv_opa_t picture_opa;
+
+	/**
 	 * @brief Prepare the styles, called once before any widget is styled
 	 *
 	 * To build on a theme of LVGL, make it the parent of `theme` with
@@ -187,6 +194,21 @@ int reins_lvgl_check_contrast(const uint32_t *colors);
  * @retval -ENOENT if no dialog is visible
  */
 int reins_lvgl_check_dialog_contrast(void);
+
+/**
+ * @brief Check that the user can read a page, whatever picture is behind it
+ *
+ * It checks all colors that Reins draws on the background, over a white and over a black picture.
+ * The log gets a warning for each color with too little contrast.
+ *
+ * Needs @kconfig{CONFIG_REINS_LVGL_CONTRAST}. Meant for a test, in any thread.
+ *
+ * @param colors The colors of the theme, see reins_lvgl_theme::colors
+ * @param opa    See reins_lvgl_theme::picture_opa
+ *
+ * @return Number of pairs with too little contrast, 0 if all are good
+ */
+int reins_lvgl_check_picture_contrast(const uint32_t *colors, lv_opa_t opa);
 
 /** @} */
 

@@ -21,6 +21,7 @@
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/app.h>
+#include <bridle/reins/asset.h>
 #include <bridle/reins/dialog.h>
 #include <bridle/reins/icon.h>
 #include <bridle/reins/language.h>

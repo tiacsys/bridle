@@ -148,6 +148,16 @@ config REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE
 	  appears at once, and also a value that comes with a new range, during a
 	  transition or behind a dialog. A slider does not glide.
 
+config REINS_LVGL_THEME_CHESTNUT_PICTURE
+	int "Percent of a picture that is visible behind a page"
+	default 17
+	range 1 100
+	depends on REINS_ASSETS
+	help
+	  The color of the background covers the rest. With the default, all
+	  texts are easy to read over any picture. If all pictures of the product
+	  are dark, or no text is directly in front of them, this can be higher.
+
 endif # REINS_LVGL_THEME_CHESTNUT
 
 if REINS_LVGL_THEME_CHESTNUT && REINS_DIALOG
