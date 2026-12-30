@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - shields
+    - grove
+    - arduino
+    - rigs
+  build_only: true
+  platform_allow:
+    - nucleo_f401re/stm32f401xe/bbe
+  integration_platforms:
+    - nucleo_f401re/stm32f401xe/bbe
+tests:
+  shields.grove_base.v1.even:
+    extra_args:
+      - RIG=grove_base_v1_even
+      - EXTRA_DTC_OVERLAY_FILE=grove_base_v1_even.overlay
+  shields.grove_base.v1.odd:
+    extra_args:
+      - RIG=grove_base_v1_odd
+      - EXTRA_DTC_OVERLAY_FILE=grove_base_v1_odd.overlay
+  shields.grove_base.v2.even:
+    extra_args:
+      - RIG=grove_base_v2_even
+      - EXTRA_DTC_OVERLAY_FILE=grove_base_v2_even.overlay
+  shields.grove_base.v2.odd:
+    extra_args:
+      - RIG=grove_base_v2_odd
+      - EXTRA_DTC_OVERLAY_FILE=grove_base_v2_odd.overlay
