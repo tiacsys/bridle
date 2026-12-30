@@ -12,4 +12,5 @@ target_sources(app PRIVATE
 target_include_directories(app PRIVATE
   ${ZEPHYR_BRIDLE_MODULE_DIR}/subsys/reins/backends/lvgl
   )
+reins_icons(SYMBOLS icons/red.svg COLOR icons/red.svg SIZES SMALL LARGE)
 include(../widget_memory/widget_memory.cmake)
