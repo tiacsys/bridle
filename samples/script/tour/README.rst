@@ -35,7 +35,7 @@ The tutorial :ref:`script_tutorial_first_script` uses this sample.
 Requirements
 ************
 
-The sample needs approximately 175 KB of flash and 58 KB of RAM on
+The sample needs approximately 180 KB of flash and 60 KB of RAM on
 |zephyr:board:mps2|. It uses no peripherals except the console.
 
 The automatic tests use the following platforms (located

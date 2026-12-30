@@ -19,8 +19,9 @@ the shell is enabled.
    * - ``script log``
      - Show the record of the runs, with :kconfig:option:`CONFIG_SCRIPT_LOG`,
        see :ref:`script_howto_log`.
-   * - ``script start <name>``
-     - Start a script. Only one script runs at a time.
+   * - ``script start <name> [<parameter>=<value> ...]``
+     - Start a script. Only one script runs at a time. The values are for the
+       parameters of the script, see :ref:`script_howto_params`.
    * - ``script stop``
      - Interrupt the script and run its ``teardown()``.
    * - ``script abort``
@@ -60,7 +61,7 @@ Status
      line 7: waits in sleep
      line 16: waits in wait_until
    garbage collection: 1 complete, longest pause 362 us
-   memory: 16788 of 32768 bytes used, highest use 16788 bytes
+   memory: 17000 of 32768 bytes used, highest use 17000 bytes
 
 The first line shows the phase: ``load``, ``setup``, ``main``, ``teardown`` or
 ``prompt``. In the
@@ -93,7 +94,7 @@ Report
 .. code-block:: console
 
    error:7: attempt to perform arithmetic on a nil value (field 'high')
-   script error: failed after 60 ms, highest memory use 13664 bytes
+   script error: failed after 60 ms, highest memory use 14000 bytes
 
 The first line shows the name of the script, the line number, and the message. It
 comes only after an error. The second line shows one of these results:
@@ -108,9 +109,13 @@ comes only after an error. The second line shows one of these results:
      - The script reached its end.
    * - ``failed``
      - The script or its ``teardown()`` had an error.
+   * - ``refused``
+     - A value of the start does not fit the parameters of the script, see
+       :ref:`script_howto_params`.
    * - ``stopped``
      - ``script stop`` ended the script, or it came during ``teardown()``.
    * - ``aborted``
      - ``script abort`` or the time limit for ``teardown()`` ended the script.
 
-If several reasons apply, the order is ``aborted``, ``failed``, ``stopped``.
+If several reasons apply, the order is ``aborted``, ``refused``, ``failed``,
+``stopped``.

@@ -49,8 +49,9 @@ The fields
      - Time since the start of the device. If the clock of the device is set,
        the date follows.
    * - ``result``
-     - ``done``, ``failed``, ``stopped`` or ``aborted``, and the message of an
-       error. A message of more than 60 characters ends with ``...``.
+     - ``done``, ``failed``, ``stopped``, ``aborted`` or ``refused``, and the
+       message of an error. A message of more than 60 characters ends with
+       ``...``.
        ``running`` is the script that runs now. ``no end`` means that there is
        no record of the end, for example after a restart during the run.
        ``(prompt)`` after the result means that the run was a prompt, see

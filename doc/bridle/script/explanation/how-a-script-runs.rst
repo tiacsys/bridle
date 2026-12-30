@@ -20,6 +20,8 @@ From the start to the report
 #. The engine opens the libraries and adds the tables of the services.
 #. It runs the lines outside of all functions. These lines define the functions
    of the script.
+#. It checks the table ``params`` and puts the values of the run into it, see
+   :ref:`script_howto_params`.
 #. It calls ``setup()`` and then ``main()``.
 #. It calls ``teardown()``. This also happens after an error and after a stop.
 #. It frees the heap and sends the report to all listeners.

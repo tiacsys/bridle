@@ -18,13 +18,16 @@ All of these functions are optional.
      - Before ``main()``. If ``setup()`` has an error, ``main()`` does not run. A
        script with ``setup()`` needs ``main()``.
    * - ``main()``
-     - After ``setup()``.
+     - After ``setup()``. A script with ``params`` needs it.
    * - ``teardown()``
      - After the end, after an error, and after a stop. Not after an abort. The
        time limit is :kconfig:option:`CONFIG_SCRIPT_TEARDOWN_TIMEOUT_MS`.
 
 The engine first runs the lines outside of all functions. A short script needs
 only such lines. If it needs ``teardown()``, define this function at the top.
+
+The name ``params`` is for the parameters of a script, see
+:ref:`script_howto_params`.
 
 Functions that a script can call
 ********************************
