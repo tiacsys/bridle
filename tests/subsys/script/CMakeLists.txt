@@ -18,7 +18,9 @@ target_sources(app PRIVATE
   src/timer.c
   src/wait.c
 )
-target_sources_ifdef(CONFIG_SCRIPT_PARAMS app PRIVATE src/params.c)
+target_sources_ifdef(CONFIG_SCRIPT_PARAMS app PRIVATE src/params.c src/params_format.c)
+# The test of the text of the values calls a function of the engine.
+target_include_directories(app PRIVATE ${BRIDLE_BASE}/subsys/script)
 target_sources_ifdef(CONFIG_SCRIPT_REPL app PRIVATE src/repl.c)
 target_sources_ifdef(CONFIG_SCRIPT_STATUS app PRIVATE src/collect.c src/status.c)
 target_sources_ifdef(CONFIG_SCRIPT_TRACE app PRIVATE src/trace.c)

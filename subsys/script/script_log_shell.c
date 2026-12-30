@@ -68,6 +68,10 @@ static void show(const struct shell *sh, struct script_log_record *record)
 		    record->duration_ms % MSEC_PER_SEC / 100, state_name(record->state),
 		    record->prompt ? " (prompt)" : "", record->error[0] != '\0' ? ": " : "",
 		    record->error);
+	/* The values have no control characters, see script_params_format(). */
+	if (record->params[0] != '\0') {
+		shell_print(sh, "     params: %s", record->params);
+	}
 }
 
 /* One shell at a time uses the record, so it is not on the stack. */

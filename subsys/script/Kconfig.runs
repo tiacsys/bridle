@@ -7,10 +7,10 @@ config SCRIPT_LOG
 	select CRC
 	help
 	  Keep a record of each run of a script in files: the name, a checksum
-	  of the content, the start, the duration, the result, and the error
-	  message. The application mounts the file system. A record never
-	  prevents a script. This is a help for development and service, not a
-	  protected audit trail.
+	  of the content, the start, the duration, the result, the error
+	  message, and the values of the parameters. The application mounts
+	  the file system. A record never prevents a script. This is a help
+	  for development and service, not a protected audit trail.
 
 if SCRIPT_LOG
 
