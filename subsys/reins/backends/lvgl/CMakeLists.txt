@@ -24,3 +24,7 @@ zephyr_library_sources_ifdef(CONFIG_REINS_LVGL_FONT_MONTSERRAT_DE
   fonts/reins_lvgl_montserrat_28.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_TRANSITION_SLIDE reins_lvgl_transition.c)
+
+if(CONFIG_REINS_STATUS_BAR_BRIDLE)
+  reins_icons(SYMBOLS chevron_left home)
+endif()

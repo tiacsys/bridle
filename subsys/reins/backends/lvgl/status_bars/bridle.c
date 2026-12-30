@@ -23,6 +23,7 @@
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/backends/lvgl_status_bar.h>
+#include <reins_icons.h>
 
 #include "../reins_lvgl_internal.h"
 #include "reins_internal.h"
@@ -115,7 +116,13 @@ static bool add_control(void)
 	if (symbol == NULL) {
 		return false;
 	}
-	lv_image_set_src(symbol, home ? LV_SYMBOL_HOME : LV_SYMBOL_LEFT);
+	if (IS_ENABLED(CONFIG_REINS_ICONS)) {
+		reins_lvgl_set_icon(symbol, home ? &symbol_home : &symbol_chevron_left,
+				    REINS_ICON_SMALL);
+	} else {
+		/* The fonts of LVGL have these, other fonts may not. */
+		lv_image_set_src(symbol, home ? LV_SYMBOL_HOME : LV_SYMBOL_LEFT);
+	}
 
 	return lv_obj_add_event_cb(area, clicked, LV_EVENT_CLICKED, NULL) != NULL;
 }
