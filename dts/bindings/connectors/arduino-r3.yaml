@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Arduino Uno R3 connector: the header on a board and the plug on a shield.
+
+  It has the analog signals A0 to A5 and the digital signals D0 to D15.
+  I2C is on D14 (SDA) and D15 (SCL), SPI on D11 to D13, UART on D0 and D1.
+  A board leaves out the buses and signals that it does not connect.
+
+  Use the ARDUINO_HEADER_R3_* positions from
+  <zephyr/dt-bindings/gpio/arduino-header-r3.h> or
+  <dt-bindings/connector/arduino-r3.h> in all maps. Both have the same values.
+  A board can keep its "arduino-header-r3" node alongside the socket.
+
+compatible: "socket,arduino-r3"
+
+include: [gpio-nexus.yaml, base.yaml]
+
+properties:
+  "#gpio-cells":
+    type: int
+    required: true
+    const: 2
+
+  socket,i2c:
+    type: phandle
+    description: I2C controller reachable through this socket (absent = not offered)
+
+  socket,spi:
+    type: phandle
+    description: SPI controller reachable through this socket (absent = not offered)
+
+  socket,uart:
+    type: phandle
+    description: UART controller reachable through this socket (absent = not offered)
+
+  socket,stackable:
+    type: boolean
+    description: Several shields can be stacked on this socket.
+
+  socket,cs-pool:
+    type: array
+    default: [16, 15, 14]
+    description: |
+      Positions that rigc can use as SPI chip select, in this order. The
+      default is D10, D9, D8.
+
+  # Only for sockets with PWM or ADC signals. pwm-nexus.yaml and
+  # io-channel-nexus.yaml are not included because they make the maps required.
+  pwm-map:
+    type: compound
+  pwm-map-mask:
+    type: array
+  pwm-map-pass-thru:
+    type: array
+  "#pwm-cells":
+    type: int
+  io-channel-map:
+    type: compound
+  io-channel-map-mask:
+    type: array
+  io-channel-map-pass-thru:
+    type: array
+  "#io-channel-cells":
+    type: int
+
+gpio-cells:
+  - pin
+  - flags
+
+plug,bus-proxies: [i2c, spi, uart]
+plug,position-prefix: ARDUINO_HEADER_R3_
+plug,positions:
+  A0: {function: analog}
+  A1: {function: analog}
+  A2: {function: analog}
+  A3: {function: analog}
+  A4: {function: analog}
+  A5: {function: analog}
+  D0: {function: gpio}
+  D1: {function: gpio}
+  D2: {function: gpio}
+  D3: {function: gpio}
+  D4: {function: gpio}
+  D5: {function: gpio}
+  D6: {function: gpio}
+  D7: {function: gpio}
+  D8: {function: gpio}
+  D9: {function: gpio}
+  D10: {function: gpio}
+  D11: {function: gpio}
+  D12: {function: gpio}
+  D13: {function: gpio}
+# Where each bus runs, claimable or not: rigc warns when a rig uses one of
+# these pins for something else while the bus is in use.
+plug,bus-positions:
+  i2c: [D14, D15]
+  spi: [D11, D12, D13]
+  uart: [D0, D1]
