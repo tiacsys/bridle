@@ -47,6 +47,9 @@ the last column leads to the socket names, their pins and their functions.
      - ``seeeduino_lotus/samd21g18a``
      - :ref:`12 Grove <seeeduino_lotus_grove_sockets>`
 
+A board with an Arduino socket also takes Grove modules, with a base shield
+between them. See :ref:`grove_base_shield_rig`.
+
 A board that is not listed here still builds as usual, and classic shields work
 on it. It just cannot take a rig.
 

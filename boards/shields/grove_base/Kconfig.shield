@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config SHIELD_GROVE_BASE_V1
+	def_bool $(shields_list_contains,grove_base_v1)
+
+config SHIELD_GROVE_BASE_V2
+	def_bool $(shields_list_contains,grove_base_v2)

@@ -1,0 +1,178 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Shield: Grove Base Shield V2.0 and V2.1, for the Arduino header.
+ *
+ * It has no parts of its own, only the sockets for the Grove modules. The four
+ * I2C connectors are on the pins SDA and SCL of the header. Open solder pads on
+ * the shield can also connect them to A4 and A5, which is not described here.
+ *
+ * A socket of an analog connector passes on ADC, and one of a digital connector
+ * PWM, whatever the board can do with the pin. rigc refuses only a module that
+ * uses PWM or ADC where the board does not offer it.
+ */
+
+#include <dt-bindings/connector/arduino-r3.h>
+#include <dt-bindings/connector/grove.h>
+
+/ {
+	shield-templates {
+		grove_base_v2: grove_base_v2 {
+			gbv2_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "arduino-r3";
+			};
+
+			grove_i2c_1: grove_i2c_1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D15 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D14 0>;
+				socket,i2c = <&gbv2_plug>;
+			};
+
+			grove_i2c_2: grove_i2c_2 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D15 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D14 0>;
+				socket,i2c = <&gbv2_plug>;
+			};
+
+			grove_i2c_3: grove_i2c_3 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D15 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D14 0>;
+				socket,i2c = <&gbv2_plug>;
+			};
+
+			grove_i2c_4: grove_i2c_4 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D15 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D14 0>;
+				socket,i2c = <&gbv2_plug>;
+			};
+
+			grove_uart: grove_uart {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D0 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D1 0>;
+				socket,uart = <&gbv2_plug>;
+			};
+
+			grove_a0: grove_a0 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_A0 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_A1 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbv2_plug ARDUINO_HEADER_R3_A0>,
+						 <GROVE_SIG1 &gbv2_plug ARDUINO_HEADER_R3_A1>;
+			};
+
+			grove_a1: grove_a1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_A1 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_A2 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbv2_plug ARDUINO_HEADER_R3_A1>,
+						 <GROVE_SIG1 &gbv2_plug ARDUINO_HEADER_R3_A2>;
+			};
+
+			grove_a2: grove_a2 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_A2 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_A3 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbv2_plug ARDUINO_HEADER_R3_A2>,
+						 <GROVE_SIG1 &gbv2_plug ARDUINO_HEADER_R3_A3>;
+			};
+
+			grove_a3: grove_a3 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_A3 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_A4 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbv2_plug ARDUINO_HEADER_R3_A3>,
+						 <GROVE_SIG1 &gbv2_plug ARDUINO_HEADER_R3_A4>;
+			};
+
+			grove_d2: grove_d2 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D2 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D3 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D2 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D3 0 0>;
+			};
+
+			grove_d3: grove_d3 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D3 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D4 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D3 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D4 0 0>;
+			};
+
+			grove_d4: grove_d4 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D4 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D5 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D4 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D5 0 0>;
+			};
+
+			grove_d5: grove_d5 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D5 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D6 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D5 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D6 0 0>;
+			};
+
+			grove_d6: grove_d6 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D6 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D7 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D6 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D7 0 0>;
+			};
+
+			grove_d7: grove_d7 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D7 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D8 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D7 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D8 0 0>;
+			};
+
+			grove_d8: grove_d8 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbv2_plug ARDUINO_HEADER_R3_D8 0>,
+					   <GROVE_SIG1 0 &gbv2_plug ARDUINO_HEADER_R3_D9 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbv2_plug ARDUINO_HEADER_R3_D8 0 0>,
+					  <GROVE_SIG1 0 0 &gbv2_plug ARDUINO_HEADER_R3_D9 0 0>;
+			};
+		};
+	};
+};
