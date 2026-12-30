@@ -31,7 +31,7 @@ refused outright, ``ValueError`` from ``_project_socket`` — a board
 authoring bug, not a rig-content one, so it has no diagnostic code of its
 own). The part after the comma names the :term:`connector type`; this
 project's own connector-type registry
-(``dts/bindings/connectors/*.yaml``) defines four today.
+(``dts/bindings/connectors/*.yaml``) defines them.
 
 ``socket,arduino-r3``
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -313,8 +313,7 @@ Example — new scope, shield side, ``boards/shields/i2c_mux/i2c_mux.shield``:
 
    socket,i2c = <&mux>;
 
-Example — role-qualified (**test-fixture only**; no production board in
-this tree authors a named multi-bus socket yet),
+Example — role-qualified (from a test),
 ``scripts/rigc/tests/unit/board/test_board_project.py`` (``_multibus_edt``):
 
 .. code-block:: devicetree
@@ -356,8 +355,7 @@ Example — connector-type default, ``dts/bindings/connectors/arduino-r3.yaml``:
      default: [16, 15, 14]
      description: ordered chip-select candidate positions (D10, D9, D8) for rigc's CS-pool allocation
 
-Example — role-qualified (**test-fixture only**; no production board
-authors a named multi-bus CS pool yet),
+Example — role-qualified (from a test),
 ``scripts/rigc/tests/unit/board/test_board_project.py`` (``_multibus_edt``):
 
 .. code-block:: devicetree

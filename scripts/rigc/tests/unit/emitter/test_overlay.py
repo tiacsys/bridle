@@ -472,6 +472,21 @@ def test_render_overlay_is_deterministic_under_a_shuffled_scope_order() -> None:
     assert text.index("channel@0") < text.index("channel@1") < text.index("channel@2")
 
 
+def test_a_bus_in_use_is_enabled_if_it_is_off_on_the_board() -> None:
+    rig, solved = _mux_rig_and_solved([0])
+    enable = '&i2c1 { status = "okay"; };'
+    assert enable not in render_overlay(rig, solved, {"t": _ctype()})
+
+    solved.sockets["i1"]["plug"].buses = {
+        "i2c": BusRef(label="i2c1", path="/i2c1", enabled=False),
+        "spi": BusRef(label="spi1", path="/spi1", enabled=False),  # not in use
+    }
+    text = render_overlay(rig, solved, {"t": _ctype()})
+
+    assert enable in text
+    assert "&spi1" not in text
+
+
 def _channel_overlay(pins: PinSetting | None) -> str:
     solved = Solved(
         controllers={"tcc0": "pwm", "adc0": "adc"},

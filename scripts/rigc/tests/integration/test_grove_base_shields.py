@@ -4,9 +4,9 @@
 """The maps of the Grove base shields fit together.
 
 ``tests/shields/grove_base`` compares the GPIO pins of the sockets with the
-Arduino header, but no board offers enough PWM and ADC to do the same for
-them. This test compares each PWM and ADC row with the GPIO row of the same
-signal, and the I2C connectors, which are wired in parallel, with each other.
+header of the board, but only some PWM pins and no ADC. This test compares each
+PWM and ADC row with the GPIO row of the same signal, and the I2C connectors,
+which are wired in parallel, with each other.
 """
 
 from __future__ import annotations
@@ -38,13 +38,15 @@ def _targets(rows: dict) -> dict:
     return {pos: (slot, parent_pos) for pos, (slot, parent_pos, _flags) in rows.items()}
 
 
-@pytest.mark.parametrize("name", ["grove_base_v1", "grove_base_v2"])
+@pytest.mark.parametrize("name", ["grove_base_v1", "grove_base_v2", "grove_base_rpipico_v1"])
 def test_pwm_and_adc_are_on_the_same_pins_as_gpio(name: str, tmp_path) -> None:
     exposed = _exposed(name, tmp_path)
     assert exposed
     for socket_name, socket in exposed.items():
         gpio = _targets(socket.gpio_map)
-        pwm = gpio if socket_name.startswith("grove_d") else {}
+        # The bus pins of the Pico have PWM, too.
+        digital = ("grove_d", "grove_uart", "grove_i2c") if "rpipico" in name else "grove_d"
+        pwm = gpio if socket_name.startswith(digital) else {}
         adc = gpio if socket_name.startswith("grove_a") else {}
         assert _targets(socket.pwm_map) == pwm, socket_name
         assert _targets(socket.adc_map) == adc, socket_name
@@ -57,3 +59,11 @@ def test_the_i2c_sockets_are_wired_in_parallel(name: str, tmp_path) -> None:
     for socket in sockets:
         assert socket.gpio_map == sockets[0].gpio_map
         assert set(socket.buses) == {"i2c"}
+
+
+def test_the_buses_of_the_pico_shield(tmp_path) -> None:
+    buses = {name: set(s.buses) for name, s in _exposed("grove_base_rpipico_v1", tmp_path).items()}
+    assert {name: found for name, found in buses.items() if found} == {
+        "grove_uart0": {"uart"},
+        "grove_i2c1": {"i2c"},
+    }

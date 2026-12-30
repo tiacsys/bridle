@@ -6,6 +6,7 @@
 #include "rpipico_r3_connector.dtsi"
 #include "rpipico_r3-pinctrl.dtsi"
 #include "rpipico_r3-spi1.dtsi"
+#include "rpipico_r3_socket.dtsi"
 
 &reset {
 	status = "okay";

@@ -7,16 +7,17 @@ This integration test builds the :ref:`grove_base_shield_rig` in
 :ref:`rigs <rigs4zephyr>` and checks the modules on them in the final devicetree.
 The compiler does the checks, so the test only has to be built:
 
-* A Dual Button, which uses both signals, is on the right pins of the Arduino
-  header. Neighboring sockets share a pin, so there are two rigs for each
-  shield, and each of them has buttons in every second socket.
-* The I2C sensors are on the I2C controller of the Arduino header.
+* A Dual Button, which uses both signals, is on the right pins of the header.
+  Neighboring sockets share a pin on the Arduino header, so there are two rigs
+  for each shield, and each of them has buttons in every second socket.
+* The I2C sensors are on the right I2C controller.
+* The PWM LEDs are on the right channels. Only the Pico has them.
 
 The expected pins are written down in the overlay of each rig. They do not come
 from the shield, so a mistake in the shield is found.
 
-PWM and ADC are not built, because no board with an Arduino socket offers enough
-of them yet. The tests of ``rigc`` check that they are on the same pins as GPIO.
+ADC is not built, and PWM only on the Pico. The tests of ``rigc`` check that they
+are on the same pins as GPIO.
 
 Build the test with:
 

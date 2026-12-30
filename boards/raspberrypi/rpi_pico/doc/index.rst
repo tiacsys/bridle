@@ -216,3 +216,115 @@ List of extensions
             :start-at: spi1_default: spi1_default {
             :end-before: }; // pinctrl
             :append: };
+
+- add a typed socket for :ref:`rigs <rigs4zephyr>`, see
+  :ref:`rpi_pico_pico_socket`
+
+.. _rpi_pico_pico_socket:
+
+Pico Socket
+***********
+
+For :ref:`rigs <rigs4zephyr>`, the header is the typed socket ``rpipico_r3``.
+Several shields can be stacked on it. All variants on this page have it.
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Position
+     - Pin
+     - Functions
+   * - D0
+     - GP0
+     - GPIO, PWM0 A, UART TX (UART0)
+   * - D1
+     - GP1
+     - GPIO, PWM0 B, UART RX (UART0)
+   * - D2
+     - GP2
+     - GPIO, PWM1 A
+   * - D3
+     - GP3
+     - GPIO, PWM1 B
+   * - D4
+     - GP4
+     - GPIO, PWM2 A
+   * - D5
+     - GP5
+     - GPIO, PWM2 B
+   * - D6
+     - GP6
+     - GPIO, PWM3 A, I2C SDA (I2C1)
+   * - D7
+     - GP7
+     - GPIO, PWM3 B, I2C SCL (I2C1)
+   * - D8
+     - GP8
+     - GPIO, PWM4 A
+   * - D9
+     - GP9
+     - GPIO, PWM4 B
+   * - D10
+     - GP10
+     - GPIO, PWM5 A
+   * - D11
+     - GP11
+     - GPIO, PWM5 B
+   * - D12
+     - GP12
+     - GPIO, PWM6 A
+   * - D13
+     - GP13
+     - GPIO, PWM6 B
+   * - D14
+     - GP14
+     - GPIO, PWM7 A
+   * - D15
+     - GP15
+     - GPIO, PWM7 B
+   * - D16
+     - GP16
+     - GPIO, PWM0 A, SPI RX (SPI0)
+   * - D17
+     - GP17
+     - GPIO, PWM0 B, SPI CSn (SPI0)
+   * - D18
+     - GP18
+     - GPIO, PWM1 A, SPI SCK (SPI0)
+   * - D19
+     - GP19
+     - GPIO, PWM1 B, SPI TX (SPI0)
+   * - D20
+     - GP20
+     - GPIO, PWM2 A
+   * - D21
+     - GP21
+     - GPIO, PWM2 B
+   * - D22
+     - GP22
+     - GPIO, PWM3 A
+   * - A0
+     - GP26
+     - GPIO, PWM5 A, ADC channel 0
+   * - A1
+     - GP27
+     - GPIO, PWM5 B, ADC channel 1
+   * - A2
+     - GP28
+     - GPIO, PWM6 A, ADC channel 2
+
+I2C0 on GP4 and GP5 is not offered to rigs yet.
+
+Two pins with the same PWM channel, like GP0 and GP16, cannot be used for PWM at
+the same time. ``rigc`` refuses this.
+
+The two channels of a slice, like PWM2 A and B, have the same period.
+
+The board enables SPI0 on GP16 to GP19 and I2C0 on GP4 and GP5. A build with
+``CONFIG_SPI`` or ``CONFIG_I2C`` also starts these controllers. If a rig has PWM on
+the same pins, only one of the two gets them, and ``rigc`` does not warn. Disable
+the controller in an overlay.
+
+GP0 and GP1 are the default console of the board. A module there needs another
+console, or none.

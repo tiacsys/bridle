@@ -205,6 +205,7 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
             cs_pool=cs_pools.get(qualified),
             existing_cs_gpios=existing_cs_gpios,
             existing_child_regs=existing_child_regs,
+            enabled=bus_node.status == "okay",
         )
 
     pwm_map, pwm_cells = _project_channel_map(node, label, "pwm", "pwm")

@@ -1,0 +1,127 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Shield: Grove Shield for Pi Pico V1.0, for the Raspberry Pi Pico header.
+ *
+ * It has no parts of its own, only the sockets for the Grove modules. They have
+ * the names that are printed on the shield.
+ *
+ * I2C0 and UART1 have no bus here: their pins are not the ones on which a
+ * Raspberry Pi Pico has these controllers by default. The SPI connector is not
+ * a Grove connector and is not described.
+ */
+
+#include <dt-bindings/connector/grove.h>
+#include <dt-bindings/connector/rpipico-r3.h>
+
+/ {
+	shield-templates {
+		grove_base_rpipico_v1: grove_base_rpipico_v1 {
+			gbrpv1_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "rpipico-r3";
+			};
+
+			grove_uart0: grove_uart0 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D1 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D0 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D1 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D0 0 0>;
+				socket,uart = <&gbrpv1_plug>;
+			};
+
+			grove_uart1: grove_uart1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D5 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D4 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D5 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D4 0 0>;
+			};
+
+			grove_i2c0: grove_i2c0 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D9 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D8 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D9 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D8 0 0>;
+			};
+
+			grove_i2c1: grove_i2c1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D7 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D6 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D7 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D6 0 0>;
+				socket,i2c = <&gbrpv1_plug>;
+			};
+
+			grove_d16: grove_d16 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D16 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D17 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D16 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D17 0 0>;
+			};
+
+			grove_d18: grove_d18 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D18 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D19 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D18 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D19 0 0>;
+			};
+
+			grove_d20: grove_d20 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D20 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_D21 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D20 0 0>,
+					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D21 0 0>;
+			};
+
+			grove_a0: grove_a0 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_A0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbrpv1_plug RPIPICO_HEADER_R3_A0>;
+			};
+
+			grove_a1: grove_a1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_A1 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_A0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbrpv1_plug RPIPICO_HEADER_R3_A1>,
+						 <GROVE_SIG1 &gbrpv1_plug RPIPICO_HEADER_R3_A0>;
+			};
+
+			grove_a2: grove_a2 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbrpv1_plug RPIPICO_HEADER_R3_A2 0>,
+					   <GROVE_SIG1 0 &gbrpv1_plug RPIPICO_HEADER_R3_A1 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbrpv1_plug RPIPICO_HEADER_R3_A2>,
+						 <GROVE_SIG1 &gbrpv1_plug RPIPICO_HEADER_R3_A1>;
+			};
+		};
+	};
+};

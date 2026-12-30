@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+tests:
+  boards.pico_sockets:
+    tags:
+      - boards
+      - pico
+      - rigs
+    build_only: true
+    platform_allow:
+      - rpi_pico/rp2040/bbe
+      - rpi_pico/rp2040/mcuboot/bbe
+      - rpi_pico/rp2040/w/bbe
+      - rpi_pico/rp2040/w/mcuboot/bbe
+    integration_platforms:
+      - rpi_pico/rp2040/bbe
+      - rpi_pico/rp2040/mcuboot/bbe
+      - rpi_pico/rp2040/w/bbe
+      - rpi_pico/rp2040/w/mcuboot/bbe
