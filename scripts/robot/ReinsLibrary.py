@@ -54,6 +54,10 @@ class ReinsLibrary:
         self._can_check = True
         # How long all checks have taken, which does not count for a story that waits
         self._check_time = 0
+        # Whether the time of the device stops between two commands, unknown at first
+        self._time_stops = None
+        # How long this library has waited for such a device, in seconds
+        self._waited = 0
 
     # Select
 
@@ -259,15 +263,30 @@ class ReinsLibrary:
 
     def _sleep(self, seconds):
         """Wait. All pauses of this library go through here."""
-        time.sleep(seconds)
+        if self._does_time_stop():
+            self.ask(f'wait {round(seconds * 1000)}')
+            self._waited += seconds
+        else:
+            time.sleep(seconds)
 
     def _now(self):
         """Return a time in seconds that stands still during the checks."""
-        return time.monotonic() - self._check_time
+        return self._clock() - self._check_time
+
+    def _clock(self):
+        # If the time of the device stops, the time of the PC says nothing about the display. To ask
+        # the device for its time costs some of it, so this only counts the pauses.
+        return self._waited if self._does_time_stop() else time.monotonic()
+
+    def _does_time_stop(self):
+        # See CONFIG_REINS_SHELL_TIME.
+        if self._time_stops is None:
+            self._time_stops = self.ask('wait 0')['stops']
+        return self._time_stops
 
     def _check_new_screen(self):
         # Return whether the check has changed the language for a moment.
-        begin = time.monotonic()
+        begin = self._clock()
         try:
             return self._check_fit()[1]
         except NotSupportedError as error:
@@ -275,7 +294,7 @@ class ReinsLibrary:
             self._can_check = False
             return False
         finally:
-            self._check_time += time.monotonic() - begin
+            self._check_time += self._clock() - begin
 
     def _check_fit(self):
         mode, languages = fit_options()
@@ -319,10 +338,10 @@ class ReinsLibrary:
 
     def _fit_like(self, before):
         # A dialog with a formatted text has to close and open again for a new language.
-        end = time.monotonic() + REOPEN_TIMEOUT
+        end = self._clock() + REOPEN_TIMEOUT
         while True:
             answer = self._ask_fit()
-            if answer.get('dialog') == before.get('dialog') or time.monotonic() >= end:
+            if answer.get('dialog') == before.get('dialog') or self._clock() >= end:
                 return answer
             self._sleep(LOOK_INTERVAL)
 

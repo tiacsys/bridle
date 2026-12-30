@@ -32,6 +32,11 @@ class Device:
         # Commands that never come to rest
         self.broken = set()
         self.can_check = True
+        # With CONFIG_REINS_SHELL_TIME, the device has its own clock, and "sleep" does not move it.
+        self.stops = False
+        self.own_time = 0
+        # The dialog that is open, at any time
+        self.dialog = lambda: None
         self.language = 'en'
         self.findings = []
         # The text on the display, at any time
@@ -45,6 +50,9 @@ class Device:
         answer = {'ok': True, 'page': 'shop/main', 'settled': command not in self.broken}
         if name == 'screen':
             answer['elements'] = [{'kind': 'text', 'id': 'note', 'text': self.text()}]
+        elif name == 'wait':
+            self.own_time += int(argument)
+            answer |= {'time': self.own_time, 'stops': self.stops}
         elif name == 'preview':
             self.language = argument or 'en'
         elif name == 'fit' and self.can_check:
@@ -52,6 +60,8 @@ class Device:
             answer['findings'] = self.findings
         elif name == 'fit':
             answer = {'ok': False, 'supported': False, 'error': 'Cannot check', 'name': 'fit'}
+        if name in ('screen', 'fit') and self.dialog():
+            answer['dialog'] = self.dialog()
         return '@reins ' + json.dumps(answer)
 
     def sleep(self, seconds):
@@ -141,7 +151,7 @@ def test_device_that_cannot_check(library, device):
     device.text = lambda: 'Butter'
     library.get_screen()
     # It is only asked once.
-    assert device.commands == ['screen', 'fit', 'screen']
+    assert [c for c in device.commands if c != 'wait 0'] == ['screen', 'fit', 'screen']
 
     with pytest.raises(AssertionError, match='Cannot check'):
         library.check_that_texts_fit()
@@ -197,3 +207,42 @@ def test_number_with_more_digits_is_new(library, device):
         device.text = lambda text=text: text
         library.get_screen()
         assert ('fit' in device.commands) == is_new
+
+
+def test_question_about_the_time_comes_once(library, device):
+    library.element_should_keep_showing('id:note', 'Bread', **{'for': '1s'})
+    assert device.commands.count('wait 0') == 1
+
+
+def test_time_of_the_device(library, device):
+    # The device only gets warm while it runs, however long the PC waits.
+    device.stops = True
+    device.text = lambda: 'Hot' if device.own_time >= 900 else 'Cold'
+    library.element_should_show('id:note', 'Hot', within='1s')
+    assert device.time == 0
+
+    device.text = lambda: 'Cold'
+    begin = device.own_time
+    with pytest.raises(AssertionError, match='does not show "Hot"'):
+        library.element_should_show('id:note', 'Hot', within='1s')
+    assert 1000 <= device.own_time - begin < 1200
+
+
+@pytest.mark.parametrize('comes_back', [True, False])
+def test_dialog_of_a_device_whose_time_stops(library, device, comes_back):
+    # In another language, the dialog closes and opens again after 500 ms, or never.
+    device.stops = True
+    changed = {'at': 0, 'language': 'en'}
+
+    def dialog():
+        if device.language != changed['language']:
+            changed.update(at=device.own_time, language=device.language)
+        is_back = comes_back and device.own_time - changed['at'] >= 500
+        return {'kind': 'message'} if changed['at'] == 0 or is_back else None
+
+    device.dialog = dialog
+    device.own_time = 1000
+    library.get_screen()
+    # Two changes: to German and back
+    assert device.own_time - 1000 == pytest.approx(1000 if comes_back else 4000, abs=100)
+    assert device.time == 0

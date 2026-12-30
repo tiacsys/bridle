@@ -37,6 +37,10 @@ endif()
 if(CONFIG_REINS_SHELL_CAPTURE)
   target_sources(native_simulator INTERFACE reins_capture_bottom.c)
 endif()
+if(CONFIG_REINS_SHELL_TIME)
+  target_sources(native_simulator INTERFACE reins_shell_time_bottom.c)
+endif()
+
 # In a function, because the file ends with return().
 function(reins_check_way_home)
   include(system_ui/check_way_home.cmake)
