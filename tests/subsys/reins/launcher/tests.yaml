@@ -14,6 +14,14 @@ common:
     - native_sim/native/64
 tests:
   bridle.reins.launcher: {}
+  # A product without the Python packages for the icons
+  bridle.reins.launcher.no_icons:
+    extra_configs:
+      - CONFIG_REINS_ICONS=n
+  # The other version of the page
+  bridle.reins.launcher.grid:
+    extra_configs:
+      - CONFIG_REINS_APP_LAUNCHER_PAGE_MAIN_GRID=y
   bridle.reins.launcher.other_home:
     # The launcher is there, but the product has chosen another home page.
     extra_configs:
