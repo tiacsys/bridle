@@ -1,0 +1,10 @@
+Copyright (c) 2026 TiaC Systems
+SPDX-License-Identifier: Apache-2.0
+
+zcbor made this file, do not edit it. The command, in this folder:
+
+python3 ../../../../../../modules/lib/zcbor/zcbor/zcbor.py code --decode
+--cddl ../../../../../subsys/rpc/rpc.cddl
+--entry-types from_device item --default-max-qty 8 --default-bit-size 64
+--output-c rpc_decode.c --output-h rpc_decode.h
+--output-h-types rpc_decode_types.h --file-header "$(cat header.txt)"
