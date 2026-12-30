@@ -336,7 +336,7 @@ already settled.
        use a different socket/channel, or one device.
    * - ``phys-cs``
      - :ref:`rigs4zephyr_reference_api_analyzer`
-     - A chip-select pool is exhausted for a scope member, a CS position
+     - A chip-select pool is empty or exhausted for a scope member, a CS position
        has no gpio-map entry the board can route, or a chip select and
        another exclusive claim resolve to the same pin. Check the CS pool/candidates the
        message names against what is already claimed.

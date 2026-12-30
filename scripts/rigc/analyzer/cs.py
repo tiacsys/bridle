@@ -182,12 +182,22 @@ def _fold_cs_placements(
         assert dev.bus is not None  # narrowed by the scope-building filter above
         bus = socket.buses[dev.bus]
         pool = effective_cs_pool(bus.cs_pool, ctype.cs_pool.get(dev.bus, []))
+        if pool:
+            message = (
+                f"CS pool of socket '{socket.label}' is exhausted for "
+                f"'{identity}': candidates "
+                f"{', '.join(ctype.posname_qualified(p) for p in pool)} are all claimed"
+            )
+        else:
+            message = (
+                f"'{identity}' needs a chip select, but socket '{socket.label}' has no "
+                "positions for it\n"
+                "set shield,cs-position in the shield, or the CS pool of the socket"
+            )
         diags.append(
             error(
                 "phys-cs",
-                f"CS pool of socket '{socket.label}' is exhausted for "
-                f"'{identity}': candidates "
-                f"{', '.join(ctype.posname_qualified(p) for p in pool)} are all claimed",
+                message,
                 tuple(x for x in (dev.src, inst.src) if x),
             )
         )

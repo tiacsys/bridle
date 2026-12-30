@@ -68,7 +68,7 @@ def test_unified_connector_bindings_are_valid_edtlib_bindings() -> None:
 
     fname2path = _fname2path()
     types, deps = load_types(connector_dirs=[str(_VENDORED)], header_dirs=[str(_HEADER_DIR)])
-    assert set(types) == {"arduino-r3", "grove", "i2c-port", "mikrobus", "rpipico-r3"}
+    assert set(types) == {"arduino-r3", "grove", "i2c-port", "mikrobus", "rpipico-r3", "xiao"}
 
     # One trap this vendored copy is exposed to that the production
     # directory never was: dtsio.parse_header_indices ALWAYS appends

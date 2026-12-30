@@ -147,7 +147,7 @@ and for the shell.
 
 .. rubric:: :command:`west build -b xiao_samd21`
 
-Use the serial port SERCOM5 over |Seeed XIAO| header as Zephyr console
+Use the serial port SERCOM4 over |Seeed XIAO| header as Zephyr console
 and for the shell.
 
 .. zephyr-keep-sorted-stop
@@ -254,6 +254,67 @@ console to USB:
          Product: |xiao_samd21_PStr_CON|
          Manufacturer: |xiao_samd21_VStr|
          SerialNumber: AC3FB5052F48A3F7
+
+.. _xiao_samd21_xiao_socket:
+
+XIAO Socket
+***********
+
+For :ref:`rigs <rigs4zephyr>`, the header is the typed socket ``xiao``. Several
+shields can be stacked on it.
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Position
+     - Pin
+     - Functions
+   * - D0
+     - PA2
+     - GPIO
+   * - D1
+     - PA4
+     - GPIO, ADC channel 4
+   * - D2
+     - PA10
+     - GPIO, ADC channel 18
+   * - D3
+     - PA11
+     - GPIO
+   * - D4
+     - PA8
+     - GPIO, I2C SDA (SERCOM2)
+   * - D5
+     - PA9
+     - GPIO, I2C SCL (SERCOM2)
+   * - D6
+     - PB8
+     - GPIO, UART TX (SERCOM4)
+   * - D7
+     - PB9
+     - GPIO, UART RX (SERCOM4)
+   * - D8
+     - PA7
+     - GPIO, SPI SCK (SERCOM0)
+   * - D9
+     - PA5
+     - GPIO, SPI MISO (SERCOM0)
+   * - D10
+     - PA6
+     - GPIO, SPI MOSI (SERCOM0)
+
+PWM is not offered, and ADC only on D1 and D2: the board has no settings for more.
+D6 and D7 are the default console of the board. A module there needs another
+console, for example ``-S usb-console``.
+
+D4 has no interrupt, and D5 and D7 share one. Buttons use interrupts by default. For
+buttons on D4, or on D5 and D7 together, add ``polling-mode;`` to
+``&rig_gpio_keys`` in an overlay. ``rigc`` does not warn about this.
+
+The board also uses D0 as DAC output, and D1 and D2 as ADC inputs. A build with
+``CONFIG_DAC`` or ``CONFIG_ADC`` sets up these pins, also if a module uses them as
+GPIO.
 
 Programming and Debugging
 *************************

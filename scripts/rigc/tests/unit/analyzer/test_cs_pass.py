@@ -105,6 +105,19 @@ def test_socket_cs_pool_override_wins_over_the_type_default() -> None:
     assert result.cs[("adapter", "eth")] == (0, 9)
 
 
+def test_a_socket_without_a_pool_is_not_called_exhausted() -> None:
+    inst = _inst("adapter", _dev("eth"))
+    socket = _socket(cs_pool=[], gpio_map={9: ("gpiod", 3, 0)})
+
+    _result, diags = allocate_cs(
+        Rig(name="r", instances=[inst]), {"adapter": {"plug": socket}}, {"t": _ctype()}, {}
+    )
+
+    assert [d.code for d in diags] == ["phys-cs"]
+    assert "has no positions for it" in diags[0].message
+    assert "shield,cs-position" in diags[0].message
+
+
 def test_exhaustion_across_a_shared_scope_is_phys_cs() -> None:
     devs = [_dev(f"d{i}") for i in range(4)]  # 4 devices, pool of 3
     insts = [_inst(f"i{i}", devs[i]) for i in range(4)]

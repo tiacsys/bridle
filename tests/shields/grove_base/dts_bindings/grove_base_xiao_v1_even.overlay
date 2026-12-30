@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		/* the buttons, and the pins of the header they have to be on */
+		buttons = <&d0_gdb_key1 &d0_gdb_key2
+			   &d2_gdb_key1 &d2_gdb_key2
+			   &uart_gdb_key1 &uart_gdb_key2
+			   &i2c_1_gdb_key1 &i2c_1_gdb_key2
+			   &d8_gdb_key1 &d8_gdb_key2>;
+		expected-gpios = <&xiao_d 0 0>,
+				 <&xiao_d 1 0>,
+				 <&xiao_d 2 0>,
+				 <&xiao_d 3 0>,
+				 <&xiao_d 7 0>,
+				 <&xiao_d 6 0>,
+				 <&xiao_d 5 0>,
+				 <&xiao_d 4 0>,
+				 <&xiao_d 8 0>,
+				 <&xiao_d 9 0>;
+	};
+};

@@ -1,0 +1,133 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Shield: Grove Base Shield for XIAO V1, for the Seeed Studio XIAO header.
+ *
+ * It has no parts for rigs, only the sockets for the Grove modules. They have
+ * the names that are printed on the shield.
+ *
+ * All pins of the header can have PWM and ADC. It depends on the board which of
+ * them do. The pads for an SPI flash on the bottom side are not described.
+ */
+
+#include <dt-bindings/connector/grove.h>
+#include <dt-bindings/connector/xiao.h>
+
+/ {
+	shield-templates {
+		grove_base_xiao_v1: grove_base_xiao_v1 {
+			gbxv1_plug: plug {
+				compatible = "shield,plug";
+				shield,plugs = "xiao";
+			};
+
+			grove_d0: grove_d0 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D0 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D1 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D0 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D1 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D0>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D1>;
+			};
+
+			grove_d1: grove_d1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D1 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D2 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D1 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D2 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D1>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D2>;
+			};
+
+			grove_d2: grove_d2 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D2 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D3 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D2 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D3 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D2>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D3>;
+			};
+
+			grove_uart: grove_uart {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D7 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D6 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D7 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D6 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D7>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D6>;
+				socket,uart = <&gbxv1_plug>;
+			};
+
+			grove_i2c_1: grove_i2c_1 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D5 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D4 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D5 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D4 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D5>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D4>;
+				socket,i2c = <&gbxv1_plug>;
+			};
+
+			grove_i2c_2: grove_i2c_2 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D5 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D4 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D5 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D4 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D5>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D4>;
+				socket,i2c = <&gbxv1_plug>;
+			};
+
+			grove_d8: grove_d8 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D8 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D9 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D8 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D9 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D8>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D9>;
+			};
+
+			grove_d9: grove_d9 {
+				compatible = "socket,grove";
+				#gpio-cells = <2>;
+				gpio-map = <GROVE_SIG0 0 &gbxv1_plug XIAO_HEADER_D9 0>,
+					   <GROVE_SIG1 0 &gbxv1_plug XIAO_HEADER_D10 0>;
+				#pwm-cells = <3>;
+				pwm-map = <GROVE_SIG0 0 0 &gbxv1_plug XIAO_HEADER_D9 0 0>,
+					  <GROVE_SIG1 0 0 &gbxv1_plug XIAO_HEADER_D10 0 0>;
+				#io-channel-cells = <1>;
+				io-channel-map = <GROVE_SIG0 &gbxv1_plug XIAO_HEADER_D9>,
+						 <GROVE_SIG1 &gbxv1_plug XIAO_HEADER_D10>;
+			};
+		};
+	};
+};

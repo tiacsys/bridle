@@ -56,3 +56,19 @@ tests:
     extra_args:
       - RIG=grove_base_rpipico_v1_functions
       - EXTRA_DTC_OVERLAY_FILE=grove_base_rpipico_v1_functions.overlay
+  shields.grove_base.xiao_v1.even:
+    platform_allow:
+      - xiao_samd21/samd21g18a
+    integration_platforms:
+      - xiao_samd21/samd21g18a
+    extra_args:
+      - RIG=grove_base_xiao_v1_even
+      - EXTRA_DTC_OVERLAY_FILE=grove_base_xiao_v1_even.overlay
+  shields.grove_base.xiao_v1.odd:
+    platform_allow:
+      - xiao_samd21/samd21g18a
+    integration_platforms:
+      - xiao_samd21/samd21g18a
+    extra_args:
+      - RIG=grove_base_xiao_v1_odd
+      - EXTRA_DTC_OVERLAY_FILE=grove_base_xiao_v1_odd.overlay

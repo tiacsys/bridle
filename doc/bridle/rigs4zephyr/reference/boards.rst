@@ -52,9 +52,12 @@ the last column leads to the socket names, their pins and their functions.
    * - :ref:`seeeduino_lotus`
      - ``seeeduino_lotus/samd21g18a``
      - :ref:`12 Grove <seeeduino_lotus_grove_sockets>`
+   * - :ref:`xiao_samd21`
+     - ``xiao_samd21/samd21g18a``
+     - :ref:`1 XIAO <xiao_samd21_xiao_socket>`
 
-A board with an Arduino or a Pico socket also takes Grove modules, with a base
-shield between them. See :ref:`grove_base_shield_rig`.
+A board with an Arduino, a Pico or a XIAO socket also takes Grove modules, with
+a base shield between them. See :ref:`grove_base_shield_rig`.
 
 A board that is not listed here still builds as usual, and classic shields work
 on it. It just cannot take a rig.

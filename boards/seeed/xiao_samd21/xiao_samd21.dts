@@ -10,6 +10,7 @@
 #include <atmel/samx2xx18.dtsi>
 #include "xiao_samd21-pinctrl.dtsi"
 #include "seeed_xiao_connector.dtsi"
+#include "xiao_socket.dtsi"
 
 #include <zephyr/dt-bindings/gpio/gpio.h>
 #include <zephyr/dt-bindings/pwm/pwm.h>

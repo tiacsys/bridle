@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# This rig only checks the pins. On the XIAO SAMD21, the buttons on D4, D5 and D7
+# would need polling, because of the interrupts of these pins.
+instances:
+  - name: base
+    shield: grove_base_xiao_v1
+  - name: d0
+    shield: grove_dual_button
+    socket: base.grove_d0
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d2
+    shield: grove_dual_button
+    socket: base.grove_d2
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: uart
+    shield: grove_dual_button
+    socket: base.grove_uart
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c_1
+    shield: grove_dual_button
+    socket: base.grove_i2c_1
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d8
+    shield: grove_dual_button
+    socket: base.grove_d8
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
