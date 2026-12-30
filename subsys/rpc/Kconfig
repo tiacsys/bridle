@@ -122,4 +122,6 @@ module = RPC
 module-str = rpc
 source "subsys/logging/Kconfig.template.log_config"
 
+rsource "tcp/Kconfig"
+
 endif # RPC
