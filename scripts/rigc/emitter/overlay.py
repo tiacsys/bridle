@@ -172,24 +172,30 @@ def render_overlay(
 
     out += _plain_groups(rig, s, types)
 
-    out += _disabled_buses(rig, s)
+    out += _bus_controllers(rig, s)
     out += _controllers(s)
     return "\n".join(out)
 
 
-def _disabled_buses(rig: Rig, s: Solved) -> list[str]:
-    """Enable the buses that the rig uses and the board has switched off."""
-    labels: set[str] = set()
+def _bus_controllers(rig: Rig, s: Solved) -> list[str]:
+    """Enable the buses that the rig uses and the board has switched off, and
+    put those on their pins that the board has on others."""
+    changes: dict[str, list[str]] = {}
     for inst in rig.instances:
         for dev in inst.shield.devices:
             socket = for_bus_device(s.sockets, inst, dev)
             bus = socket.buses.get(dev.bus) if socket is not None and dev.bus else None
-            if bus is not None and not bus.enabled:
-                labels.add(bus.label)
-    if not labels:
+            if bus is None:
+                continue
+            props = [] if bus.enabled else ['status = "okay";']
+            if bus.pinctrl is not None:
+                props.append(f"pinctrl-0 = <&{bus.pinctrl}>;")
+            if props:
+                changes[bus.label] = props
+    if not changes:
         return []
-    out = ["/* buses: enable the ones in use that are off on the board */"]
-    out += [f'&{label} {{ status = "okay"; }};' for label in sorted(labels)]
+    out = ["/* buses: enable the ones in use, and put them on the pins of the socket */"]
+    out += [f"&{label} {{ {' '.join(changes[label])} }};" for label in sorted(changes)]
     return [*out, ""]
 
 

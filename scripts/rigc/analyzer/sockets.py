@@ -42,6 +42,7 @@ from ..model import (
     ConnectorType,
     ExposedSocket,
     Instance,
+    MissingBus,
     Rig,
     RigSocket,
     SocketAssignment,
@@ -81,6 +82,35 @@ def subset_gaps(needed: set[str], offered: Iterable[str]) -> list[str]:
     return sorted(needed - set(offered))
 
 
+def _bus_on_wires(
+    kind: str,
+    exposed: ExposedSocket,
+    slot: str,
+    parent: BoardSocket,
+    types: dict[str, ConnectorType],
+) -> tuple[bool, str | None]:
+    """Which bus of `parent` the wires of the exposed socket's bus `kind` lead
+    to. Returns (decided, name). Undecided unless the parent's type has role
+    names for this kind and says where these buses run, and all wires of the
+    exposed bus go to this slot. Decided without a name: the wires lead to
+    pins on which the parent's type has no such bus. The order of the wires is
+    not checked, because connector types list the signals in different orders."""
+    parent_type, exposed_type = types.get(parent.type_name), types.get(exposed.type_name)
+    if parent_type is None or exposed_type is None:
+        return False, None
+    bus_kind = bus_kind_of(kind) or kind
+    named = {
+        name: set(positions)
+        for name, positions in parent_type.bus_positions.items()
+        if name != bus_kind and is_bus_kind(name, bus_kind)
+    }
+    rows = [exposed.gpio_map.get(p) for p in exposed_type.bus_positions.get(kind, [])]
+    if not named or not rows or any(row is None or row[0] != slot for row in rows):
+        return False, None
+    wires = {row[1] for row in rows if row is not None}
+    return True, next((name for name, positions in named.items() if positions == wires), None)
+
+
 def _compose_buses(
     socket_label: str,
     carrier_name: str,
@@ -88,12 +118,12 @@ def _compose_buses(
     parents: dict[str, BoardSocket],
     inst_src: SourceRef | None,
     is_plural: bool,
-) -> tuple[
-    dict[str, BusRef], dict[str, tuple[BoardSocket, str]], list[Diagnostic], list[ScopeEntry]
-]:
+    types: dict[str, ConnectorType],
+) -> tuple[dict[str, BusRef], dict[str, MissingBus], list[Diagnostic], list[ScopeEntry]]:
     """The bus half of `compose_socket`'s composition, lifted out: a
     pass-through bus resolves through the named parent's controller of
-    the same KIND, never an exact-name match. If the parent has none, the
+    the same KIND, never an exact-name match. If the parent's type has several
+    buses of that kind, the wires decide (_bus_on_wires). If the parent has none, the
     bus is left out and recorded as in BoardSocket.missing_buses, because a
     carrier may offer more than the board it is on. A scope-creating bus
     synthesizes a new `BusRef` rooted at this carrier instance and
@@ -103,7 +133,7 @@ def _compose_buses(
     diags: list[Diagnostic] = []
     scope_entries: list[ScopeEntry] = []
     buses: dict[str, BusRef] = {}
-    missing: dict[str, tuple[BoardSocket, str]] = {}
+    missing: dict[str, MissingBus] = {}
     for kind, marker in exposed.buses.items():
         if marker[0] == "plug":  # pass-through
             slot = marker[1]
@@ -114,6 +144,9 @@ def _compose_buses(
             candidates = sorted(
                 b for b in {**parent.buses, **parent.missing_buses} if is_bus_kind(b, kind_query)
             )
+            decided, on_wires = _bus_on_wires(kind, exposed, slot, parent, types)
+            if decided:
+                candidates = [on_wires] if on_wires in candidates else []
             offered = [b for b in candidates if b in parent.buses]
             slot_note = f" (slot '{slot}')" if is_plural else ""
             refs = tuple(x for x in (exposed.src, parent.src, inst_src) if x)
@@ -124,8 +157,9 @@ def _compose_buses(
                         f"carrier '{carrier_name}' passes {kind.upper()} through socket "
                         f"'{exposed.name}' from parent socket '{parent.label}'{slot_note}, "
                         f"which has more than one {kind_query.upper()} bus "
-                        f"({', '.join(candidates)}) -- ambiguous pass-through is not "
-                        "supported yet",
+                        f"({', '.join(candidates)}), and the wires do not show which "
+                        "one is meant: it needs a gpio-map row for each pin of the bus, "
+                        "and plug,bus-positions in both connector types",
                         refs,
                     )
                 )
@@ -135,7 +169,8 @@ def _compose_buses(
                 # the carrier, so it is the same behind the carrier.
                 buses[kind] = replace(parent_bus, cs_pool=exposed.cs_pool.get(kind))
             else:
-                missing[kind] = (parent, slot)
+                wanted = on_wires if decided else next(iter(candidates), kind_query)
+                missing[kind] = MissingBus(parent, slot, wanted)
         else:  # new scope: ("scope", dev-label)
             # shield,channel selects which downstream bus this composition
             # creates; loader/shields.py refuses a scope without one.
@@ -153,6 +188,7 @@ def compose_socket(
     exposed: ExposedSocket,
     parents: dict[str, BoardSocket],
     inst_src: SourceRef | None,
+    types: dict[str, ConnectorType] | None = None,
 ) -> tuple[BoardSocket, list[Diagnostic], list[ScopeEntry]]:
     """Pass-through composition over one or more named parents: exposed
     positions resolve to the NAMED parent's SoC pins, exposed buses to
@@ -170,9 +206,10 @@ def compose_socket(
     A pass-through selects the named parent's bus of the same KIND, never
     an exact-name match -- the child-side qualified name (validated at
     parse time against the exposed type's own vocabulary) is independent
-    of whatever the parent happens to call its own bus. A parent
-    offering MORE than one bus of that kind is a loud, not-yet-supported
-    ambiguity (phys-ambiguous-bus) rather than a guess.
+    of whatever the parent happens to call its own bus. If the parent
+    offers MORE than one bus of that kind, the wires of the exposed socket
+    decide, where `types` say on which positions each bus runs. Otherwise
+    it is a loud ambiguity (phys-ambiguous-bus) rather than a guess.
 
     Returns (socket, diagnostics, scopes): a NEW synthesized
     BoardSocket, the findings, and any scope entries the composition
@@ -198,7 +235,7 @@ def compose_socket(
     )
 
     buses, missing_buses, d, bus_scope_entries = _compose_buses(
-        socket_label, carrier_name, exposed, parents, inst_src, is_plural
+        socket_label, carrier_name, exposed, parents, inst_src, is_plural, types or {}
     )
     diags += d
     scope_entries += bus_scope_entries
@@ -369,6 +406,7 @@ class _ResolveState:
     rig: Rig
     board: Board
     by_name: dict[str, Instance]
+    types: dict[str, ConnectorType]
     diags: list[Diagnostic] = field(default_factory=list)
     sockets: dict[str, dict[str, BoardSocket]] = field(default_factory=dict)
     scopes: dict[str, tuple[str, int]] = field(default_factory=dict)
@@ -481,7 +519,9 @@ def _resolve_carrier_socket(
             )
         )
         return None
-    socket, d, scope_entries = compose_socket(ref, carrier.name, exposed, parents, inst.src)
+    socket, d, scope_entries = compose_socket(
+        ref, carrier.name, exposed, parents, inst.src, state.types
+    )
     state.diags.extend(d)
     for path, entry in scope_entries:
         state.scopes[path] = entry
@@ -548,20 +588,20 @@ def _where_bus_is_missing(socket: BoardSocket, bus: str) -> tuple[str, SourceRef
     all carriers."""
     end = socket
     slot_note = ""
-    kind = bus_kind_of(bus) or bus
     name: str | None = bus
     while name in end.missing_buses:
         assert name is not None
         is_plural = len(end.parents) > 1
-        end, slot = end.missing_buses[name]
+        end, slot, name = end.missing_buses[name]
         slot_note = f" (slot '{slot}')" if is_plural else ""
-        name = next((b for b in sorted(end.missing_buses) if is_bus_kind(b, kind)), None)
     if end is socket:
         return f"'{socket.label}' does not expose socket,{bus}", socket.src
-    return (
-        f"'{socket.label}' passes it on from '{end.label}'{slot_note}, "
-        f"which does not expose socket,{kind}"
-    ), end.src
+    reason = (
+        f"does not expose socket,{name}"
+        if name is not None
+        else f"has no {(bus_kind_of(bus) or bus).upper()} on these pins"
+    )
+    return f"'{socket.label}' passes it on from '{end.label}'{slot_note}, which {reason}", end.src
 
 
 def _subset_exposure_diagnostics(
@@ -660,7 +700,9 @@ def resolve_sockets(
     exactly one slot -- its name is read from `shield.plugs`, never
     assumed to be "plug" -- so it iterates exactly once and this order
     is trivially stable for it."""
-    state = _ResolveState(rig=rig, board=board, by_name={i.name: i for i in rig.instances})
+    state = _ResolveState(
+        rig=rig, board=board, by_name={i.name: i for i in rig.instances}, types=types
+    )
     diags = state.diags
     sockets = state.sockets
     # keyed by the RESOLVED socket's own label, never the reference string

@@ -202,6 +202,28 @@ Example — 2-cell (the ``atmel,sam0-tcc-pwm`` shape — no flags cell),
    pwm-map-pass-thru = <0x00000000 0xffffffff>;
    pwm-map = <GROVE_SIG0 0 &tcc0 0 0>, <GROVE_SIG1 0 &tcc0 1 0>;
 
+``socket,pinctrl-<bus>``
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+:Where: a board socket with this bus: ``socket,pinctrl-i2c-d8`` belongs to
+   ``socket,i2c-d8``.
+:Type: ``phandle`` to a labeled pin control state.
+:Required or optional: optional. Needed if the controller is not on these pins
+   by default, for example because the SoC can have it on several.
+:Effect: if a rig uses the bus, ``rigc`` sets ``pinctrl-0`` of the controller to
+   this state. The board has to set ``pinctrl-names``, and the connector type
+   has to declare the property. Today only ``rpipico-r3`` does.
+:Refuses: ``phys-board`` (the node has no label). If a rig needs the controller
+   on two sets of pins, that is ``phys-bus-controller``.
+
+Example, from the socket file of the :ref:`rpi_pico_board-extensions`:
+
+.. code-block:: devicetree
+
+   socket,i2c-d4 = <&i2c0>;
+   socket,i2c-d8 = <&i2c0>;
+   socket,pinctrl-i2c-d8 = <&rpipico_i2c0_gp8>;
+
 ``socket,pwm-pinctrl-<position>``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -272,7 +294,9 @@ Bus proxies
    ordinary case; a connector type may also name an *additional* bus of
    the same kind by suffixing it with a role — ``socket,<kind>-<role>``
    (``socket,spi-sensors``/``socket,spi-motors``) — matched everywhere by
-   one shared pattern, ``scripts/rigc/buskind.py::BUS_PROP_RE``.
+   one shared pattern, ``scripts/rigc/buskind.py::BUS_PROP_RE``. The role
+   can also be a position, for connectors on which a bus can be on several
+   pins: ``socket,i2c-d8``.
 :Required or optional: every bus endpoint is optional — **subset exposure,
    declared by absence**. A board exposes only the buses it actually
    wires. A Grove socket for digital signals has none of
@@ -287,7 +311,7 @@ Bus proxies
    ``lang-exposed`` (the property names neither one of the carrier's
    plugs nor a device of the same shield); ``phys-ambiguous-bus`` (a
    pass-through's parent socket offers *more than one* bus of the
-   requested kind — ambiguous, not supported). If the parent socket offers
+   requested kind, and the wires do not show which one is meant). If the parent socket offers
    none of the requested kind, the bus is left out, and only a shield that
    uses it is refused, again with ``phys-subset``.
 

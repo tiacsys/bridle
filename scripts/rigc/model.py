@@ -13,6 +13,7 @@ unresolved reference."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from .diag import SourceRef
 
@@ -376,6 +377,9 @@ class BusRef:
     # Whether the board has the controller switched on. If not, the emitter
     # does it for a bus in use.
     enabled: bool = True
+    # The pin control state that puts the controller on the pins of this bus,
+    # by label. None: it is on them already.
+    pinctrl: str | None = None
 
 
 #: How a board switches one pin to its PWM controller: the pin groups to copy
@@ -383,6 +387,14 @@ class BusRef:
 #: lines). They are devicetree text and copied as they are, because only the
 #: board knows what they mean to the SoC.
 PinGroups = tuple[tuple[str, tuple[str, ...]], ...]
+
+
+class MissingBus(NamedTuple):
+    """Where a carrier would get a bus from, if the parent offered it."""
+
+    parent: BoardSocket
+    slot: str  # the plug of the carrier in the parent
+    name: str | None  # of the bus there; None: no bus of this kind on these pins
 
 
 @dataclass
@@ -441,10 +453,9 @@ class BoardSocket:
     unrouted: dict[tuple[str, int], tuple[BoardSocket, int, int | None]] = field(
         default_factory=dict
     )
-    # The buses that a carrier passes on, but the parent does not offer:
-    # bus -> (parent, the plug of the carrier in it). As with `unrouted`, they are legal as long
-    # as no shield uses them.
-    missing_buses: dict[str, tuple[BoardSocket, str]] = field(default_factory=dict)
+    # The buses that a carrier passes on, but the parent does not offer. As with
+    # `unrouted`, they are legal as long as no shield uses them.
+    missing_buses: dict[str, MissingBus] = field(default_factory=dict)
     src: SourceRef | None = None
 
     def channels(self, fn: str) -> tuple[dict[int, tuple[str, int]], int | None]:

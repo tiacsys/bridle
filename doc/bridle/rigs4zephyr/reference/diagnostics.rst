@@ -309,10 +309,12 @@ already settled.
    * - ``phys-ambiguous-bus``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A carrier's pass-through bus resolves to more than one candidate
-       bus of the same kind on the named parent socket — ambiguous
-       pass-through is not supported. Check the candidates listed;
-       disambiguate by giving the parent socket only one bus of that
-       kind, or choose a different parent slot.
+       bus of the same kind on the named parent socket, and ``rigc`` cannot
+       tell from the wires which one is meant. For this it needs the
+       ``plug,bus-positions`` of both connector types, and ``gpio-map`` rows
+       for all pins of the bus on the exposed socket. Otherwise, give the
+       parent socket only one bus of that kind, or choose a different
+       parent slot.
    * - ``phys-board``
      - :ref:`rigs4zephyr_reference_api_board`
      - Everything about whether the named board can be read at all: no
@@ -363,6 +365,15 @@ already settled.
        a bus in use runs on it, on this socket or another. Move the claim
        to a free position. If the board really routes the bus elsewhere,
        the warning can be ignored; ``--strict`` makes it an error.
+   * - ``phys-bus-controller``
+     - :ref:`rigs4zephyr_reference_api_analyzer`
+     - A rig uses the same bus controller on two sets of pins, or two
+       controllers on the same pins. Move one of the modules. Also a
+       **warning**: the rig
+       uses a bus, but the board has another controller enabled on the same
+       pins, which can take them. Disable it in an overlay if the
+       application does not need it. ``rigc`` does not read overlays, so it
+       still warns after that.
    * - ``phys-pinctrl``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - **Warning.** A device uses PWM on a position, but the board has no

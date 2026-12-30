@@ -19,7 +19,8 @@ question: which boards' typed sockets satisfy a rig's socket requirements
 -- reference resolution (defining label or conventional alias), connector-
 type mating, bus subset exposure, and stackability. It is NOT a promise
 the rig builds there: GPIO position routing, CS-pool allocation, address
-domains and net analysis (two modules on one pin or one timer channel) all
+domains and net analysis (two modules on one pin or one timer channel, or a bus controller
+on two sets of pins) all
 need the board's real devicetree, which a text scan cannot see.
 
 **Which boards**: a board that declares sockets in its own devicetree

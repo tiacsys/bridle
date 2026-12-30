@@ -153,9 +153,8 @@ role-suffixed form, ``socket,<kind>-<role>`` (for example
 names belong to the **connector type**, never to a board. A board that
 wires a type inherits the type's names, so a shield written against the
 type can rely on them on any board. This is the same status as the type's
-position numbering and stackability. No connector type in bridle declares
-a role-suffixed bus today, so for now the mechanism is covered only by
-``rigc``'s own test fixtures.
+position numbering and stackability. The Raspberry Pi Pico type uses such
+names, for example ``socket,i2c-d6`` for the I2C bus that starts on D6.
 
 A shield device's bus requirement is matched by **exact string**. A
 device that needs ``spi-sensors`` is satisfied only by a socket that
@@ -164,8 +163,12 @@ no choosing between candidates. A :term:`carrier` passing a bus through
 works differently. It asks its parent socket for a bus of the same
 *kind*, because the name on the carrier's own side is independent of what
 the parent calls its bus. If the parent offers more than one bus of that
-kind, the pass-through is refused with ``phys-ambiguous-bus`` rather than
-resolved by guessing.
+kind, the wires decide: the bus runs on some positions of the carrier's
+socket, their ``gpio-map`` rows lead to positions of the parent, and the bus
+of the parent on these positions is the right one. If the connector types do
+not say where their buses run, the pass-through is refused with
+``phys-ambiguous-bus`` rather than resolved by guessing. ``rigc`` does not
+check the order of the wires: a carrier with SDA and SCL swapped is accepted.
 
 Nested carriers keep their own nexus
 --------------------------------------
@@ -215,8 +218,7 @@ refused on ``grove_a0``.
 
 Buses follow the same rule. If a carrier socket passes on I2C, SPI or UART, but
 its parent socket doesn't have this bus, only a shield that uses the bus is
-refused, with ``phys-subset``. More than one bus of the same kind is always
-refused, see above.
+refused, with ``phys-subset``.
 
 Cell counts follow upstream bindings
 --------------------------------------
@@ -244,7 +246,9 @@ Pinctrl: select, never author
 -------------------------------
 
 If the board has a bus controller switched off, ``rigc`` enables it in a rig
-that uses the bus.
+that uses the bus. A board can also offer a controller on other pins than its
+default ones, with ``socket,pinctrl-<bus>``. Then ``rigc`` selects these pins if
+the rig uses that bus.
 
 Pin multiplexing is SoC knowledge, and it belongs to the board. For a PWM
 or ADC use, ``rigc`` enables the controller the position resolved to

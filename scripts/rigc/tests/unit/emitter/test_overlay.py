@@ -486,6 +486,14 @@ def test_a_bus_in_use_is_enabled_if_it_is_off_on_the_board() -> None:
     assert enable in text
     assert "&spi1" not in text
 
+    solved.sockets["i1"]["plug"].buses["i2c"].pinctrl = "i2c1_b"
+    text = render_overlay(rig, solved, {"t": _ctype()})
+    assert '&i2c1 { status = "okay"; pinctrl-0 = <&i2c1_b>; };' in text
+
+    solved.sockets["i1"]["plug"].buses["i2c"].enabled = True
+    text = render_overlay(rig, solved, {"t": _ctype()})
+    assert "&i2c1 { pinctrl-0 = <&i2c1_b>; };" in text
+
 
 def _channel_overlay(pins: PinSetting | None) -> str:
     solved = Solved(

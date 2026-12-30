@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from ..diag import Diagnostic
 from ..model import Board, BoardSocket, ConnectorType, Instance, Jumper, Rig, Strap, Wire
 from .addresses import allocate_addresses
-from .buspins import check_bus_pins
+from .buspins import check_bus_controllers, check_bus_pins
 from .cs import allocate_cs
 from .gpio import ChannelResolution, Nets, check_nets, collect_gpio_nets, merge_nets
 from .labels import check_labels
@@ -140,6 +140,7 @@ def analyze(
     log.info("analyze(): pass 'net conflicts'")
     diags += check_nets(all_nets, types)
     log.info("analyze(): pass 'bus pins'")
+    diags += check_bus_controllers(rig, board, resolution.sockets, types)
     diags += check_bus_pins(rig, board, resolution.sockets, types, all_nets)
     log.info("analyze(): pass 'labels'")
     diags += check_labels(rig)

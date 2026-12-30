@@ -206,6 +206,7 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
             existing_cs_gpios=existing_cs_gpios,
             existing_child_regs=existing_child_regs,
             enabled=bus_node.status == "okay",
+            pinctrl=_project_bus_pinctrl(node, label, qualified),
         )
 
     pwm_map, pwm_cells = _project_channel_map(node, label, "pwm", "pwm")
@@ -229,7 +230,23 @@ def _project_socket(node: edtlib.Node, compat: str) -> BoardSocket:
 
 
 _PWM_PINCTRL_PREFIX = "socket,pwm-pinctrl-"
+_BUS_PINCTRL_PREFIX = "socket,pinctrl-"
 _LINE_BREAK_RE = re.compile(r"\n\s+")
+
+
+def _project_bus_pinctrl(node: edtlib.Node, label: str, bus: str) -> str | None:
+    """The label of the pin control state in socket,pinctrl-<bus>, if any."""
+    prop = node.props.get(f"{_BUS_PINCTRL_PREFIX}{bus}")
+    if prop is None:
+        return None
+    state = cast("edtlib.Node", prop.val)
+    if not state.labels:
+        raise _board_error(
+            node,
+            f"socket '{label}': {prop.name} names a node without a label, "
+            "so rigc cannot refer to it",
+        )
+    return state.labels[0]
 
 
 def _project_pwm_pins(node: edtlib.Node, label: str) -> tuple[dict[str, PinGroups], dict[str, str]]:
