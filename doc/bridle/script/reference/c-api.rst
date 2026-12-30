@@ -44,6 +44,8 @@ Engine
   and end a script.
 * :c:func:`script_start_params` starts a script with values for its parameters,
   see :ref:`script_howto_params`.
+* :c:func:`script_stop_run` and :c:func:`script_abort_run` end one run, and never the next
+  script.
 * :c:func:`script_state_changed` tells the engine that a service has a new state.
 * :c:func:`script_running` returns the running script.
 * :c:func:`script_heap_get` returns the memory use.
@@ -81,6 +83,7 @@ start.
 * :c:func:`script_fs_start` reads a file and starts the script, and
   :c:func:`script_fs_start_params` does this with values for its parameters.
 * :c:func:`script_fs_install` makes a complete file a script.
+* :c:func:`script_fs_remove` removes the file of a script.
 * :c:func:`script_fs_exists` and :c:func:`script_fs_foreach` find the files.
 
 The option :kconfig:option:`CONFIG_SCRIPT_MCUMGR` receives scripts with MCUmgr,
