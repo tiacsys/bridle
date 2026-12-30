@@ -72,8 +72,9 @@ already settled.
    * - ``lang-connector-binding``
      - :ref:`rigs4zephyr_reference_api_loader`
      - A connector type's binding is not valid YAML, has no
-       ``dt-bindings/connector/<type>.h`` on the include path, or names a
-       position in ``plug,positions`` that this header does not define.
+       ``dt-bindings/connector/<type>.h`` on the include path, names a
+       position that this header does not define, or has a
+       ``plug,position-prefix`` that is missing or does not match the header.
        Check the binding and the header against each other. This is a
        defect of the connector type, not of the rig.
    * - ``lang-connector-root``

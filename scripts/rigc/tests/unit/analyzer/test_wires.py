@@ -30,7 +30,7 @@ def _inst(name: str, shield: Shield) -> Instance:
     return Instance(name=name, shield=shield, sockets={"plug": "sock"})
 
 
-def _ctype() -> ConnectorType:
+def _ctype(prefix: str = "") -> ConnectorType:
     return ConnectorType(
         name="t",
         positions={"D7": Position(name="D7", index=7, function="gpio")},
@@ -38,6 +38,7 @@ def _ctype() -> ConnectorType:
         bus_proxies=[],
         stackable=False,
         cs_pool={},
+        position_prefix=prefix,
     )
 
 
@@ -131,6 +132,24 @@ def test_route_via_a_position_name_resolves_to_its_index() -> None:
     socket = BoardSocket(label="s", path="/s", type_name="t", gpio_map={}, buses={})
 
     resolved, diags = check_wires(rig, {"a": {"plug": socket}}, {"t": _ctype()})
+
+    assert diags == []
+    assert resolved[0].route == 7
+
+
+def test_route_via_the_full_macro_spelling_resolves_to_its_index() -> None:
+    from rigc.analyzer.wires import check_wires
+    from rigc.model import BoardSocket
+
+    a = _inst("a", _shield_with_pads(x="driver"))
+    b = _inst("b", _shield_with_pads(y="listener"))
+    wire = Wire(frm=_end("a", "x"), to=_end("b", "y"), route="ARDUINO_HEADER_R3_D7", src=_SRC)
+    rig = Rig(name="r", instances=[a, b], wires=[wire])
+    socket = BoardSocket(label="s", path="/s", type_name="t", gpio_map={}, buses={})
+
+    resolved, diags = check_wires(
+        rig, {"a": {"plug": socket}}, {"t": _ctype(prefix="ARDUINO_HEADER_R3_")}
+    )
 
     assert diags == []
     assert resolved[0].route == 7

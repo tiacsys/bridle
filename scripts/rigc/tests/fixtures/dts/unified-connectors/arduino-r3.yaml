@@ -95,6 +95,7 @@ gpio-cells:
   - flags
 
 plug,bus-proxies: [i2c, spi, uart]
+plug,position-prefix: ARDUINO_HEADER_R3_
 plug,positions:
   A0: {function: analog}
   A1: {function: analog}

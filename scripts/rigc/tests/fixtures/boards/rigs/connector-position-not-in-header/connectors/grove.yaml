@@ -5,6 +5,7 @@ description: Fixture connector type whose binding names a position too many.
 
 compatible: "socket,grove"
 
+plug,position-prefix: GROVE_
 plug,positions:
   SIG0:
     function: gpio

@@ -34,24 +34,17 @@ def _write_type(
     if cs_pool:
         properties["socket,cs-pool"] = {"type": "array", "default": list(cs_pool)}
 
+    prefix = f"{name.upper()}_"
     binding = {
         "compatible": f"socket,{name}",
         "properties": properties,
         "plug,bus-proxies": list(bus_proxies),
+        "plug,position-prefix": prefix,
         "plug,positions": {pname: {"function": func} for pname, func in positions.items()},
     }
     (yaml_dir / f"{name}.yaml").write_text(yaml.safe_dump(binding))
 
-    # parse_header_indices strips the COMMON prefix shared by every
-    # #define in the header (os.path.commonprefix) -- a single macro
-    # would have its ENTIRE name "stripped" (empty string left), so a
-    # synthetic header always carries a second, prefix-anchoring define
-    # (never itself a claimable position) alongside the real ones, the
-    # same shape every real dt-bindings/connector/<type>.h has by having
-    # more than one position.
-    prefix = f"{name.upper()}_"
-    defines = [f"#define {prefix}ANCHOR\t999"]
-    defines += [f"#define {prefix}{pname}\t{i}" for i, pname in enumerate(positions)]
+    defines = [f"#define {prefix}{pname}\t{i}" for i, pname in enumerate(positions)]
     (header_dir / f"{name}.h").write_text(
         f"#ifndef DT_BINDINGS_CONNECTOR_{name.upper()}_H_\n"
         f"#define DT_BINDINGS_CONNECTOR_{name.upper()}_H_\n" + "\n".join(defines) + "\n#endif\n"
@@ -201,3 +194,39 @@ def test_load_types_reads_where_each_bus_runs(tmp_path: Path) -> None:
     with pytest.raises(LoadError) as e:
         load_types(**roots)
     assert "'NOPE'" in e.value.diags[0].message
+
+
+def test_load_types_requires_a_prefix_when_the_header_defines_positions(tmp_path: Path) -> None:
+    roots = {
+        "connector_dirs": [str(tmp_path / "connectors")],
+        "header_dirs": [str(tmp_path / "include")],
+    }
+    path = tmp_path / "connectors" / "fixture_type.yaml"
+
+    _write_type(tmp_path, "fixture_type", positions={"SIG0": "gpio"})
+    ctype = load_types(**roots)[0]["fixture_type"]
+    assert ctype.position_index("FIXTURE_TYPE_SIG0") == 0
+    assert ctype.posname_qualified(0) == "SIG0 (FIXTURE_TYPE_SIG0)"
+
+    # Also without claimable positions: messages and the config sheet use
+    # the names of all positions in the header.
+    binding = yaml.safe_load(path.read_text())
+    del binding["plug,position-prefix"], binding["plug,positions"]
+    for extra in ({}, {"plug,position-prefix": None}, {"plug,position-prefix": 5}):
+        path.write_text(yaml.safe_dump({**binding, **extra}))
+        with pytest.raises(LoadError) as e:
+            load_types(**roots)
+        assert e.value.diags[0].code == "lang-connector-binding"
+        assert "plug,position-prefix" in e.value.diags[0].message
+
+
+def test_load_types_needs_no_prefix_for_a_header_without_positions(tmp_path: Path) -> None:
+    _write_type(tmp_path, "fixture_type", positions={})
+    path = tmp_path / "connectors" / "fixture_type.yaml"
+    binding = yaml.safe_load(path.read_text())
+    del binding["plug,position-prefix"]
+    path.write_text(yaml.safe_dump(binding))
+    types, _deps = load_types(
+        connector_dirs=[str(tmp_path / "connectors")], header_dirs=[str(tmp_path / "include")]
+    )
+    assert types["fixture_type"].position_prefix == ""

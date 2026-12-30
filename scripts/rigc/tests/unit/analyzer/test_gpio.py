@@ -192,7 +192,7 @@ def test_merge_nets_concatenates_claims_preserving_order() -> None:
 # ---------------------------------------------------------------- collect_gpio_nets
 
 
-def _ctype() -> ConnectorType:
+def _ctype(prefix: str = "") -> ConnectorType:
     return ConnectorType(
         name="t",
         positions={"D7": Position(name="D7", index=7, function="gpio")},
@@ -200,6 +200,7 @@ def _ctype() -> ConnectorType:
         bus_proxies=[],
         stackable=False,
         cs_pool={},
+        position_prefix=prefix,
     )
 
 
@@ -256,6 +257,54 @@ def test_collect_gpio_nets_jumper_deferred_position_needs_a_pin_selection() -> N
     # A promoted shield has no rig file to edit, so both spellings are named.
     assert "config: { irq_jmp: <position> }" in diags[0].message
     assert "config.irq_jmp=<position>" in diags[0].message
+
+
+def _jumper_ref_scenario(sel: object, prefix: str = "") -> tuple:
+    """Shared shape for the jumper-selection resolution tests below: one
+    device, one deferred gpio ref through jumper 'irq_jmp' (domain: just
+    position 7, routed to gpioa5), the rig's own selection `sel` --
+    either spelling of the position name, a bad token, or a raw index."""
+    socket = _socket(gpio_map={7: ("gpioa", 5, 0)})
+    jmp = Jumper(name="irq_jmp", label="irq_jmp", domain=[(7, 0)], sheet_label="")
+    dev = _dev("wifi")
+    dev.function_refs.append(
+        FunctionRef(prop="irq-gpios", position=None, flags=0, jumper="irq_jmp", src=None)  # type: ignore[arg-type]
+    )
+    inst = _inst("wifi_1")
+    inst.shield.devices.append(dev)
+    inst.shield.jumpers["irq_jmp"] = jmp
+    inst.jumpers["irq_jmp"] = sel
+    rig = Rig(name="r", instances=[inst])
+    return collect_gpio_nets(rig, {"wifi_1": {"plug": socket}}, {"t": _ctype(prefix)})
+
+
+def test_collect_gpio_nets_jumper_selection_resolves_by_short_name() -> None:
+    result, diags = _jumper_ref_scenario("D7")
+    assert diags == []
+    assert ("soc", "gpioa", 5) in result.nets
+
+
+def test_collect_gpio_nets_jumper_selection_resolves_by_full_macro_spelling() -> None:
+    """A config: value copied from the shield's position-domain."""
+    result, diags = _jumper_ref_scenario("ARDUINO_HEADER_R3_D7", prefix="ARDUINO_HEADER_R3_")
+    assert diags == []
+    assert ("soc", "gpioa", 5) in result.nets
+
+
+def test_collect_gpio_nets_jumper_selection_resolves_by_raw_index() -> None:
+    result, diags = _jumper_ref_scenario(7)
+    assert diags == []
+    assert ("soc", "gpioa", 5) in result.nets
+
+
+def test_collect_gpio_nets_jumper_selection_unresolvable_token_is_out_of_domain() -> None:
+    """A name that does not resolve is reported like an index outside
+    the domain."""
+    result, diags = _jumper_ref_scenario("D99")
+    assert result.nets == {}
+    assert len(diags) == 1
+    assert diags[0].code == "phys-position"
+    assert "not in its position domain" in diags[0].message
 
 
 def test_collect_gpio_nets_channel_ref_registers_pin_and_channel_claims() -> None:
@@ -316,17 +365,18 @@ def test_collect_gpio_nets_channel_ref_missing_map_entry_is_phys_function() -> N
     socket = _socket()  # no pwm_map at all
     dev = _dev("servo")
     dev.function_refs.append(
-        FunctionRef(prop="pwms", position=0, flags=0, function="pwm", period=0, src=None)  # type: ignore[arg-type]
+        FunctionRef(prop="pwms", position=7, flags=0, function="pwm", period=0, src=None)  # type: ignore[arg-type]
     )
     inst = _inst("servo_1")
     inst.shield.devices.append(dev)
     rig = Rig(name="r", instances=[inst])
 
-    result, diags = collect_gpio_nets(rig, {"servo_1": {"plug": socket}}, {"t": _ctype()})
+    result, diags = collect_gpio_nets(rig, {"servo_1": {"plug": socket}}, {"t": _ctype("T_")})
 
     assert result.nets == {}
     assert len(diags) == 1
     assert diags[0].code == "phys-function"
+    assert "D7 (T_D7)" in diags[0].message
     # The diagnostic must name the real DTS property, "pwm-map" -- never
     # the nonexistent "socket,pwm-map".
     assert "pwm-map" in diags[0].message

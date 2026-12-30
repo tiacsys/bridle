@@ -80,6 +80,7 @@ gpio-cells:
   - flags
 
 plug,bus-proxies: [i2c]
+plug,position-prefix: GROVE_
 plug,positions:
   SIG0: {function: gpio}
   SIG1: {function: gpio}

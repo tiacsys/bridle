@@ -48,9 +48,34 @@ class ConnectorType:
     # qualified bus name -> the header indices that bus runs on, claimable or
     # not; a bus the type says nothing about is simply absent
     bus_positions: dict[str, list[int]] = field(default_factory=dict)
+    # The macro prefix that devicetree sources write in front of the short
+    # position name: "ARDUINO_HEADER_R3_" for arduino-r3, "" for a type
+    # without positions. registry.py is the only writer.
+    position_prefix: str = ""
 
     def posname(self, index: int) -> str:
         return self.index2name.get(index, f"position {index}")
+
+    def posname_qualified(self, index: int) -> str:
+        """Both spellings, "D2 (ARDUINO_HEADER_R3_D2)", for diagnostics:
+        the reader has the shield file with the macros open. The config
+        sheet uses `posname`, because the board shows the short name."""
+        short = self.posname(index)
+        if index not in self.index2name or not self.position_prefix:
+            return short
+        return f"{short} ({self.position_prefix}{short})"
+
+    def position_index(self, token: str) -> int | None:
+        """The header index of a claimable position, written as short name
+        ("D2") or as macro ("ARDUINO_HEADER_R3_D2"). None if token is
+        neither; the caller decides what that means."""
+        if token in self.positions:
+            return self.positions[token].index
+        if self.position_prefix and token.startswith(self.position_prefix):
+            short = token[len(self.position_prefix) :]
+            if short in self.positions:
+                return self.positions[short].index
+        return None
 
 
 # ---------------------------------------------------------------- shield side

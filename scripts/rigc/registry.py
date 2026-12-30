@@ -147,8 +147,13 @@ def load_types(
 
             stackable, cs_pool = _socket_facts(binding)
 
+            claimable = binding.get("plug,positions", {})
+            bus_positions = binding.get("plug,bus-positions", {})
+            prefix = binding.get("plug,position-prefix", "")
+            if not isinstance(prefix, str):
+                raise _binding_error(name, path, "has a plug,position-prefix that is not a string")
             try:
-                indices, hdeps = parse_header_indices(name, header_dirs)
+                indices, hdeps = parse_header_indices(name, prefix, header_dirs)
             except FileNotFoundError as e:
                 raise _binding_error(
                     name,
@@ -157,8 +162,13 @@ def load_types(
                     "directory -- that header numbers the connector's positions",
                 ) from e
             deps = union(deps, hdeps)
-            bus_positions = binding.get("plug,bus-positions", {})
-            claimable = binding.get("plug,positions", {})
+            if indices and not prefix:
+                raise _binding_error(
+                    name,
+                    path,
+                    "has no plug,position-prefix -- add the prefix that the macros in "
+                    f"dt-bindings/connector/{name}.h share",
+                )
             for pname in [*claimable, *(p for ps in bus_positions.values() for p in ps)]:
                 if pname not in indices:
                     raise _binding_error(
@@ -185,5 +195,6 @@ def load_types(
                 stackable=stackable,
                 cs_pool=cs_pool,
                 bus_positions={b: [indices[p] for p in ps] for b, ps in bus_positions.items()},
+                position_prefix=prefix,
             )
     return types, deps

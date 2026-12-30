@@ -78,6 +78,7 @@ gpio-cells:
 # position below round-trips through fixture-nexus.h's own indices, exactly
 # as a real connector type's does.
 plug,bus-proxies: [i2c, spi]
+plug,position-prefix: FIXTURE_
 plug,positions:
   D0: {function: gpio}
   D1: {function: gpio}

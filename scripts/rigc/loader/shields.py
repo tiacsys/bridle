@@ -783,7 +783,7 @@ def _valid_position(prop, pos: int, ctype) -> tuple[bool, list[Diagnostic]]:
         return False, [
             error(
                 "lang-position",
-                f"'{prop.name}' claims {ctype.index2name[pos]} — bus copper, "
+                f"'{prop.name}' claims {ctype.posname_qualified(pos)} — bus copper, "
                 f"not a claimable position of '{ctype.name}' (electrical "
                 "realization is not modeled)",
                 (src_of(prop),),

@@ -62,7 +62,7 @@ def check_bus_pins(
                 diags.append(
                     warning(
                         "phys-bus-pin",
-                        f"position {ctype.posname(position)} of socket '{socket.label}' "
+                        f"position {ctype.posname_qualified(position)} of socket '{socket.label}' "
                         f"carries {bus_name} bus '{bus.label}', which is in use, "
                         "but is also claimed by:\n"
                         + "\n".join(claim_line(c, types) for c in claims)
