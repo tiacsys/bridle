@@ -38,6 +38,7 @@ tests:
     extra_configs:
       - CONFIG_LUA_INTEGER_64BIT=y
       - CONFIG_SCRIPT_STATUS=n
+      - CONFIG_SCRIPT_LUA_TIMER=n
       - CONFIG_LUA_FLOAT_64BIT=y
       - CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
   bridle.subsys.script.collect_waiting:

@@ -26,6 +26,8 @@ def run(dut: DeviceAdapter, command: str, end: str) -> list[str]:
         ('wait', 'failed', 'wait:12: timeout after 1 s'),
         ('parallel', 'done', '[parallel] both ready'),
         ('background', 'done', '[background] ready\ttrue'),
+        ('timer', 'done', 'timer:8: warning: timer of 0.1 s expired'),
+        ('timer', 'done', '[timer] late\ttrue'),
     ],
 )
 def test_script(dut: DeviceAdapter, shell: Shell, name: str, end: str, expected: str):

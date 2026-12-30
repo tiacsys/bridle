@@ -15,6 +15,7 @@ target_sources(app PRIVATE
   src/result.c
   src/strands.c
   src/thread_lua.c
+  src/timer.c
   src/wait.c
 )
 target_sources_ifdef(CONFIG_SCRIPT_REPL app PRIVATE src/repl.c)

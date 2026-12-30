@@ -78,6 +78,17 @@ ZTEST(script_bytecode, test_stripped)
 	zassert_str_equal(message, "test: the sensor failed");
 }
 
+/* Without line numbers, the warning of a timer shows the name of the script. */
+ZTEST(script_bytecode, test_stripped_timer)
+{
+	static const char timer[] __aligned(4) = {
+#include <timer_stripped.luac.inc>
+	};
+
+	zassert_equal(run_bytes(timer, sizeof(timer)), SCRIPT_DONE, "%s", message);
+	zassert_not_null(strstr(output, "test: warning: timer of 0 s expired "), "%s", output);
+}
+
 /* Run a script that waits in line 2, and return the line of the status. */
 static int line_of_status(const void *data, size_t size)
 {

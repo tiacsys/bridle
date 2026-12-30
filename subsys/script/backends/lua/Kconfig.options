@@ -77,6 +77,14 @@ config SCRIPT_LUA_MAX_STRANDS
 	  time, including main(). A function that waits also counts. Each
 	  one needs memory only while it runs.
 
+config SCRIPT_LUA_TIMER
+	bool "Timers for scripts"
+	default y
+	help
+	  Adds the table "timer". With timer.start(), a script starts a
+	  time, does other things, and then waits for the rest of it. The
+	  table needs about 330 bytes of the heap of each script.
+
 config SCRIPT_LUA_CHECK_INTERVAL_MS
 	int "Time between two checks of a condition"
 	default 100

@@ -100,6 +100,54 @@ These rules apply:
 
 For examples, see :ref:`script_howto_wait`.
 
+.. _script_lua_functions_timers:
+
+Timers
+******
+
+With :kconfig:option:`CONFIG_SCRIPT_LUA_TIMER`, on by default, a script has the table
+``timer``. A timer runs once.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Function
+     - Effect
+   * - ``timer.start(seconds)``
+     - Start a time and return a handle. The time counts from this call.
+   * - ``handle:join()``
+     - Wait until the time is over. Return how late the call was, in seconds, or 0.
+   * - ``handle:cancel()``
+     - End the timer. A function that waits in ``join()`` continues.
+   * - ``handle:finished()``
+     - Return true if the time is over, also after ``cancel()``.
+
+These rules apply to ``join()``:
+
+* The script is late if the time was over before the call. A call that waits returns
+  0, also if another function blocks the engine past the end of the time.
+* The precision is one tick of the system clock, thus a call right after the end can
+  already warn.
+* The first late call prints a warning in the same way as ``print``, and the script
+  continues. The warning has the line of the call, for example:
+
+  .. code-block:: none
+
+     timer:8: warning: timer of 0.1 s expired 0.41 s before join()
+
+  A compiled script without line numbers shows only its name.
+* After the first call has returned, later calls do not warn and return the same
+  value.
+* After ``cancel()``, ``join()`` does not warn. It returns 0, or the value of an
+  earlier call.
+* Other functions of the script run during the call.
+* A condition and a library function cannot call it.
+
+A condition can call ``finished()``. The engine checks such a condition only every
+:kconfig:option:`CONFIG_SCRIPT_LUA_CHECK_INTERVAL_MS`. To wait for a timer, use
+``join()``.
+
 To enable a library, see :ref:`script_howto_lua_library`.
 
 Each service can add a table, see :ref:`script_howto_service_functions`.

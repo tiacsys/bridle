@@ -107,7 +107,7 @@ Sample Output
       [blink] blink	1
       [blink] blink	2
       [blink] blink	3
-      script blink: done after 10 ms, highest memory use 12440 bytes
+      script blink: done after 10 ms, highest memory use 13888 bytes
 
 #. Show the record of the runs, see :ref:`script_howto_log`:
 
