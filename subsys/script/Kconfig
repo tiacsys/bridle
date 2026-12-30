@@ -140,6 +140,22 @@ config SCRIPT_TELEMETRY
 	  telemetry service. If a script prints too fast for the reader, some
 	  lines are lost. The script does not wait.
 
+config SCRIPT_TELEMETRY_MEMORY
+	bool "Memory of scripts in the telemetry"
+	depends on TELEMETRY && TIMEOUT_64BIT
+	select TELEMETRY_POLL
+	help
+	  Report the group "script": the used bytes and the peak of the heap
+	  for scripts.
+
+config SCRIPT_TELEMETRY_MEMORY_RATE_HZ
+	int "Rate of the group script"
+	depends on SCRIPT_TELEMETRY_MEMORY
+	default 1
+	range 1 1000000
+	help
+	  Samples in a second. The value must divide TELEMETRY_RATE_MAX_HZ.
+
 rsource "Kconfig.fs"
 rsource "Kconfig.runs"
 rsource "backends/lua/Kconfig.options"

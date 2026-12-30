@@ -171,6 +171,69 @@ last of its times that passed, and the earlier times are a gap. There are no two
 with the same time, and the service does not call a function several times to catch up.
 The value of such a sample is newer than its time.
 
+.. _telemetry_metrics:
+
+CPU load and memory
+===================
+
+The service and the script engine have two polled groups for this. Both are off by
+default:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Option
+     - Group
+     - Channels
+   * - :kconfig:option:`CONFIG_TELEMETRY_KERNEL`
+     - ``kernel``
+     - ``cpu load`` in %, ``heap used`` and ``heap peak`` in bytes
+   * - :kconfig:option:`CONFIG_SCRIPT_TELEMETRY_MEMORY`
+     - ``script``
+     - ``heap used`` and ``heap peak`` in bytes
+
+Each group has one sample each second. Change the rate with
+:kconfig:option:`CONFIG_TELEMETRY_KERNEL_RATE_HZ` or
+:kconfig:option:`CONFIG_SCRIPT_TELEMETRY_MEMORY_RATE_HZ`. The same rules apply as for all
+polled groups.
+
+``kernel``
+----------
+
+The CPU load is the average since the sample before. It is the part of the time in which
+the CPU did not run an idle thread. The first sample of this group comes one to two
+periods after a reader opened: the average starts at the first time of the group, and its
+first value is one period later.
+
+:kconfig:option:`CONFIG_TELEMETRY_KERNEL` switches on the thread statistics of the
+scheduler. The kernel then does some work at each context switch, also without a reader.
+The option is not available with more than one CPU (SMP): there, the counters of the
+kernel can fall, and the load would be wrong.
+
+* The values come from the thread statistics of the scheduler. The service does not use
+  :c:func:`cpu_load_get`, thus other users of that function do not change the values, and
+  the service does not change theirs.
+* The scheduler has no own counter for the time in interrupts. An interrupt that comes in
+  an idle thread can count as idle time.
+* On :zephyr:board:`native_sim`, C code takes no time: the simulated time continues only
+  while the CPU waits, or in :c:func:`k_busy_wait`, which counts as load. Thus a
+  calculation in C code gives a load of 0 %. A long calculation in a script does count,
+  because the script engine calls :c:func:`k_busy_wait` while the script runs. These
+  values are not the ones of a device. For real values, use hardware or an emulation, for
+  example :zephyr:board:`mps2`.
+
+The heap channels are the system heap of :c:func:`k_malloc`. They exist only if the
+firmware has this heap, see :kconfig:option:`CONFIG_HEAP_MEM_POOL_SIZE`. The peak is the
+highest use since the start of the device.
+
+``script``
+----------
+
+The values are the ones of :c:func:`script_heap_get`: the running script, or the last one.
+The peak is the highest use since the start of this script. The used bytes include the
+memory that the engine keeps free for ``teardown()``, and memory that Lua did not collect
+yet. After the end of a script, the used bytes fall.
+
 Events
 ======
 

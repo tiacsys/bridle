@@ -75,6 +75,37 @@ config TELEMETRY_RATE_MAX_HZ
 	  and this value must divide 1000000. Thus each period is a whole number
 	  of microseconds. No timer runs at this rate if no group needs it.
 
+config TELEMETRY_KERNEL
+	bool "CPU load and system heap in the telemetry"
+	depends on TIMEOUT_64BIT
+	# With more than one CPU, total_cycles of the statistics can fall.
+	depends on !SMP
+	select TELEMETRY_POLL
+	select THREAD_RUNTIME_STATS
+	select SCHED_THREAD_USAGE
+	select SCHED_THREAD_USAGE_ALL
+	select SCHED_THREAD_USAGE_AUTO_ENABLE
+	select SYS_HEAP_RUNTIME_STATS
+	help
+	  Report the group "kernel": the CPU load in percent, and the used bytes
+	  and the peak of the system heap, if the firmware has one. The CPU load
+	  is the average since the last sample.
+
+	  This option switches on the thread statistics of the scheduler. The
+	  kernel then does some work at each context switch, also without a
+	  reader.
+
+	  It is not available with more than one CPU (SMP): there, the counters
+	  of the kernel can fall, and the load would be wrong.
+
+config TELEMETRY_KERNEL_RATE_HZ
+	int "Rate of the group kernel"
+	depends on TELEMETRY_KERNEL
+	default 1
+	range 1 1000000
+	help
+	  Samples in a second. The value must divide TELEMETRY_RATE_MAX_HZ.
+
 config TELEMETRY_EVENT_BUFFER_SIZE
 	int "Size of the buffer for events"
 	default 2048

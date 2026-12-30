@@ -48,6 +48,21 @@ tests:
         - "telemetry: 9f02[0-9a-f]+66736372697074657374617274657374657073ff"
         - "telemetry: 9f02[0-9a-f]+66736372697074657072696e7466737465702033ff"
         - "telemetry: 9f02[0-9a-f]+6673637269707463656e6464646f6e65ff"
+  bridle.sample.telemetry.metrics:
+    tags:
+      - script
+    extra_args:
+      - EXTRA_CONF_FILE="script.conf;metrics.conf"
+    harness_config:
+      type: multi_line
+      ordered: false
+      regex:
+        # hello with the channels "cpu load" and "heap used"
+        - "telemetry: 9f00bf[0-9a-f]+68637075206c6f6164"
+        - "telemetry: 9f00bf[0-9a-f]+69686561702075736564"
+        # Blocks of the groups "script" and "kernel"
+        - "telemetry: 9f0103"
+        - "telemetry: 9f0104"
   # Without a browser, there are no messages to check.
   bridle.sample.telemetry.websocket:
     build_only: true
