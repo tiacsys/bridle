@@ -7,9 +7,7 @@
  * It has no parts of its own, only the sockets for the Grove modules. They have
  * the names that are printed on the shield.
  *
- * I2C0 and UART1 have no bus here: their pins are not the ones on which a
- * Raspberry Pi Pico has these controllers by default. The SPI connector is not
- * a Grove connector and is not described.
+ * The SPI connector is not a Grove connector and is not described.
  */
 
 #include <dt-bindings/connector/grove.h>
@@ -42,6 +40,7 @@
 				#pwm-cells = <3>;
 				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D5 0 0>,
 					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D4 0 0>;
+				socket,uart = <&gbrpv1_plug>;
 			};
 
 			grove_i2c0: grove_i2c0 {
@@ -52,6 +51,7 @@
 				#pwm-cells = <3>;
 				pwm-map = <GROVE_SIG0 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D9 0 0>,
 					  <GROVE_SIG1 0 0 &gbrpv1_plug RPIPICO_HEADER_R3_D8 0 0>;
+				socket,i2c = <&gbrpv1_plug>;
 			};
 
 			grove_i2c1: grove_i2c1 {

@@ -18,8 +18,8 @@ instances:
   - name: led_uart1
     shield: grove_pwm_led
     socket: base.grove_uart1
-  - name: led_i2c0
-    shield: grove_pwm_led
+  - name: sensor_i2c0
+    shield: grove_dps310
     socket: base.grove_i2c0
   - name: led_d16
     shield: grove_pwm_led

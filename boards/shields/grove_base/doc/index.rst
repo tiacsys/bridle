@@ -126,13 +126,13 @@ Raspberry Pi Pico header
      - GP0 (TX)
      - GPIO, PWM, UART
    * - ``grove_uart1``
-     - GP5
-     - GP4
-     - GPIO, PWM
+     - GP5 (RX)
+     - GP4 (TX)
+     - GPIO, PWM, UART
    * - ``grove_i2c0``
-     - GP9
-     - GP8
-     - GPIO, PWM
+     - GP9 (SCL)
+     - GP8 (SDA)
+     - GPIO, PWM, I2C
    * - ``grove_i2c1``
      - GP7 (SCL)
      - GP6 (SDA)
@@ -162,14 +162,18 @@ Raspberry Pi Pico header
      - GP27
      - GPIO, ADC
 
-``grove_uart1`` has no UART and ``grove_i2c0`` has no I2C yet, because the
-:ref:`rpi_pico_board-extensions` does not have these controllers on the pins of
-the shield. ``rigc`` refuses a module that needs them there. The analog sockets
-share GP26 and GP27. The SPI connector is not supported.
-
+The analog sockets share GP26 and GP27. The SPI connector is not supported.
 ``grove_uart0`` is on the default console of the board. The board also enables
 controllers on some pins of ``grove_uart1``, ``grove_d16`` and ``grove_d18``, see
 :ref:`rpi_pico_pico_socket` before you use PWM there.
+
+.. admonition:: UART1 and I2C0 on the Raspberry Pi Pico
+   :class: note
+
+   The :ref:`rpi_pico_board-extensions` has I2C0 on GP4 and GP5 by default, the
+   pins of ``grove_uart1``. A module that uses I2C in ``grove_i2c0`` moves I2C0
+   away from there. Without such a module, disable ``&i2c0`` in an overlay if you
+   use UART in ``grove_uart1``. ``rigc`` warns about this.
 
 Programming
 ===========

@@ -44,7 +44,7 @@
 				 <&arduino_header ARDUINO_HEADER_R3_A5 0>,
 				 <&arduino_header ARDUINO_HEADER_R3_A4 0>;
 
-		/* the controller of the sensors */
-		expected-i2c = <&arduino_i2c>;
+		/* the controllers of the BME280 and the DPS310 */
+		expected-i2c = <&arduino_i2c &arduino_i2c>;
 	};
 };
