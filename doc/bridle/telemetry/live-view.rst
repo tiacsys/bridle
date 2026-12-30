@@ -82,7 +82,7 @@ The service starts the HTTP server of Zephyr at the port
 :kconfig:option:`CONFIG_TELEMETRY_WEBSOCKET_PORT`. The path of the WebSocket is
 ``/telemetry``.
 
-The page needs approximately 49 KB of flash. If your device has less, disable
+The page needs approximately 54 KB of flash. If your device has less, disable
 :kconfig:option:`CONFIG_TELEMETRY_WEBSOCKET_PAGE`. Then open the page as a file on
 the PC:
 
@@ -130,12 +130,55 @@ important than the live view, set the priority to 14. Then a script that does no
 wait can delay the messages. If the buffers are full, data is lost, and the page
 shows it.
 
-Open a recording
-****************
+.. _telemetry_recording:
 
-A recording contains all messages of the telemetry, one after the other. The
-button :guilabel:`Open recording` shows such a file, also without a device. If the
-file is damaged, the page shows the data before the damaged place.
+Record a run
+************
+
+The page records all data from the moment it connects. The header shows the size
+of the recording.
+
+* :guilabel:`Save recording` saves it as a file. The file contains all messages of
+  the telemetry, one after the other and unchanged.
+* :guilabel:`Open recording` shows such a file, also without a device. If the file
+  is damaged, the page shows the data before the damaged place.
+
+Under :guilabel:`Run` you choose what the page shows: all data, or one run of a
+:ref:`script <script>`. A run of a script lasts until the next one starts. A mark
+shows if a script is running or was aborted, or if a run is *not complete*: the
+page connected after its start, lost events or the connection, or did not get its
+end. After a restart of the device, its time starts again. The recording then has a
+part for each start.
+
+The recording is only in the memory of the browser, so save it before you leave the
+page. The page asks before another recording replaces data that is not saved. If you
+close or reload the page, it can only ask if you clicked into it before: this is a
+rule of the browser. At 128 MB the page closes the connection and tells you to save
+the recording. If you connect again, a new recording starts.
+
+.. note::
+
+   A file does not contain the time of the PC. If the device restarts, and it runs
+   longer than before when the page connects again, an opened file shows both
+   starts as one.
+
+Export to a spreadsheet
+***********************
+
+:guilabel:`Save as CSV` saves the chosen run as a table. There is one line for each
+time. The first two columns are the time of the device and the time from the start of
+the run. Then there is one column for each channel. The last two columns contain the
+events, and the data that was lost. The groups have different rates, so many cells are
+empty. In a chart, choose the type *XY (Scatter)*, and let it ignore or connect empty
+cells.
+
+The numbers have up to 15 digits, without rounding errors of the page. A value that is infinite or not a number (NaN)
+is an empty cell. The page asks before it makes a file with more lines than a usual
+spreadsheet can open.
+
+If your spreadsheet uses a decimal comma, select :guilabel:`Decimal comma`. Then a
+semicolon separates the cells. The page selects it for you if the language of the
+browser uses a decimal comma.
 
 .. _telemetry_check_page:
 
@@ -150,7 +193,13 @@ that the page shows:
 
    $ python3 bridle/scripts/telemetry/check_page.py
 
-With the address of a device, the script watches the live view for some time. It
+A second script does the same for recordings and the CSV file:
+
+.. code-block:: console
+
+   $ python3 bridle/scripts/telemetry/check_recording.py
+
+With the address of a device, the first script watches the live view for some time. It
 fails if data is lost, or if the delay increases:
 
 .. code-block:: console

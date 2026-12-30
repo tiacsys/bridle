@@ -33,7 +33,14 @@ SPDX-License-Identifier: Apache-2.0
 <button id="live" type="button" disabled>Follow</button>
 <button id="open" type="button">Open recording</button>
 <input id="file" type="file" hidden>
+<button id="save" type="button" disabled>Save recording</button>
+<span id="size"></span>
 </header>
+<div id="choice">
+<label>Run <select id="run"></select></label>
+<button id="save-csv" type="button" disabled>Save as CSV</button>
+<label><input id="comma" type="checkbox"> Decimal comma</label>
+</div>
 <p id="problem" role="alert" hidden></p>
 <main>
 <section id="plots" aria-label="Curves">
@@ -51,6 +58,9 @@ SPDX-License-Identifier: Apache-2.0
 <script src="uplot/uPlot.iife.min.js"></script>
 <script src="cbor-x/index-no-eval.min.js"></script>
 <script src="run.js"></script>
+<script src="recording.js"></script>
+<script src="sections.js"></script>
+<script src="export.js"></script>
 <script src="page.js"></script>
 </body>
 </html>
