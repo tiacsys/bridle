@@ -21,7 +21,8 @@ session in the notation of CBOR, ``>`` is to the device and ``<`` is from the de
    :language: none
    :start-at: > [0
 
-The file :bridle_file:`tests/subsys/rpc/messages.txt` has an example of each message as bytes. Use
+The sample :ref:`rpc-sample` has a small client in Python. The file
+:bridle_file:`tests/subsys/rpc/messages.txt` has an example of each message as bytes. Use
 it for the tests of your client.
 
 What a client must do
