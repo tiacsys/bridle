@@ -7,6 +7,7 @@ How-to guides
    :maxdepth: 1
 
    send-script
+   pc-program
    parameters
    compiled-scripts
    run-log
