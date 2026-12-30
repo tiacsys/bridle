@@ -40,9 +40,12 @@ class Program:
                 return output
         raise AssertionError(f"No '{text}' in: {output}")
 
-    def call(self, line: str, answer: str):
+    def send(self, line: str):
         self.process.stdin.write(line + "\n")
         self.process.stdin.flush()
+
+    def call(self, line: str, answer: str):
+        self.send(line)
         first = self.process.stdout.readline()
         assert answer in first, first
 

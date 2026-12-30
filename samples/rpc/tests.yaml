@@ -51,3 +51,23 @@ tests:
     harness_config:
       pytest_root:
         - pytest/test_telemetry.py
+  # The client sends scripts and starts them.
+  bridle.sample.rpc.script:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim
+      - native_sim/native/64
+    min_ram: 128
+    extra_args:
+      - EXTRA_CONF_FILE=script.conf
+      - EXTRA_DTC_OVERLAY_FILE=script.overlay
+    extra_configs:
+      - platform:native_sim/native:CONFIG_RPC_TCP_PORT=28087
+      - platform:native_sim/native/64:CONFIG_RPC_TCP_PORT=28088
+      - platform:native_sim/native/64:CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+    harness: pytest
+    harness_config:
+      pytest_root:
+        - pytest/test_script.py

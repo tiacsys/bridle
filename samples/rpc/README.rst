@@ -94,6 +94,27 @@ Building and Running
      There is no login. Everybody in this network can control the device, see
      :ref:`rpc_tcp`.
 
+* With scripts: the client sends a script to the device and runs it, see
+  :ref:`script_howto_pc_program`. The file :file:`script.conf` adds the script engine and a file
+  system in a simulated flash:
+
+  .. zephyr-app-commands::
+     :app: bridle/samples/rpc
+     :build-dir: rpc-script
+     :board: native_sim/native/64
+     :gen-args: -DEXTRA_CONF_FILE=script.conf -DEXTRA_DTC_OVERLAY_FILE=script.overlay -DCONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+     :west-args: -p
+     :goals: run
+     :host-os: unix
+
+  In the client, the line ``upload`` with the name of a file sends this file as a script:
+
+  .. code-block:: console
+
+     upload bridle/samples/rpc/scripts/count.lua
+     script.start name=count values={"count":2}
+     wait 1
+
 Sample Output
 =============
 
