@@ -1,0 +1,32 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		socket-gpios = <&xiao 0 0>,
+			       <&xiao 1 0>,
+			       <&xiao 2 0>,
+			       <&xiao 3 0>,
+			       <&xiao 4 0>,
+			       <&xiao 5 0>,
+			       <&xiao 6 0>,
+			       <&xiao 7 0>,
+			       <&xiao 8 0>,
+			       <&xiao 9 0>,
+			       <&xiao 10 0>;
+		header-gpios = <&xiao_d 0 0>,
+			       <&xiao_d 1 0>,
+			       <&xiao_d 2 0>,
+			       <&xiao_d 3 0>,
+			       <&xiao_d 4 0>,
+			       <&xiao_d 5 0>,
+			       <&xiao_d 6 0>,
+			       <&xiao_d 7 0>,
+			       <&xiao_d 8 0>,
+			       <&xiao_d 9 0>,
+			       <&xiao_d 10 0>;
+		io-channels = <&xiao 1>, <&xiao 2>;
+	};
+};

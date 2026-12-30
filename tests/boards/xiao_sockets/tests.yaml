@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+tests:
+  boards.xiao_sockets:
+    tags:
+      - boards
+      - xiao
+      - rigs
+    build_only: true
+    platform_allow:
+      - xiao_samd21/samd21g18a
+    integration_platforms:
+      - xiao_samd21/samd21g18a
