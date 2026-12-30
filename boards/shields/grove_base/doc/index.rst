@@ -6,15 +6,16 @@
 Grove Base Shields for Rigs
 ###########################
 
-A Grove base shield adds `Grove System`_ connectors to a board with an Arduino
-or a Raspberry Pi Pico header. The shields on this page are used in a :ref:`rig <rigs4zephyr>`: they add
-typed Grove :term:`socket`\ s for the Grove modules that support rigs. The
-hardware is described on these pages:
+A Grove base shield adds `Grove System`_ connectors to a board with an Arduino,
+a Raspberry Pi Pico or a Seeed Studio XIAO header. The shields on this page are
+used in a :ref:`rig <rigs4zephyr>`: they add typed Grove :term:`socket`\ s for the
+Grove modules that support rigs. The hardware is described on these pages:
 
 * :ref:`grove_base_shield_v2` (V2.0 and V2.1)
 * :ref:`grove_base_shield_v13`
 * :ref:`grove_base_shield_v12`
 * :ref:`grove_rpipico_shield_v1`
+* :ref:`grove_base_shield_xiao_v1`
 
 Utilization
 ***********
@@ -22,7 +23,7 @@ Utilization
 Requirements
 ============
 
-The shields need a board with a typed Arduino or Pico socket.
+The shields need a board with a typed Arduino, Pico or XIAO socket.
 :ref:`rigs4zephyr_reference_boards` lists the boards.
 
 Arduino header
@@ -174,6 +175,55 @@ controllers on some pins of ``grove_uart1``, ``grove_d16`` and ``grove_d18``, se
    pins of ``grove_uart1``. A module that uses I2C in ``grove_i2c0`` moves I2C0
    away from there. Without such a module, disable ``&i2c0`` in an overlay if you
    use UART in ``grove_uart1``. ``rigc`` warns about this.
+
+Seeed Studio XIAO header
+------------------------
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket of ``grove_base_xiao_v1``
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_d0``
+     - D0
+     - D1
+     - GPIO, PWM, ADC
+   * - ``grove_d1``
+     - D1
+     - D2
+     - GPIO, PWM, ADC
+   * - ``grove_d2``
+     - D2
+     - D3
+     - GPIO, PWM, ADC
+   * - ``grove_uart``
+     - D7 (RX)
+     - D6 (TX)
+     - GPIO, PWM, ADC, UART
+   * - ``grove_i2c_1`` and ``grove_i2c_2``
+     - D5 (SCL)
+     - D4 (SDA)
+     - GPIO, PWM, ADC, I2C
+   * - ``grove_d8``
+     - D8
+     - D9
+     - GPIO, PWM, ADC
+   * - ``grove_d9``
+     - D9
+     - D10
+     - GPIO, PWM, ADC
+
+Neighboring sockets share a pin, as on the Arduino header. The two I2C sockets are
+wired in parallel.
+
+It depends on the board which pins have PWM and ADC. The :ref:`xiao_samd21` has ADC
+only on D1 and D2, and no PWM. ``grove_uart`` is on its default console. Buttons in
+``grove_uart`` and the I2C sockets can need polling, see
+:ref:`xiao_samd21_xiao_socket`. The pads for an SPI flash on the bottom side are
+not supported.
 
 Programming
 ===========

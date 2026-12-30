@@ -14,3 +14,7 @@ shields:
     full_name: Grove Shield for Pi Pico V1
     vendor: seeed
     template: true
+  - name: grove_base_xiao_v1
+    full_name: Grove Base Shield for XIAO V1
+    vendor: seeed
+    template: true
