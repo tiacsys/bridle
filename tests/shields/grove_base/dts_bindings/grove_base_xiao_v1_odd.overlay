@@ -1,0 +1,19 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	zephyr,user {
+		/* the buttons, and the pins of the header they have to be on */
+		buttons = <&d1_gdb_key1 &d1_gdb_key2
+			   &d9_gdb_key1 &d9_gdb_key2>;
+		expected-gpios = <&xiao_d 1 0>,
+				 <&xiao_d 2 0>,
+				 <&xiao_d 9 0>,
+				 <&xiao_d 10 0>;
+
+		/* the controllers of the BME280 and the DPS310 */
+		expected-i2c = <&xiao_i2c &xiao_i2c>;
+	};
+};
