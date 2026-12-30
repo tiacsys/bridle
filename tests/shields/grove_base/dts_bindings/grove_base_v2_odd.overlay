@@ -23,5 +23,8 @@
 				 <&arduino_header ARDUINO_HEADER_R3_A2 0>,
 				 <&arduino_header ARDUINO_HEADER_R3_A3 0>,
 				 <&arduino_header ARDUINO_HEADER_R3_A4 0>;
+
+		/* the controller of the sensors */
+		expected-i2c = <&arduino_i2c>;
 	};
 };

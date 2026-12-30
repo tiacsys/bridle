@@ -1,0 +1,38 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/gpio/raspberrypi-pico-header-r3.h>
+
+/ {
+	zephyr,user {
+		/* the buttons, and the pins of the header they have to be on */
+		buttons = <&uart0_gdb_key1 &uart0_gdb_key2
+			   &uart1_gdb_key1 &uart1_gdb_key2
+			   &i2c0_gdb_key1 &i2c0_gdb_key2
+			   &i2c1_gdb_key1 &i2c1_gdb_key2
+			   &d16_gdb_key1 &d16_gdb_key2
+			   &d18_gdb_key1 &d18_gdb_key2
+			   &d20_gdb_key1 &d20_gdb_key2
+			   &a0_gb_key
+			   &a2_gdb_key1 &a2_gdb_key2>;
+		expected-gpios = <&rpipico_header RPIPICO_HEADER_R3_D1 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D0 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D5 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D4 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D9 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D8 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D7 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D6 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D16 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D17 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D18 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D19 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D20 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_D21 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_A0 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_A2 0>,
+				 <&rpipico_header RPIPICO_HEADER_R3_A1 0>;
+	};
+};

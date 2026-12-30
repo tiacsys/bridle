@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+instances:
+  - name: base
+    shield: grove_base_rpipico_v1
+  - name: uart0
+    shield: grove_dual_button
+    socket: base.grove_uart0
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: uart1
+    shield: grove_dual_button
+    socket: base.grove_uart1
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c0
+    shield: grove_dual_button
+    socket: base.grove_i2c0
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: i2c1
+    shield: grove_dual_button
+    socket: base.grove_i2c1
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d16
+    shield: grove_dual_button
+    socket: base.grove_d16
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d18
+    shield: grove_dual_button
+    socket: base.grove_d18
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: d20
+    shield: grove_dual_button
+    socket: base.grove_d20
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
+  - name: a0
+    shield: grove_btn
+    socket: base.grove_a0
+    params:
+      gb_key:
+        zephyr,code: INPUT_KEY_0
+  - name: a2
+    shield: grove_dual_button
+    socket: base.grove_a2
+    params:
+      gdb_key1:
+        zephyr,code: INPUT_KEY_0
+      gdb_key2:
+        zephyr,code: INPUT_KEY_1
