@@ -28,13 +28,20 @@ DT_FOREACH_PROP_ELEM(USER, buttons, CHECK_BUTTON)
 
 BUILD_ASSERT(DT_PROP_LEN(USER, buttons) == DT_PROP_LEN(USER, expected_gpios));
 
-#define CHECK_SENSOR(node)                                                                         \
-	BUILD_ASSERT(DT_SAME_NODE(DT_BUS(node), DT_PHANDLE(USER, expected_i2c)),                   \
+/* The controller of each sensor. It has to be on, and on the right pins. */
+#define CHECK_SENSOR(node, idx)                                                                    \
+	BUILD_ASSERT(DT_SAME_NODE(DT_BUS(node), DT_PHANDLE_BY_IDX(USER, expected_i2c, idx)),       \
 		     "a sensor is on the wrong I2C controller");                                   \
-	BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_BUS(node)), "the I2C controller is off");
+	BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_BUS(node)), "the I2C controller is off");          \
+	COND_CODE_1(DT_NODE_HAS_PROP(USER, expected_sda), (CHECK_SDA(node, idx)), ())
 
-DT_FOREACH_STATUS_OKAY(bosch_bme280, CHECK_SENSOR)
-DT_FOREACH_STATUS_OKAY(infineon_dps310, CHECK_SENSOR)
+#define CHECK_SDA(node, idx)                                                                       \
+	BUILD_ASSERT(DT_PROP_BY_IDX(DT_CHILD(DT_PINCTRL_0(DT_BUS(node), 0), group1), pinmux, 0) == \
+			     DT_PROP_BY_IDX(USER, expected_sda, idx),                              \
+		     "the I2C controller is on the wrong pins");
+
+DT_FOREACH_STATUS_OKAY_VARGS(bosch_bme280, CHECK_SENSOR, 0)
+DT_FOREACH_STATUS_OKAY_VARGS(infineon_dps310, CHECK_SENSOR, 1)
 
 /* A PWM LED needs its channel, and the pin setting that rigc adds for it. */
 #define LED(node, idx) DT_PHANDLE_BY_IDX(node, pwm_leds, idx)

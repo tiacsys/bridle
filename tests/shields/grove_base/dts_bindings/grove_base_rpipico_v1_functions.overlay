@@ -13,32 +13,25 @@
 		expected-gpios = <&rpipico_header RPIPICO_HEADER_R3_A1 0>,
 				 <&rpipico_header RPIPICO_HEADER_R3_A0 0>;
 
-		/* the controller of the sensor */
-		expected-i2c = <&i2c1>;
+		/* the controllers of the BME280 and the DPS310, and their SDA pins */
+		expected-i2c = <&i2c1 &i2c0>;
+		expected-sda = <I2C1_SDA_P6 I2C0_SDA_P8>;
 
 		/* the PWM LEDs, and the channels they have to be on */
 		pwm-leds = <&led_uart1_gpwm_led
-			    &led_i2c0_gpwm_led
 			    &led_d16_gpwm_led
 			    &led_d18_gpwm_led
 			    &led_d20_gpwm_led>;
-		expected-channels = <5 9 0 2 4>;
+		expected-channels = <5 0 2 4>;
 
 		/* the pin settings that rigc has to add for them */
 		pwm-settings = <&{/pin-controller/pwm_ch4b_default/rig_rpipico_r3_d5}
-				&{/pin-controller/pwm_ch4b_default/rig_rpipico_r3_d9}
 				&{/pin-controller/pwm_ch4b_default/rig_rpipico_r3_d16}
 				&{/pin-controller/pwm_ch4b_default/rig_rpipico_r3_d18}
 				&{/pin-controller/pwm_ch4b_default/rig_rpipico_r3_d20}>;
 		expected-pwm-pinmux = <PWM_2B_P5
-				       PWM_4B_P9
 				       PWM_0A_P16
 				       PWM_1A_P18
 				       PWM_2A_P20>;
 	};
-};
-
-/* It would take GP5 from the PWM LED as soon as an application uses I2C. */
-&i2c0 {
-	status = "disabled";
 };

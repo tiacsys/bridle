@@ -5,8 +5,8 @@
  * The header of the Raspberry Pi Pico as a typed socket for rigs. It exists
  * alongside the "raspberrypi,pico-header-r3" node.
  *
- * The buses are on the pins that the board selects by default. I2C0, on GP4
- * and GP5, is not offered: rigc cannot choose between two I2C buses yet.
+ * I2C0 can be on GP4 and GP5, as the board selects it by default, or on GP8 and
+ * GP9. UART1 is off by default, because I2C0 uses its pins.
  */
 
 #include <zephyr/dt-bindings/gpio/raspberrypi-pico-header-r3.h>
@@ -108,9 +108,13 @@
 				 <RPIPICO_HEADER_R3_A1 &adc 1>,
 				 <RPIPICO_HEADER_R3_A2 &adc 2>;
 
+		socket,i2c-d4 = <&i2c0>;
 		socket,i2c-d6 = <&i2c1>;
+		socket,i2c-d8 = <&i2c0>;
+		socket,pinctrl-i2c-d8 = <&rpipico_i2c0_gp8>;
 		socket,spi-d16 = <&spi0>;
 		socket,uart-d0 = <&uart0>;
+		socket,uart-d4 = <&uart1>;
 		socket,stackable;
 	};
 };
@@ -120,6 +124,26 @@
  * needs into the settings of the PWM controller.
  */
 &pinctrl {
+	/* No driver uses this one either, rigc selects it for a rig. */
+	rpipico_i2c0_gp8: rpipico_i2c0_gp8 {
+		group1 {
+			pinmux = <I2C0_SDA_P8>, <I2C0_SCL_P9>;
+			input-enable;
+			input-schmitt-enable;
+		};
+	};
+
+	rpipico_uart1_gp4: rpipico_uart1_gp4 {
+		group1 {
+			pinmux = <UART1_TX_P4>;
+		};
+
+		group2 {
+			pinmux = <UART1_RX_P5>;
+			input-enable;
+		};
+	};
+
 	rpipico_pwm_gp0: rpipico_pwm_gp0 {
 		group0_pwm {
 			pinmux = <PWM_0A_P0>;
@@ -275,4 +299,11 @@
 			pinmux = <PWM_6A_P28>;
 		};
 	};
+};
+
+&uart1 {
+	status = "disabled";
+	current-speed = <115200>;
+	pinctrl-0 = <&rpipico_uart1_gp4>;
+	pinctrl-names = "default";
 };

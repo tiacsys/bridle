@@ -1055,6 +1055,9 @@ _PWM_BINDINGS = {
           pwm-map-pass-thru: {type: compound}
           socket,pwm-pinctrl-sig0: {type: phandle}
           socket,pwm-pinctrl-sig1: {type: phandle}
+          socket,i2c-a: {type: phandle}
+          socket,i2c-b: {type: phandle}
+          socket,pinctrl-i2c-b: {type: phandle}
         """,
     "pwm.yaml": """\
         description: pwm controller
@@ -1118,6 +1121,23 @@ def test_a_socket_without_pin_settings_needs_no_pin_control(tmp_path: Path) -> N
     edt = _pwm_edt(tmp_path, without, no_state, no_sleep, no_names)
     socket = project.project_edt(edt, "b").sockets["plain"]
     assert (socket.pwm_pins, socket.pwm_states) == ({}, {})
+
+
+_TWO_BUSES = (
+    "socket,pwm-pinctrl-sig0 = <&pin_a>;",
+    "socket,i2c-a = <&pwm0>; socket,i2c-b = <&pwm0>; socket,pinctrl-i2c-b = <&pin_a>;",
+)
+
+
+def test_a_bus_can_have_a_pin_control_state(tmp_path: Path) -> None:
+    buses = project.project_edt(_pwm_edt(tmp_path, _TWO_BUSES), "b").sockets["plain"].buses
+    assert {name: bus.pinctrl for name, bus in buses.items()} == {"i2c-a": None, "i2c-b": "pin_a"}
+
+
+def test_the_pin_control_state_of_a_bus_needs_a_label(tmp_path: Path) -> None:
+    by_path = (_TWO_BUSES[0], _TWO_BUSES[1].replace("<&pin_a>", "<&{/pinctrl/bare}>"))
+    bare = ("first: also_first: first { };", "first: also_first: first { }; bare { };")
+    assert "socket,pinctrl-i2c-b" in _refusal(tmp_path, by_path, bare)
 
 
 def _refusal(tmp_path: Path, *replacements: tuple[str, str]) -> str:

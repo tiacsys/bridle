@@ -13,6 +13,8 @@ subject."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from rigc.analyzer.sockets import (
     _subset_exposure_diagnostics,
     compose_socket,
@@ -28,6 +30,7 @@ from rigc.model import (
     Device,
     ExposedSocket,
     Instance,
+    MissingBus,
     Rig,
     RigSocket,
     Shield,
@@ -326,7 +329,7 @@ def test_compose_socket_leaves_out_a_bus_that_the_parent_does_not_offer() -> Non
 
     assert diags == []
     assert socket.buses == {}
-    assert socket.missing_buses == {"spi": (parent, "plug")}
+    assert socket.missing_buses == {"spi": (parent, "plug", "spi")}
 
 
 def test_compose_socket_pass_through_ambiguous_parent_kind_is_refused() -> None:
@@ -353,7 +356,7 @@ def test_compose_socket_pass_through_ambiguous_parent_kind_is_refused() -> None:
 
 def test_compose_socket_does_not_guess_a_bus_because_the_other_one_is_missing() -> None:
     parent = _parent(buses={"spi-sensors": BusRef(label="spi0", path="/spi0")})
-    parent.missing_buses = {"spi-motors": (_parent(label="board"), "plug")}
+    parent.missing_buses = {"spi-motors": MissingBus(_parent(label="board"), "plug", "spi")}
     exposed = ExposedSocket(
         name="mb1", label="mb1", type_name="mikrobus", gpio_map={}, buses={"spi": ("plug", "plug")}
     )
@@ -364,6 +367,78 @@ def test_compose_socket_does_not_guess_a_bus_because_the_other_one_is_missing() 
 
     assert [d.code for d in diags] == ["phys-ambiguous-bus"]
     assert socket.buses == {}
+
+
+def _wired(
+    positions: tuple[int, ...],
+    parent: BoardSocket,
+    name: str = "i2c",
+    slots: tuple[str, ...] = ("plug", "plug"),
+    where: dict[str, list[int]] | None = None,
+):
+    """A carrier socket with I2C on SIG0 and SIG1, which its gpio-map connects
+    to `positions` of the parent. The parent's type has I2C on 4/5 and 8/9."""
+    header = replace(
+        _ctype("arduino-r3"), bus_positions=where or {"i2c-d4": [4, 5], "i2c-d8": [8, 9]}
+    )
+    grove = replace(_ctype("grove"), bus_positions={name: [0, 1]})
+    exposed = ExposedSocket(
+        name="s",
+        label="s",
+        type_name="grove",
+        gpio_map={
+            i: (slot, p, 0) for i, (slot, p) in enumerate(zip(slots, positions, strict=False))
+        },
+        buses={name: ("plug", "plug")},
+    )
+    types = {"arduino-r3": header, "grove": grove}
+    parents = dict.fromkeys(slots, parent)
+    socket, diags, _scopes = compose_socket("c.s", "c", exposed, parents, None, types)
+    return socket, [d.code for d in diags]
+
+
+_I2C_D4, _I2C_D8 = BusRef("i2c0", "/i2c0"), BusRef("i2c0", "/i2c0", pinctrl="i2c0_d8")
+
+
+def test_the_wires_of_a_carrier_socket_choose_the_bus() -> None:
+    parent = _parent(buses={"i2c-d4": _I2C_D4, "i2c-d8": _I2C_D8})
+    # SCL and SDA can be in any order.
+    assert _wired((9, 8), parent)[0].buses == {"i2c": _I2C_D8}
+    assert _wired((4, 5), parent)[0].buses == {"i2c": _I2C_D4}
+
+
+def test_a_carrier_can_use_the_same_bus_name_as_the_board() -> None:
+    parent = _parent(buses={"i2c-d4": _I2C_D4, "i2c-d8": _I2C_D8})
+    assert _wired((8, 9), parent, "i2c-d8")[0].buses == {"i2c-d8": _I2C_D8}
+
+
+def test_the_wires_do_not_matter_if_the_type_has_one_plain_bus() -> None:
+    """Grove Base Shield V1 has I2C on A4 and A5, not on D14 and D15."""
+    parent = _parent(buses={"i2c": _I2C_D4})
+    for name in ("i2c", "i2c-d8"):
+        assert _wired((8, 9), parent, name, where={"i2c": [4, 5]})[0].buses == {name: _I2C_D4}
+
+
+def test_a_wire_to_another_plug_decides_nothing() -> None:
+    parent = _parent(buses={"i2c-d4": _I2C_D4, "i2c-d8": _I2C_D8})
+    slots = ("plug", "other")
+    assert _wired((8, 9), parent, slots=slots)[1] == ["phys-ambiguous-bus"]
+
+
+def test_the_only_bus_of_a_kind_is_not_taken_if_the_wires_lead_elsewhere() -> None:
+    parent = _parent(buses={"i2c-d4": _I2C_D4})
+    socket, codes = _wired((9, 8), parent)
+    assert (socket.buses, codes) == ({}, [])
+    assert socket.missing_buses == {"i2c": MissingBus(parent, "plug", "i2c-d8")}
+
+    socket, codes = _wired((4, 8), parent)
+    assert (socket.buses, codes) == ({}, [])
+    assert socket.missing_buses == {"i2c": MissingBus(parent, "plug", None)}
+
+
+def test_a_carrier_socket_without_all_wires_of_the_bus_stays_ambiguous() -> None:
+    parent = _parent(buses={"i2c-d4": _I2C_D4, "i2c-d8": _I2C_D8})
+    assert _wired((9,), parent)[1] == ["phys-ambiguous-bus"]
 
 
 def test_compose_socket_scope_creation_registers_a_scope_entry() -> None:
@@ -645,9 +720,9 @@ def _missing_spi(socket: BoardSocket) -> str:
 def test_a_missing_bus_is_followed_through_two_carriers() -> None:
     """Each carrier may call the bus differently."""
     lower = _parent(label="lower.s")
-    lower.missing_buses = {"spi-sensors": (_parent(label="board"), "plug")}
+    lower.missing_buses = {"spi-sensors": MissingBus(_parent(label="board"), "plug", "spi")}
     upper = _parent(label="upper.s")
-    upper.missing_buses = {"spi": (lower, "plug")}
+    upper.missing_buses = {"spi": MissingBus(lower, "plug", "spi-sensors")}
 
     message = _missing_spi(upper)
 
@@ -655,12 +730,18 @@ def test_a_missing_bus_is_followed_through_two_carriers() -> None:
     assert "slot" not in message
 
 
+def test_a_missing_bus_without_a_name_is_described_by_its_pins() -> None:
+    socket = _parent(label="c.s")
+    socket.missing_buses = {"spi": MissingBus(_parent(label="board"), "plug", None)}
+    assert "from 'board', which has no SPI on these pins (" in _missing_spi(socket)
+
+
 def test_a_missing_bus_names_the_slot_of_the_carrier_next_to_the_board() -> None:
     board = _parent(label="board")
     lower = _parent(label="lower.s")
-    lower.missing_buses = {"spi": (board, "right")}
+    lower.missing_buses = {"spi": MissingBus(board, "right", "spi")}
     upper = _parent(label="upper.s")
-    upper.missing_buses = {"spi": (lower, "left")}
+    upper.missing_buses = {"spi": MissingBus(lower, "left", "spi")}
 
     lower.parents = {"left": _parent(), "right": board}
     assert "from 'board' (slot 'right'), which" in _missing_spi(upper)

@@ -249,10 +249,10 @@ Several shields can be stacked on it. All variants on this page have it.
      - GPIO, PWM1 B
    * - D4
      - GP4
-     - GPIO, PWM2 A
+     - GPIO, PWM2 A, I2C SDA (I2C0), UART TX (UART1)
    * - D5
      - GP5
-     - GPIO, PWM2 B
+     - GPIO, PWM2 B, I2C SCL (I2C0), UART RX (UART1)
    * - D6
      - GP6
      - GPIO, PWM3 A, I2C SDA (I2C1)
@@ -261,10 +261,10 @@ Several shields can be stacked on it. All variants on this page have it.
      - GPIO, PWM3 B, I2C SCL (I2C1)
    * - D8
      - GP8
-     - GPIO, PWM4 A
+     - GPIO, PWM4 A, I2C SDA (I2C0)
    * - D9
      - GP9
-     - GPIO, PWM4 B
+     - GPIO, PWM4 B, I2C SCL (I2C0)
    * - D10
      - GP10
      - GPIO, PWM5 A
@@ -314,7 +314,10 @@ Several shields can be stacked on it. All variants on this page have it.
      - GP28
      - GPIO, PWM6 A, ADC channel 2
 
-I2C0 on GP4 and GP5 is not offered to rigs yet.
+I2C0 is on GP4 and GP5 by default. If a rig uses it on GP8 and GP9, ``rigc``
+moves it there. It cannot be on both. UART1 is off by default, and ``rigc``
+enables it for a rig that uses it. If I2C0 then stays on GP4 and GP5, disable
+I2C0 in an overlay. ``rigc`` warns about this.
 
 Two pins with the same PWM channel, like GP0 and GP16, cannot be used for PWM at
 the same time. ``rigc`` refuses this.

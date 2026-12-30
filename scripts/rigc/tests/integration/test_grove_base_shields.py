@@ -18,8 +18,11 @@ from harness import REPO_ROOT, zephyr_base
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+from rigc.analyzer.sockets import compose_socket
 from rigc.diag import SourceRef
 from rigc.loader.library import load_shield_library
+from rigc.model import BoardSocket, BusRef
+from rigc.registry import load_types
 
 
 def _exposed(name: str, tmp_path):
@@ -61,9 +64,30 @@ def test_the_i2c_sockets_are_wired_in_parallel(name: str, tmp_path) -> None:
         assert set(socket.buses) == {"i2c"}
 
 
-def test_the_buses_of_the_pico_shield(tmp_path) -> None:
-    buses = {name: set(s.buses) for name, s in _exposed("grove_base_rpipico_v1", tmp_path).items()}
-    assert {name: found for name, found in buses.items() if found} == {
-        "grove_uart0": {"uart"},
-        "grove_i2c1": {"i2c"},
+def test_the_wires_of_the_pico_shield_lead_to_the_right_buses(tmp_path) -> None:
+    types, _deps = load_types(
+        connector_dirs=[str(REPO_ROOT / "dts" / "bindings" / "connectors")],
+        header_dirs=[str(REPO_ROOT / "include")],
+    )
+    pico = types["rpipico-r3"]
+    names = [name for name in pico.bus_positions if name.startswith(("i2c", "uart"))]
+    parent = BoardSocket(
+        label="pico",
+        path="/pico",
+        type_name="rpipico-r3",
+        gpio_map={pin: ("gpio0", pin, 0) for pin in range(23)},
+        buses={name: BusRef(label=name, path=f"/{name}") for name in names},
+    )
+    found = {}
+    for name, exposed in _exposed("grove_base_rpipico_v1", tmp_path).items():
+        if exposed.buses:
+            parents = {slot: parent for slot, _pos, _flags in exposed.gpio_map.values()}
+            socket, diags, _scopes = compose_socket(name, "base", exposed, parents, None, types)
+            assert diags == []
+            found[name] = {kind: bus.label for kind, bus in socket.buses.items()}
+    assert found == {
+        "grove_uart0": {"uart": "uart-d0"},
+        "grove_uart1": {"uart": "uart-d4"},
+        "grove_i2c0": {"i2c": "i2c-d8"},
+        "grove_i2c1": {"i2c": "i2c-d6"},
     }
