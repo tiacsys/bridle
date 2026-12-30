@@ -36,11 +36,18 @@ void script_backend_heap_get(struct script_heap *heap);
 
 /* The core implements these functions for the thread of the engine. */
 
-/*
- * Like script_start(). It also writes the number of the run, before the script can run. The
- * number can be NULL.
- */
-int script_start_run(const struct script *script, uint32_t *number);
+/* The check of script_start_params() for the values */
+int script_params_check(const struct script_param *params, size_t count);
+
+/* Copy checked values for the next run. Call it with script_lock. */
+void script_params_store(const struct script_param *params, size_t count);
+
+/* The values of the running script. Each text ends with a zero byte. */
+const struct script_param *script_params_of_run(size_t *count);
+
+/* Give the values that the backend checked to the listeners. */
+void script_params_report(const struct script *script, const struct script_param *params,
+			  size_t count);
 
 /* The number of the current run, also while the listeners get its report */
 uint32_t script_run_number(void);
@@ -63,6 +70,12 @@ bool script_wait_is_over(void);
 
 /* True if teardown() must run. The time limit for teardown() starts here. */
 bool script_teardown_begin(void);
+
+/*
+ * A value of the start does not fit, see SCRIPT_REFUSED. The message is as for
+ * script_fail().
+ */
+void __printf_like(1, 2) script_refuse(const char *fmt, ...);
 
 /* The script has an error. The first message becomes part of the report. */
 void __printf_like(1, 2) script_fail(const char *fmt, ...);
@@ -138,11 +151,6 @@ static inline void script_trace_line(int line)
 {
 	ARG_UNUSED(line);
 }
-#endif
-
-#ifdef CONFIG_SCRIPT_FS
-/* Like script_fs_start(), but also writes the number of the run, see script_start_run() */
-int script_fs_start_run(const char *name, uint32_t *number);
 #endif
 
 #ifdef CONFIG_SCRIPT_REPL

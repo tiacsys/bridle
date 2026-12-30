@@ -40,6 +40,8 @@ static struct {
 	uint32_t number;
 	bool in_teardown;
 	bool failed;
+	/* The values of the start do not fit, see script_refuse(). */
+	bool refused;
 	bool aborted;
 	/* The trace used the time of teardown(), thus it is off until the end. */
 	bool trace_ended;
@@ -72,7 +74,8 @@ static bool is_valid(const struct script *script)
 	return script != NULL && script->name != NULL && script->text != NULL;
 }
 
-static int start(const struct script *script, script_repl_write_t write, uint32_t *number)
+static int start(const struct script *script, const struct script_param *params, size_t count,
+		 script_repl_write_t write, uint32_t *number)
 {
 	int rc = -EBUSY;
 
@@ -86,6 +89,7 @@ static int start(const struct script *script, script_repl_write_t write, uint32_
 			atomic_clear(&stop_request);
 			atomic_clear(&abort_request);
 			leaves_prompt = false;
+			script_params_store(params, count);
 			script_status_reset();
 			script_repl_open(write);
 			rc = 0;
@@ -99,14 +103,17 @@ static int start(const struct script *script, script_repl_write_t write, uint32_
 	return rc;
 }
 
-int script_start_run(const struct script *script, uint32_t *number)
+int script_start_params(const struct script *script, const struct script_param *params,
+			size_t count, uint32_t *number)
 {
-	return is_valid(script) ? start(script, NULL, number) : -EINVAL;
+	int rc = is_valid(script) ? script_params_check(params, count) : -EINVAL;
+
+	return rc == 0 ? start(script, params, count, NULL, number) : rc;
 }
 
 int script_start(const struct script *script)
 {
-	return script_start_run(script, NULL);
+	return script_start_params(script, NULL, 0, NULL);
 }
 
 uint32_t script_run_number(void)
@@ -123,7 +130,7 @@ int script_repl_start_run(const struct script *script, script_repl_write_t write
 		return -EINVAL;
 	}
 
-	return write != NULL ? start(script, write, number) : -EINVAL;
+	return write != NULL ? start(script, NULL, 0, write, number) : -EINVAL;
 }
 
 int script_repl_start(const struct script *script, script_repl_write_t write)
@@ -208,10 +215,9 @@ const char *script_phase_name(enum script_phase phase)
 const char *script_result_name(enum script_result result)
 {
 	static const char *const names[] = {
-		[SCRIPT_DONE] = "done",
-		[SCRIPT_FAILED] = "failed",
-		[SCRIPT_STOPPED] = "stopped",
-		[SCRIPT_ABORTED] = "aborted",
+		[SCRIPT_DONE] = "done",       [SCRIPT_FAILED] = "failed",
+		[SCRIPT_STOPPED] = "stopped", [SCRIPT_ABORTED] = "aborted",
+		[SCRIPT_REFUSED] = "refused",
 	};
 
 	return names[result];
@@ -333,14 +339,11 @@ void script_trace_line(int line)
 }
 #endif
 
-void script_fail(const char *fmt, ...)
+static void fail(const char *fmt, va_list ap)
 {
 	char later[CONFIG_SCRIPT_MESSAGE_SIZE];
-	va_list ap;
 
-	va_start(ap, fmt);
 	vsnprintk(run.failed ? later : run.message, sizeof(later), fmt, ap);
-	va_end(ap);
 
 	/* The report has space for one message only. */
 	if (run.failed) {
@@ -349,11 +352,36 @@ void script_fail(const char *fmt, ...)
 	run.failed = true;
 }
 
+void script_fail(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	fail(fmt, ap);
+	va_end(ap);
+}
+
+#ifdef CONFIG_SCRIPT_PARAMS
+void script_refuse(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	fail(fmt, ap);
+	va_end(ap);
+	run.refused = true;
+}
+#endif
+
 /* The requests count, because they can come after the last step of the script. */
 static enum script_result get_result(void)
 {
 	if (run.aborted || atomic_get(&abort_request) != 0) {
 		return SCRIPT_ABORTED;
+	}
+	/* Before SCRIPT_FAILED: main() did not run, also if teardown() then fails. */
+	if (run.refused) {
+		return SCRIPT_REFUSED;
 	}
 	if (run.failed) {
 		return SCRIPT_FAILED;

@@ -162,14 +162,14 @@ static void show_file_error(const struct shell *sh, const char *name, int rc)
 static int start_by_name(const struct shell *sh, const char *name, uint32_t *number)
 {
 	const struct script *script = script_find(name);
-	int rc = script_fs_start_run(name, number);
+	int rc = script_fs_start_params(name, NULL, 0, number);
 
 	if (rc != 0 && rc != -EBUSY) {
 		if (rc != -ENOENT) {
 			show_file_error(sh, name, rc);
 		}
 		if (script != NULL) {
-			rc = script_start_run(script, number);
+			rc = script_start_params(script, NULL, 0, number);
 		} else if (rc == -ENOENT) {
 			shell_error(sh, "there is no script %s", name);
 		}
@@ -222,7 +222,7 @@ static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 	}
 
 	if (set_shell(sh, false)) {
-		rc = script_start_run(script, &output_run);
+		rc = script_start_params(script, NULL, 0, &output_run);
 		if (rc != 0) {
 			atomic_ptr_clear(&output_shell);
 		}

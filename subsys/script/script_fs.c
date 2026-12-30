@@ -170,11 +170,16 @@ static int read_file(const char *path, size_t *length)
 	return rc;
 }
 
-int script_fs_start_run(const char *name, uint32_t *number)
+int script_fs_start_params(const char *name, const struct script_param *params, size_t count,
+			   uint32_t *number)
 {
 	char path[PATH_SIZE];
 	int rc;
 
+	rc = script_params_check(params, count);
+	if (rc != 0) {
+		return rc;
+	}
 	if (!script_fs_name_is_valid(name)) {
 		return -ENOENT;
 	}
@@ -192,7 +197,7 @@ int script_fs_start_run(const char *name, uint32_t *number)
 		rc = read_file(path, &files[next].size);
 		if (rc == 0) {
 			strcpy(names[next], name);
-			rc = script_start_run(&files[next], number);
+			rc = script_start_params(&files[next], params, count, number);
 		}
 		if (rc == 0) {
 			last = next;
@@ -205,18 +210,7 @@ int script_fs_start_run(const char *name, uint32_t *number)
 
 int script_fs_start(const char *name)
 {
-	return script_fs_start_run(name, NULL);
-}
-
-int script_fs_start_params(const char *name, const struct script_param *params, size_t count,
-			   uint32_t *number)
-{
-	ARG_UNUSED(name);
-	ARG_UNUSED(params);
-	ARG_UNUSED(count);
-	ARG_UNUSED(number);
-
-	return -ENOTSUP;
+	return script_fs_start_params(name, NULL, 0, NULL);
 }
 
 int script_fs_install(const char *path, const char *name)
