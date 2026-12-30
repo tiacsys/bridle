@@ -41,17 +41,17 @@ project's own connector-type registry
    like the upstream ``arduino-header-r3`` binding.
 :Required or optional: this is what opts a board into the ``arduino-r3``
    connector type — 20 claimable positions (``A0``-``A5``,
-   ``D0``-``D15``), stackable (see ``socket,stackable`` below).
+   ``D0``-``D13``), stackable (see ``socket,stackable`` below).
 :Refuses: a shield naming ``shield,plugs = "arduino-r3"`` against a board
    with no matching socket is ``phys-socket`` (documented under "Mating
    multiplicity" below); a shield of a *different* connector type plugged
    explicitly onto an ``arduino-r3`` socket is ``phys-mating``.
 
-Example — ``boards/extend/st/nucleo_f401re/arduino_r3_socket.dtsi``:
+Example — ``boards/st/nucleo_f401re/arduino_r3_socket.dtsi``:
 
 .. code-block:: devicetree
 
-   nucleo_ard: arduino_r3: connector_arduino_r3 {
+   arduino_r3: connector_arduino_r3 {
            compatible = "socket,arduino-r3";
            #gpio-cells = <2>;
    };
@@ -153,7 +153,7 @@ The GPIO nexus
    with nowhere to route (caught downstream, not by this property
    directly).
 
-Example — ``boards/extend/st/nucleo_f401re/arduino_r3_socket.dtsi``:
+Example — ``boards/st/nucleo_f401re/arduino_r3_socket.dtsi``:
 
 .. code-block:: devicetree
 
@@ -183,7 +183,7 @@ The PWM/ADC nexuses
    PWM controller's, declares a cell count outside ``{2, 3}``; or the two
    sides declare *different* counts from each other).
 
-Example — 3-cell, ``boards/extend/st/nucleo_f401re/arduino_r3_socket.dtsi``:
+Example — 3-cell, an Arduino socket on a board with an STM32:
 
 .. code-block:: devicetree
 
@@ -275,10 +275,8 @@ Bus proxies
    one shared pattern, ``scripts/rigc/buskind.py::BUS_PROP_RE``.
 :Required or optional: every bus endpoint is optional — **subset exposure,
    declared by absence**. A board exposes only the buses it actually
-   wires: ``boards/extend/st/nucleo_f401re/arduino_r3_socket.dtsi``
-   declares ``socket,i2c``/``socket,spi`` but no ``socket,uart``, and says
-   so in its own comment ("no socket,uart: subset exposure, declared by
-   absence... neither usart1 nor usart2 is routed"). On a **shield's**
+   wires. A Grove socket for digital signals has none of
+   them. On a **shield's**
    exposed socket, the same property is either a pass-through
    (``<&plug>``, forwarding the carrier's own bus) or a new scope
    (``<&device>``, rooting a fresh bus scope on one of the shield's own
@@ -394,7 +392,7 @@ Mating multiplicity
 :Refuses: ``phys-mating`` (more than one instance resolves to the same
    physical socket, and its connector type is not stackable).
 
-Example — ``boards/extend/st/nucleo_f401re/arduino_r3_socket.dtsi``:
+Example — ``boards/st/nucleo_f401re/arduino_r3_socket.dtsi``:
 
 .. code-block:: devicetree
 

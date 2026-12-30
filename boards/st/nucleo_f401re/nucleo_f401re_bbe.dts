@@ -4,6 +4,7 @@
  */
 
 #include "../../zephyr/boards/st/nucleo_f401re/nucleo_f401re.dts"
+#include "arduino_r3_socket.dtsi"
 
 / {
 	model = "STMicroelectronics STM32F401RE-NUCLEO board (BBE)";

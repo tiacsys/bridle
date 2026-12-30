@@ -33,6 +33,9 @@ the last column leads to the socket names, their pins and their functions.
      - ``mini_usb_rp2350/rp2350a/hazard3_0``
        ``mini_usb_rp2350/rp2350a/m33_0``
      - :ref:`1 Grove <mini_usb_rp2350_grove_sockets>`
+   * - :ref:`nucleo_f401re_board-extensions`
+     - ``nucleo_f401re/stm32f401xe/bbe``
+     - :ref:`1 Arduino <nucleo_f401re_arduino_socket>`
    * - :ref:`picoboy_color_plus`
      - ``picoboy_color_plus/rp2350a/hazard3_0``
        ``picoboy_color_plus/rp2350a/m33_0``
