@@ -292,12 +292,74 @@ config REINS_ASSETS
 	select LV_DRAW_SW_SUPPORT_RGB565A8 if LV_USE_DRAW_SW
 	help
 	  Make the pictures that the CMake function reins_assets() names, for
-	  example the backgrounds of pages. A picture needs 2 bytes of flash
-	  for each pixel, so one for a display with 320 x 240 pixels needs
-	  150 KB. The build needs the Python packages in
-	  zephyr/requirements-reins.txt.
+	  example the backgrounds of pages. A picture needs 2 bytes for each
+	  pixel, so one for a display with 320 x 240 pixels needs 150 KB. The
+	  build needs the Python packages in zephyr/requirements-reins.txt.
 
 	  Without this option, the pages have the plain background of the theme.
+
+if REINS_ASSETS
+
+choice REINS_ASSETS_SOURCE
+	prompt "Where the pictures are"
+	default REINS_ASSETS_FLASH
+
+config REINS_ASSETS_FLASH
+	bool "In the image"
+	help
+	  LVGL draws the pictures directly from flash. They need no RAM.
+
+config REINS_ASSETS_FILES
+	bool "In files"
+	depends on FILE_SYSTEM
+	help
+	  A page opens at once, and its pictures follow as soon as they are in
+	  RAM. The build writes the files to the folder reins_assets in the
+	  build folder, and the product copies them to its file system.
+
+endchoice
+
+if REINS_ASSETS_FILES
+
+config REINS_ASSETS_PATH
+	string "Folder of the files"
+	default "/lfs/reins"
+
+config REINS_ASSETS_PATH_SIZE
+	int "Longest path of a file, with the zero at its end"
+	default 64
+
+config REINS_ASSETS_BUDGET
+	int "RAM for pictures, in bytes"
+	default 153600
+	range 1024 67108864
+	help
+	  This is apart from the widget memory of LVGL. The default is enough for
+	  one picture with 320 x 240 pixels. It has to be enough for all pictures
+	  of one page. A picture stays in RAM until another one needs the space,
+	  so with a larger budget, the user waits less often.
+
+config REINS_ASSETS_COUNT
+	int "Largest number of pictures in RAM"
+	default 4
+	range 2 32
+	help
+	  During a page change, the pictures of both pages count.
+
+config REINS_ASSETS_STACK_SIZE
+	int "Stack size of the thread that loads the files"
+	default 2048
+
+config REINS_ASSETS_SIM
+	bool "Write the files to the file system of the simulator"
+	default y
+	depends on ARCH_POSIX
+	help
+	  The image contains all files, and writes them each time that it starts.
+
+endif # REINS_ASSETS_FILES
+
+endif # REINS_ASSETS
 
 config REINS_LAYOUTS
 	bool "Layouts for pages"

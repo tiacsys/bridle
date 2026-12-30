@@ -53,9 +53,25 @@ set(header ${CMAKE_CURRENT_BINARY_DIR}/include/reins_assets.h)
 set(source ${CMAKE_CURRENT_BINARY_DIR}/reins_assets.c)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include)
 
+# The product copies this folder to its file system.
+get_filename_component(files ${PROJECT_BINARY_DIR}/../reins_assets ABSOLUTE)
+set(stamp)
+if(CONFIG_REINS_ASSETS_FILES)
+  # If somebody deletes the folder, the build makes it again.
+  set(stamp ${files}/.complete)
+else()
+  file(REMOVE_RECURSE ${files})
+endif()
+
 set(options)
 if(CONFIG_REINS_ASSETS)
   set(options --lvgl ${ZEPHYR_LVGL_MODULE_DIR} --align ${CONFIG_LV_DRAW_BUF_STRIDE_ALIGN})
+  if(CONFIG_REINS_ASSETS_FILES)
+    list(APPEND options --files ${files})
+  endif()
+  if(CONFIG_REINS_ASSETS_SIM)
+    list(APPEND options --sim)
+  endif()
   execute_process(
     COMMAND ${PYTHON_EXECUTABLE} -c "import lz4, PIL, png, resvg_py"
     RESULT_VARIABLE result
@@ -74,7 +90,7 @@ endif()
 set(assets "$<TARGET_PROPERTY:reins_asset_list,REINS_ASSETS>")
 file(GENERATE OUTPUT ${list} CONTENT "$<JOIN:${assets},\n>\n")
 add_custom_command(
-  OUTPUT ${source} ${header}
+  OUTPUT ${source} ${header} ${stamp}
   COMMAND ${PYTHON_EXECUTABLE} ${script} build --list ${list} --source ${source} --header ${header}
     ${options}
   DEPENDS ${script} $<$<BOOL:${CONFIG_REINS_ASSETS}>:${ZEPHYR_LVGL_MODULE_DIR}/scripts/LVGLImage.py> ${ZEPHYR_BRIDLE_MODULE_DIR}/scripts/reins/icons.py ${list}
@@ -88,3 +104,5 @@ zephyr_include_directories(${CMAKE_CURRENT_BINARY_DIR}/include)
 
 zephyr_library_named(reins_assets)
 zephyr_library_sources(${source})
+zephyr_library_include_directories(.)
+zephyr_library_sources_ifdef(CONFIG_REINS_ASSETS_SIM reins_assets_sim.c)

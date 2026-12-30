@@ -97,6 +97,48 @@ void reins_lvgl_focus_set(struct reins_lvgl_window *window, uint16_t position);
 /** @brief From now on the dialog gets the actions, not the page */
 void reins_lvgl_focus_dialog_show(struct reins_lvgl_window *window, uint16_t position);
 
+/** @brief Tell the widgets of a page that an asset is ready, only with files */
+void reins_lvgl_asset_ready(const struct reins_lvgl_window *window,
+			    const struct reins_asset *asset);
+
+/** @brief Get the picture of an asset that comes from a file, or NULL if it is not in RAM */
+const void *reins_lvgl_asset_image(const struct reins_asset *asset);
+
+#ifdef CONFIG_REINS_ASSETS_FILES
+
+/** @brief Load the assets of a page, before it creates its widgets */
+void reins_lvgl_assets_open(const struct reins_lvgl_window *window, const struct reins_page *page);
+
+/** @brief The widgets of the page do not exist any more, so its assets can go */
+void reins_lvgl_assets_close(const struct reins_lvgl_window *window);
+
+/** @brief Is there a picture that the user does not see yet? */
+bool reins_lvgl_assets_are_loading(void);
+
+/** @brief Get the size of all pictures in RAM in bytes */
+size_t reins_lvgl_assets_size(void);
+
+#else
+
+static inline void reins_lvgl_assets_open(const struct reins_lvgl_window *window,
+					  const struct reins_page *page)
+{
+	ARG_UNUSED(window);
+	ARG_UNUSED(page);
+}
+
+static inline void reins_lvgl_assets_close(const struct reins_lvgl_window *window)
+{
+	ARG_UNUSED(window);
+}
+
+static inline bool reins_lvgl_assets_are_loading(void)
+{
+	return false;
+}
+
+#endif /* CONFIG_REINS_ASSETS_FILES */
+
 /** @brief The page gets the actions again */
 void reins_lvgl_focus_dialog_hide(void);
 
