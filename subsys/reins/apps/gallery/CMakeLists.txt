@@ -12,3 +12,4 @@ zephyr_library_sources(
   gallery_theme.c
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_LANGUAGE_DE gallery_de.c)
+reins_icons(SYMBOLS notifications COLOR lightbulb)

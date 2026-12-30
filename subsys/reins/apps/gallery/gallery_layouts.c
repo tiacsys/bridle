@@ -18,6 +18,7 @@
 #include <bridle/reins/buckles/list.h>
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "gallery.h"
 
@@ -26,6 +27,7 @@
 REINS_TEXT_DEFINE(gallery_list, "List layout");
 REINS_TEXT_DEFINE(gallery_row, "Row");
 REINS_TEXT_DEFINE(gallery_row_value, "Row with value");
+REINS_TEXT_DEFINE(gallery_row_symbol, "Row with symbol");
 REINS_TEXT_DEFINE(gallery_row_icon, "Row with icon");
 REINS_TEXT_DEFINE(gallery_row_disabled, "Disabled row");
 REINS_TEXT_DEFINE(gallery_row_on, "On", "value in a row of a list, short");
@@ -50,9 +52,14 @@ static int list_open(struct reins_page_context *ctx)
 			.value_id = &gallery_row_on,
 		},
 		{
+			.id = "row-symbol",
+			.title_id = &gallery_row_symbol,
+			.icon_id = &symbol_notifications,
+		},
+		{
 			.id = "row-icon",
 			.title_id = &gallery_row_icon,
-			.icon = LV_SYMBOL_BELL,
+			.icon_id = &icon_lightbulb,
 		},
 		{.id = "row-disabled", .title_id = &gallery_row_disabled},
 	};

@@ -20,6 +20,7 @@
 #include <bridle/reins/buckles/list.h>
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "gallery.h"
 
@@ -207,7 +208,7 @@ static bool add_list(lv_obj_t *content)
 		const struct buckle_row description = {
 			.id = state->row_id,
 			.title_id = state->name,
-			.icon = LV_SYMBOL_BELL,
+			.icon_id = &symbol_notifications,
 			.value_id = &gallery_value,
 		};
 		lv_obj_t *row;
