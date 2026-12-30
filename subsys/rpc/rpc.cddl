@@ -1,0 +1,231 @@
+; SPDX-FileCopyrightText: 2026 TiaC Systems
+; SPDX-License-Identifier: Apache-2.0
+
+; Messages of the RPC service, version 1.
+;
+; The client is a program, for example on a PC. It sends open first, and the device answers with
+; hello. Then the client sends call, describe and alive in any order, and bye at the end. The
+; device answers each of these messages, in the same order. Only event comes without a question.
+;
+; Session
+;   It starts with hello and ends with bye, or when the client is lost. A device has one session at
+;   a time.
+; - The client sends a message at least once in each interval, see hello. Each message counts, not
+;   only alive. After "missed" intervals without a message, the client is lost. The time starts
+;   again when the device has handled a message. The time in which a method runs does not count.
+; - If the client gets nothing from the device for 2 intervals, it closes the connection, connects
+;   again and sends open with "resume". The reason can be a broken cable, but also a slow method.
+;   This must be earlier than the end of the session, because both sides wait from the same moment.
+; - If the client gets nothing for "missed" intervals, the device is lost. The client continues to
+;   connect, and tells its user.
+; - A connection that breaks does not end the session. The client connects again and sends open
+;   with "resume". If "resumed" in hello is true, the session continues.
+; - If "resumed" is false, or hello does not come, the session is a new one or unknown.
+; - If hello does not come in 5 s, the client closes the connection and connects again. If this
+;   hello was lost, the client does not know its session. Then the device refuses it until the lost
+;   session ends. The client tries again each second.
+;
+; Calls
+; - The client sends the next call or describe only after the answer to the last one. It can send
+;   alive at any time.
+; - The id is any number with 32 bits, also 0. It must be different from the id before it in the same
+;   session.
+; - If no answer comes in one interval, the client sends the same message with the same id again.
+;   It does the same after a resume, if "resumed" is true. The device does not run the method a second
+;   time. It sends the stored answer again.
+; - In a new session, the client must not send an old call again. Nobody knows if the method ran. The
+;   client must ask for the state of the service, and the person or the program decides.
+; - The client ignores an answer with an id that it does not wait for.
+; - The error malformed has the id null. It means that the open call or describe has failed, and
+;   that no method ran. The session continues. The client does not send the same message again: it
+;   has a fault. After version, refused and closed, the device closes the connection.
+;
+; Extensions
+;   New keys in maps, events, messages, error codes, types and kinds of access do not change the
+;   version. The device ignores keys in open that it does not know. All other unknown content is
+;   an error. The client does this with content that it does not know:
+; - a key, an event, a message or an item of the description: ignore it. The item is still a part of
+;   the checksum.
+; - an access: like "controls"
+; - an error code: like failed
+; - a type of a field: give the value to the program without a check
+; - a type of a parameter: do not send this parameter. If it has no default, the method is not
+;   available.
+;
+; Encoding
+;   All texts, byte strings, lists and maps have a definite length. The device does not read others.
+;   A message has up to 8 levels of lists and maps, also in keys of open that the device does not
+;   know. The list of the message is the first level.
+;
+; Transport
+;   This schema describes one message. A transport keeps the limits between messages. TCP has the
+;   length of the message in front of it, as 4 bytes, big endian. If the first message of a
+;   connection is not open, the device closes the connection. If it is not a message at all, no
+;   answer comes before. The client sends open directly after it connects. It does not close only
+;   its sending side: the device then closes the connection, and the client gets no more answers.
+
+message = to_device / from_device
+
+to_device = open / call / describe / alive / bye
+
+from_device = hello / result / error / description / alive / bye / event
+
+; ---- Session ----
+
+; These two keys of open stay the same in all versions. If the device does not know the version,
+; it answers with the error "version".
+open = [0, {
+  "version": 1,
+  "client": tstr,               ; name of the program, for the log of the device
+  ? "resume": session,          ; continue this session after a broken connection
+}]
+
+; The device also answers with hello if it cannot continue the session of "resume". Then the
+; session is a new one, and "resumed" is false.
+hello = [1, {
+  "version": 1,
+  "device": tstr,
+  ? "app": tstr,                ; version of the application, if the device knows it
+  "session": session,
+  "resumed": bool,
+  "checksum": u32,              ; of the description, see below
+  "items": uint,                ; number of items in the description
+  "size": uint,                 ; longest message in bytes, in both directions
+  "interval": uint,             ; sign of life: longest time between two messages in ms
+  "missed": uint,               ; the client is lost after this number of intervals
+  "claim": claim / null,        ; the current claim
+}]
+
+; The number of this start of the device, up to 48 bits, and the number of the session since then.
+session = [boot: uint .size 8, count: u32]
+
+; The client sends it if it has nothing else to send. The device answers with the same message.
+alive = [7]
+
+; The client ends the session. The device answers with the same message, and then it closes the
+; connection.
+bye = [8]
+
+; ---- Calls ----
+
+; Parameters have names, in any order. A parameter with a default value can be missing.
+call = [2, id: u32, group: tstr, method: tstr, params]
+
+params = { * tstr => param_value }
+
+param_value = value / bstr / values
+
+; The type "values": names and values that the description does not contain, for example the
+; parameters of a script.
+values = { * tstr => value }
+
+value = bool / int / float / tstr
+
+; Each field that the description names, and no others.
+result = [3, id: u32, fields]
+
+fields = { * tstr => field_value }
+
+field_value = value / bstr / null    ; null: there is no value now
+
+; This message has the same form in all versions.
+error = [4,
+  id: u32 / null,               ; null: the error does not belong to a call or to describe
+  code: error_code,
+  reason: tstr,                 ; for a person
+  wrong: tstr / null,           ; name of the wrong parameter
+]
+
+error_code = malformed / version / refused / closed / no_method / bad_param / out_of_range /
+             busy / not_found / bad_state / failed / too_large
+
+malformed = 1                   ; not a message of this schema
+version = 2                     ; the device does not know this version of the protocol
+refused = 3                     ; the device has another client, or it still waits for one that can
+                                ; come back. Then the text says how long.
+closed = 4                      ; there is no session: send open
+no_method = 5                   ; there is no such method
+bad_param = 6                   ; a parameter is missing, unknown, or has the wrong type
+out_of_range = 7                ; a parameter is outside of its limits
+busy = 8                        ; another service has a claim, or the service itself is busy.
+                                ; The device looks at the claim before the parameters.
+not_found = 9                   ; the thing with this name or number does not exist
+bad_state = 10                  ; not possible now, for example before the pump is homed
+failed = 11                     ; the device has a fault
+too_large = 12                  ; the answer is longer than a message. The method did run.
+
+; ---- Description ----
+
+; The client reads the items one by one, from 0. Each group comes before its methods. The
+; checksum in hello is the CRC-32 (IEEE 802.3) of all items, one after the other: the bytes
+; inside of the byte strings. The description stays the same until the device starts again.
+;
+; If an item does not fit into a message, the answer is the error too_large. This item adds nothing
+; to the checksum. The client continues with the next one. The log of the device has the name.
+describe = [5, id: u32, index: uint]
+
+description = [6, id: u32, content: bstr .cbor item]
+
+item = group_item / method_item
+
+group_item = {
+  "group": tstr,
+  "help": tstr,
+}
+
+method_item = {
+  "method": tstr,
+  "access": access,
+  "help": tstr,
+  "params": [* param],
+  "result": [* field],
+}
+
+; During a claim, the methods with "controls" return the error busy. "always" also controls, but no
+; claim blocks it, for example the method that stops a script.
+access = "reads" / "controls" / "always"
+
+param = {
+  "name": tstr,
+  "type": type / "values",
+  "unit": tstr,                 ; in UTF-8, empty: no unit
+  "help": tstr,
+  ? "min": int / float,         ; limits, see below
+  ? "max": int / float,
+  ? "default": param_value,     ; without a default, the parameter is necessary
+}
+
+field = {
+  "name": tstr,
+  "type": type,
+  "unit": tstr,
+  "help": tstr,
+}
+
+; The numbers of bits are the range of the value in the device. A client can send any int or
+; float of CBOR for f32, but only an int for i32, u32 and i64. The device rounds a value for f32, and
+; its limits, to 32 bits before it compares them. Thus "min" and "max" are always allowed values.
+; An integer that does not fit into i64 gives out_of_range for each of these types.
+type = "bool" / "i32" / "u32" / "i64" / "f32" / "text" / "bytes"
+
+; "min" and "max" limit the value of a number. For "text" they limit the number of bytes in UTF-8, not
+; of characters. For "bytes" they limit the number of bytes, and for "values" the number of values.
+; If a method has two parameters with the type "values", the limit is for both together.
+
+; ---- Messages without a call ----
+
+event = claim_event / other_event
+
+; The claim changed. If changes come fast, the client gets only the last one.
+claim_event = [9, group: "rpc", name: "claim", current: claim / null]
+
+; Place for the events of other groups. Version 1 of the service does not send them.
+other_event = [9, group: tstr, name: tstr, fields]
+
+; Methods with "controls" return the error busy, except in the group "free". Null: in all groups.
+claim = {
+  "reason": tstr,               ; for example "script assay, run 12"
+  "free": tstr / null,
+}
+
+u32 = uint .size 4

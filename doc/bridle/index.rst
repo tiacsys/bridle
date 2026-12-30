@@ -90,6 +90,7 @@ system (RTOS), which is built for **connected low power products** and
    rigs4zephyr
    script
    telemetry
+   rpc
    examples
    boards/index
    snippets/index

@@ -1,0 +1,125 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig RPC
+	bool "RPC service [EXPERIMENTAL]"
+	depends on MULTITHREADING
+	select EXPERIMENTAL
+	select BOOT_NUMBER
+	select CRC
+	help
+	  A program, for example on a PC, calls methods of the device and gets
+	  the results. The service sends a description of all methods. It needs
+	  a transport for the messages.
+
+if RPC
+
+config RPC_DEVICE_NAME
+	string "Name of the device"
+	default TELEMETRY_DEVICE_NAME if TELEMETRY
+	default "$(BOARD)"
+	help
+	  A client gets this name in the first message.
+
+config RPC_APP_VERSION
+	string "Version of the application"
+	help
+	  A client gets this text in the first message, so that it can save
+	  which firmware it used. If the text is empty, the device sends the
+	  version from the file VERSION of the application. Without this file,
+	  it sends APP_BUILD_VERSION, if the build command sets it. Otherwise,
+	  the message has no version.
+
+# Do not increase the upper limit. Because of it, each message over TCP starts with two bytes that
+# are 0. HTTP and TLS start with other bytes. So a web page cannot call a method.
+config RPC_MESSAGE_SIZE
+	int "Size of the longest message"
+	default 1024
+	range 1024 65535
+	help
+	  Size in bytes, for both directions. The service keeps one buffer of
+	  this size for the last answer. A transport needs one for each
+	  connection. The description of each method must fit into a message.
+	  A method with 10 fields needs approximately 750 bytes. If one does
+	  not fit, the log shows its name at the start.
+
+config RPC_DATA_SIZE
+	int "Size of the parameters and of the result"
+	default 128
+	range 16 4096
+	help
+	  Largest size in bytes of the C structure with the parameters of a
+	  method, and of the one with its result. The service has one buffer
+	  for each of them. If a structure is larger, the build fails.
+
+config RPC_VALUES_MAX
+	int "Values in a parameter with free names"
+	default 16
+	range 1 255
+	help
+	  Largest number of values in a parameter with the type rpc_values,
+	  for example the parameters of a script. Each one needs 24 bytes of
+	  memory, or 32 bytes on a 64-bit device.
+
+config RPC_ERROR_TEXT_SIZE
+	int "Longest text of an error"
+	default 128
+	range 32 512
+	help
+	  The service keeps this number of bytes from a text of rpc_fail().
+
+config RPC_REASON_SIZE
+	int "Longest reason of a claim"
+	default 64
+	range 16 255
+	help
+	  Each claim needs this memory in bytes.
+
+config RPC_ALIVE_INTERVAL_MS
+	int "Interval for the signs of life"
+	default 1000
+	range 10 60000
+	help
+	  The client sends at least one message in this time in milliseconds.
+	  It gets this value in the first message.
+
+config RPC_ALIVE_MISSED
+	int "Number of missed intervals"
+	default 5
+	range 3 255
+	help
+	  If the client sends nothing for this number of intervals, it is
+	  lost, and its session ends. A client that comes back earlier
+	  continues its session.
+
+config RPC_METHOD_TIME_MS
+	int "Time limit for a warning about a slow method"
+	default 100
+	range 0 60000
+	help
+	  If a method needs more milliseconds, the log shows its name. Signs
+	  of life and claims wait for a running method, thus it must be short.
+	  0 means no warning.
+
+config RPC_STACK_SIZE
+	int "Stack size of the thread"
+	default 4096 if 64BIT || NO_OPTIMIZATIONS
+	default 2048
+	help
+	  All methods and all functions for the end of a session run on this
+	  stack.
+
+config RPC_THREAD_PRIORITY
+	int "Priority of the thread"
+	default 13
+	range 0 NUM_PREEMPT_PRIORITIES
+	help
+	  Preemptive priority of the thread that runs the methods. With the
+	  default, it can interrupt a script (priority 14). Thus a client can
+	  stop a script that calculates.
+
+module = RPC
+module-str = rpc
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # RPC
