@@ -234,6 +234,22 @@ config REINS_SHELL_CAPTURE
 	  Add the command "reins capture", which saves a screenshot on the PC.
 	  This only works in the simulator.
 
+config REINS_SHELL_TIME
+	bool "Stop the time between shell commands"
+	depends on REINS_SHELL
+	depends on NATIVE_LIBRARY && UART_NATIVE_PTY_0_ON_STDINOUT
+	help
+	  In the simulator, the time only goes on while a shell command of Reins
+	  runs, and "reins wait" lets it go on. So the same commands always lead
+	  to the same screenshots, also if a temperature changes by itself. The
+	  simulator reads the commands from its standard input, and ends with it.
+
+	  After a command that is not from Reins, the time goes on until the next
+	  command of Reins has answered.
+
+	  Switch off CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME as well, then
+	  nobody has to wait for the simulated time.
+
 config REINS_LAYOUTS
 	bool "Layouts for pages"
 	depends on REINS_BACKEND_LVGL

@@ -27,7 +27,7 @@ These test suites check :ref:`reins`:
 * ``layouts``: the layouts for pages, on a device with keys and on a small one with touch only.
 * ``launcher``: the launcher with more apps than fit on the display, one of them from a separate Zephyr module.
 * ``oven``: the :ref:`oven sample <reins-oven-sample>` on a small display, with its curve of the last minute, page changes while values arrive, and little widget memory, also with the address sanitizer.
-* ``robot``: whether the keywords for :ref:`stories <reins_test_workflow>` notice mistakes.
+* ``robot``: whether the keywords for :ref:`stories <reins_test_workflow>` notice mistakes, and whether the time stops between two commands if the image has this option.
 
 The suites from ``lvgl`` on, and a part of ``shell``, need a display, which is simulated.
 The others do not, because they use the :ref:`dummy backend <reins_test_without_display>`.

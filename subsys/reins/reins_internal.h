@@ -246,6 +246,15 @@ static inline int reins_watch_check(void)
  */
 int reins_capture(const char *path);
 
+#ifdef CONFIG_REINS_SHELL_TIME
+/** @brief A command has answered, so the time stops until the next one */
+void reins_shell_time_stop(void);
+#else
+static inline void reins_shell_time_stop(void)
+{
+}
+#endif
+
 #ifdef CONFIG_REINS_INPUT
 
 /**

@@ -22,7 +22,10 @@
 
 REINS_ACTION_DEFINE(pay, ACTION_PAY);
 REINS_TEXT_DEFINE(shop_title, "Shop");
+REINS_TEXT_PLURAL_DEFINE(shop_items, "One item", "%d items");
 REINS_LANGUAGE_DEFINE(de, "Deutsch");
+REINS_TRANSLATION_DEFINE(de, shop_title, "Laden");
+REINS_TRANSLATION_PLURAL_DEFINE(de, shop_items, .one = "Ein Ding", .other = "%d Dinge");
 
 static int payments;
 
@@ -284,6 +287,49 @@ ZTEST(reins_shell, test_preview)
 	run("reins preview de", 0);
 	run("reins language en", 0);
 	expect("\"language\":\"en\"");
+}
+
+/**
+ * @brief List the texts of the image in the current language
+ *
+ * A text without a translation is in English, as on the display, and the command says so.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_texts)
+{
+	run("reins texts", 0);
+	expect("{\"id\":\"reins_dialog_yes\",\"text\":\"Yes\"}");
+	expect("{\"id\":\"shop_title\",\"text\":\"Shop\"}");
+	expect("{\"id\":\"shop_items\",\"forms\":[\"%d items\",\"One item\"]}");
+	expect("\"language\":\"en\",\"languages\":[{\"code\":\"de\"");
+
+	run("reins language de", 0);
+	run("reins texts", 0);
+	expect("{\"id\":\"reins_dialog_yes\",\"text\":\"Yes\",\"translated\":false}");
+	expect("{\"id\":\"shop_title\",\"text\":\"Laden\"}");
+	expect("{\"id\":\"shop_items\",\"forms\":[\"%d Dinge\",\"Ein Ding\"]}");
+
+	run("reins language en", 0);
+}
+
+/**
+ * @brief Wait for a while, and tell the time
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_wait)
+{
+	int64_t start = k_uptime_get();
+
+	run("reins wait 100", 0);
+	expect("\"time\":");
+	expect("\"stops\":false");
+	zassert_true(k_uptime_get() - start >= 100);
+
+	run("reins wait soon", -EINVAL);
+	expect("\"name\":\"soon\"");
+	run("reins wait -5", -EINVAL);
 }
 
 ZTEST_SUITE(reins_shell, NULL, wait_for_shell, before, NULL, NULL);

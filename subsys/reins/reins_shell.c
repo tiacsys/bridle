@@ -446,6 +446,20 @@ static int cmd_preview(const struct shell *sh, size_t argc, char **argv)
 
 #endif /* CONFIG_REINS_LANGUAGE_SWITCHABLE */
 
+static int cmd_texts(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	return fail(sh, -ENOTSUP, "Not implemented", argv[0]);
+}
+
+static int cmd_wait(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+
+	return fail(sh, -ENOTSUP, "Not implemented", argv[0]);
+}
+
 #ifdef CONFIG_REINS_SHELL_CAPTURE
 
 #define SERIES_MAX_COUNT 1000
@@ -588,6 +602,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 		      cmd_preview, 1, 1),
 #endif
 	SHELL_CMD_ARG(screen, NULL, SHELL_HELP("Tell what the user sees", ""), cmd_screen, 1, 0),
+	SHELL_CMD_ARG(texts, NULL, SHELL_HELP("List all texts in the current language", ""),
+		      cmd_texts, 1, 0),
+	SHELL_CMD_ARG(wait, NULL, SHELL_HELP("Wait, then tell the time in ms", "<ms>"), cmd_wait, 2,
+		      0),
 	SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(reins, &reins_commands, "Operate the GUI, made for tests", NULL);
