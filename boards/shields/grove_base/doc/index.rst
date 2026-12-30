@@ -7,13 +7,14 @@ Grove Base Shields for Rigs
 ###########################
 
 A Grove base shield adds `Grove System`_ connectors to a board with an Arduino
-header. The shields on this page are used in a :ref:`rig <rigs4zephyr>`: they add
+or a Raspberry Pi Pico header. The shields on this page are used in a :ref:`rig <rigs4zephyr>`: they add
 typed Grove :term:`socket`\ s for the Grove modules that support rigs. The
 hardware is described on these pages:
 
 * :ref:`grove_base_shield_v2` (V2.0 and V2.1)
 * :ref:`grove_base_shield_v13`
 * :ref:`grove_base_shield_v12`
+* :ref:`grove_rpipico_shield_v1`
 
 Utilization
 ***********
@@ -21,8 +22,11 @@ Utilization
 Requirements
 ============
 
-The shields need a board with a typed Arduino socket.
+The shields need a board with a typed Arduino or Pico socket.
 :ref:`rigs4zephyr_reference_boards` lists the boards.
+
+Arduino header
+--------------
 
 .. list-table::
    :align: center
@@ -105,6 +109,67 @@ one with a SAMD21.
    in use.
 
 The SPI connector of the V1.2 is not supported.
+
+Raspberry Pi Pico header
+------------------------
+
+.. list-table::
+   :align: center
+   :header-rows: 1
+
+   * - Socket of ``grove_base_rpipico_v1``
+     - SIG0
+     - SIG1
+     - Functions
+   * - ``grove_uart0``
+     - GP1 (RX)
+     - GP0 (TX)
+     - GPIO, PWM, UART
+   * - ``grove_uart1``
+     - GP5
+     - GP4
+     - GPIO, PWM
+   * - ``grove_i2c0``
+     - GP9
+     - GP8
+     - GPIO, PWM
+   * - ``grove_i2c1``
+     - GP7 (SCL)
+     - GP6 (SDA)
+     - GPIO, PWM, I2C
+   * - ``grove_d16``
+     - GP16
+     - GP17
+     - GPIO, PWM
+   * - ``grove_d18``
+     - GP18
+     - GP19
+     - GPIO, PWM
+   * - ``grove_d20``
+     - GP20
+     - GP21
+     - GPIO, PWM
+   * - ``grove_a0``
+     - GP26
+     - not connected
+     - GPIO, ADC
+   * - ``grove_a1``
+     - GP27
+     - GP26
+     - GPIO, ADC
+   * - ``grove_a2``
+     - GP28
+     - GP27
+     - GPIO, ADC
+
+``grove_uart1`` has no UART and ``grove_i2c0`` has no I2C yet, because the
+:ref:`rpi_pico_board-extensions` does not have these controllers on the pins of
+the shield. ``rigc`` refuses a module that needs them there. The analog sockets
+share GP26 and GP27. The SPI connector is not supported.
+
+``grove_uart0`` is on the default console of the board. The board also enables
+controllers on some pins of ``grove_uart1``, ``grove_d16`` and ``grove_d18``, see
+:ref:`rpi_pico_pico_socket` before you use PWM there.
 
 Programming
 ===========

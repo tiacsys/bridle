@@ -6,3 +6,6 @@ config SHIELD_GROVE_BASE_V1
 
 config SHIELD_GROVE_BASE_V2
 	def_bool $(shields_list_contains,grove_base_v2)
+
+config SHIELD_GROVE_BASE_RPIPICO_V1
+	def_bool $(shields_list_contains,grove_base_rpipico_v1)
