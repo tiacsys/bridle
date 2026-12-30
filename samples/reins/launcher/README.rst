@@ -48,6 +48,7 @@ Each app has a folder in :bridle_file:`samples/reins/launcher/src`.
 Whether the lamp is on is not in the app state, because the status bar needs it, too.
 ``about_app.c`` contains a function that both pages of this app use.
 Each page is a file in :file:`pages`.
+``launcher_de.c`` contains the German texts of both apps.
 :ref:`reins_app_structure` explains this structure.
 
 Requirements
@@ -84,6 +85,18 @@ The snippet is missing on purpose, because it adds the keys:
 Touch the house in the status bar, or the title next to it, to return to the launcher.
 The pages behind the main page of an app now also have a button with an arrow at the bottom, which leads back.
 The code of the apps is the same.
+
+In German
+=========
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -S reins-shell -t run \
+          bridle/samples/reins/launcher -- -DCONFIG_REINS_LANGUAGE_DE=y \
+          -DCONFIG_REINS_SETTINGS=y -DCONFIG_ZBUS=y
+
+Type ``reins language de`` in the terminal.
+The apps speak German, see :ref:`reins_add_language`.
 
 .. rubric:: Sample Output
 
