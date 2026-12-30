@@ -56,13 +56,13 @@ static int brightness_open(struct reins_page_context *ctx)
 	const struct buckle_button buttons[] = {
 		{
 			.id = "darker",
-			.title = reins_text(&lamp_darker),
+			.title_id = &lamp_darker,
 			.clicked = darker,
 			.user_data = page,
 		},
 		{
 			.id = "lighter",
-			.title = reins_text(&lamp_lighter),
+			.title_id = &lamp_lighter,
 			.clicked = lighter,
 			.user_data = page,
 		},

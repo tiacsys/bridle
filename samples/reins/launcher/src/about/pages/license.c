@@ -28,7 +28,7 @@ static int license_open(struct reins_page_context *ctx)
 	if (text == NULL) {
 		return -ENOMEM;
 	}
-	lv_label_set_text(text, reins_text(&about_license_text));
+	reins_lvgl_set_text(text, &about_license_text);
 
 	return 0;
 }

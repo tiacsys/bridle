@@ -40,8 +40,8 @@ static int color_open(struct reins_page_context *ctx)
 		bool current = color == &lamp_colors[lamp->color];
 		const struct buckle_row row = {
 			.id = color->id,
-			.title = reins_text(color->name),
-			.value = current ? reins_text(&lamp_current) : NULL,
+			.title_id = color->name,
+			.value_id = current ? &lamp_current : NULL,
 			.clicked = select_color,
 			.user_data = lamp,
 		};

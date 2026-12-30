@@ -26,7 +26,7 @@ static int main_open(struct reins_page_context *ctx)
 {
 	const struct buckle_button button = {
 		.id = "open-license",
-		.title = reins_text(&about_license),
+		.title_id = &about_license,
 		.clicked = open_license,
 	};
 	lv_obj_t *content = reins_layout_content(ctx, &button, 1);

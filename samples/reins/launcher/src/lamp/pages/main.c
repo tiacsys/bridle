@@ -28,9 +28,9 @@ struct main_page {
 	lv_obj_t *power;
 };
 
-static const char *power_text(void)
+static const struct reins_text *power_text(void)
 {
-	return reins_text(lamp_is_on() ? &lamp_on : &lamp_off);
+	return lamp_is_on() ? &lamp_on : &lamp_off;
 }
 
 static void switch_power(lv_event_t *event)
@@ -39,7 +39,7 @@ static void switch_power(lv_event_t *event)
 	int ret;
 
 	lamp_switch(!lamp_is_on());
-	ret = buckle_list_set_value(page->power, power_text());
+	ret = buckle_list_set_value_id(page->power, power_text());
 	if (ret != 0) {
 		/* The lamp works, and the row is right again when the page opens next time. */
 		LOG_ERR("The row still shows the old value (%d)", ret);
@@ -54,25 +54,25 @@ static int main_open(struct reins_page_context *ctx)
 	/* The first row calls a function, and the other two open a page. */
 	const struct buckle_row power_row = {
 		.id = "power",
-		.title = reins_text(&lamp_power),
+		.title_id = &lamp_power,
 		.icon = LV_SYMBOL_POWER,
-		.value = power_text(),
+		.value_id = power_text(),
 		.clicked = switch_power,
 		.user_data = page,
 	};
 	const struct buckle_row others[] = {
 		{
 			.id = "brightness",
-			.title = reins_text(&lamp_brightness),
+			.title_id = &lamp_brightness,
 			.icon = LV_SYMBOL_EYE_OPEN,
 			.value = brightness,
 			.page = "lamp/brightness",
 		},
 		{
 			.id = "color",
-			.title = reins_text(&lamp_color),
+			.title_id = &lamp_color,
 			.icon = LV_SYMBOL_TINT,
-			.value = reins_text(lamp_colors[lamp->color].name),
+			.value_id = lamp_colors[lamp->color].name,
 			.page = "lamp/color",
 		},
 	};
