@@ -187,7 +187,7 @@ def _fold_cs_placements(
                 "phys-cs",
                 f"CS pool of socket '{socket.label}' is exhausted for "
                 f"'{identity}': candidates "
-                f"{', '.join(ctype.posname(p) for p in pool)} are all claimed",
+                f"{', '.join(ctype.posname_qualified(p) for p in pool)} are all claimed",
                 tuple(x for x in (dev.src, inst.src) if x),
             )
         )
@@ -197,10 +197,10 @@ def _fold_cs_placements(
         inst, dev, socket = by_identity[placement.identity]
         ctype = types[socket.type_name]
         what = (
-            f"{dev.name}: CS copper-fixed at {ctype.posname(placement.position)} "
+            f"{dev.name}: CS copper-fixed at {ctype.posname_qualified(placement.position)} "
             "(shield,cs-position)"
             if placement.fixed
-            else f"{dev.name}: CS allocated at {ctype.posname(placement.position)}"
+            else f"{dev.name}: CS allocated at {ctype.posname_qualified(placement.position)}"
         )
         log.debug(
             "instance '%s': device '%s' allocated CS position %s (%s)",
@@ -289,7 +289,7 @@ def _fold_cs_placements(
                 error(
                     "phys-cs",
                     f"socket '{socket.label}' has no gpio-map entry for position "
-                    f"{ctype.posname(pos)} — the board fragment "
+                    f"{ctype.posname_qualified(pos)} — the board fragment "
                     "cannot route this CS",
                     tuple(x for x in (socket.src, dev.src) if x),
                 )

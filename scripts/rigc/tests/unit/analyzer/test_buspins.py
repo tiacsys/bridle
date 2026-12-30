@@ -37,6 +37,7 @@ def _ctype() -> ConnectorType:
         stackable=True,
         cs_pool={"spi": [_CS]},
         bus_positions={"spi": [_SCK]},
+        position_prefix="T_",
     )
 
 
@@ -84,7 +85,7 @@ def test_a_gpio_on_the_clock_of_a_bus_in_use_is_a_warning() -> None:
         [a], _on("a", "log", _device("sd", bus="spi")), _on("a", "led", _device("led0", None, _SCK))
     )
     assert [(d.severity, d.code) for d in diags] == [(WARNING, "phys-bus-pin")]
-    assert "D13" in diags[0].message
+    assert "D13 (T_D13)" in diags[0].message
     assert "led0: gpios" in diags[0].message
     assert "log/sd" in diags[0].message
     assert _SRC in diags[0].refs

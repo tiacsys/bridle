@@ -275,7 +275,7 @@ def _collect_channel(
             error(
                 "phys-function",
                 f"'{inst.name}/{dev.name}: {ref.prop}' uses position "
-                f"{ctype.posname(pos)} as {fn.upper()}, but socket "
+                f"{ctype.posname_qualified(pos)} as {fn.upper()}, but socket "
                 f"'{socket.label}' offers no {fn} on it (no {_MAP_PROP[fn]} entry)",
                 tuple(x for x in (ref.src, socket.src) if x),
             )
@@ -290,7 +290,7 @@ def _collect_channel(
             error(
                 "phys-function",
                 f"'{inst.name}/{dev.name}: {ref.prop}' authors PWM flags "
-                f"{ref.flags:#x} at position {ctype.posname(pos)}, "
+                f"{ref.flags:#x} at position {ctype.posname_qualified(pos)}, "
                 f"but socket '{socket.label}' is a {socket.pwm_cells}-cell "
                 "(channel, period) PWM socket — there is no cell for flags",
                 tuple(x for x in (ref.src, socket.src) if x),
@@ -303,8 +303,9 @@ def _collect_channel(
         diags.append(
             warning(
                 "phys-pinctrl",
-                f"'{inst.name}/{dev.name}: {ref.prop}' uses position {ctype.posname(pos)} of "
-                f"socket '{socket.label}' as PWM, but the board has no pin setting for it (no "
+                f"'{inst.name}/{dev.name}: {ref.prop}' uses position "
+                f"{ctype.posname_qualified(pos)} of socket '{socket.label}' as PWM, "
+                "but the board has no pin setting for it (no "
                 "socket,pwm-pinctrl-* property) — unless the board or an overlay switches the "
                 f"pin to '{ctrl}', the signal does not reach it",
                 tuple(x for x in (ref.src, socket.src) if x),
@@ -358,7 +359,7 @@ def _resolve_jumper(
     resolved index or None (+ diagnostic)."""
     assert ref.jumper is not None  # only called when the caller already checked
     jmp = inst.shield.jumpers[ref.jumper]
-    dom = ", ".join(ctype.posname(p) for p in jmp.positions())
+    dom = ", ".join(ctype.posname_qualified(p) for p in jmp.positions())
     sel = inst.jumpers.get(ref.jumper)
     if sel is None:
         diags.append(
@@ -403,7 +404,8 @@ def _net_descr(key: NetKey, claims: list[NetClaim], types: dict[str, ConnectorTy
     if len(where) == 1:
         c = claims[0]
         return (
-            f"position {types[c.socket.type_name].posname(c.position)} of socket '{c.socket.label}'"
+            f"position {types[c.socket.type_name].posname_qualified(c.position)} "
+            f"of socket '{c.socket.label}'"
         )
     if key[0] == "soc":
         return f"the shared SoC net {key[1]} pin {key[2]}"
@@ -411,7 +413,7 @@ def _net_descr(key: NetKey, claims: list[NetClaim], types: dict[str, ConnectorTy
 
 
 def claim_line(c: NetClaim, types: dict[str, ConnectorType]) -> str:
-    pos = types[c.socket.type_name].posname(c.position)
+    pos = types[c.socket.type_name].posname_qualified(c.position)
     return f"- {c.instance.name} (socket {c.socket.label}, {pos}): {c.what}"
 
 

@@ -56,6 +56,15 @@ class ConnectorType:
     def posname(self, index: int) -> str:
         return self.index2name.get(index, f"position {index}")
 
+    def posname_qualified(self, index: int) -> str:
+        """Both spellings, "D2 (ARDUINO_HEADER_R3_D2)", for diagnostics:
+        the reader has the shield file with the macros open. The config
+        sheet uses `posname`, because the board shows the short name."""
+        short = self.posname(index)
+        if index not in self.index2name or not self.position_prefix:
+            return short
+        return f"{short} ({self.position_prefix}{short})"
+
     def position_index(self, token: str) -> int | None:
         """The header index of a claimable position, written as short name
         ("D2") or as macro ("ARDUINO_HEADER_R3_D2"). None if token is

@@ -365,17 +365,18 @@ def test_collect_gpio_nets_channel_ref_missing_map_entry_is_phys_function() -> N
     socket = _socket()  # no pwm_map at all
     dev = _dev("servo")
     dev.function_refs.append(
-        FunctionRef(prop="pwms", position=0, flags=0, function="pwm", period=0, src=None)  # type: ignore[arg-type]
+        FunctionRef(prop="pwms", position=7, flags=0, function="pwm", period=0, src=None)  # type: ignore[arg-type]
     )
     inst = _inst("servo_1")
     inst.shield.devices.append(dev)
     rig = Rig(name="r", instances=[inst])
 
-    result, diags = collect_gpio_nets(rig, {"servo_1": {"plug": socket}}, {"t": _ctype()})
+    result, diags = collect_gpio_nets(rig, {"servo_1": {"plug": socket}}, {"t": _ctype("T_")})
 
     assert result.nets == {}
     assert len(diags) == 1
     assert diags[0].code == "phys-function"
+    assert "D7 (T_D7)" in diags[0].message
     # The diagnostic must name the real DTS property, "pwm-map" -- never
     # the nonexistent "socket,pwm-map".
     assert "pwm-map" in diags[0].message
