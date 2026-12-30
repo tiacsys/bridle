@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Multi-plug-carrier fixture rig (ACCEPT case: the right socket offers no SPI,
+# but the sensor uses only the SPI of the left one).
+rig:
+  name: multiplug_carrier_sockets_unused

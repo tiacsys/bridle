@@ -88,11 +88,11 @@ of ``grove_d3``. Make sure that no two modules use the same pin. ``rigc`` refuse
 this if one of them uses the pin for PWM or ADC, but accepts two buttons, or a
 button and an LED.
 
-PWM and ADC also need the support of the board. If the board does not offer the
-function on a pin, only a module that uses it there is refused. The
-:ref:`nucleo_f401re_board-extensions` has ADC only on A0, and no PWM.
-The base shields also cannot pass on the PWM of a board with ``#pwm-cells = <2>``,
-such as one with a SAMD21.
+PWM, ADC, I2C and UART also need the support of the board. If the board does not
+offer the function on a pin, only a module that uses it there is refused. The
+:ref:`nucleo_f401re_board-extensions` has ADC only on A0, and no PWM. The base
+shields also cannot pass on the PWM of a board with ``#pwm-cells = <2>``, such as
+one with a SAMD21.
 
 .. admonition:: I2C on the Base Shield V1.2 and V1.3
    :class: warning
