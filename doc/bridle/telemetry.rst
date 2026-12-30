@@ -328,6 +328,11 @@ The messages are in `CBOR`_. The first message of a reader is always ``hello``. 
 describes all groups, channels and states. A recording is all messages one after the
 other.
 
+The key ``boot`` in ``hello`` is a number that is different at each start of the device,
+see :c:func:`boot_number_get`. The numbers of script runs begin again after a reset.
+Together with ``boot``, they are unique. A device without an entropy driver can have the
+same number again.
+
 All groups must fit into ``hello``. States that do not fit follow directly after it as
 events. At the start, the service calculates the size for the longest texts. If
 :kconfig:option:`CONFIG_TELEMETRY_MESSAGE_SIZE` is smaller, the log shows the size that

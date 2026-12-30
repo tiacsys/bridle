@@ -5,6 +5,7 @@
 menu "Support Libraries"
 
 # zephyr-keep-sorted-start
+rsource "boot_number/Kconfig"
 rsource "gui/Kconfig"
 # zephyr-keep-sorted-stop
 

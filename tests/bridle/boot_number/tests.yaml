@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+  timeout: 60
+tests:
+  bridle.boot_number.default:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      # This board has no entropy driver.
+      - mps2/an385
+    integration_platforms:
+      - native_sim
+      - native_sim/native/64
+      - mps2/an385
+  # The entropy driver has an error at the start. The log must tell it.
+  bridle.boot_number.driver_error:
+    platform_allow:
+      - mps2/an385
+    integration_platforms:
+      - mps2/an385
+    extra_args:
+      - EXTRA_DTC_OVERLAY_FILE=driver_error.overlay
+    harness: console
+    harness_config:
+      type: multi_line
+      ordered: false
+      regex:
+        - "the number of the start is not unique"
+        - "PROJECT EXECUTION SUCCESSFUL"
+  # The number is different after a restart, also with the same seed.
+  bridle.boot_number.restart:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim
+      - native_sim/native/64
+    harness: pytest
+    # With the option --seed of the program
+    extra_configs:
+      - CONFIG_ENTROPY_GENERATOR=y

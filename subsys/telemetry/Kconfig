@@ -7,6 +7,7 @@ menuconfig TELEMETRY
 	depends on ZEPHYR_ZCBOR_MODULE
 	depends on !BIG_ENDIAN
 	select EXPERIMENTAL
+	select BOOT_NUMBER
 	select ZCBOR
 	help
 	  Services report measured values, events and states. A reader gets them

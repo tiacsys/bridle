@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+description: Entropy driver of this test. It always returns an error.
+
+compatible: "vnd,failing-entropy"
+
+include: base.yaml

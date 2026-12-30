@@ -15,6 +15,8 @@
 #include <zcbor_common.h>
 #include <zcbor_encode.h>
 
+#include <bridle/boot_number.h>
+
 #include "telemetry_message.h"
 
 /* The first number of a message, see telemetry.cddl */
@@ -33,7 +35,7 @@ enum {
 
 /* zcbor needs the largest number of items only for canonical CBOR. */
 #define HELLO_ITEMS  2
-#define HELLO_KEYS   5
+#define HELLO_KEYS   6
 #define GROUP_KEYS   4
 #define CHANNEL_KEYS 4
 #define BLOCK_ITEMS  6
@@ -210,8 +212,8 @@ size_t telemetry_hello_size(bool with_states)
 {
 	size_t size = SIZE_LIST + SIZE_ID + SIZE_LIST + SIZE_KEY("version") + SIZE_ID +
 		      SIZE_KEY("device") + text_size(strlen(CONFIG_TELEMETRY_DEVICE_NAME)) +
-		      SIZE_KEY("groups") + SIZE_LIST + SIZE_KEY("states") + SIZE_LIST +
-		      SIZE_HELLO_END;
+		      SIZE_KEY("boot") + SIZE_TIME + SIZE_KEY("groups") + SIZE_LIST +
+		      SIZE_KEY("states") + SIZE_LIST + SIZE_HELLO_END;
 
 	STRUCT_SECTION_FOREACH(telemetry_group, group) {
 		size += SIZE_LIST + SIZE_KEY("name") + text_size(strlen(group->name)) +
@@ -265,6 +267,7 @@ int telemetry_encode_hello(uint8_t *buffer, size_t size, telemetry_get_state_t g
 	     zcbor_uint32_put(state, MESSAGE_HELLO) && zcbor_map_start_encode(state, HELLO_KEYS) &&
 	     put_text(state, "version") && zcbor_uint32_put(state, PROTOCOL_VERSION) &&
 	     put_text(state, "device") && put_text(state, CONFIG_TELEMETRY_DEVICE_NAME) &&
+	     put_text(state, "boot") && zcbor_uint64_put(state, boot_number_get()) &&
 	     put_text(state, "groups") && zcbor_list_start_encode(state, groups);
 	STRUCT_SECTION_FOREACH(telemetry_group, group) {
 		ok = ok && put_group(state, group);

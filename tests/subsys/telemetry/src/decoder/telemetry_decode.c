@@ -38,6 +38,7 @@
 		}                                                                                  \
 	} while (0)
 
+static bool decode_repeated_map_boot(zcbor_state_t *state, struct map_boot *result);
 static bool decode_channel_info(zcbor_state_t *state, struct channel_info *result);
 static bool decode_group_info(zcbor_state_t *state, struct group_info *result);
 static bool decode_event(zcbor_state_t *state, struct event *result);
@@ -45,6 +46,19 @@ static bool decode_hello(zcbor_state_t *state, struct hello *result);
 static bool decode_block(zcbor_state_t *state, struct block *result);
 static bool decode_lost(zcbor_state_t *state, struct lost *result);
 static bool decode_message(zcbor_state_t *state, struct message_r *result);
+
+static bool decode_repeated_map_boot(zcbor_state_t *state, struct map_boot *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"boot",
+						  tmp_str.len = sizeof("boot") - 1, &tmp_str))))) &&
+		     (zcbor_uint64_decode(state, (&(*result).map_boot)))));
+
+	log_result(state, res, __func__);
+	return res;
+}
 
 static bool decode_channel_info(zcbor_state_t *state, struct channel_info *result)
 {
@@ -177,6 +191,9 @@ static bool decode_hello(zcbor_state_t *state, struct hello *result)
 					      ((tmp_str.value = (uint8_t *)"device",
 						tmp_str.len = sizeof("device") - 1, &tmp_str))))) &&
 			  (zcbor_tstr_decode(state, (&(*result).map_device)))) &&
+			 zcbor_present_decode(&((*result).map_boot_present),
+					      (zcbor_decoder_t *)decode_repeated_map_boot, state,
+					      (&(*result).map_boot)) &&
 			 (((zcbor_tstr_expect(state,
 					      ((tmp_str.value = (uint8_t *)"groups",
 						tmp_str.len = sizeof("groups") - 1, &tmp_str))))) &&
@@ -212,6 +229,7 @@ static bool decode_hello(zcbor_state_t *state, struct hello *result)
 		 */
 		decode_group_info(state, (*&(*result).map_groups_group_info_m));
 		decode_event(state, (*&(*result).map_states_event_m));
+		decode_repeated_map_boot(state, (&(*result).map_boot));
 	}
 
 	log_result(state, res, __func__);

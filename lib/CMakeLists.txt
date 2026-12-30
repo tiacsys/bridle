@@ -6,4 +6,6 @@
 add_subdirectory(bridle)
 # zephyr-keep-sorted-stop
 
-# add_subdirectory_ifdef(CONFIG_name name)
+# zephyr-keep-sorted-start
+add_subdirectory_ifdef(CONFIG_BOOT_NUMBER boot_number)
+# zephyr-keep-sorted-stop

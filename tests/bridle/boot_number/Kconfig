@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+config TEST_DRIVER_ERROR
+	bool
+	default y
+	depends on DT_HAS_VND_FAILING_ENTROPY_ENABLED
+	depends on ENTROPY_GENERATOR
+	select ENTROPY_HAS_DRIVER
+
+source "Kconfig.zephyr"

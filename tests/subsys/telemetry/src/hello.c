@@ -5,6 +5,8 @@
 
 #include <math.h>
 
+#include <bridle/boot_number.h>
+
 #include "common.h"
 
 static const struct event *find_state(const char *source)
@@ -36,6 +38,8 @@ ZTEST(telemetry, test_hello_lists_the_channels)
 	zassert_ok(telemetry_open(&reader));
 	read_hello();
 	zassert_true(same(&hello->map_device, "test device"));
+	zassert_true(hello->map_boot_present);
+	zassert_equal(hello->map_boot.map_boot, boot_number_get());
 	zassert_between_inclusive(hello->map_now, before, telemetry_now());
 	/* With the two polled groups of polled.c */
 	zassert_equal(hello->map_groups_group_info_m_count, 5);
