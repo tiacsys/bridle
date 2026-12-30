@@ -105,7 +105,7 @@ The following sections provide detailed lists of changes by component.
 
 * Add :ref:`tests-shields`
 
-  * :doc:`/tests/shields/grove/dts_bindings/README`
+  * ``tests/shields/grove/dts_bindings``
   * :doc:`/tests/shields/grove_btn/dts_bindings/README`
   * :doc:`/tests/shields/grove_led/dts_bindings/README`
   * :doc:`/tests/shields/x_grove_testbed/dts_bindings/README`

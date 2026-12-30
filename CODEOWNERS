@@ -68,7 +68,7 @@
 /boards/seeed/xiao_stm32c5/               @rexut
 /boards/shields/                          @rexut
 /boards/shields/can_timing_adj/           @rexut
-/boards/shields/grove/                    @rexut
+/boards/shields/grove_base/               @rexut
 /boards/shields/grove_btn/                @rexut
 /boards/shields/grove_led/                @rexut
 /boards/shields/loopback_test/            @rexut
