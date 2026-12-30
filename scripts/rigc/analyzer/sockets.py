@@ -88,10 +88,14 @@ def _compose_buses(
     parents: dict[str, BoardSocket],
     inst_src: SourceRef | None,
     is_plural: bool,
-) -> tuple[dict[str, BusRef], list[Diagnostic], list[ScopeEntry]]:
+) -> tuple[
+    dict[str, BusRef], dict[str, tuple[BoardSocket, str]], list[Diagnostic], list[ScopeEntry]
+]:
     """The bus half of `compose_socket`'s composition, lifted out: a
     pass-through bus resolves through the named parent's controller of
-    the same KIND, never an exact-name match; a scope-creating bus
+    the same KIND, never an exact-name match. If the parent has none, the
+    bus is left out and recorded as in BoardSocket.missing_buses, because a
+    carrier may offer more than the board it is on. A scope-creating bus
     synthesizes a new `BusRef` rooted at this carrier instance and
     records the scope entry the caller must fold into the pass's own
     scope map. Pure over its arguments, exactly like `compose_socket`
@@ -99,28 +103,34 @@ def _compose_buses(
     diags: list[Diagnostic] = []
     scope_entries: list[ScopeEntry] = []
     buses: dict[str, BusRef] = {}
+    missing: dict[str, tuple[BoardSocket, str]] = {}
     for kind, marker in exposed.buses.items():
         if marker[0] == "plug":  # pass-through
             slot = marker[1]
             parent = parents[slot]
             kind_query = bus_kind_of(kind) or kind
-            candidates = sorted(b for b in parent.buses if is_bus_kind(b, kind_query))
+            # Missing ones count too: which bus is meant must not depend on
+            # what the board lacks.
+            candidates = sorted(
+                b for b in {**parent.buses, **parent.missing_buses} if is_bus_kind(b, kind_query)
+            )
+            offered = [b for b in candidates if b in parent.buses]
             slot_note = f" (slot '{slot}')" if is_plural else ""
             refs = tuple(x for x in (exposed.src, parent.src, inst_src) if x)
-            if len(candidates) > 1:
+            if offered and len(candidates) > 1:
                 diags.append(
                     error(
                         "phys-ambiguous-bus",
                         f"carrier '{carrier_name}' passes {kind.upper()} through socket "
                         f"'{exposed.name}' from parent socket '{parent.label}'{slot_note}, "
-                        f"which offers more than one {kind_query.upper()} bus "
+                        f"which has more than one {kind_query.upper()} bus "
                         f"({', '.join(candidates)}) -- ambiguous pass-through is not "
                         "supported yet",
                         refs,
                     )
                 )
-            elif len(candidates) == 1:
-                parent_bus = parent.buses[candidates[0]]
+            elif offered:
+                parent_bus = parent.buses[offered[0]]
                 buses[kind] = BusRef(
                     label=parent_bus.label,
                     path=parent_bus.path,
@@ -137,15 +147,7 @@ def _compose_buses(
                     existing_child_regs=parent_bus.existing_child_regs,
                 )
             else:
-                diags.append(
-                    error(
-                        "phys-subset",
-                        f"carrier '{carrier_name}' passes {kind.upper()} through socket "
-                        f"'{exposed.name}', but its parent socket '{parent.label}'{slot_note} "
-                        f"offers no socket,{kind} (pass-through needs the parent to provide it)",
-                        refs,
-                    )
-                )
+                missing[kind] = (parent, slot)
         else:  # new scope: ("scope", dev-label)
             # shield,channel selects which downstream bus this composition
             # creates; loader/shields.py refuses a scope without one.
@@ -154,7 +156,7 @@ def _compose_buses(
             scope_path = socket_label  # per (carrier, channel); shared by co-plugged modules
             buses[kind] = BusRef(label=f"{root}_ch{exposed.channel}", path=scope_path)
             scope_entries.append((scope_path, (root, exposed.channel)))
-    return buses, diags, scope_entries
+    return buses, missing, diags, scope_entries
 
 
 def compose_socket(
@@ -207,7 +209,7 @@ def compose_socket(
         "adc", exposed.adc_map, exposed.adc_cells, parents
     )
 
-    buses, d, bus_scope_entries = _compose_buses(
+    buses, missing_buses, d, bus_scope_entries = _compose_buses(
         socket_label, carrier_name, exposed, parents, inst_src, is_plural
     )
     diags += d
@@ -242,6 +244,7 @@ def compose_socket(
         adc_nexus_rows=adc_nexus_rows,
         parents=dict(parents),
         unrouted=pwm_unrouted | adc_unrouted,
+        missing_buses=missing_buses,
     )
     return socket, diags, scope_entries
 
@@ -551,6 +554,28 @@ def _mating_diagnostic(
     )
 
 
+def _where_bus_is_missing(socket: BoardSocket, bus: str) -> tuple[str, SourceRef | None]:
+    """The socket that would have to offer `bus`, as the end of a message,
+    and where to look. A bus that a carrier passes on is followed through
+    all carriers."""
+    end = socket
+    slot_note = ""
+    kind = bus_kind_of(bus) or bus
+    name: str | None = bus
+    while name in end.missing_buses:
+        assert name is not None
+        is_plural = len(end.parents) > 1
+        end, slot = end.missing_buses[name]
+        slot_note = f" (slot '{slot}')" if is_plural else ""
+        name = next((b for b in sorted(end.missing_buses) if is_bus_kind(b, kind)), None)
+    if end is socket:
+        return f"'{socket.label}' does not expose socket,{bus}", socket.src
+    return (
+        f"'{socket.label}' passes it on from '{end.label}'{slot_note}, "
+        f"which does not expose socket,{kind}"
+    ), end.src
+
+
 def _subset_exposure_diagnostics(
     inst: Instance, slot: str, socket: BoardSocket
 ) -> list[Diagnostic]:
@@ -561,13 +586,13 @@ def _subset_exposure_diagnostics(
     used = {d.bus for d in inst.shield.devices if d.bus and d.plug == slot}
     diags: list[Diagnostic] = []
     for bus in subset_gaps(used, socket.buses):
+        where, where_src = _where_bus_is_missing(socket, bus)
         diags.append(
             error(
                 "phys-subset",
                 f"{_subject(inst, slot)}: shield '{inst.shield.name}' needs the "
-                f"socket's {bus.upper()} but '{socket.label}' does not expose "
-                f"socket,{bus} (subset exposure is declared by absence)",
-                tuple(x for x in (inst.src, socket.src) if x),
+                f"socket's {bus.upper()} but {where} (subset exposure is declared by absence)",
+                tuple(x for x in (inst.src, where_src) if x),
             )
         )
     return diags

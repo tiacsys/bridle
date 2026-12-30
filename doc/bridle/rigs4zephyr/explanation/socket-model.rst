@@ -213,9 +213,10 @@ a ``pwm-map``, and only ``grove_a0`` to ``grove_a2`` carry an
 ``io-channel-map``. So ``grove_pwm_led`` is accepted on ``grove_d2`` and
 refused on ``grove_a0``.
 
-Buses are different: a carrier socket that passes on I2C, SPI or UART needs a
-parent socket with this bus. Otherwise, every shield in it is refused with
-``phys-subset``, also one that doesn't use the bus.
+Buses follow the same rule. If a carrier socket passes on I2C, SPI or UART, but
+its parent socket doesn't have this bus, only a shield that uses the bus is
+refused, with ``phys-subset``. More than one bus of the same kind is always
+refused, see above.
 
 Cell counts follow upstream bindings
 --------------------------------------

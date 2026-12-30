@@ -438,6 +438,10 @@ class BoardSocket:
     unrouted: dict[tuple[str, int], tuple[BoardSocket, int, int | None]] = field(
         default_factory=dict
     )
+    # The buses that a carrier passes on, but the parent does not offer:
+    # bus -> (parent, the plug of the carrier in it). As with `unrouted`, they are legal as long
+    # as no shield uses them.
+    missing_buses: dict[str, tuple[BoardSocket, str]] = field(default_factory=dict)
     src: SourceRef | None = None
 
     def channels(self, fn: str) -> tuple[dict[int, tuple[str, int]], int | None]:

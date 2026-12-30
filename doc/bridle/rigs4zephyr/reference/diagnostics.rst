@@ -401,9 +401,9 @@ already settled.
    * - ``phys-subset``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - A shield's devices need a bus the resolved socket does not expose
-       — subset exposure is declared by absence — or a carrier passes on a
-       bus that its parent socket does not expose. Check the socket's
-       declared ``socket,<bus>`` set.
+       — subset exposure is declared by absence. If the socket belongs to a
+       carrier, the message names the socket that would have to offer the
+       bus. Check its declared ``socket,<bus>`` set.
    * - ``phys-unemitted``
      - :ref:`rigs4zephyr_reference_api_analyzer`
      - **Warning.** A device sits on a bus ``rigc`` accepts but cannot emit

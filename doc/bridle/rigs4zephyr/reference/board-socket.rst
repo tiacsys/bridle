@@ -287,8 +287,9 @@ Bus proxies
    ``lang-exposed`` (the property names neither one of the carrier's
    plugs nor a device of the same shield); ``phys-ambiguous-bus`` (a
    pass-through's parent socket offers *more than one* bus of the
-   requested kind — ambiguous, not supported); ``phys-subset`` again (the
-   parent socket offers none of the requested kind at all).
+   requested kind — ambiguous, not supported). If the parent socket offers
+   none of the requested kind, the bus is left out, and only a shield that
+   uses it is refused, again with ``phys-subset``.
 
 Example — board side, ``boards/extend/mikroe/quail/mikrobus_sockets.dtsi``:
 

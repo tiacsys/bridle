@@ -13,12 +13,19 @@ subject."""
 
 from __future__ import annotations
 
-from rigc.analyzer.sockets import compose_socket, mating_ok, resolve_sockets, subset_gaps
+from rigc.analyzer.sockets import (
+    _subset_exposure_diagnostics,
+    compose_socket,
+    mating_ok,
+    resolve_sockets,
+    subset_gaps,
+)
 from rigc.model import (
     Board,
     BoardSocket,
     BusRef,
     ConnectorType,
+    Device,
     ExposedSocket,
     Instance,
     Rig,
@@ -307,47 +314,19 @@ def test_compose_socket_bus_pass_through_selects_by_kind_not_exact_name() -> Non
     assert socket.buses["spi"].label == "spi0"
 
 
-def test_compose_socket_pass_through_without_parent_bus_is_phys_subset() -> None:
-    """A pass-through needs the parent to actually provide the bus it
-    passes through -- a carrier claiming to pass through SPI when its own
-    parent socket offers none is rejected."""
+def test_compose_socket_leaves_out_a_bus_that_the_parent_does_not_offer() -> None:
     parent = _parent(buses={})
     exposed = ExposedSocket(
         name="mb1", label="mb1", type_name="mikrobus", gpio_map={}, buses={"spi": ("plug", "plug")}
     )
 
-    _socket, diags, _scopes = compose_socket(
+    socket, diags, _scopes = compose_socket(
         "adapter_1.mb1", "adapter_1", exposed, {"plug": parent}, None
     )
 
-    assert len(diags) == 1
-    assert diags[0].code == "phys-subset"
-    assert "slot" not in diags[0].message  # single-plug: no slot qualifier
-
-
-def test_compose_socket_pass_through_parent_lacking_kind_is_slot_qualified_when_plural() -> None:
-    """The same phys-subset refusal, but the carrier is plural: the
-    message names the parent's own SLOT."""
-    left = _parent(buses={}, path="/left", label="fx_left")
-    right = _parent(
-        buses={"spi": BusRef(label="spi1", path="/spi1")}, path="/right", label="fx_right"
-    )
-    exposed = ExposedSocket(
-        name="combined",
-        label="combined",
-        type_name="mikrobus",
-        gpio_map={},
-        buses={"spi": ("plug", "left")},
-    )
-
-    _socket, diags, _scopes = compose_socket(
-        "bridge.combined", "bridge", exposed, {"left": left, "right": right}, None
-    )
-
-    assert len(diags) == 1
-    assert diags[0].code == "phys-subset"
-    assert "slot 'left'" in diags[0].message
-    assert "fx_left" in diags[0].message
+    assert diags == []
+    assert socket.buses == {}
+    assert socket.missing_buses == {"spi": (parent, "plug")}
 
 
 def test_compose_socket_pass_through_ambiguous_parent_kind_is_refused() -> None:
@@ -370,6 +349,21 @@ def test_compose_socket_pass_through_ambiguous_parent_kind_is_refused() -> None:
     assert len(diags) == 1
     assert diags[0].code == "phys-ambiguous-bus"
     assert "spi" not in socket.buses
+
+
+def test_compose_socket_does_not_guess_a_bus_because_the_other_one_is_missing() -> None:
+    parent = _parent(buses={"spi-sensors": BusRef(label="spi0", path="/spi0")})
+    parent.missing_buses = {"spi-motors": (_parent(label="board"), "plug")}
+    exposed = ExposedSocket(
+        name="mb1", label="mb1", type_name="mikrobus", gpio_map={}, buses={"spi": ("plug", "plug")}
+    )
+
+    socket, diags, _scopes = compose_socket(
+        "adapter_1.mb1", "adapter_1", exposed, {"plug": parent}, None
+    )
+
+    assert [d.code for d in diags] == ["phys-ambiguous-bus"]
+    assert socket.buses == {}
 
 
 def test_compose_socket_scope_creation_registers_a_scope_entry() -> None:
@@ -628,6 +622,54 @@ def test_resolve_sockets_plug_type_mismatch_is_phys_mating() -> None:
     assert diags[0].code == "phys-mating"
 
 
+def _missing_spi(socket: BoardSocket) -> str:
+    """The message for a shield on `socket` that uses SPI."""
+    inst = _inst("i1", socket.label, _shield())
+    inst.shield.devices.append(
+        Device(
+            name="d",
+            label="d",
+            compatible=None,
+            bus="spi",
+            group=None,
+            reg=None,
+            addr_from=None,
+            cs_position=None,
+        )
+    )
+    diags = _subset_exposure_diagnostics(inst, "plug", socket)
+    assert [d.code for d in diags] == ["phys-subset"]
+    return diags[0].message
+
+
+def test_a_missing_bus_is_followed_through_two_carriers() -> None:
+    """Each carrier may call the bus differently."""
+    lower = _parent(label="lower.s")
+    lower.missing_buses = {"spi-sensors": (_parent(label="board"), "plug")}
+    upper = _parent(label="upper.s")
+    upper.missing_buses = {"spi": (lower, "plug")}
+
+    message = _missing_spi(upper)
+
+    assert "'upper.s' passes it on from 'board', which does not expose socket,spi " in message
+    assert "slot" not in message
+
+
+def test_a_missing_bus_names_the_slot_of_the_carrier_next_to_the_board() -> None:
+    board = _parent(label="board")
+    lower = _parent(label="lower.s")
+    lower.missing_buses = {"spi": (board, "right")}
+    upper = _parent(label="upper.s")
+    upper.missing_buses = {"spi": (lower, "left")}
+
+    lower.parents = {"left": _parent(), "right": board}
+    assert "from 'board' (slot 'right'), which" in _missing_spi(upper)
+
+    lower.parents = {}
+    upper.parents = {"left": lower, "right": _parent()}
+    assert "slot" not in _missing_spi(upper)
+
+
 def test_resolve_sockets_subset_gap_is_phys_subset() -> None:
     board = Board(
         name="b",
@@ -638,8 +680,6 @@ def test_resolve_sockets_subset_gap_is_phys_subset() -> None:
         },
     )
     shield = _shield()
-    from rigc.model import Device
-
     shield.devices.append(
         Device(
             name="d",
@@ -1188,8 +1228,6 @@ def test_resolve_sockets_per_slot_subset_needed_from_that_slots_own_devices_only
     """A bus needed only by slot 'right' must never be demanded of
     slot 'left''s socket -- the ACCEPT half (both slots' own needs are
     satisfied by their own sockets)."""
-    from rigc.model import Device
-
     board = Board(
         name="b",
         sockets={
@@ -1227,8 +1265,6 @@ def test_resolve_sockets_per_slot_subset_gap_names_the_right_slot_and_socket() -
     """The REJECT twin: slot 'right''s own device needs i2c, but the
     socket named for 'right' does not offer it -- phys-subset names slot
     'right', never 'left' (which has no bus needs of its own at all)."""
-    from rigc.model import Device
-
     board = Board(
         name="b",
         sockets={
