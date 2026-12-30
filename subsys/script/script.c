@@ -26,6 +26,8 @@ static atomic_t stop_request;
 static atomic_t abort_request;
 /* The prompt ends without teardown(), so it is too late for a stop. */
 static bool leaves_prompt;
+/* teardown() of the running script began. */
+static bool teardown_runs;
 static K_SEM_DEFINE(start_sem, 0, 1);
 static K_SEM_DEFINE(wake_sem, 0, 1);
 static atomic_t changes;
@@ -69,6 +71,22 @@ const struct script *script_running(void)
 	return script;
 }
 
+bool script_run_get(char *name, size_t size, uint32_t *number)
+{
+	bool runs = false;
+
+	K_SPINLOCK(&script_lock) {
+		*number = starts;
+		if (running != NULL) {
+			strncpy(name, running->name, size - 1);
+			name[size - 1] = '\0';
+			runs = true;
+		}
+	}
+
+	return runs;
+}
+
 static bool is_valid(const struct script *script)
 {
 	return script != NULL && script->name != NULL && script->text != NULL;
@@ -89,6 +107,7 @@ static int start(const struct script *script, const struct script_param *params,
 			atomic_clear(&stop_request);
 			atomic_clear(&abort_request);
 			leaves_prompt = false;
+			teardown_runs = false;
 			script_params_store(params, count);
 			script_status_reset();
 			script_repl_open(write);
@@ -184,6 +203,21 @@ int script_stop_run(uint32_t number)
 int script_abort_run(uint32_t number)
 {
 	return request(&abort_request, &number);
+}
+
+int script_abort_before_teardown(uint32_t number)
+{
+	int rc = -ESRCH;
+
+	K_SPINLOCK(&script_lock) {
+		if (running != NULL && number == starts && !teardown_runs) {
+			atomic_set(&abort_request, 1);
+			rc = 0;
+		}
+	}
+	k_sem_give(&wake_sem);
+
+	return rc;
 }
 
 void script_state_changed(void)
@@ -288,7 +322,14 @@ bool script_wait_is_over(void)
 
 bool script_teardown_begin(void)
 {
-	if (atomic_get(&abort_request) != 0) {
+	bool aborted;
+
+	/* In one step with the check, see script_abort_before_teardown(). */
+	K_SPINLOCK(&script_lock) {
+		aborted = atomic_get(&abort_request) != 0;
+		teardown_runs = !aborted;
+	}
+	if (aborted) {
 		run.aborted = true;
 		return false;
 	}

@@ -4,6 +4,9 @@
 
 menu "Sub Systems and OS Services"
 
+# Defaults of a service for symbols of another one: the first default wins.
+rsource "script/Kconfig.defaults"
+
 # zephyr-keep-sorted-start
 rsource "rpc/Kconfig"
 rsource "script/Kconfig"

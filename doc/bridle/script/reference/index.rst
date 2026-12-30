@@ -7,5 +7,6 @@ Reference
    :maxdepth: 1
 
    commands
+   rpc-methods
    lua-functions
    c-api

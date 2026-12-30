@@ -310,6 +310,11 @@ struct script_listener {
 /**
  * @brief Register a listener for the start and the end of scripts
  *
+ * The engine calls the listeners in the order of their names. With CONFIG_SCRIPT_RPC, the
+ * listener "script_rpc" releases the claim that blocks the controlling methods of other
+ * services while a script runs. The end function of a listener with a name that sorts after
+ * it runs when a client can already control them.
+ *
  * @param _id Name of the C variable
  * @param _started Function for the start of scripts
  * @param _ended Function for the end of scripts

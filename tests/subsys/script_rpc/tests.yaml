@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - script
+    - rpc
+  timeout: 120
+  min_flash: 256
+  min_ram: 256
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+    - mps2/an385
+  extra_configs:
+    # approximately 31 million instructions per second
+    - platform:mps2/an385:CONFIG_QEMU_ICOUNT_SHIFT=5
+    - arch:posix:CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME=n
+    - platform:native_sim/native/64:CONFIG_SCRIPT_LUA_HEAP_SIZE=65536
+tests:
+  bridle.subsys.script.rpc:
+    extra_args:
+      - EXTRA_CONF_FILE=files.conf
+  # Without a file system, only the methods for files are missing.
+  bridle.subsys.script.rpc.no_fs: {}

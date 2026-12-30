@@ -36,6 +36,15 @@ void script_backend_heap_get(struct script_heap *heap);
 
 /* The core implements these functions for the thread of the engine. */
 
+/*
+ * As script_abort_run(), but without an effect if teardown() of this run already began. It has
+ * a time limit of its own.
+ */
+int script_abort_before_teardown(uint32_t number);
+
+/* The size of the file of a script, and the CRC-32 of its text, as script_fs.c reads it */
+int script_fs_version(const char *name, uint32_t *size, uint32_t *version);
+
 /* The check of script_start_params() for the values */
 int script_params_check(const struct script_param *params, size_t count);
 
@@ -58,6 +67,12 @@ void script_params_report(const struct script *script, const struct script_param
 
 /* The number of the current run, also while the listeners get its report */
 uint32_t script_run_number(void);
+
+/*
+ * The name of the running script and the number of the last start, in one step. Return false
+ * if no script runs. A long name is cut. The name stays unchanged then.
+ */
+bool script_run_get(char *name, size_t size, uint32_t *number);
 
 /* True if the backend must end the current step. The backend calls it often. */
 bool script_must_end(void);

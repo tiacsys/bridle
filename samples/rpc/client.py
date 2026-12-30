@@ -8,6 +8,9 @@ Shows the methods of the device, and then reads calls from standard input, one i
 
     fan.set speed=40
 
+The line "upload FILE" sends a file as a script, with the methods of the group "script", and
+the line "wait RUN" reads the result of a run when the run has ended.
+
 The messages follow the schema bridle/subsys/rpc/rpc.cddl. This client is small: if the
 connection breaks, it stops. README.rst lists what a complete client does. Needs the Python
 package cbor2.
@@ -20,6 +23,9 @@ import select
 import socket
 import struct
 import sys
+import time
+from pathlib import Path
+from zlib import crc32
 
 import cbor2
 
@@ -88,9 +94,44 @@ class Client:
                     print(f"    {param['name']}: {param['help']}{limits} {param['unit']}")
         return methods
 
+    def upload(self, path):
+        """Send a file as the script with its name."""
+        data = Path(path).read_bytes()
+        # A part and the rest of its call must fit into a message.
+        size = self.hello["size"] - 100
+        calls = [("begin", {"name": Path(path).stem, "size": len(data), "crc": crc32(data)})]
+        for offset in range(0, len(data), size):
+            calls.append(("write", {"offset": offset, "data": data[offset : offset + size]}))
+        calls.append(("finish", {}))
+        for method, params in calls:
+            kind, content = self.ask(CALL, "script", method, params)
+            if kind == ERROR:
+                print(f"Error: {content[1]}")
+                return
+        print("Done")
+
+    def wait(self, run):
+        """Call script.result until the run has ended, and show the result."""
+        while True:
+            kind, content = self.ask(CALL, "script", "result", {"run": run})
+            if kind == ERROR:
+                print(f"Error: {content[1]}")
+                return
+            result = content[0]
+            if result["result"] is not None:
+                print(", ".join(f"{name} = {result[name]}" for name in ("name", "result", "error")))
+                return
+            time.sleep(0.2)
+
     def call(self, methods, line):
         """Call a method, and show the answer."""
         name, *words = line.split()
+        if name == "upload":
+            self.upload(words[0])
+            return
+        if name == "wait":
+            self.wait(int(words[0]))
+            return
         if name not in methods:
             print(f"There is no method {name}")
             return

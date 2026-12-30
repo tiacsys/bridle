@@ -16,4 +16,7 @@ void script_log_forget(void);
 /* The command "script log" */
 int script_log_command(const struct shell *sh, size_t argc, char **argv);
 
+/* The number of the record of the run that the engine runs now, or 0 without a record */
+uint32_t script_log_current(void);
+
 #endif /* BRIDLE_SUBSYS_SCRIPT_SCRIPT_LOG_H_ */
