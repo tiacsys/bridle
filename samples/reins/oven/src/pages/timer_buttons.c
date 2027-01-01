@@ -74,6 +74,7 @@ static int timer_open(struct reins_page_context *ctx)
 	struct timer_view *view = &page->view;
 	lv_obj_t *less;
 	lv_obj_t *more;
+	lv_obj_t *buttons;
 	lv_obj_t *button;
 	lv_obj_t *start;
 
@@ -82,9 +83,13 @@ static int timer_open(struct reins_page_context *ctx)
 	less = oven_add_repeat_button(container, "-", shorter, &page->presenter);
 	view->minutes = oven_add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT);
 	more = oven_add_repeat_button(container, "+", longer, &page->presenter);
-	button = oven_add_button(container, NULL, &oven_back, back, &page->presenter);
+	buttons = oven_add_line(container, LV_FLEX_ALIGN_SPACE_EVENLY);
+	if (buttons == NULL) {
+		return -ENOMEM;
+	}
+	button = oven_add_button(buttons, NULL, &oven_back, back, &page->presenter);
 	/* The presenter sets the text. */
-	start = oven_add_button(container, "", NULL, start_or_stop, &page->presenter);
+	start = oven_add_button(buttons, "", NULL, start_or_stop, &page->presenter);
 	if (less == NULL || view->minutes == NULL || more == NULL || button == NULL ||
 	    start == NULL) {
 		return -ENOMEM;
@@ -102,8 +107,7 @@ static int timer_open(struct reins_page_context *ctx)
 	oven_put_button(less, LV_GRID_ALIGN_START, 0, 0);
 	oven_put_in_row(view->minutes, 0);
 	oven_put_button(more, LV_GRID_ALIGN_END, 2, 0);
-	oven_put_button(button, LV_GRID_ALIGN_START, 0, 1);
-	oven_put_button(start, LV_GRID_ALIGN_END, 2, 1);
+	oven_put_in_row(buttons, 1);
 	timer_presenter_init(&page->presenter, view, ctx);
 
 	return 0;

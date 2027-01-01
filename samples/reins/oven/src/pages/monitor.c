@@ -83,7 +83,8 @@ static int add_texts(lv_obj_t *parent, lv_obj_t **start, lv_obj_t **end)
 
 	lv_obj_remove_style_all(row);
 	lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
-	lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+	/* If a language needs longer texts, the second one gets a row of its own. */
+	lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW_WRAP);
 	lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
 			      LV_FLEX_ALIGN_CENTER);
 	lv_obj_set_style_text_font(row, reins_lvgl_font(REINS_LVGL_FONT_SMALL), 0);

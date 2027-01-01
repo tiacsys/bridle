@@ -26,6 +26,9 @@ LOG_MODULE_DECLARE(oven_app, CONFIG_OVEN_LOG_LEVEL);
 
 #define TARGET_STEP 10
 
+/* With 240 pixels, the temperature and the frame of the focus still fit between them. */
+#define BUTTON_WIDTH LV_PCT(23)
+
 struct main_page {
 	const struct oven *oven;
 	lv_obj_t *temperature;
@@ -137,15 +140,20 @@ static int main_open(struct reins_page_context *ctx)
 	lv_obj_t *container = reins_lvgl_container(ctx);
 	struct main_page *page = ctx->state;
 	lv_obj_t *settings;
+	lv_obj_t *buttons;
 	lv_obj_t *cold;
 	lv_obj_t *timer;
 	lv_obj_t *hot;
 
 	page->oven = REINS_APP_STATE(oven, ctx);
 	oven_set_grid(container, rows);
+	/* The focus moves in this order. */
+	cold = oven_add_button(container, "-10", NULL, colder, NULL);
 	page->temperature = oven_add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT);
-	settings = oven_add_settings(container);
-	if (settings == NULL) {
+	hot = oven_add_button(container, "+10", NULL, hotter, NULL);
+	settings = oven_add_line(container, LV_FLEX_ALIGN_CENTER);
+	buttons = oven_add_line(container, LV_FLEX_ALIGN_CENTER);
+	if (settings == NULL || buttons == NULL) {
 		return -ENOMEM;
 	}
 	page->target = oven_add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED);
@@ -153,9 +161,7 @@ static int main_open(struct reins_page_context *ctx)
 		oven_add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED);
 	page->bar = lv_bar_create(container);
 	page->mark = page->bar != NULL ? oven_add_mark(page->bar) : NULL;
-	cold = oven_add_button(container, "-10", NULL, colder, NULL);
-	timer = oven_add_button(container, NULL, &timer_title, open_timer, NULL);
-	hot = oven_add_button(container, "+10", NULL, hotter, NULL);
+	timer = oven_add_button(buttons, NULL, &timer_title, open_timer, NULL);
 	if (page->temperature == NULL || page->target == NULL || page->minutes == NULL ||
 	    page->mark == NULL || cold == NULL || timer == NULL || hot == NULL) {
 		/* Reins deletes the widgets that were created. */
@@ -174,12 +180,16 @@ static int main_open(struct reins_page_context *ctx)
 
 	lv_bar_set_range(page->bar, 0, HEATER_TARGET_MAX);
 	lv_obj_set_size(page->bar, LV_PCT(100), 12);
+	lv_obj_set_width(cold, BUTTON_WIDTH);
+	lv_obj_set_width(hot, BUTTON_WIDTH);
+	lv_obj_set_style_pad_hor(cold, 0, 0);
+	lv_obj_set_style_pad_hor(hot, 0, 0);
+	oven_put_button(cold, LV_GRID_ALIGN_START, 0, 0);
 	oven_put_in_row(page->temperature, 0);
+	oven_put_button(hot, LV_GRID_ALIGN_END, 2, 0);
 	oven_put_in_row(settings, 1);
 	oven_put_in_row(page->bar, 2);
-	oven_put_button(cold, LV_GRID_ALIGN_START, 0, 3);
-	oven_put_button(timer, LV_GRID_ALIGN_CENTER, 1, 3);
-	oven_put_button(hot, LV_GRID_ALIGN_END, 2, 3);
+	oven_put_in_row(buttons, 3);
 	lv_label_set_text_static(page->temperature, "--");
 	lv_label_set_text_static(page->target, "--");
 	lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
