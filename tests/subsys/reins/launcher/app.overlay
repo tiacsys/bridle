@@ -18,7 +18,10 @@
 	/* The test itself reports the events of these keys. */
 	key-actions {
 		compatible = "bridle,reins-actions";
-		key-codes = <INPUT_KEY_DOWN INPUT_KEY_ENTER INPUT_KEY_ESC>;
-		key-actions = <REINS_ACTION_DOWN REINS_ACTION_SELECT REINS_ACTION_BACK>;
+		key-codes = <INPUT_KEY_LEFT INPUT_KEY_RIGHT INPUT_KEY_UP INPUT_KEY_DOWN
+			     INPUT_KEY_PAGEDOWN INPUT_KEY_ENTER INPUT_KEY_ESC>;
+		key-actions = <REINS_ACTION_LEFT REINS_ACTION_RIGHT REINS_ACTION_UP
+			       REINS_ACTION_DOWN REINS_ACTION_NEXT REINS_ACTION_SELECT
+			       REINS_ACTION_BACK>;
 	};
 };

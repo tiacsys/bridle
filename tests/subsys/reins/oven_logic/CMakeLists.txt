@@ -19,3 +19,4 @@ target_sources(app PRIVATE
   )
 target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_CUSTOM app PRIVATE src/custom_timer.c)
 target_include_directories(app PRIVATE ${oven_dir})
+reins_icons(COLOR data_trending food LAUNCHER)

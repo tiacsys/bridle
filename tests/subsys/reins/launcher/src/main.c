@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <string.h>
+
 #include <zephyr/device.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
@@ -11,7 +13,9 @@
 #include <lvgl.h>
 #include <lvgl_zephyr.h>
 
+#include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 /**
  * @defgroup bridle_reins_launcher_tests Reins Launcher Tests
@@ -24,6 +28,9 @@
 #define SETTLE K_MSEC(600)
 
 #define HAS_LAUNCHER IS_ENABLED(CONFIG_REINS_APP_LAUNCHER)
+#define HAS_ICONS    IS_ENABLED(CONFIG_REINS_ICONS)
+#define HAS_GRID     IS_ENABLED(CONFIG_REINS_APP_LAUNCHER_PAGE_MAIN_GRID)
+#define SIZE         (HAS_GRID ? REINS_ICON_LARGE : REINS_ICON_SMALL)
 
 static const struct device *const touch = DEVICE_DT_GET(DT_CHOSEN(zephyr_touch));
 
@@ -53,7 +60,7 @@ static void tool_close(struct reins_page_context *ctx)
 
 /* Not in the order in which the user sees them. The first two have the same order. */
 TOOL_DEFINE(tool01, "Zebra", 20);
-TOOL_DEFINE(tool00, "Yak", 20);
+TOOL_DEFINE(tool00, "Yak", 20, .icon = &icon_lightbulb);
 TOOL_DEFINE(tool05, "Whale", 70);
 TOOL_DEFINE(tool04, "Vole", 60);
 TOOL_DEFINE(tool03, "Tiger", 50);
@@ -185,6 +192,7 @@ ZTEST(reins_launcher, test_home)
  *
  * Assert:
  * - It has one row for each app, sorted by order and then by name, with the title of the app.
+ * - An app shows its icon. The others show the same one, so that all titles are in one line.
  * - The hidden app and the launcher are not there.
  * - Not all rows fit on the display.
  *
@@ -203,9 +211,17 @@ ZTEST(reins_launcher, test_rows)
 	list = find_list();
 	zassert_equal(lv_obj_get_child_count(list), ARRAY_SIZE(expected));
 	ARRAY_FOR_EACH(expected, i) {
-		lv_obj_t *title = lv_obj_get_child(lv_obj_get_child(list, i), 0);
+		lv_obj_t *icon = lv_obj_get_child(lv_obj_get_child(list, i), 0);
+		lv_obj_t *title = lv_obj_get_child(lv_obj_get_child(list, i), HAS_ICONS ? 1 : 0);
+		bool own = strcmp(expected[i].page, "tool00") == 0;
 
 		zassert_str_equal(lv_label_get_text(title), expected[i].title);
+		if (!HAS_ICONS) {
+			continue;
+		}
+		zassert_not_null(lv_image_get_src(icon));
+		zassert_equal_ptr(lv_image_get_src(icon),
+				  reins_lvgl_icon(own ? &icon_lightbulb : &icon_apps, SIZE));
 	}
 	zassert_true(in_view(lv_obj_get_child(list, 0)));
 	zassert_false(in_view(lv_obj_get_child(list, -1)));
@@ -220,7 +236,8 @@ ZTEST(reins_launcher, test_rows)
  * - The launcher is open, and the focus is not visible yet, because there is a touch panel.
  *
  * Act:
- * - Press down once for each row, the first time only shows the focus.
+ * - Press down once for each row, the first time only shows the focus. In a grid, press the key
+ *   for the next element, because several tiles are next to each other.
  * - Press enter, and then back.
  *
  * Assert:
@@ -237,7 +254,7 @@ ZTEST(reins_launcher, test_keys)
 	Z_TEST_SKIP_IFNDEF(CONFIG_REINS_APP_LAUNCHER);
 
 	ARRAY_FOR_EACH(expected, i) {
-		key(INPUT_KEY_DOWN);
+		key(HAS_GRID ? INPUT_KEY_PAGEDOWN : INPUT_KEY_DOWN);
 		k_sleep(SETTLE);
 		lvgl_lock();
 		row = lv_obj_get_child(find_list(), i);
@@ -256,6 +273,57 @@ ZTEST(reins_launcher, test_keys)
 	zassert_true(lv_obj_has_state(row, LV_STATE_FOCUS_KEY));
 	zassert_true(in_view(row));
 	lvgl_unlock();
+}
+
+/**
+ * @brief Verify that the tiles of a grid fill the width, and that keys move in both directions.
+ *
+ * @details
+ * Arrange:
+ * - The launcher is open as a grid. Its first row has at least two tiles.
+ *
+ * Act:
+ * - Show the focus, and press right, down, left and up.
+ *
+ * Assert:
+ * - The focus moves to the tile on that side each time, and is on the first one at the end.
+ * - All tiles have the same size.
+ *
+ * @ingroup bridle_reins_launcher_tests
+ */
+ZTEST(reins_launcher, test_grid)
+{
+	static const uint16_t keys[] = {INPUT_KEY_DOWN, INPUT_KEY_RIGHT, INPUT_KEY_DOWN,
+					INPUT_KEY_LEFT, INPUT_KEY_UP};
+	lv_obj_t *grid;
+	int columns = 0;
+
+	Z_TEST_SKIP_IFNDEF(CONFIG_REINS_APP_LAUNCHER_PAGE_MAIN_GRID);
+
+	lvgl_lock();
+	grid = find_list();
+	ARRAY_FOR_EACH(expected, i) {
+		lv_obj_t *tile = lv_obj_get_child(grid, i);
+
+		columns += lv_obj_get_y(tile) == lv_obj_get_y(lv_obj_get_child(grid, 0));
+		zassert_equal(lv_obj_get_width(tile), lv_obj_get_width(lv_obj_get_child(grid, 0)));
+		zassert_equal(lv_obj_get_height(tile),
+			      lv_obj_get_height(lv_obj_get_child(grid, 0)));
+	}
+	lvgl_unlock();
+	zassert_true(columns >= 2, "%d columns", columns);
+
+	ARRAY_FOR_EACH(keys, i) {
+		const int focus[] = {0, 1, columns + 1, columns, 0};
+
+		key(keys[i]);
+		k_sleep(SETTLE);
+		lvgl_lock();
+		zassert_true(lv_obj_has_state(lv_obj_get_child(find_list(), focus[i]),
+					      LV_STATE_FOCUS_KEY),
+			     "Step %zu", i);
+		lvgl_unlock();
+	}
 }
 
 /**

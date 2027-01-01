@@ -8,16 +8,26 @@ set_target_properties(reins_icon_list PROPERTIES REINS_ICONS "" REINS_ICON_FILES
 
 # Add icons to the image:
 #
-#   reins_icons([SYMBOLS <icon>...] [COLOR <icon>...] [SIZES SMALL LARGE])
+#   reins_icons([SYMBOLS <icon>...] [COLOR <icon>...] [SIZES SMALL LARGE | LAUNCHER])
 #
 # An icon is a name of the library, or the path of an SVG file. The C code includes reins_icons.h
-# and gets symbol_<name> or icon_<name>. Without SIZES, the icons are small.
+# and gets symbol_<name> or icon_<name>. Without SIZES, the icons are small. LAUNCHER is for the icon
+# of an app: it has the size that the launcher of this image shows, and no picture without one.
 function(reins_icons)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "SYMBOLS;COLOR;SIZES")
+  cmake_parse_arguments(PARSE_ARGV 0 arg "LAUNCHER" "" "SYMBOLS;COLOR;SIZES")
   if(DEFINED arg_UNPARSED_ARGUMENTS)
-    message(FATAL_ERROR "reins_icons: put SYMBOLS, COLOR or SIZES before ${arg_UNPARSED_ARGUMENTS}")
+    message(FATAL_ERROR "reins_icons: put SYMBOLS, COLOR, SIZES or LAUNCHER before ${arg_UNPARSED_ARGUMENTS}")
   endif()
-  if(NOT DEFINED arg_SIZES)
+  if(arg_LAUNCHER)
+    if(DEFINED arg_SIZES)
+      message(FATAL_ERROR "reins_icons: LAUNCHER selects the size, so leave out SIZES")
+    elseif(CONFIG_REINS_APP_LAUNCHER_PAGE_MAIN_GRID)
+      set(arg_SIZES LARGE)
+    elseif(CONFIG_REINS_APP_LAUNCHER)
+      # Also for a launcher page of the product
+      set(arg_SIZES SMALL)
+    endif()
+  elseif(NOT DEFINED arg_SIZES)
     set(arg_SIZES SMALL)
   endif()
   foreach(size ${arg_SIZES})

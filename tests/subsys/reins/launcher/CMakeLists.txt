@@ -9,3 +9,5 @@ project(bridle_reins_launcher)
 target_sources(app PRIVATE
   src/main.c
   )
+# One app of the test has an icon, and the launcher shows the other one for the rest.
+reins_icons(COLOR apps lightbulb LAUNCHER)

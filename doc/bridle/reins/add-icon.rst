@@ -120,6 +120,8 @@ If you need a large one, or both, say so:
      - 2.3 KB
      - 6.8 KB
 
+For the icon of an app, write ``LAUNCHER`` instead of ``SIZES``, see :ref:`reins_show_in_launcher`.
+
 LVGL draws the pictures from flash, so they need no RAM.
 
 .. _Material Symbols: https://fonts.google.com/icons

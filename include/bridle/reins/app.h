@@ -16,6 +16,7 @@
 
 #include <zephyr/sys/iterable_sections.h>
 
+#include <bridle/reins/icon.h>
 #include <bridle/reins/text.h>
 
 #ifdef __cplusplus
@@ -48,6 +49,8 @@ struct reins_app {
 	uint16_t order;
 	/** Do not show the app in the launcher */
 	bool hidden;
+	/** Icon for the launcher, or NULL */
+	const struct reins_icon *icon;
 
 	/**
 	 * @brief Set the start values of the app state, optional

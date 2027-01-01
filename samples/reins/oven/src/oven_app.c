@@ -7,6 +7,7 @@
 
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
+#include <reins_icons.h>
 
 #include "oven_app.h"
 
@@ -51,4 +52,4 @@ static void oven_init(void *state)
 }
 
 REINS_APP_DEFINE(oven, &oven_title, "main", struct oven, .order = CONFIG_OVEN_ORDER,
-		 .hidden = IS_ENABLED(CONFIG_OVEN_HIDDEN), .init = oven_init);
+		 .hidden = IS_ENABLED(CONFIG_OVEN_HIDDEN), .icon = &icon_food, .init = oven_init);

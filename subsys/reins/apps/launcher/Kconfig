@@ -15,4 +15,31 @@ app := REINS_APP_LAUNCHER
 app-str := Launcher
 rsource "../../Kconfig.template.app"
 
+if REINS_APP_LAUNCHER
+
+choice REINS_APP_LAUNCHER_PAGE_MAIN
+	prompt "Page of the launcher"
+
+config REINS_APP_LAUNCHER_PAGE_MAIN_LIST
+	bool "List"
+	help
+	  A row for each app, with a small icon. There is a lot of space for the
+	  name of the app.
+
+config REINS_APP_LAUNCHER_PAGE_MAIN_GRID
+	bool "Grid"
+	depends on REINS_ICONS
+	help
+	  A tile for each app, with a large icon and the name below it. A large
+	  icon needs four times as much flash as a small one.
+
+endchoice
+
+endif # REINS_APP_LAUNCHER
+
+app := REINS_APP_LAUNCHER
+page := MAIN
+page-name := launcher/main
+rsource "../../Kconfig.template.page"
+
 endif # REINS_BACKEND_LVGL
