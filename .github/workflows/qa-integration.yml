@@ -131,6 +131,9 @@ jobs:
 
       - name: Build samples
         working-directory: workspace
+        env:
+          # run samples with a simulated display without a window
+          SDL_VIDEODRIVER: dummy
         run: |
           west twister --verbose --jobs 4 \
             --retry-failed 5 --retry-interval 60 \
