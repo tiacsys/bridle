@@ -97,11 +97,14 @@ Language
 - :c:func:`reins_language_get()`
 - :c:func:`reins_language_find()`
 - :c:func:`reins_language_next()`
+- :c:func:`reins_is_language_chan()`
 
 .. rubric:: Macros
 
 - :c:macro:`REINS_LANGUAGE_CODE_MAX`
 - :c:macro:`REINS_LANGUAGE_DEFINE`
+- :c:macro:`REINS_PAGE_WATCH_LANGUAGE`
+- :c:macro:`REINS_LANGUAGE_LISTENER_DEFINE`
 
 .. rubric:: Structures
 

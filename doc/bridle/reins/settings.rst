@@ -26,18 +26,32 @@ Reins uses the tree ``reins/`` of the :external+zephyr:ref:`settings subsystem <
      - code of a language as text without a terminating zero, such as ``de``, at most 15 characters
      - :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT`, which is ``en``
 
+The user can only select a language with :kconfig:option:`CONFIG_REINS_LANGUAGE_SWITCHABLE`, which is the default with settings.
 The image must have the default language, otherwise Reins stays off, see :ref:`reins_configuration_errors`.
 
 Languages
 *********
 
 A language of the image has a code and its own name, for example ``de`` and ``Deutsch``.
-English is always there.
+With languages that change, English is always there.
 Add another one with :c:macro:`REINS_LANGUAGE_DEFINE`, and list them with :c:func:`reins_language_next`.
 
 A translation is :c:macro:`REINS_TRANSLATION_DEFINE`, and :c:func:`reins_text` returns the text in the current language.
 Without a translation, it returns the English text.
 |BRIDLE| has German with :kconfig:option:`CONFIG_REINS_LANGUAGE_DE`, see :ref:`reins_add_language`.
+
+With a fixed language
+*********************
+
+With :kconfig:option:`CONFIG_REINS_LANGUAGE_FIXED`, the image has exactly one language, the one in :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT`.
+This does not need :kconfig:option:`CONFIG_REINS_SETTINGS`.
+
+* :c:func:`reins_text` returns the text in this language, or the English text if there is no translation.
+* The build drops :c:macro:`REINS_LANGUAGE_DEFINE` and :c:macro:`REINS_TRANSLATION_DEFINE` for all other languages.
+* :c:func:`reins_language_get` returns this language, and :c:func:`reins_language_next` lists only this one.
+* :c:func:`reins_language_set` returns ``-ENOENT`` for all other languages, also for English.
+* The channel :c:var:`reins_language_chan` and the shell command ``reins language`` do not exist.
+  :c:macro:`REINS_PAGE_WATCH_LANGUAGE` and :c:macro:`REINS_LANGUAGE_LISTENER_DEFINE` add nothing to the image.
 
 A change
 ********

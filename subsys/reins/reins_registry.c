@@ -110,7 +110,7 @@ const struct reins_page *reins_page_find(const char *name)
 	return NULL;
 }
 
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_TRANSLATIONS
 
 /*
  * Get the next conversion of a format string that takes an argument, as its types: "*" for
@@ -195,11 +195,23 @@ static int check_translations(void)
 	return errors;
 }
 
-#endif /* CONFIG_REINS_SETTINGS */
+#endif /* CONFIG_REINS_TRANSLATIONS */
+
+const char *reins_translation_find(const struct reins_language *language,
+				   const struct reins_text *text)
+{
+	STRUCT_SECTION_FOREACH(reins_translation, translation) {
+		if (translation->text == text && translation->language == language) {
+			return translation->string;
+		}
+	}
+
+	return NULL;
+}
 
 const char *reins_text(const struct reins_text *text)
 {
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_TRANSLATIONS
 	const char *string = reins_translation_find(reins_language_get(), text);
 
 	if (string != NULL) {
@@ -275,7 +287,7 @@ int reins_registry_check(void)
 		}
 	}
 
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_TRANSLATIONS
 	errors += check_translations();
 	if (reins_language_find(CONFIG_REINS_LANGUAGE_DEFAULT) == NULL) {
 		LOG_ERR("Default language %s does not exist", CONFIG_REINS_LANGUAGE_DEFAULT);

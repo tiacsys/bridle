@@ -26,6 +26,14 @@ tests:
       - CONFIG_REINS_SETTINGS=y
       - CONFIG_REINS_LANGUAGE_DEFAULT="xx"
       - CONFIG_TEST_BROKEN_ENTRIES=y
+  # The same with a fixed language, without settings
+  bridle.reins.startup.all_errors.fixed_language:
+    extra_configs:
+      - CONFIG_REINS_HOME="cellar"
+      - CONFIG_ZBUS=y
+      - CONFIG_REINS_LANGUAGE_DEFAULT="de"
+      - CONFIG_REINS_LANGUAGE_DE=n
+      - CONFIG_TEST_BROKEN_ENTRIES=y
   # A single error is enough to keep Reins off.
   bridle.reins.startup.home_not_set:
     extra_configs:

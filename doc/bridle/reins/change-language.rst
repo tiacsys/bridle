@@ -5,6 +5,7 @@ Let the user change the language
 
 This guide shows how to offer more than one language, and how to keep the selection of the user.
 The pages then show the texts in this language, see :ref:`reins_add_language` for the translations.
+A product with only one language does not need this, see :ref:`reins_fixed_language`.
 
 #. Enable the settings and ``zbus`` in :file:`prj.conf`:
 
@@ -39,11 +40,11 @@ The pages then show the texts in this language, see :ref:`reins_add_language` fo
       (void)reins_language_set("de");
 
 #. To show the current language on a page, read it with :c:func:`reins_language_get`.
-   If the page must follow later changes, let it :term:`watch` the channel :c:var:`reins_language_chan`:
+   If the page must follow later changes, let it :term:`watch` the language:
 
    .. code-block:: c
 
-      REINS_PAGE_WATCH(setup, language, reins_language_chan);
+      REINS_PAGE_WATCH_LANGUAGE(setup, language);
 
 #. To list the languages, call :c:func:`reins_language_next` until it returns ``NULL``.
 

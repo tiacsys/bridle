@@ -7,23 +7,68 @@ This guide shows how to add the translations of a language to an image.
 |BRIDLE| has German.
 English is always there, it is the text in :c:macro:`REINS_TEXT_DEFINE`.
 A language and its translations are constant data, they need no RAM.
-On a Raspberry Pi Pico, German adds about 4.4 KB of flash to the oven sample with settings, mostly for the larger fonts.
+
+.. _reins_fixed_language:
+
+One fixed language, or languages that change
+********************************************
+
+An image has one of these two:
+
+:kconfig:option:`CONFIG_REINS_LANGUAGE_FIXED`
+   The image shows one language, and nobody can change it.
+   It has only the translations into this language, and all English texts.
+   It needs no settings and no ``zbus``.
+   This is the default without :kconfig:option:`CONFIG_REINS_SETTINGS`.
+
+:kconfig:option:`CONFIG_REINS_LANGUAGE_SWITCHABLE`
+   The image has English and all languages that you add, and the user can change the language.
+   This is the default with :kconfig:option:`CONFIG_REINS_SETTINGS`.
+
+The code of the apps is the same for both, so you can change this choice later.
+
+.. list-table:: The oven sample on a Raspberry Pi Pico, in bytes
+   :header-rows: 1
+
+   * - Languages
+     - RAM
+     - Flash
+   * - only English
+     - 78800
+     - 401600
+   * - only German
+     - 78800
+     - 406796
+   * - English and German, the user can change it
+     - 78912
+     - 407688
+
+These are builds for ``rpi_pico/rp2040/bbe`` with the shield ``waveshare_pico_lcd_1_3``.
+The fonts with German letters need 3922 bytes more than those of LVGL.
+The last line has no storage for the settings, a storage needs more.
 
 Use German
 **********
 
-#. Enable German and the settings in :file:`prj.conf`, or in a file of its own:
+#. If the product only shows German, make it the language of the image in :file:`prj.conf`, or in a file of its own:
+
+   .. literalinclude:: ../../../samples/reins/oven/german_only.conf
+      :language: cfg
+      :start-at: CONFIG_REINS_LANGUAGE_DEFAULT
+
+#. If the user can change the language, enable German and the settings instead:
 
    .. literalinclude:: ../../../samples/reins/oven/german.conf
       :language: cfg
       :start-at: CONFIG_ZBUS
 
-   :kconfig:option:`CONFIG_REINS_LANGUAGE_DE` adds German texts for Reins, its apps and the gallery, and fonts with German letters.
+   Then select German with :c:func:`reins_language_set`, see :ref:`reins_change_language`.
+   To start in German, set :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT` to ``de`` as well.
 
 #. Add the German texts of your product, see below.
 
-#. Select German with :c:func:`reins_language_set`, see :ref:`reins_change_language`.
-   To start in German, set :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT` to ``de``.
+In both cases, :kconfig:option:`CONFIG_REINS_LANGUAGE_DE` adds German texts for Reins, its apps and the gallery, and fonts with German letters.
+If German is the fixed language, this option is on by default.
 
 Translate your texts
 ********************
@@ -62,18 +107,32 @@ Pass the text, not the string:
 A string from :c:func:`reins_text` stays in the language of that moment.
 
 A page that formats a text itself formats it again after a change.
-Let it :term:`watch` the channel :c:var:`reins_language_chan`, and update the texts in its ``update`` callback:
+Let it :term:`watch` the language with :c:macro:`REINS_PAGE_WATCH_LANGUAGE`:
 
 .. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
    :language: c
-   :start-at: #ifdef CONFIG_REINS_SETTINGS
-   :end-at: #endif
+   :start-at: REINS_PAGE_WATCH_LANGUAGE(oven, main)
+   :end-at: REINS_PAGE_WATCH_LANGUAGE(oven, main)
+
+In the ``update`` callback, :c:func:`reins_is_language_chan` tells that this call is about the language:
+
+.. literalinclude:: ../../../samples/reins/oven/src/oven_app.c
+   :language: c
+   :dedent:
+   :start-at: if (reins_is_language_chan(channel))
+   :end-before: if (channel == &baking_channel)
+
+With a fixed language, this call never comes, also not after ``open``.
+So format the text in ``open``, too.
 
 The page, its widgets and the focus stay as they are.
 Reins changes the texts after a :term:`transition` has ended.
 
 A :term:`system dialog` with a formatted text must not change the string while it is open.
 Close the dialog and open it again, as the :ref:`oven sample <reins-oven-sample>` does in :bridle_file:`samples/reins/oven/src/alarm.c`.
+Code that is not a page uses :c:macro:`REINS_LANGUAGE_LISTENER_DEFINE` for that.
+
+With a fixed language, these macros and the code for them add nothing to the image, and you need no ``#ifdef``.
 
 Add another language
 ********************
@@ -88,6 +147,9 @@ Add another language
 #. Translate your texts, and the texts of Reins that the product uses.
    The buttons of the dialogs are ``reins_dialog_ok``, ``reins_dialog_yes``, ``reins_dialog_no`` and ``reins_dialog_cancel``.
    The names of all texts are the first parameter of :c:macro:`REINS_TEXT_DEFINE`.
+
+#. If this is the fixed language, set :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT` to its code.
+   Your files can have more languages, the image does not get them.
 
 #. If the language needs characters that the fonts do not have, make fonts with them.
    The script :bridle_file:`scripts/fonts/reins_fonts.py` makes Montserrat with the symbols of LVGL.

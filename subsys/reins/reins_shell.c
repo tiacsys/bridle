@@ -316,7 +316,7 @@ static int cmd_action(const struct shell *sh, size_t argc, char **argv)
 	return fail(sh, -ENOENT, "Action does not exist", argv[1]);
 }
 
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 
 static void add_languages(struct job *job)
 {
@@ -356,7 +356,7 @@ static int cmd_language(const struct shell *sh, size_t argc, char **argv)
 	return answer(&job);
 }
 
-#endif /* CONFIG_REINS_SETTINGS */
+#endif /* CONFIG_REINS_LANGUAGE_SWITCHABLE */
 
 #ifdef CONFIG_REINS_SHELL_CAPTURE
 
@@ -396,7 +396,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 		      SHELL_HELP("Save a screenshot on the PC, in the format PPM", "<file>"),
 		      cmd_capture, 2, 0),
 #endif
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 	SHELL_CMD_ARG(language, NULL, SHELL_HELP("Show or change the language", "[<code>]"),
 		      cmd_language, 1, 1),
 #endif

@@ -32,7 +32,7 @@ int reins_registry_check(void);
 /**
  * @brief Do two format strings take the same arguments?
  *
- * Only with @kconfig{CONFIG_REINS_SETTINGS}.
+ * Only with @kconfig{CONFIG_REINS_TRANSLATIONS}.
  */
 bool reins_formats_match(const char *english, const char *translation);
 
@@ -112,7 +112,7 @@ struct reins_page_context *reins_core_visible_context(void);
  */
 bool reins_core_back_button_needed(uint8_t depth, bool offers_back, bool offers_home);
 
-#ifdef CONFIG_REINS_SETTINGS
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 
 /**
  * @brief Load the settings of Reins. Only on the UI thread, once, before the first page opens.
@@ -158,7 +158,7 @@ static inline bool reins_settings_announcing(void)
 	return false;
 }
 
-#endif /* CONFIG_REINS_SETTINGS */
+#endif /* CONFIG_REINS_LANGUAGE_SWITCHABLE */
 
 #ifdef CONFIG_REINS_WATCH
 

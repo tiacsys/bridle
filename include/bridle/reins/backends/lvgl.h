@@ -183,7 +183,7 @@ bool reins_lvgl_has_memory(size_t size);
  * next change of the language overwrites your string.
  *
  * A text that the page formats, such as "%d min left", is not for this function. The page
- * watches reins_language_chan and formats it again.
+ * watches the language with REINS_PAGE_WATCH_LANGUAGE() and formats it again.
  *
  * @param label A label
  * @param text  Text, or NULL to stop. The label keeps its string.

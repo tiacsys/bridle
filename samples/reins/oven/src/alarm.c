@@ -90,8 +90,6 @@ ZBUS_LISTENER_DEFINE(oven_alarm, baking_changed);
 ZBUS_CHAN_ADD_OBS(baking_channel, oven_alarm, 0);
 /* [alarm] */
 
-#ifdef CONFIG_REINS_SETTINGS
-
 /*
  * The title follows the language by itself. The message has a number, so the alarm formats it
  * itself. It may not change the text of an open dialog, so it closes the alarm and opens it
@@ -104,7 +102,4 @@ static void language_changed(const struct zbus_channel *channel)
 	}
 }
 
-ZBUS_LISTENER_DEFINE(oven_alarm_language, language_changed);
-ZBUS_CHAN_ADD_OBS(reins_language_chan, oven_alarm_language, 0);
-
-#endif /* CONFIG_REINS_SETTINGS */
+REINS_LANGUAGE_LISTENER_DEFINE(oven_alarm_language, language_changed);
