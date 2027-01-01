@@ -271,6 +271,7 @@ const struct reins_backend reins_backend = {
 #ifdef CONFIG_REINS_SHELL
 	.settle = reins_lvgl_settle,
 	.describe = reins_lvgl_describe,
+	.check_fit = reins_lvgl_check_fit,
 #endif
 };
 

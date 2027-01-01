@@ -4,6 +4,7 @@
 *** Settings ***
 Documentation    The keywords have to notice when something is wrong, and say what the user sees.
 Resource         ${BUILD_DIR}/reins.resource
+Library          OperatingSystem
 Test Setup       Start Device
 Test Teardown    Stop Device
 Test Timeout     2 minutes
@@ -109,7 +110,46 @@ An Old Line Is Not The Answer
     Fails With    No sign of the answer to "help"
     ...    Send Command    help    ^@reins .*$    timeout=1
 
+A Text That Does Not Fit Is A Warning
+    Open Page    trouble/tight
+    ${findings}=    Get File    ${OUTPUT_DIR}/fit.jsonl
+    Should Contain X Times    ${findings}    "id": "tight"    1
+    Should Contain    ${findings}    "story": "${TEST_NAME}", "page": "trouble/tight", "language": "en"
+    Should Contain    ${findings}    "problem": "cut", "text": "Too long for 40 pixels"
+    # The same finding is only written once.
+    Check That Texts Fit
+    ${again}=    Get File    ${OUTPUT_DIR}/fit.jsonl
+    Should Be Equal    ${again}    ${findings}
+
+A Text That Does Not Fit Fails The Story If The Product Wants This
+    VAR    ${FIT_CHECK}    fail    scope=TEST
+    Open Page    trouble/other
+    Fails With    Page trouble/tight, language en, 320x240: the text "Too long for 40 pixels" [tight] is cut
+    ...    Look At The Tight Page
+    VAR    ${FIT_CHECK}    off    scope=TEST
+    ${findings}=    Check That Texts Fit
+    Should Be Empty    ${findings}
+    VAR    ${FIT_CHECK}    sometimes    scope=TEST
+    Fails With    ValueError: \${FIT_CHECK} is "sometimes"
+    ...    Check That Texts Fit
+
+A Text That Only Fits In The Language Of The Story
+    VAR    ${FIT_LANGUAGES}    all    scope=TEST
+    Open Page    trouble/bread
+    ${findings}=    Get File    ${OUTPUT_DIR}/fit.jsonl
+    Should Contain X Times    ${findings}    "id": "bread"    1
+    Should Contain    ${findings}    "page": "trouble/bread", "language": "de"
+    Should Contain    ${findings}    "problem": "cut", "text": "Roggenvollkornbrot"
+    # The user sees the old language again.
+    Element Should Show    id:bread    Rye bread
+    ${answer}=    Send Command    reins language    ^@reins .*$
+    Should Contain    ${answer}    "language":"en"
+
 *** Keywords ***
+Look At The Tight Page
+    Open Page    trouble/tight
+    Check That Texts Fit
+
 Fails With
     [Arguments]    ${message}    ${keyword}    @{arguments}    &{options}
     Run Keyword And Expect Error    STARTS: ${message}    ${keyword}    @{arguments}    &{options}

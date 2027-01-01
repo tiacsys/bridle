@@ -61,13 +61,15 @@ tests:
     required_snippets:
       - reins-sim
       - reins-shell
-    # Some stories change the language.
+    # Some stories change the language, and all look for texts that do not fit, in each language.
     extra_args: EXTRA_CONF_FILE=german.conf
     extra_configs:
+      - CONFIG_REINS_LANGUAGE_PSEUDO=y
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
     harness: robot
     harness_config:
       robot_testsuite: stories/baking.robot
+      robot_option: --variable FIT_LANGUAGES:all
     platform_allow:
       - native_sim
       - native_sim/native/64
@@ -82,12 +84,13 @@ tests:
       - reins-shell
     extra_args: EXTRA_CONF_FILE=german.conf
     extra_configs:
+      - CONFIG_REINS_LANGUAGE_PSEUDO=y
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
       - CONFIG_OVEN_PAGE_TIMER_BUTTONS=y
     harness: robot
     harness_config:
       robot_testsuite: stories/baking.robot
-      robot_option: --variable TIMER_PAGE:buttons
+      robot_option: --variable TIMER_PAGE:buttons --variable FIT_LANGUAGES:all
     platform_allow:
       - native_sim
       - native_sim/native/64
@@ -99,13 +102,16 @@ tests:
     required_snippets:
       - reins-sim
       - reins-shell
+    extra_args: EXTRA_CONF_FILE=german.conf
     extra_configs:
+      - CONFIG_REINS_LANGUAGE_PSEUDO=y
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
       # The alarm story waits for the end of the baking time.
       - CONFIG_BAKING_SECONDS_PER_MINUTE=5
     harness: robot
     harness_config:
       robot_testsuite: stories/monitor.robot
+      robot_option: --variable FIT_LANGUAGES:all
     platform_allow:
       - native_sim
       - native_sim/native/64

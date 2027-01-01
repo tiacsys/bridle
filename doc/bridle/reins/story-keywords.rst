@@ -51,6 +51,9 @@ A keyword fails if it finds more than one element, because it is not clear which
        may need some time to open
    * - ``No Dialog Should Be Open``
      - checks that no dialog is visible
+   * - ``Check That Texts Fit``
+     - looks for texts that do not fit and returns the findings, see :ref:`reins_texts_that_fit`;
+       the other keywords do this on their own when they see something new
 
 While a dialog is visible, the keywords only see its elements.
 ``Choose`` with the text of an answer, such as ``Choose    Yes``, answers it.

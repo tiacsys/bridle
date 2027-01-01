@@ -19,6 +19,8 @@
 #define COARSE_STEP  5
 
 REINS_TEXT_DEFINE(trouble_title, "Trouble");
+REINS_TEXT_DEFINE(trouble_bread, "Rye bread");
+REINS_TRANSLATION_DEFINE(de, trouble_bread, "Roggenvollkornbrot");
 
 struct main_page {
 	lv_obj_t *counter;
@@ -139,6 +141,32 @@ static int other_open(struct reins_page_context *ctx)
 	return 0;
 }
 
+/* The library has to notice this text on its own. */
+static int tight_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *label = lv_label_create(reins_lvgl_container(ctx));
+
+	lv_label_set_text(label, "Too long for 40 pixels");
+	lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_CLIP);
+	lv_obj_set_width(label, 40);
+	reins_lvgl_set_id(label, "tight");
+
+	return 0;
+}
+
+/* There is enough space for the English text, but not for the German one. */
+static int bread_open(struct reins_page_context *ctx)
+{
+	lv_obj_t *label = lv_label_create(reins_lvgl_container(ctx));
+
+	reins_lvgl_set_text(label, &trouble_bread);
+	lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_CLIP);
+	lv_obj_set_width(label, 110);
+	reins_lvgl_set_id(label, "bread");
+
+	return 0;
+}
+
 static int broken_open(struct reins_page_context *ctx)
 {
 	ARG_UNUSED(ctx);
@@ -150,4 +178,6 @@ REINS_APP_DEFINE(trouble, &trouble_title, "main", struct reins_no_state);
 REINS_PAGE_DEFINE(trouble, main, &trouble_title, struct main_page, .open = main_open,
 		  .close = main_close);
 REINS_PAGE_DEFINE(trouble, other, &trouble_title, struct reins_no_state, .open = other_open);
+REINS_PAGE_DEFINE(trouble, tight, &trouble_title, struct reins_no_state, .open = tight_open);
+REINS_PAGE_DEFINE(trouble, bread, &trouble_title, struct reins_no_state, .open = bread_open);
 REINS_PAGE_DEFINE(trouble, broken, &trouble_title, struct reins_no_state, .open = broken_open);

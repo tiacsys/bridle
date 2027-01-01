@@ -19,6 +19,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <zephyr/drivers/display.h>
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
 #include <zephyr/sys/iterable_sections.h>
@@ -256,6 +257,87 @@ static int cmd_screen(const struct shell *sh, size_t argc, char **argv)
 	return ret != 0 ? ret : answer(&job);
 }
 
+static void print_finding(const struct reins_fit_finding *finding, void *user_data)
+{
+	static const char *const problems[] = {
+		[REINS_FIT_CUT] = "cut",
+		[REINS_FIT_SHORTENED] = "shortened",
+		[REINS_FIT_COVERED] = "covered",
+	};
+	struct element_list *list = user_data;
+	const struct shell *sh = list->sh;
+
+	shell_fprintf_normal(sh, "%s{\"problem\":\"%s\",\"text\":", list->started ? "," : "",
+			     problems[finding->problem]);
+	list->started = true;
+	print_string(sh, finding->text);
+	if (finding->id != NULL) {
+		shell_fprintf_normal(sh, ",\"id\":");
+		print_string(sh, finding->id);
+	}
+	shell_fprintf_normal(sh, "}");
+}
+
+static void add_languages(struct job *job)
+{
+	const struct reins_language *language = NULL;
+	const char *separator = "";
+
+	shell_fprintf_normal(job->sh, ",\"language\":");
+	print_string(job->sh, reins_language_get()->code);
+	shell_fprintf_normal(job->sh, ",\"languages\":[");
+	while ((language = reins_language_next(language)) != NULL) {
+		shell_fprintf_normal(job->sh, "%s{\"code\":", separator);
+		print_string(job->sh, language->code);
+		shell_fprintf_normal(job->sh, ",\"name\":");
+		print_string(job->sh, language->name);
+		shell_fprintf_normal(job->sh, "}");
+		separator = ",";
+	}
+	shell_fprintf_normal(job->sh, "]");
+}
+
+/* The findings, and what they depend on: the language and the size of the display */
+static void add_findings(struct job *job)
+{
+	struct element_list list = {.sh = job->sh};
+
+	add_dialog(job);
+	add_languages(job);
+#if defined(CONFIG_DISPLAY) && DT_HAS_CHOSEN(zephyr_display)
+	struct display_capabilities capabilities;
+
+	display_get_capabilities(DEVICE_DT_GET(DT_CHOSEN(zephyr_display)), &capabilities);
+	shell_fprintf_normal(job->sh, ",\"width\":%u,\"height\":%u", capabilities.x_resolution,
+			     capabilities.y_resolution);
+#endif
+	shell_fprintf_normal(job->sh, ",\"findings\":[");
+	reins_backend.check_fit(print_finding, &list);
+	shell_fprintf_normal(job->sh, "]");
+}
+
+static int cmd_fit(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .extend = add_findings};
+	int ret = check_on(sh);
+
+	ARG_UNUSED(argc);
+
+	if (ret != 0) {
+		return ret;
+	}
+	if (reins_backend.check_fit == NULL) {
+		/* A program can recognize this by "supported", and go on without the check. */
+		shell_fprintf_normal(sh,
+				     PREFIX "{\"ok\":false,\"supported\":false,\"error\":\"The "
+					    "backend cannot check this\",\"name\":\"%s\"}\n",
+				     argv[0]);
+		return -ENOTSUP;
+	}
+
+	return answer(&job);
+}
+
 static int cmd_open(const struct shell *sh, size_t argc, char **argv)
 {
 	struct job job = {.sh = sh};
@@ -318,25 +400,6 @@ static int cmd_action(const struct shell *sh, size_t argc, char **argv)
 
 #ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 
-static void add_languages(struct job *job)
-{
-	const struct reins_language *language = NULL;
-	const char *separator = "";
-
-	shell_fprintf_normal(job->sh, ",\"language\":");
-	print_string(job->sh, reins_language_get()->code);
-	shell_fprintf_normal(job->sh, ",\"languages\":[");
-	while ((language = reins_language_next(language)) != NULL) {
-		shell_fprintf_normal(job->sh, "%s{\"code\":", separator);
-		print_string(job->sh, language->code);
-		shell_fprintf_normal(job->sh, ",\"name\":");
-		print_string(job->sh, language->name);
-		shell_fprintf_normal(job->sh, "}");
-		separator = ",";
-	}
-	shell_fprintf_normal(job->sh, "]");
-}
-
 static int cmd_language(const struct shell *sh, size_t argc, char **argv)
 {
 	struct job job = {.sh = sh, .extend = add_languages};
@@ -351,6 +414,24 @@ static int cmd_language(const struct shell *sh, size_t argc, char **argv)
 		if (ret != 0) {
 			return fail(sh, ret, "Language does not exist", argv[1]);
 		}
+	}
+
+	return answer(&job);
+}
+
+/* Without a code, this shows the chosen language again. */
+static int cmd_preview(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .extend = add_languages};
+	int ret = check_on(sh);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	ret = reins_settings_preview(argc > 1 ? argv[1] : NULL);
+	if (ret != 0) {
+		return fail(sh, ret, "Language does not exist", argv[1]);
 	}
 
 	return answer(&job);
@@ -396,11 +477,18 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 		      SHELL_HELP("Save a screenshot on the PC, in the format PPM", "<file>"),
 		      cmd_capture, 2, 0),
 #endif
+	SHELL_CMD_ARG(fit, NULL, SHELL_HELP("Find texts that are cut, shortened or covered", ""),
+		      cmd_fit, 1, 0),
 #ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
 	SHELL_CMD_ARG(language, NULL, SHELL_HELP("Show or change the language", "[<code>]"),
 		      cmd_language, 1, 1),
 #endif
 	SHELL_CMD_ARG(open, NULL, SHELL_HELP("Open a page", "<app>[/<page>]"), cmd_open, 2, 0),
+#ifdef CONFIG_REINS_LANGUAGE_SWITCHABLE
+	SHELL_CMD_ARG(preview, NULL,
+		      SHELL_HELP("Show a language without choosing it, or end this", "[<code>]"),
+		      cmd_preview, 1, 1),
+#endif
 	SHELL_CMD_ARG(screen, NULL, SHELL_HELP("Tell what the user sees", ""), cmd_screen, 1, 0),
 	SHELL_SUBCMD_SET_END);
 

@@ -22,3 +22,16 @@ tests:
       - native_sim/native/64
     integration_platforms:
       - native_sim/native/64
+  # Stories also work with a backend that cannot look for texts that do not fit.
+  bridle.reins.robot.no_display:
+    required_snippets:
+      - reins-shell
+    extra_args: CONF_FILE=no_display.conf
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/no_display.robot
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64

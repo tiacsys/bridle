@@ -272,15 +272,18 @@ Backend
 
 - :c:struct:`reins_backend`
 - :c:struct:`reins_element`
+- :c:struct:`reins_fit_finding`
 - :c:struct:`reins_status`
 
 .. rubric:: Enumerations
 
 - :c:enum:`reins_element_kind`
+- :c:enum:`reins_fit_problem`
 
 .. rubric:: Type definitions
 
 - :c:type:`reins_element_cb_t`
+- :c:type:`reins_fit_cb_t`
 
 LVGL backend
 ************

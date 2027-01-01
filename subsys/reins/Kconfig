@@ -12,9 +12,9 @@ if REINS
 # This only adds a help text, the rest is in the template.
 config REINS_SHELL
 	help
-	  Add the commands "reins screen", "reins open", "reins action" and, in
-	  the simulator, "reins capture". They are made for tests and can control
-	  the whole GUI, so do not enable them in a product that you deliver.
+	  Add the shell command "reins", which operates the GUI and tells what
+	  is on the display. It is made for tests and can control the whole
+	  GUI, so do not enable it in a product that you deliver.
 
 # LVGL has to start first, see LV_Z_INIT_PRIORITY.
 config REINS_INIT_PRIORITY
