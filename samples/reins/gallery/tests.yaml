@@ -46,3 +46,16 @@ tests:
       - CONFIG_LV_COLOR_FORMAT_RGB565=y
     harness_config:
       robot_testsuite: stories/touch_only.robot
+  bridle.sample.reins.gallery.stories.effects:
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    extra_args: EXTRA_CONF_FILE=effects.conf
+    extra_configs:
+      - CONFIG_REINS_LANGUAGE_DE=y
+      - CONFIG_REINS_LANGUAGE_PSEUDO=y
+      - CONFIG_REINS_SETTINGS=y
+      - CONFIG_ZBUS=y
+    harness_config:
+      robot_testsuite: stories/effects.robot
+      robot_option: --variable FIT_LANGUAGES:all

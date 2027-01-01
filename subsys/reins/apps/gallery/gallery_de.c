@@ -57,3 +57,18 @@ REINS_TRANSLATION_DEFINE(de, gallery_cancelled, "Abgebrochen");
 REINS_TRANSLATION_DEFINE(de, gallery_yes, "Ja");
 REINS_TRANSLATION_DEFINE(de, gallery_no, "Nein");
 REINS_TRANSLATION_DEFINE(de, gallery_ok, "OK");
+
+/* Effects */
+REINS_TRANSLATION_DEFINE(de, gallery_effects, "Effekte");
+REINS_TRANSLATION_DEFINE(de, gallery_shadow, "Dialog mit Schatten");
+REINS_TRANSLATION_DEFINE(de, gallery_translucent, "Durchscheinender Dialog");
+REINS_TRANSLATION_DEFINE(de, gallery_blur, "Dialog vor unscharfer Seite");
+REINS_TRANSLATION_DEFINE(de, gallery_roll, "Lange Texte laufen bis zum Ende und zurück");
+REINS_TRANSLATION_DEFINE(de, gallery_bar, "Balken");
+REINS_TRANSLATION_DEFINE(de, gallery_effect_on, "An");
+REINS_TRANSLATION_DEFINE(de, gallery_effect_off, "Aus");
+REINS_TRANSLATION_DEFINE(de, gallery_effect_dialog, "Dialog");
+REINS_TRANSLATION_DEFINE(de, gallery_effect_dialog_text,
+			 "Dieser Dialog zeigt alle eingeschalteten Effekte.");
+REINS_TRANSLATION_DEFINE(de, gallery_bar_less, "Weniger");
+REINS_TRANSLATION_DEFINE(de, gallery_bar_more, "Mehr");

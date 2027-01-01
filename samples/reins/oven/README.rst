@@ -118,6 +118,19 @@ The oven speaks German, see :ref:`reins_add_language`.
 
 With ``german_only.conf`` instead, the oven always speaks German, and the image is smaller.
 
+With effects
+============
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/oven -- \
+          -DEXTRA_CONF_FILE=effects.conf
+
+Dialogs are translucent and have a shadow, and the page behind them is blurred, see :ref:`reins_dialog_effects`.
+Long texts and bars move, see :ref:`reins_motion`.
+The file needs a draw buffer for the whole display.
+On a board with little RAM, remove the two lines for the blur.
+
 With touch only
 ===============
 
