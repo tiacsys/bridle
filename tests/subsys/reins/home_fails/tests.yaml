@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+  sysbuild: false
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+    - qemu_cortex_m3
+  integration_platforms:
+    - native_sim
+    - native_sim/native/64
+tests:
+  bridle.reins.home_fails.at_boot: {}
+  bridle.reins.home_fails.later:
+    extra_configs:
+      - CONFIG_TEST_HOME_OPENS_ONCE=y
+  bridle.reins.home_fails.panic:
+    # the fatal error is what this scenario tests
+    ignore_faults: true
+    extra_configs:
+      - CONFIG_REINS_HOME_FAILURE_PANIC=y
+      - CONFIG_ZTEST_FATAL_HOOK=y

@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+if REINS_BACKEND_DUMMY
+
+config REINS_BACKEND_DUMMY_THREAD_STACK_SIZE
+	default 2048
+
+endif # REINS_BACKEND_DUMMY
+
+subsys := REINS_BACKEND_DUMMY
+subsys-str := Dummy backend
+rsource "../../../Kconfig.template.subsystem_thread"

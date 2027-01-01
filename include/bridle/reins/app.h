@@ -54,7 +54,7 @@ struct reins_app {
  * @brief Define an app
  *
  * The app state is zeroed at boot and survives page changes. Reins never
- * resets it.
+ * resets it. Only access it on the UI thread.
  *
  * The name is a global symbol, so two apps with the same name do not link.
  *

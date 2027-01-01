@@ -7,8 +7,10 @@
 
 #include <zephyr/ztest.h>
 
+#include <bridle/reins/backends/dummy.h>
 #include <bridle/reins/reins.h>
 
+#include "test_backend.h"
 #include "reins_internal.h"
 
 /**
@@ -20,7 +22,8 @@
 
 static int good_calls;
 static int failing_calls;
-static bool running_in_handler;
+static int open_in_handler = -1;
+static const char *visible_in_handler;
 
 REINS_TEXT_DEFINE(plain_title, "Plain");
 
@@ -33,6 +36,7 @@ static int open_page(struct reins_page_context *ctx)
 
 REINS_APP_DEFINE(plain, &plain_title, "main", struct reins_no_state);
 REINS_PAGE_DEFINE(plain, main, &plain_title, struct reins_no_state, .open = open_page);
+REINS_PAGE_DEFINE(plain, setup, &plain_title, struct reins_no_state, .open = open_page);
 
 #if defined(CONFIG_TEST_BROKEN_DEFAULT_PAGE)
 REINS_APP_DEFINE(broken, &plain_title, "missing", struct reins_no_state);
@@ -55,7 +59,8 @@ REINS_PAGE_DEFINE(plain, broken, NULL, struct reins_no_state, .open = open_page)
 static int good_handler(void)
 {
 	good_calls++;
-	running_in_handler = reins_is_running();
+	visible_in_handler = test_backend_visible();
+	open_in_handler = reins_open("plain/setup", NULL, 0);
 
 	return 0;
 }
@@ -97,19 +102,68 @@ ZTEST(reins_startup, test_check)
 	zassert_equal(reins_registry_check(), expected_error());
 }
 
+static bool starts(void)
+{
+	return expected_error() == 0 && !IS_ENABLED(CONFIG_TEST_BROKEN_BACKEND);
+}
+
 /**
- * @brief Every startup handler runs once, but only without an error
+ * @brief Every startup handler runs once before the home page, but only without an error
  *
  * @ingroup bridle_reins_startup_tests
  */
 ZTEST(reins_startup, test_handlers)
 {
-	int expected = expected_error() == 0 ? 1 : 0;
+	zassert_equal(good_calls, starts() ? 1 : 0);
+	zassert_equal(failing_calls, starts() ? 1 : 0);
 
-	zassert_equal(good_calls, expected);
-	zassert_equal(failing_calls, expected);
-	zassert_false(running_in_handler);
-	zassert_equal(reins_is_running(), expected == 1);
+	if (starts()) {
+		zassert_str_equal(visible_in_handler, "");
+	}
 }
 
-ZTEST_SUITE(reins_startup, NULL, NULL, NULL, NULL, NULL);
+/**
+ * @brief A page that a startup handler opens is on top of the home page
+ *
+ * @ingroup bridle_reins_startup_tests
+ */
+ZTEST(reins_startup, test_open_in_handler)
+{
+	if (!starts()) {
+		ztest_test_skip();
+	}
+
+	zassert_ok(open_in_handler);
+	zassert_str_equal(test_backend_visible(), "plain/setup");
+
+	zassert_ok(reins_back());
+	reins_dummy_sync();
+	zassert_str_equal(test_backend_visible(), "plain/main");
+}
+
+/**
+ * @brief Requests are refused if Reins is off
+ *
+ * @ingroup bridle_reins_startup_tests
+ */
+ZTEST(reins_startup, test_off)
+{
+	if (starts()) {
+		ztest_test_skip();
+	}
+
+	zassert_equal(reins_open("plain", NULL, 0), -ENODEV);
+	zassert_equal(reins_replace("plain", NULL, 0), -ENODEV);
+	zassert_equal(reins_back(), -ENODEV);
+	zassert_equal(reins_home(), -ENODEV);
+	zassert_str_equal(test_backend_visible(), "");
+}
+
+static void *setup(void)
+{
+	reins_dummy_sync();
+
+	return NULL;
+}
+
+ZTEST_SUITE(reins_startup, NULL, setup, NULL, NULL, NULL);

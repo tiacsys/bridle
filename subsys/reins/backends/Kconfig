@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+choice REINS_BACKEND
+	prompt "Backend"
+	default REINS_BACKEND_DUMMY
+	help
+	  The connection to a graphics library. There is exactly one in every
+	  image. A product can add its own backend: define this choice again in
+	  another Kconfig file, with only the new option in it.
+
+config REINS_BACKEND_DUMMY
+	bool "Dummy, without a display"
+	help
+	  Backend for tests. Apps, navigation and actions work, but nothing is
+	  drawn.
+
+endchoice
+
+# zephyr-keep-sorted-start
+rsource "dummy/Kconfig"
+# zephyr-keep-sorted-stop

@@ -1,0 +1,100 @@
+.. _reins_apps_pages_state:
+
+Apps, pages and state
+#####################
+
+Reins keeps only what is visible in memory.
+This page explains how that works, and what it means for your app.
+
+Pages come and go
+*****************
+
+A page is open only while it is visible.
+When the user leaves it, Reins closes it and deletes everything that it has drawn.
+When the user comes back, it opens again from scratch.
+
+This may look wasteful, but memory is the scarcest resource on a small device, and most of it is needed for the elements on the display.
+With this rule, the largest page decides how much memory is needed, and not the number of pages.
+
+What remains of a closed page is a short entry on the :term:`back stack`: its name, its arguments and the position of the focus.
+That is enough to open it again as the user has left it.
+
+Where to keep what
+******************
+
+.. list-table::
+   :header-rows: 1
+
+   * - What
+     - Where
+     - How long
+   * - Something that only the visible page needs, such as a pointer to a label
+     - :term:`page state`
+     - until the page closes
+   * - What the page is about, such as the number of a recipe
+     - arguments
+     - as long as the user can go back to the page
+   * - What the user has entered, but not confirmed yet
+     - :term:`app state`
+     - until the device restarts
+   * - Everything that matters without a display, such as the target temperature
+     - a service outside the app
+     - the service decides
+
+If you are not sure whether something belongs into a service, ask what happens if the device has no display.
+An oven still has to switch off when the time is over.
+
+A page change step by step
+**************************
+
+:c:func:`reins_open` and its relatives only store a request, and the last one wins.
+The change happens later on the :term:`UI thread`, after the running callback.
+So a callback can open another page and still use its own state until it returns.
+
+Usually the new page opens before the old one closes:
+
+#. ``open`` of the new page
+#. the new page becomes visible
+#. ``close`` of the old page
+#. Reins deletes what the old page has drawn, and its state
+
+For a short time, both pages exist.
+They share the memory of :kconfig:option:`CONFIG_REINS_PAGE_POOL_SIZE`, one from each end.
+If both do not fit, or the backend has no memory for a second page, the old page closes first.
+
+.. important::
+
+   Do not rely on one of the two orders.
+   If two pages of an app use the same thing, for example a sensor that only one of them can start, leave it to a service.
+
+If a page does not open
+***********************
+
+``open`` can fail, for example because there is not enough memory.
+It then returns an error and has to release what it has acquired itself, because Reins does not call ``close``.
+Reins takes the first of these steps that works:
+
+#. The old page stays open, or opens again if it is already closed.
+#. The home page opens.
+#. Reins gives up, in the way that the product has selected:
+
+   * :kconfig:option:`CONFIG_REINS_HOME_FAILURE_OFF`: only Reins switches off, and the rest of the firmware keeps running.
+     This is the default, because a problem with the display should not stop the actual work of the device.
+   * :kconfig:option:`CONFIG_REINS_HOME_FAILURE_PANIC`: the system stops with a fatal error.
+     Select this if the device is useless without its display, and restart it in your own handler, see :external+zephyr:ref:`fatal`.
+
+Keep the home page simple, so that it always opens.
+
+Back and home
+*************
+
+When the user presses back, Reins asks the page first.
+Its ``action`` callback can handle :c:macro:`REINS_ACTION_BACK` itself, for example to ask whether to discard an entry.
+To leave the page after that, it calls :c:func:`reins_back`, which does not ask again.
+
+A page is never asked about home.
+So there is always a way out, even if a page has an error.
+
+The back stack has room for :kconfig:option:`CONFIG_REINS_BACK_STACK_SIZE` pages.
+If there are more, Reins forgets the oldest one.
+The home page does not count, it is always at the end.

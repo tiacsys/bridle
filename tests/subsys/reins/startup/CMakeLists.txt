@@ -11,3 +11,4 @@ target_sources(app PRIVATE
 target_include_directories(app PRIVATE
   ${ZEPHYR_BRIDLE_MODULE_DIR}/subsys/reins
   )
+include(../test_backend/test_backend.cmake)
