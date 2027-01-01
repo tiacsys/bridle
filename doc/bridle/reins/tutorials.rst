@@ -19,6 +19,11 @@ You need:
 
 * a workspace with |BRIDLE|, see :ref:`gs_installing`
 * a PC with SDL2 for the simulated display, see :ref:`snippet-reins-sim`
+* the Python packages with which the build makes the icons:
+
+  .. code-block:: console
+
+     $ pip install --requirement bridle/zephyr/requirements-reins.txt
 
 You should know how to build a Zephyr application.
 You do not need experience with LVGL, and a board only for the last lesson.

@@ -11,6 +11,9 @@
 # Tell git to not diff certain files
 *.drawio -diff
 *.svg -diff
+# The build makes the pictures of Reins from these files, so they are source code.
+subsys/reins/**/*.svg diff
+tests/subsys/reins/**/*.svg diff
 
 # Tell linguist that generated test pattern files should not be included in the
 # language statistics.

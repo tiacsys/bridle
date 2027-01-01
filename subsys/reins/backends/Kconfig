@@ -19,6 +19,7 @@ config REINS_BACKEND_DUMMY
 config REINS_BACKEND_LVGL
 	bool "LVGL"
 	depends on LVGL
+	select LV_USE_IMAGE
 	select LV_Z_LVGL_MUTEX
 	select LV_Z_RUN_LVGL_ON_WORKQUEUE
 	help

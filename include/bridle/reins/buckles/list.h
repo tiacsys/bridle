@@ -52,6 +52,8 @@ struct buckle_row {
 	lv_event_cb_t clicked;
 	/** For `clicked`, see lv_event_get_user_data() */
 	void *user_data;
+	/** Icon of the build, see reins_icon, or NULL. Then #icon is not used. */
+	const struct reins_icon *icon_id;
 	/** Text for #title that follows the language, see reins_lvgl_set_text(), or NULL */
 	const struct reins_text *title_id;
 	/** Text for #value that follows the language, or NULL */

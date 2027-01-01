@@ -93,6 +93,22 @@ Texts
 
 - :c:enum:`reins_plural_form`
 
+Icons
+*****
+
+:ref:`reins_add_icon` describes how the build makes them.
+
+.. doxygengroup:: reins_icon
+   :project: bridle
+
+.. rubric:: Structures
+
+- :c:struct:`reins_icon`
+
+.. rubric:: Enumerations
+
+- :c:enum:`reins_icon_size`
+
 Language
 ********
 

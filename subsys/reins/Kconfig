@@ -250,6 +250,40 @@ config REINS_SHELL_TIME
 	  Switch off CONFIG_NATIVE_SIM_SLOWDOWN_TO_REAL_TIME as well, then
 	  nobody has to wait for the simulated time.
 
+config REINS_ICONS
+	bool "Icons from SVG files"
+	default y
+	depends on REINS_BACKEND_LVGL
+	select LV_DRAW_SW_SUPPORT_A8 if LV_USE_DRAW_SW
+	select LV_DRAW_SW_SUPPORT_RGB565 if LV_USE_DRAW_SW
+	select LV_DRAW_SW_SUPPORT_RGB565A8 if LV_USE_DRAW_SW
+	help
+	  Make the icons that the CMake function reins_icons() names. Only these
+	  icons are in the image. The build needs the Python packages in
+	  zephyr/requirements-reins.txt.
+
+	  Without this option, an icon has no picture.
+
+if REINS_ICONS
+
+config REINS_ICON_SMALL
+	int "Width and height of a small icon, in pixels"
+	default 24
+	range 8 128
+	help
+	  For rows and buttons. A symbol with 24 pixels needs 576 bytes of
+	  flash, and an icon with its own colors 1728 bytes.
+
+config REINS_ICON_LARGE
+	int "Width and height of a large icon, in pixels"
+	default 48
+	range 8 256
+	help
+	  For tiles and dialogs. A symbol with 48 pixels needs 2304 bytes of
+	  flash, and an icon with its own colors 6912 bytes.
+
+endif # REINS_ICONS
+
 config REINS_LAYOUTS
 	bool "Layouts for pages"
 	depends on REINS_BACKEND_LVGL

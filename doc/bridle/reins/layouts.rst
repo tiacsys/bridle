@@ -39,7 +39,7 @@ List
    :end-before: REINS_PAGE_DEFINE
 
 :c:func:`buckle_list_add` adds a row.
-A row has a title, and it can have an icon at the start and a value at the end.
+A row has a title, and it can have an :ref:`icon <reins_add_icon>` at the start and a value at the end.
 It opens a page, calls a function, or both, see :c:struct:`buckle_row`.
 :c:func:`buckle_list_set_value` changes the value while the page is open.
 

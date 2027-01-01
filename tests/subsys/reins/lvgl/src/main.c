@@ -23,6 +23,7 @@
 #include <bridle/reins/backends/lvgl_theme.h>
 #include <bridle/reins/buckles/list.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "reins_lvgl_internal.h"
 #include "widget_memory.h"
@@ -1961,6 +1962,122 @@ static void take_shot(uint16_t *pixels)
 	};
 
 	zassert_ok(display_read(display, 0, 0, &desc, pixels));
+}
+
+/* The color in the middle of a widget */
+static uint16_t color_of(lv_obj_t *obj)
+{
+	static uint16_t picture[DISPLAY_WIDTH * DISPLAY_HEIGHT];
+	lv_area_t area;
+
+	k_sleep(SETTLE);
+	lvgl_lock();
+	lv_obj_get_coords(obj, &area);
+	lvgl_unlock();
+	take_shot(picture);
+
+	return picture[(area.y1 + area.y2) / 2 * DISPLAY_WIDTH + (area.x1 + area.x2) / 2];
+}
+
+/**
+ * @brief Verify that a symbol has the color of the text next to it, and an icon its own.
+ *
+ * @details
+ * Both icons of the test come from the same SVG file, a red square.
+ *
+ * Arrange:
+ * - A page with a parent that has green text, a symbol and an icon in it.
+ *
+ * Act:
+ * - Disable the parent, which then has blue text. The symbol gets no call of its own.
+ * - Press the parent, which mixes all its colors with white.
+ * - Show the symbol as an icon, and the icon in its large size.
+ *
+ * Assert:
+ * - The symbol is first green, then blue, then the lighter green that a text has. As an icon, it
+ *   is red.
+ * - The icon is always red.
+ * - The widgets have the sizes from Kconfig.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_icon_colors)
+{
+	const uint16_t red = lv_color_to_u16(lv_color_hex(0xff0000));
+	const uint16_t green = lv_color_to_u16(lv_color_hex(0x00ff00));
+	const uint16_t blue = lv_color_to_u16(lv_color_hex(0x0000ff));
+	const uint16_t light_green =
+		lv_color_to_u16(lv_color_mix(lv_color_white(), lv_color_hex(0x00ff00), LV_OPA_50));
+	lv_obj_t *parent;
+	lv_obj_t *symbol;
+	lv_obj_t *icon;
+
+	open_page("bench/empty");
+	lvgl_lock();
+	parent = lv_obj_create(lv_screen_active());
+	zassert_not_null(parent);
+	lv_obj_set_size(parent, 200, 100);
+	lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_ROW);
+	lv_obj_set_style_text_color(parent, lv_color_hex(0x00ff00), 0);
+	lv_obj_set_style_text_color(parent, lv_color_hex(0x0000ff), LV_STATE_DISABLED);
+	lv_obj_set_style_recolor_opa(parent, LV_OPA_TRANSP, LV_STATE_DISABLED);
+	lv_obj_set_style_opa(parent, LV_OPA_COVER, LV_STATE_DISABLED);
+	symbol = lv_image_create(parent);
+	icon = lv_image_create(parent);
+	zassert_not_null(symbol);
+	zassert_not_null(icon);
+	reins_lvgl_set_icon(symbol, &symbol_red, REINS_ICON_SMALL);
+	reins_lvgl_set_icon(icon, &icon_red, REINS_ICON_SMALL);
+	lvgl_unlock();
+
+	zassert_equal(color_of(symbol), green);
+	zassert_equal(color_of(icon), red);
+	zassert_equal(lv_obj_get_width(symbol), CONFIG_REINS_ICON_SMALL);
+
+	lvgl_lock();
+	lv_obj_set_disabled(parent, true);
+	lvgl_unlock();
+	zassert_equal(color_of(symbol), blue);
+	zassert_equal(color_of(icon), red);
+
+	lvgl_lock();
+	lv_obj_set_disabled(parent, false);
+	lv_obj_set_style_recolor(parent, lv_color_white(), LV_STATE_PRESSED);
+	lv_obj_set_style_recolor_opa(parent, LV_OPA_50, LV_STATE_PRESSED);
+	lv_obj_add_state(parent, LV_STATE_PRESSED);
+	lvgl_unlock();
+	zassert_equal(color_of(symbol), light_green);
+	lvgl_lock();
+	lv_obj_remove_state(parent, LV_STATE_PRESSED);
+	lvgl_unlock();
+
+	lvgl_lock();
+	reins_lvgl_set_icon(symbol, &icon_red, REINS_ICON_SMALL);
+	reins_lvgl_set_icon(icon, &icon_red, REINS_ICON_LARGE);
+	lvgl_unlock();
+	zassert_equal(color_of(symbol), red);
+	zassert_equal(color_of(icon), red);
+	zassert_equal(lv_obj_get_height(icon), CONFIG_REINS_ICON_LARGE);
+
+	lvgl_lock();
+	lv_obj_delete(parent);
+	lvgl_unlock();
+}
+
+/**
+ * @brief Verify that an icon with only one size also works where the other one is asked for.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_icon_other_size)
+{
+	const struct reins_icon small = {.small = "small"};
+	const struct reins_icon large = {.large = "large"};
+	const struct reins_icon none = {};
+
+	zassert_equal(reins_lvgl_icon(&small, REINS_ICON_LARGE), small.small);
+	zassert_equal(reins_lvgl_icon(&large, REINS_ICON_SMALL), large.large);
+	zassert_is_null(reins_lvgl_icon(&none, REINS_ICON_SMALL));
 }
 
 /**

@@ -15,6 +15,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    write-theme
    show-in-launcher
    add-status-item
+   add-icon
    tell-or-ask
    change-language
    add-language

@@ -15,6 +15,7 @@
 
 #include <zephyr/sys/util.h>
 
+#include <bridle/reins/icon.h>
 #include <bridle/reins/page.h>
 #include <bridle/reins/text.h>
 
@@ -192,6 +193,30 @@ bool reins_lvgl_has_memory(size_t size);
  * @param text  Text, or NULL to stop. The label keeps its string.
  */
 void reins_lvgl_set_text(lv_obj_t *label, const struct reins_text *text);
+
+/**
+ * @brief Show an icon on an image widget
+ *
+ * A symbol always has the color that a text in its place would have, so it follows the states of
+ * its row or button. An icon with its own colors does not change.
+ *
+ * @param image An image, from lv_image_create()
+ * @param icon  Icon, see reins_icon
+ * @param size  Size. If the build has only made the other one, the image shows that.
+ */
+void reins_lvgl_set_icon(lv_obj_t *image, const struct reins_icon *icon, enum reins_icon_size size);
+
+/**
+ * @brief Get the picture of an icon, for a widget or a style that takes an image of LVGL
+ *
+ * With reins_lvgl_set_icon(), a symbol also has the right color.
+ *
+ * @param icon Icon
+ * @param size Size. If the build has only made the other one, this returns that.
+ *
+ * @return A `const lv_image_dsc_t *`, or NULL if the icon has no picture
+ */
+const void *reins_lvgl_icon(const struct reins_icon *icon, enum reins_icon_size size);
 
 /**
  * @brief Give an element an id, so that tests can find it

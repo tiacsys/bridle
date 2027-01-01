@@ -58,6 +58,7 @@ RULES = [
     ('LVGL: fonts', r'modules/lvgl/.*\(lv_font_(?!fmt_txt).*\)'),
     ('LVGL: everything else', r'modules/lvgl/'),
     ('State of app {}', r'.*:\.(?:bss|data)\._reins_app_state_(\w+)$'),
+    ('Reins: icons', r'modules/bridle/subsys/reins/icons/'),
     ('Reins: launcher', r'modules/bridle/subsys/reins/apps/launcher/'),
     ('Reins: page pool', r'modules/bridle/subsys/reins/.*\(reins_page_pool\.c\.obj\):\.bss\.pool$'),
     ('Reins: everything else', r'modules/bridle/subsys/reins/'),
