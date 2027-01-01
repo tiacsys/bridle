@@ -277,13 +277,75 @@ static void go_home(void)
 	}
 }
 
+/*
+ * Where back leads from a page if the back stack is empty: to the default page of its app. NULL
+ * if it leads to the home page instead, because the page is the default page itself, or because
+ * the home page is the default page of this app.
+ */
+static const struct reins_page *main_page(const struct reins_record *record)
+{
+	const struct reins_page *page;
+
+	if (IS_ENABLED(CONFIG_REINS_BACK_TO_OPENER) || is_home(record)) {
+		return NULL;
+	}
+
+	/* The name of the app alone means its default page. */
+	page = reins_page_find(record->page->app->name);
+
+	return page == record->page || page == home.page ? NULL : page;
+}
+
+/* Steps back to the home page from a page with nothing below it on the back stack */
+static uint8_t depth_alone(const struct reins_record *record)
+{
+	return main_page(record) != NULL ? 2 : 1;
+}
+
+/* Steps back to the home page from a page that is about to open on top of this one */
+static uint8_t depth_above(const struct reins_record *current)
+{
+	size_t count = reins_back_stack_count();
+
+	if (count < CONFIG_REINS_BACK_STACK_SIZE) {
+		return current->depth + 1;
+	}
+
+	/* The oldest page is going to be dropped, so back can lead another way at the end. */
+	return count + depth_alone(count > 1 ? reins_back_stack_at(1) : current);
+}
+
+/* The page was opened directly, so the user has not seen the default page of its app yet. */
+static void go_to_main_page(const struct reins_page *page)
+{
+	const struct reins_record target = {.page = page, .depth = 1};
+
+	switch (change_page(&target, false)) {
+	case OUTCOME_TARGET:
+		LOG_INF("Back: %s/%s", page->app->name, page->name);
+		break;
+	case OUTCOME_PREVIOUS:
+		/* Otherwise the user could never leave the page with back. */
+		go_home();
+		break;
+	default:
+		break;
+	}
+}
+
 static void go_back(void)
 {
 	const struct reins_record *top = reins_back_stack_top();
 	struct reins_record target;
 
 	if (top == NULL) {
-		go_home();
+		const struct reins_page *page = main_page(&visible->record);
+
+		if (page != NULL) {
+			go_to_main_page(page);
+		} else {
+			go_home();
+		}
 		return;
 	}
 
@@ -315,12 +377,13 @@ static void go_to(struct reins_record target, bool keep_current)
 		return;
 	}
 
-	if (!keep_current) {
-		/* Back from here leads to the home page, also if this replaces it. */
-		target.depth = MAX(current.depth, 1);
+	if (keep_current && !is_home(&current)) {
+		target.depth = depth_above(&current);
+	} else if (reins_back_stack_count() == 0) {
+		/* On top of the home page, or instead of it */
+		target.depth = depth_alone(&target);
 	} else {
-		/* If the back stack is full, it is going to drop a page. */
-		target.depth = MIN(current.depth, CONFIG_REINS_BACK_STACK_SIZE) + 1;
+		target.depth = current.depth;
 	}
 
 	switch (change_page(&target, false)) {
@@ -552,7 +615,7 @@ void reins_core_wake(void)
  * Startup
  */
 
-static void start(void)
+static void run_startup_handlers(void)
 {
 	STRUCT_SECTION_FOREACH(reins_startup, startup) {
 		int ret = startup->handler();
@@ -562,7 +625,10 @@ static void start(void)
 				ret);
 		}
 	}
+}
 
+static void open_first_page(void)
+{
 	if (change_page(&home, false) == OUTCOME_TARGET) {
 		LOG_INF("Started: %s/%s", home.page->app->name, home.page->name);
 	}
@@ -570,16 +636,24 @@ static void start(void)
 
 static void work_handler(struct k_work *item)
 {
+	bool first = !started;
 	struct request request;
 	k_spinlock_key_t key;
 
 	ARG_UNUSED(item);
 
-	if (!started) {
+	if (first) {
 		started = true;
-		start();
+		/* Without the lock, because these belong to the product and can take long. */
+		run_startup_handlers();
 	}
 
+	reins_ui_lock();
+	if (first) {
+		open_first_page();
+	}
+
+	/* Not before the lock, so that the last request wins, also after a long wait. */
 	key = k_spin_lock(&lock);
 	request = pending;
 	pending.type = REQUEST_NONE;
@@ -588,6 +662,7 @@ static void work_handler(struct k_work *item)
 	if (request.type != REQUEST_NONE) {
 		handle_request(&request);
 	}
+	reins_ui_unlock();
 }
 
 static int reins_init(void)

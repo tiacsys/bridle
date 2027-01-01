@@ -97,6 +97,7 @@ static int page_update(struct reins_page_context *ctx, const struct zbus_channel
 	struct level level;
 	int ret = update_error;
 
+	zassert_true(test_backend_is_locked(), "Reins has not locked the toolkit");
 	if (ret == 0) {
 		ret = zbus_chan_read(channel, &level, K_NO_WAIT);
 	}

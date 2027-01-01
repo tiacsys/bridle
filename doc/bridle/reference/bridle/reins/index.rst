@@ -249,6 +249,7 @@ LVGL backend
 - :c:func:`reins_lvgl_container()`
 - :c:func:`reins_lvgl_color()`
 - :c:func:`reins_lvgl_font()`
+- :c:func:`reins_lvgl_has_memory()`
 
 .. rubric:: Enumerations
 

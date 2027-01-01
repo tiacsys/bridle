@@ -15,24 +15,11 @@
 
 LOG_MODULE_REGISTER(buckles, CONFIG_BUCKLES_LOG_LEVEL);
 
-bool buckles_has_memory(size_t size)
-{
-	void *memory = lv_malloc(size);
-
-	if (memory == NULL) {
-		LOG_ERR("Not enough widget memory, increase CONFIG_LV_Z_MEM_POOL_SIZE");
-		return false;
-	}
-	lv_free(memory);
-
-	return true;
-}
-
 lv_obj_t *buckles_container(lv_obj_t *parent, const char *id)
 {
 	lv_obj_t *obj;
 
-	if (!buckles_has_memory(BUCKLES_PART_SIZE)) {
+	if (!reins_lvgl_has_memory(BUCKLES_PART_SIZE)) {
 		return NULL;
 	}
 

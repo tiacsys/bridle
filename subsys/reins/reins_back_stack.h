@@ -27,6 +27,12 @@ struct reins_record {
 /** @brief Add a record. If the stack is full, the oldest one is dropped. */
 void reins_back_stack_push(const struct reins_record *record);
 
+/** @brief Get the number of records */
+size_t reins_back_stack_count(void);
+
+/** @brief Get a record, 0 is the oldest one. The index must be less than the number of records. */
+const struct reins_record *reins_back_stack_at(size_t index);
+
 /** @brief Get the newest record, or NULL if the stack is empty */
 const struct reins_record *reins_back_stack_top(void);
 

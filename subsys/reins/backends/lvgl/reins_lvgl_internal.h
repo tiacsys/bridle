@@ -104,13 +104,6 @@ void reins_lvgl_status_bar_leave_space(lv_display_t *display, const struct reins
 /** @brief Show the bar with this content, or hide it if this is NULL */
 void reins_lvgl_status_bar_show(const struct reins_status *status);
 
-/**
- * @brief Is this much widget memory available in one piece? Logs an error if not.
- *
- * LVGL does not handle it if there is no memory for a style, so ask before.
- */
-bool reins_lvgl_has_memory(size_t size);
-
 #else
 
 static inline int reins_lvgl_status_bar_init(lv_display_t *display)

@@ -11,3 +11,7 @@ target_sources(app PRIVATE
 target_include_directories(app PRIVATE
   ${ZEPHYR_BRIDLE_MODULE_DIR}/subsys/reins
   )
+
+# Tell the test whether the build has shown the warning.
+get_property(warned GLOBAL PROPERTY REINS_WARNED_NO_WAY_HOME)
+target_compile_definitions(app PRIVATE WARNED_NO_WAY_HOME=$<BOOL:${warned}>)

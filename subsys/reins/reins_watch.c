@@ -122,11 +122,9 @@ static void update(struct reins_page_context *ctx, const struct reins_page_watch
 	}
 }
 
-static void update_handler(struct k_work *work)
+static void update_changed(void)
 {
 	struct reins_page_context *ctx = reins_core_visible_context();
-
-	ARG_UNUSED(work);
 
 	if (ctx == NULL) {
 		return;
@@ -137,6 +135,15 @@ static void update_handler(struct k_work *work)
 			update(ctx, watch);
 		}
 	}
+}
+
+static void update_handler(struct k_work *work)
+{
+	ARG_UNUSED(work);
+
+	reins_ui_lock();
+	update_changed();
+	reins_ui_unlock();
 }
 
 void reins_watch_update_all(struct reins_page_context *ctx)

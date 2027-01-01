@@ -35,6 +35,8 @@ if(CONFIG_REINS_INPUT)
   endforeach()
 endif()
 
+# A test reads this, because it cannot see the output of CMake.
+set_property(GLOBAL PROPERTY REINS_WARNED_NO_WAY_HOME TRUE)
 message(WARNING
   "The device has a touch panel, but no way to the home page. Enable "
   "CONFIG_REINS_STATUS_BAR_CONTROL_HOME, or map a key to REINS_ACTION_HOME in the devicetree."

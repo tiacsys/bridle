@@ -13,6 +13,7 @@
 #include <zephyr/sys/clock.h>
 
 #include <bridle/reins/action.h>
+#include <bridle/reins/backend.h>
 #include <bridle/reins/page.h>
 
 /**
@@ -25,6 +26,27 @@
  * @return Number of errors
  */
 int reins_registry_check(void);
+
+/**
+ * @brief Keep other threads away from the toolkit, until reins_ui_unlock()
+ *
+ * Every work item of Reins on the UI thread does this first. Never call it with a spinlock,
+ * because it can wait.
+ */
+static inline void reins_ui_lock(void)
+{
+	if (reins_backend.lock != NULL) {
+		reins_backend.lock();
+	}
+}
+
+/** @brief Let other threads use the toolkit again */
+static inline void reins_ui_unlock(void)
+{
+	if (reins_backend.unlock != NULL) {
+		reins_backend.unlock();
+	}
+}
 
 /**
  * @brief Is a page change waiting?

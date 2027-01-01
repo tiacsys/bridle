@@ -9,6 +9,7 @@
  */
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <zephyr/kernel.h>
@@ -40,6 +41,9 @@ struct monitor_page {
 	int32_t points[CURVE_POINTS];
 	/* Time of the newest point in seconds since startup, or -1 if there is none */
 	int64_t newest;
+	/* What the labels show, after the first update */
+	int shown_temperature;
+	enum heater_state shown_state;
 };
 
 REINS_TEXT_DEFINE(monitor_title, "Monitor");
@@ -76,6 +80,7 @@ static int monitor_update(struct reins_page_context *ctx, const struct zbus_chan
 {
 	struct monitor_page *page = ctx->state;
 	struct heater_status status;
+	bool first = page->newest < 0;
 	int ret = zbus_chan_read(channel, &status, K_NO_WAIT);
 
 	if (ret != 0) {
@@ -83,8 +88,15 @@ static int monitor_update(struct reins_page_context *ctx, const struct zbus_chan
 	}
 	LOG_DBG("%d °C, state %d", status.temperature, status.state);
 
-	lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
-	lv_label_set_text_static(page->state, reins_text(states[status.state]));
+	/* LVGL also draws a label again if its text is the same. */
+	if (first || status.temperature != page->shown_temperature) {
+		page->shown_temperature = status.temperature;
+		lv_label_set_text_fmt(page->temperature, "%d °C", status.temperature);
+	}
+	if (first || status.state != page->shown_state) {
+		page->shown_state = status.state;
+		lv_label_set_text_static(page->state, reins_text(states[status.state]));
+	}
 	extend_curve(page, &status);
 
 	return 0;

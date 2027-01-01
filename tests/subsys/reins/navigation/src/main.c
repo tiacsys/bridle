@@ -21,6 +21,9 @@
  * @version  1.0.0
  */
 
+/* Does back lead to the default page of the app if a page was opened directly? 0 or 1 */
+#define MAIN_PAGE_FIRST (IS_ENABLED(CONFIG_REINS_BACK_TO_OPENER) ? 0 : 1)
+
 struct yard_state {
 	int visits;
 };
@@ -111,10 +114,31 @@ TEST_PAGE(big2, struct big_state);
 /* Without any optional callback */
 REINS_PAGE_DEFINE(yard, plain, &yard_title, struct reins_no_state, .open = page_open);
 
+/* An app that the home page does not belong to */
+#define SHED_PAGE(_name)                                                                           \
+	REINS_PAGE_DEFINE(shed, _name, &yard_title, struct page_state, .open = page_open,          \
+			  .close = page_close)
+
+REINS_APP_DEFINE(shed, &yard_title, "bench", struct yard_state);
+SHED_PAGE(bench);
+SHED_PAGE(tools);
+
 static void open_page(const char *name)
 {
 	zassert_ok(reins_open(name, NULL, 0));
 	reins_dummy_sync();
+}
+
+static void replace_page(const char *name)
+{
+	zassert_ok(reins_replace(name, NULL, 0));
+	reins_dummy_sync();
+}
+
+static void check_visible(const char *name)
+{
+	zassert_str_equal(test_backend_visible(), name);
+	zassert_equal(test_backend_containers(), 1);
 }
 
 static void back(void)
@@ -123,16 +147,19 @@ static void back(void)
 	reins_dummy_sync();
 }
 
+/* Go back, and check where that leads, and how many steps are left. */
+static void back_to(const char *name, int depth)
+{
+	back();
+	check_visible(name);
+	zassert_equal(last_depth, depth, "%d steps left on %s", last_depth, name);
+	trace_clear();
+}
+
 static void home(void)
 {
 	zassert_ok(reins_home());
 	reins_dummy_sync();
-}
-
-static void check_visible(const char *name)
-{
-	zassert_str_equal(test_backend_visible(), name);
-	zassert_equal(test_backend_containers(), 1);
 }
 
 #define CHECK_TRACE(_expected)                                                                     \
@@ -267,6 +294,212 @@ ZTEST(reins_navigation, test_replace)
 	check_visible("yard/c");
 	back();
 	check_visible("yard/a");
+}
+
+/**
+ * @brief Verify that back leads to the default page of the app if a page was opened directly.
+ *
+ * @details
+ * Another part of the product can open a page of an app while the home page is visible. In one
+ * of the images, CONFIG_REINS_BACK_TO_OPENER is enabled.
+ *
+ * Arrange:
+ * - The home page "yard/gate" is open. It belongs to another app than "shed/tools".
+ *
+ * Act:
+ * - Open "shed/tools" with an argument, and go back until the home page is open.
+ *
+ * Assert:
+ * - Back leads to "shed/bench", the default page. It opens without an argument.
+ * - From there, back leads to the home page.
+ * - "shed/tools" is 2 steps away from the home page, and "shed/bench" 1 step.
+ * - With the option, back leads to the home page at once, and "shed/tools" is 1 step away.
+ *
+ * @see reins_back()
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_back_opened_directly)
+{
+	int arg = 1;
+
+	zassert_ok(reins_open("shed/tools", &arg, sizeof(arg)));
+	reins_dummy_sync();
+	zassert_equal(last_depth, 1 + MAIN_PAGE_FIRST);
+	trace_clear();
+
+	if (MAIN_PAGE_FIRST) {
+		back();
+		CHECK_TRACE("open:bench show:shed/bench close:tools delete");
+		zassert_equal(last_arg, -1);
+		zassert_equal(last_depth, 1);
+	}
+	back_to("yard/gate", 0);
+}
+
+/**
+ * @brief Verify that back returns to the page that has opened this one, if there is one.
+ *
+ * @details
+ * Act:
+ * - Open "shed/tools" from a page of another app, and from the default page of its own app.
+ *   Go back until the home page is open, both times.
+ *
+ * Assert:
+ * - Back leads to the page that has opened "shed/tools", and then to the home page.
+ *
+ * @see reins_back()
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_back_opened_by_page)
+{
+	static const char *const openers[] = {"yard/a", "shed/bench"};
+
+	ARRAY_FOR_EACH(openers, i) {
+		open_page(openers[i]);
+		open_page("shed/tools");
+		zassert_equal(last_depth, 2);
+		back_to(openers[i], 1);
+		back_to("yard/gate", 0);
+	}
+}
+
+/**
+ * @brief Verify where back leads from a page that has replaced another one.
+ *
+ * @details
+ * Act:
+ * - Replace a page on top of the home page by "shed/tools", and go back.
+ * - Do the same with a page that another page has opened.
+ * - Replace "shed/tools" on top of the home page by "shed/bench", and go back.
+ *
+ * Assert:
+ * - On top of the home page, "shed/tools" counts as opened directly.
+ * - Otherwise back leads to the page below.
+ * - "shed/bench" is the default page, so back leads to the home page.
+ *
+ * @see reins_replace()
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_back_after_replace)
+{
+	open_page("yard/a");
+	replace_page("shed/tools");
+	zassert_equal(last_depth, 1 + MAIN_PAGE_FIRST);
+	if (MAIN_PAGE_FIRST) {
+		back_to("shed/bench", 1);
+	}
+	back_to("yard/gate", 0);
+
+	open_page("yard/a");
+	open_page("yard/b");
+	replace_page("shed/tools");
+	zassert_equal(last_depth, 2);
+	back_to("yard/a", 1);
+	home();
+
+	open_page("shed/tools");
+	replace_page("shed/bench");
+	zassert_equal(last_depth, 1);
+	back_to("yard/gate", 0);
+}
+
+/**
+ * @brief Verify that the home page opens if the default page of the app does not.
+ *
+ * @details
+ * Otherwise the user could not leave the page with back.
+ *
+ * Arrange:
+ * - "shed/tools" was opened directly, and "shed/bench" fails to open.
+ *
+ * Act:
+ * - Go back.
+ * - Do the same while there is no memory for two pages.
+ *
+ * Assert:
+ * - The home page is open both times. The page that was visible closes, also if it had to open
+ *   again in between.
+ *
+ * @see reins_back()
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_back_default_page_fails)
+{
+	if (!MAIN_PAGE_FIRST) {
+		ztest_test_skip();
+	}
+
+	open_page("shed/tools");
+	failing_page = "shed/bench";
+	failures = 1;
+	trace_clear();
+	back();
+	CHECK_TRACE("fail:bench delete open:gate show:yard/gate close:tools delete");
+	check_visible("yard/gate");
+
+	open_page("shed/tools");
+	failures = 1;
+	test_backend_fail_create(1);
+	trace_clear();
+	back();
+	CHECK_TRACE("close:tools delete fail:bench delete open:tools show:shed/tools "
+		    "open:gate show:yard/gate close:tools delete");
+	check_visible("yard/gate");
+}
+
+/**
+ * @brief Verify where back leads if the back stack has dropped the page that opened another one.
+ *
+ * @details
+ * Three pages fit on the back stack of this test.
+ *
+ * Act:
+ * - Open "yard/a", from there "shed/tools", and three more pages. The last one drops "yard/a".
+ *   Go back until the home page is open.
+ * - Open "shed/tools" directly, and four more pages. The last one drops "shed/tools". Go back
+ *   until the home page is open.
+ *
+ * Assert:
+ * - "shed/tools" now counts as opened directly, so "shed/bench" comes after it.
+ * - If "shed/tools" itself is dropped, "shed/bench" does not open.
+ * - Each page knows the right number of steps.
+ *
+ * @see reins_page_context::depth
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_back_opener_dropped)
+{
+	open_page("yard/a");
+	open_page("shed/tools");
+	open_page("yard/b");
+	open_page("yard/c");
+	zassert_equal(last_depth, 4);
+	open_page("yard/d");
+	zassert_equal(last_depth, 4 + MAIN_PAGE_FIRST);
+	back_to("yard/c", 3 + MAIN_PAGE_FIRST);
+	back_to("yard/b", 2 + MAIN_PAGE_FIRST);
+	back_to("shed/tools", 1 + MAIN_PAGE_FIRST);
+	if (MAIN_PAGE_FIRST) {
+		back_to("shed/bench", 1);
+	}
+	back_to("yard/gate", 0);
+
+	open_page("shed/tools");
+	open_page("yard/a");
+	open_page("yard/b");
+	open_page("yard/c");
+	zassert_equal(last_depth, 4 + MAIN_PAGE_FIRST);
+	open_page("yard/d");
+	zassert_equal(last_depth, 4);
+	back_to("yard/c", 3);
+	back_to("yard/b", 2);
+	back_to("yard/a", 1);
+	back_to("yard/gate", 0);
 }
 
 /**
@@ -428,6 +661,43 @@ ZTEST(reins_navigation, test_last_request_wins)
 	zassert_ok(reins_open("yard/a", NULL, 0));
 	zassert_ok(reins_open("yard/b", NULL, 0));
 	CHECK_TRACE("");
+	reins_dummy_sync();
+	CHECK_TRACE("open:b show:yard/b close:gate delete");
+}
+
+/**
+ * @brief Verify that a page change waits while another thread uses the toolkit.
+ *
+ * @details
+ * The backend of this test has a lock, like the one for LVGL. It also checks before each
+ * call that Reins holds the lock, so all other tests check that, too.
+ *
+ * Arrange:
+ * - The home page "yard/gate" is open.
+ * - The thread of the test takes the lock.
+ *
+ * Act:
+ * - Open "yard/a", give the UI thread time to work, and open "yard/b".
+ * - Release the lock.
+ *
+ * Assert:
+ * - Nothing happens until the lock is released.
+ * - Then only "yard/b" opens, because the last request wins.
+ *
+ * @see reins_backend::lock
+ *
+ * @ingroup bridle_reins_navigation_tests
+ */
+ZTEST(reins_navigation, test_lock)
+{
+	reins_backend.lock();
+	zassert_ok(reins_open("yard/a", NULL, 0));
+	k_sleep(K_MSEC(20));
+	zassert_ok(reins_open("yard/b", NULL, 0));
+	k_sleep(K_MSEC(20));
+	CHECK_TRACE("");
+	reins_backend.unlock();
+
 	reins_dummy_sync();
 	CHECK_TRACE("open:b show:yard/b close:gate delete");
 }

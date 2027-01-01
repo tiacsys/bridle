@@ -16,7 +16,7 @@ The change happens a little later, on the :term:`UI thread`.
    * - :c:func:`reins_replace`
      - opens a page instead of the current one, for example the next step of an assistant
    * - :c:func:`reins_back`
-     - returns to the previous page
+     - returns to the previous page, or to the default page of the app if the page was opened directly, see :ref:`reins_back_and_home`
    * - :c:func:`reins_home`
      - returns to the :term:`home page` and clears the back stack
 

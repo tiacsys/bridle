@@ -12,7 +12,7 @@ These test suites check :ref:`reins`:
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
 * ``input``: from input events to actions, with buttons, knobs and an analog joystick, including a long press and an action of a separate Zephyr module.
-* ``way_back``: whether a page needs a button that leads back, for a key, a knob, a joystick and the control in the status bar.
+* ``way_back``: whether a page needs a button that leads back, for a key, a knob, a joystick and the control in the status bar, and whether the build warns if there is no way home.
 * ``status_bar``: the status bar, its items and the clock, without a display, on a small one with touch for each kind of control, and with a bar of the product.
 * ``updates``: pages and status bar items that watch ``zbus`` channels, and a stress test with several senders, also with the address sanitizer.
 * ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.

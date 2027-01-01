@@ -81,6 +81,17 @@ config REINS_BACK_STACK_SIZE
 	  Number of pages to which the user can go back, not counting the home
 	  page. If there are more, the oldest one is forgotten.
 
+config REINS_BACK_TO_OPENER
+	bool "Back always returns to the page that opened this one"
+	help
+	  Something else than its app can open a page directly, for example a
+	  service. If the home page was visible before, back then opens the
+	  default page of the app, and from there the home page.
+
+	  With this option, back returns to the home page at once. If another
+	  page has opened the page, back always returns there, with or without
+	  this option.
+
 config REINS_INPUT
 	bool "Buttons, keypads, knobs and joysticks"
 	default y

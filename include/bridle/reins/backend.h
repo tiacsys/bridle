@@ -86,7 +86,8 @@ struct reins_status {
 /**
  * @brief A backend
  *
- * Apart from `init` and `work_queue`, all functions run on the UI thread.
+ * Apart from `init` and `work_queue`, all functions run on the UI thread, and between
+ * `lock` and `unlock`.
  */
 struct reins_backend {
 	/**
@@ -98,6 +99,21 @@ struct reins_backend {
 
 	/** @brief Get the work queue whose thread is the UI thread */
 	struct k_work_q *(*work_queue)(void);
+
+	/**
+	 * @brief Keep other threads away from the toolkit
+	 *
+	 * Optional, for a toolkit that other threads can use with a lock. Reins calls it on
+	 * the UI thread before each piece of work: page changes, actions, updates, the status
+	 * bar and shell commands. Startup handlers run without it.
+	 *
+	 * The callbacks of a page run while Reins holds the lock. So the same thread must be
+	 * able to take it more than once.
+	 */
+	void (*lock)(void);
+
+	/** @brief Release the lock. Optional, but only together with `lock`. */
+	void (*unlock)(void);
 
 	/**
 	 * @brief Create an empty container that is not visible yet

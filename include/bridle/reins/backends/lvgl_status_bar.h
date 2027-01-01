@@ -34,8 +34,8 @@ extern "C" {
 /**
  * @brief A status bar
  *
- * Its functions do not have to lock LVGL. The first one runs before the UI thread uses
- * LVGL, the other one on the UI thread.
+ * Reins holds the lock of LVGL while it calls these functions. The first one runs in the
+ * thread that starts Reins, the other one on the UI thread.
  */
 struct reins_lvgl_status_bar {
 	/**

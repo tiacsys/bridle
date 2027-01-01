@@ -102,9 +102,21 @@ static int lvgl_backend_init(void)
 	return 0;
 }
 
+/* Functions, because these are macros without CONFIG_LV_Z_LVGL_MUTEX. */
+static void lock(void)
+{
+	lvgl_lock();
+}
+
+static void unlock(void)
+{
+	lvgl_unlock();
+}
+
 /*
  * LVGL does not check all of its allocations, so ask before a container is created. This
- * is no error yet: Reins closes the old page and tries it again.
+ * is no error yet: Reins closes the old page and tries it again. So this does not use
+ * reins_lvgl_has_memory(), which logs an error and wants the memory in one piece.
  */
 static bool has_memory_for_container(void)
 {
@@ -216,6 +228,8 @@ static void focus_set(void *container, uint16_t position)
 const struct reins_backend reins_backend = {
 	.init = lvgl_backend_init,
 	.work_queue = lvgl_get_workqueue,
+	.lock = lock,
+	.unlock = unlock,
 	.container_create = container_create,
 	.container_show = container_show,
 	.container_delete = container_delete,
@@ -230,6 +244,19 @@ const struct reins_backend reins_backend = {
 	.describe = reins_lvgl_describe,
 #endif
 };
+
+bool reins_lvgl_has_memory(size_t size)
+{
+	void *memory = lv_malloc(size);
+
+	if (memory == NULL) {
+		LOG_ERR("Not enough widget memory, increase CONFIG_LV_Z_MEM_POOL_SIZE");
+		return false;
+	}
+	lv_free(memory);
+
+	return true;
+}
 
 lv_obj_t *reins_lvgl_container(const struct reins_page_context *ctx)
 {
