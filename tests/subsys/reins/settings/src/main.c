@@ -29,7 +29,15 @@ REINS_LANGUAGE_DEFINE(de, "Deutsch");
 
 struct messages messages;
 char language_in_open[REINS_LANGUAGE_CODE_MAX + 1];
+char language_in_init[REINS_LANGUAGE_CODE_MAX + 1];
 int language_updates;
+
+static void app_init(void *state)
+{
+	ARG_UNUSED(state);
+
+	strcpy(language_in_init, reins_language_get()->code);
+}
 
 static int page_open(struct reins_page_context *ctx)
 {
@@ -60,7 +68,7 @@ REINS_TRANSLATION_DEFINE(de, hello_title, "Hallo");
 REINS_TRANSLATION_DEFINE(de, hello_news, "%d neu von %s");
 REINS_TRANSLATION_DEFINE(pt_BR, hello_title, "Olá");
 
-REINS_APP_DEFINE(hello, &hello_title, "main", struct reins_no_state);
+REINS_APP_DEFINE(hello, &hello_title, "main", struct reins_no_state, .init = app_init);
 REINS_PAGE_DEFINE(hello, main, &hello_title, struct reins_no_state, .open = page_open,
 		  .update = page_update);
 REINS_PAGE_WATCH_LANGUAGE(hello, main);

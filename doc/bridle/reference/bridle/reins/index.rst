@@ -19,6 +19,7 @@ Apps
 
 .. rubric:: Macros
 
+- :c:macro:`REINS_APP_DECLARE`
 - :c:macro:`REINS_APP_DEFINE`
 
 .. rubric:: Structures
@@ -41,6 +42,7 @@ Pages
 
 .. rubric:: Macros
 
+- :c:macro:`REINS_APP_STATE`
 - :c:macro:`REINS_PAGE_DEFINE`
 - :c:macro:`REINS_PAGE_STATE_ALIGN`
 - :c:macro:`REINS_PAGE_WATCH`

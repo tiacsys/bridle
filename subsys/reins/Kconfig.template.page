@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Usage:
+# This template is for a page that has several versions. The product selects one
+# of them, or brings a page of its own. The app lists its versions in a choice,
+# and the template adds the version CUSTOM to it:
+#
+#	app := BAKE
+#	app-str := Bake
+#	source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+#
+#	if BAKE
+#
+#	choice BAKE_PAGE_TIMER
+#		prompt "Timer page of Bake"
+#
+#	config BAKE_PAGE_TIMER_SLIDER
+#		bool "With a slider"
+#
+#	config BAKE_PAGE_TIMER_BUTTONS
+#		bool "With buttons"
+#
+#	endchoice
+#
+#	endif # BAKE
+#
+#	page := TIMER
+#	page-name := bake/timer
+#	source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.page"
+#
+# The following arguments are mandatory:
+#	- app:
+#		Switch of the app, as in Kconfig.template.app.
+#		Example: "BAKE"
+#	- page:
+#		Name of the page in the names of the options.
+#		Example: "TIMER"
+#	- page-name:
+#		Full name of the page in the code.
+#		Example: "bake/timer"
+#
+# The choice is called $(app)_PAGE_$(page), and a version of the page
+# $(app)_PAGE_$(page)_<VERSION>.
+#
+# The following options are defined:
+#	- $(app)_PAGE_$(page)_CUSTOM
+#	- REINS_PAGE_NAME_$(app)_$(page), without a prompt
+#
+# The first version is the default if the choice has no "default" line and comes
+# before the template.
+#
+# If the choice is inside another "if", put the template inside it, too. Otherwise
+# Reins expects the page also when no version can be selected.
+
+if $(app)
+
+choice "$(app)_PAGE_$(page)"
+
+config $(app)_PAGE_$(page)_CUSTOM
+	bool "Page of the product"
+	help
+	  The app does not contain this page. The product has to define the page
+	  $(page-name) itself.
+
+endchoice
+
+# The build collects these, so that Reins can report a missing page at startup.
+config REINS_PAGE_NAME_$(app)_$(page)
+	string
+	default "$(page-name)"
+
+endif # $(app)

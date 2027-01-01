@@ -11,3 +11,22 @@ endif # GARAGE
 app := GARAGE
 app-str := Garage
 source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
+
+if GARAGE
+
+choice GARAGE_PAGE_LIGHT
+	prompt "Light page of Garage"
+
+config GARAGE_PAGE_LIGHT_SWITCH
+	bool "With a switch"
+
+config GARAGE_PAGE_LIGHT_DIMMER
+	bool "With a dimmer"
+
+endchoice
+
+endif # GARAGE
+
+page := LIGHT
+page-name := garage/light
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.page"

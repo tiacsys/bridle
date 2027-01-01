@@ -23,5 +23,7 @@ A product can define a :term:`startup handler`, for example to open an assistant
 * Reins does not hold the :ref:`lock of LVGL <reins_lvgl_lock>` meanwhile.
   If the handler uses LVGL, it has to take the lock itself.
 * If it calls :c:func:`reins_open`, that page opens on top of the :term:`home page`.
+* The apps have not set their :ref:`start values <reins_app_init>` yet.
+  So do not change the state of an app in a handler.
 * If it returns an error, Reins writes it to the log and continues.
 * If there are several handlers, their order is not defined.

@@ -12,6 +12,7 @@
 #include <bridle/reins/reins.h>
 
 #include "reins_internal.h"
+#include "reins_page_names.h"
 
 LOG_MODULE_DECLARE(reins, CONFIG_REINS_LOG_LEVEL);
 
@@ -251,6 +252,26 @@ static int check_actions(void)
 	return errors;
 }
 
+#ifdef REINS_PAGE_NAMES
+
+/* The version of a page can come from the product, and it is easy to forget. */
+static int check_page_names(void)
+{
+	static const char *const names[] = {REINS_PAGE_NAMES};
+	int errors = 0;
+
+	ARRAY_FOR_EACH(names, i) {
+		if (reins_page_find(names[i]) == NULL) {
+			LOG_ERR("Page %s does not exist, but its app needs it", names[i]);
+			errors++;
+		}
+	}
+
+	return errors;
+}
+
+#endif /* REINS_PAGE_NAMES */
+
 int reins_registry_check(void)
 {
 	int errors = check_actions();
@@ -293,6 +314,10 @@ int reins_registry_check(void)
 		LOG_ERR("Default language %s does not exist", CONFIG_REINS_LANGUAGE_DEFAULT);
 		errors++;
 	}
+#endif
+
+#ifdef REINS_PAGE_NAMES
+	errors += check_page_names();
 #endif
 
 	if (CONFIG_REINS_HOME[0] == '\0') {

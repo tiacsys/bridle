@@ -22,8 +22,8 @@
  *
  * Logs every error, not only the first one: a missing home page or default page, an app or
  * page without a title, a page without an open callback, a page that watches a channel without
- * an update callback, two actions with the same code, and a default language that the image does
- * not have.
+ * an update callback, a page with several versions that is missing, two actions with the same
+ * code, and a default language that the image does not have.
  *
  * @return Number of errors
  */

@@ -7,7 +7,10 @@
 
 #include <zephyr/ztest.h>
 
+#include <bridle/reins/backends/dummy.h>
 #include <bridle/reins/reins.h>
+
+#include <garage/garage.h>
 
 /**
  * @defgroup bridle_reins_registry_tests Reins Registry Tests
@@ -46,8 +49,19 @@ REINS_PAGE_DEFINE(kitchen, help, &kitchen_title, struct reins_no_state, .open = 
 		  .order = 2);
 REINS_PAGE_DEFINE(attic, only, &attic_title, struct reins_no_state, .open = open_page);
 
-/* A page for the app of another module. */
-REINS_PAGE_DEFINE(garage, light, &attic_title, struct reins_no_state, .open = open_page);
+/* The version CUSTOM: this image brings a page for the app of another module. */
+static int lamps_in_open;
+
+static int light_open(struct reins_page_context *ctx)
+{
+	const struct garage *garage = REINS_APP_STATE(garage, ctx);
+
+	lamps_in_open = garage->lamps;
+
+	return 0;
+}
+
+REINS_PAGE_DEFINE(garage, light, &attic_title, struct reins_no_state, .open = light_open);
 
 /**
  * @brief Apps are listed by order and then by name, including those of other modules
@@ -145,6 +159,32 @@ ZTEST(reins_registry, test_app_state)
 
 	zassert_not_null(state);
 	zassert_equal(state->target, 0);
+}
+
+/**
+ * @brief Verify that a product can replace a page of an app from another module.
+ *
+ * @details
+ * Arrange:
+ * - The app garage has two versions of its page "light". This image selects the version
+ *   CUSTOM instead, and defines the page itself.
+ * - Garage sets the start value of its state in its init callback.
+ *
+ * Act:
+ * - Open the page.
+ *
+ * Assert:
+ * - Reins is on, so its check has found the page.
+ * - The page of this image has opened, and it has seen the start value.
+ *
+ * @ingroup bridle_reins_registry_tests
+ */
+ZTEST(reins_registry, test_custom_page)
+{
+	zassert_ok(reins_open("garage/light", NULL, 0));
+	reins_dummy_sync();
+
+	zassert_equal(lamps_in_open, GARAGE_LAMPS_AT_START);
 }
 
 /**

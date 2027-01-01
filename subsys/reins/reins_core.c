@@ -858,6 +858,15 @@ static void run_startup_handlers(void)
 	}
 }
 
+static void init_apps(void)
+{
+	STRUCT_SECTION_FOREACH(reins_app, app) {
+		if (app->init != NULL) {
+			app->init(app->state);
+		}
+	}
+}
+
 static void open_first_page(void)
 {
 	if (change_page(&home, false, EFFECT_NONE) == OUTCOME_TARGET) {
@@ -882,6 +891,9 @@ static void work_handler(struct k_work *item)
 	reins_ui_lock();
 	if (first) {
 		smf_set_initial(&gui, &states[STATE_PAGE]);
+		/* All of them before any page, because the launcher or a page can use other apps.
+		 */
+		init_apps();
 		open_first_page();
 	}
 	(void)smf_run_state(&gui);

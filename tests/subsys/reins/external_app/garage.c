@@ -6,9 +6,8 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
 
-#include <bridle/reins/reins.h>
-
 #include <garage/actions.h>
+#include <garage/garage.h>
 
 LOG_MODULE_REGISTER(garage, CONFIG_GARAGE_LOG_LEVEL);
 
@@ -23,7 +22,14 @@ static int garage_door_open(struct reins_page_context *ctx)
 	return 0;
 }
 
-REINS_APP_DEFINE(garage, &garage_title, "door", struct reins_no_state, .order = CONFIG_GARAGE_ORDER,
-		 .hidden = IS_ENABLED(CONFIG_GARAGE_HIDDEN));
+static void garage_init(void *state)
+{
+	struct garage *garage = state;
+
+	garage->lamps = GARAGE_LAMPS_AT_START;
+}
+
+REINS_APP_DEFINE(garage, &garage_title, "door", struct garage, .order = CONFIG_GARAGE_ORDER,
+		 .hidden = IS_ENABLED(CONFIG_GARAGE_HIDDEN), .init = garage_init);
 
 REINS_PAGE_DEFINE(garage, door, &garage_title, struct reins_no_state, .open = garage_door_open);
