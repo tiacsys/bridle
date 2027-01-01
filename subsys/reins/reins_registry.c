@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <errno.h>
 #include <string.h>
 
 #include <zephyr/logging/log.h>
@@ -128,7 +127,7 @@ const char *reins_action_name(reins_action_t code)
 
 static int check_actions(void)
 {
-	int ret = 0;
+	int errors = 0;
 
 	STRUCT_SECTION_FOREACH(reins_action, action) {
 		/* The first one with this code */
@@ -137,25 +136,25 @@ static int check_actions(void)
 		if (name != action->name) {
 			LOG_ERR("Actions %s and %s have the same code 0x%04x", name, action->name,
 				action->code);
-			ret = -EEXIST;
+			errors++;
 		}
 	}
 
-	return ret;
+	return errors;
 }
 
 int reins_registry_check(void)
 {
-	int ret = check_actions();
+	int errors = check_actions();
 
 	STRUCT_SECTION_FOREACH(reins_page, page) {
 		if (page->open == NULL) {
 			LOG_ERR("Page %s/%s has no open callback", page->app->name, page->name);
-			ret = -EINVAL;
+			errors++;
 		}
 		if (page->title == NULL) {
 			LOG_ERR("Page %s/%s has no title", page->app->name, page->name);
-			ret = -EINVAL;
+			errors++;
 		}
 	}
 
@@ -164,7 +163,7 @@ int reins_registry_check(void)
 		if (watch->page->update == NULL) {
 			LOG_ERR("Page %s/%s watches a channel, but has no update callback",
 				watch->page->app->name, watch->page->name);
-			ret = -EINVAL;
+			errors++;
 		}
 	}
 #endif
@@ -172,21 +171,21 @@ int reins_registry_check(void)
 	STRUCT_SECTION_FOREACH(reins_app, app) {
 		if (app->title == NULL) {
 			LOG_ERR("App %s has no title", app->name);
-			ret = -EINVAL;
+			errors++;
 		}
 		if (find_in_app(app, app->default_page) == NULL) {
 			LOG_ERR("Default page %s/%s does not exist", app->name, app->default_page);
-			ret = -ENOENT;
+			errors++;
 		}
 	}
 
 	if (CONFIG_REINS_HOME[0] == '\0') {
 		LOG_ERR("CONFIG_REINS_HOME is not set");
-		ret = -ENOENT;
+		errors++;
 	} else if (reins_page_find(CONFIG_REINS_HOME) == NULL) {
 		LOG_ERR("Home page %s does not exist", CONFIG_REINS_HOME);
-		ret = -ENOENT;
+		errors++;
 	}
 
-	return ret;
+	return errors;
 }

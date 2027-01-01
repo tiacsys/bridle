@@ -6,13 +6,13 @@ Reins Testing
 These test suites check :ref:`reins`:
 
 * ``registry``: listing and finding apps and pages, including an app from a separate Zephyr module in the folder ``external_app``.
-* ``startup``: check of the configuration and startup handlers, with one image for each possible error.
+* ``startup``: check of the configuration and startup handlers, with all possible errors in one image.
 * ``navigation``: page changes in all variants, including pages that fail to open and requests from several threads.
 * ``core_parts``: back stack and page pool on their own.
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
 * ``input``: from input events to actions, with buttons, knobs and an analog joystick, including a long press and an action of a separate Zephyr module.
-* ``way_back``: whether a page needs a button that leads back, for each combination of keys, control in the status bar, and page.
+* ``way_back``: whether a page needs a button that leads back, for a key, a knob, a joystick and the control in the status bar.
 * ``status_bar``: the status bar, its items and the clock, without a display, on a small one with touch for each kind of control, and with a bar of the product.
 * ``updates``: pages and status bar items that watch ``zbus`` channels, and a stress test with several senders, also with the address sanitizer.
 * ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.
@@ -31,6 +31,9 @@ The suites from ``lvgl`` on, and a part of ``shell``, need a display, which is s
 The others do not, because they use the :ref:`dummy backend <reins_test_without_display>`.
 The folder ``test_backend`` wraps it for some of the suites, to record what Reins does and to simulate errors.
 The folder ``widget_memory`` helps others to use up the memory of LVGL.
+
+A change does not need all of them, see :ref:`reins_run_tests`.
+This command runs them all:
 
    .. code-block:: console
 

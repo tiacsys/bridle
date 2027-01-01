@@ -9,6 +9,8 @@ common:
     - bridle
     - display
     - reins
+    - reins_lvgl
+    - reins_sample
   sysbuild: false
 tests:
   bridle.sample.reins.tutorial.second_page:
@@ -28,6 +30,8 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.sample.reins.tutorial.second_page.stories:
+    tags:
+      - reins_story
     required_snippets:
       - reins-sim
       - reins-shell

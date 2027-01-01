@@ -9,6 +9,8 @@ common:
     - bridle
     - display
     - reins
+    - reins_lvgl
+    - reins_sample
   sysbuild: false
   extra_configs:
     # CI has no hardware renderer, and there is no window to accelerate
@@ -28,6 +30,9 @@ tests:
       regex:
         - "Started: launcher/main"
   bridle.sample.reins.launcher.stories:
+    tags:
+      - basic
+      - reins_story
     required_snippets:
       - reins-sim
       - reins-shell
@@ -36,6 +41,8 @@ tests:
       robot_testsuite: stories/apps.robot
   bridle.sample.reins.launcher.stories.touch_only:
     # Without the snippet reins-sim, there is a touch panel, but no key.
+    tags:
+      - reins_story
     required_snippets:
       - reins-shell
     extra_dtc_overlay_files:

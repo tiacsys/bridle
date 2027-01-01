@@ -7,6 +7,7 @@
 #define BRIDLE_SUBSYS_REINS_REINS_INTERNAL_H_
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include <zephyr/sys/util.h>
 #include <zephyr/sys/clock.h>
@@ -17,13 +18,11 @@
 /**
  * @brief Check the configuration of the image
  *
- * Logs every error, not only the first one.
+ * Logs every error, not only the first one: a missing home page or default page, an app or
+ * page without a title, a page without an open callback, a page that watches a channel without
+ * an update callback, and two actions with the same code.
  *
- * @retval 0       No errors
- * @retval -ENOENT The home page or the default page of an app is missing
- * @retval -EINVAL A page has no open callback, or watches a channel without an update
- *                 callback
- * @retval -EEXIST Two actions have the same code
+ * @return Number of errors
  */
 int reins_registry_check(void);
 
@@ -62,6 +61,15 @@ const struct reins_page *reins_core_visible(void);
 
 /** @brief Get the context of the visible page, or NULL. Only on the UI thread. */
 struct reins_page_context *reins_core_visible_context(void);
+
+/**
+ * @brief Decide whether a page has to show a button that leads back
+ *
+ * @param depth       Number of steps back to the home page
+ * @param offers_back The device offers #REINS_ACTION_BACK on this page
+ * @param offers_home The device offers #REINS_ACTION_HOME on this page
+ */
+bool reins_core_back_button_needed(uint8_t depth, bool offers_back, bool offers_home);
 
 #ifdef CONFIG_REINS_WATCH
 

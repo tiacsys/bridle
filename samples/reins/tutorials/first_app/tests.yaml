@@ -9,6 +9,8 @@ common:
     - bridle
     - display
     - reins
+    - reins_lvgl
+    - reins_sample
   sysbuild: false
 tests:
   bridle.sample.reins.tutorial.first_app:

@@ -8,3 +8,6 @@ project(bridle_reins_way_back)
 target_sources(app PRIVATE
   src/main.c
   )
+target_include_directories(app PRIVATE
+  ${ZEPHYR_BRIDLE_MODULE_DIR}/subsys/reins
+  )

@@ -5,6 +5,7 @@ common:
   tags:
     - bridle
     - reins
+    - reins_lvgl
     - snippets
   sysbuild: false
   required_snippets:
@@ -15,7 +16,9 @@ common:
   integration_platforms:
     - native_sim/native/64
 tests:
-  bridle.reins.focus: {}
+  bridle.reins.focus:
+    tags:
+      - basic
   bridle.reins.focus.no_touch:
     extra_configs:
       - CONFIG_LV_Z_POINTER_FROM_CHOSEN_TOUCH=n

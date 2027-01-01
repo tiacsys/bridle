@@ -9,6 +9,8 @@ common:
     - bridle
     - display
     - reins
+    - reins_lvgl
+    - reins_sample
   sysbuild: false
 tests:
   bridle.sample.reins.oven:
@@ -50,6 +52,9 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.sample.reins.oven.stories:
+    tags:
+      - basic
+      - reins_story
     required_snippets:
       - reins-sim
       - reins-shell
@@ -64,6 +69,8 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.sample.reins.oven.stories.monitor:
+    tags:
+      - reins_story
     required_snippets:
       - reins-sim
       - reins-shell
@@ -79,6 +86,8 @@ tests:
       - native_sim/native/64
   bridle.sample.reins.oven.stories.monitor.touch_only:
     # Without the snippet reins-sim, there is a touch panel, but no key.
+    tags:
+      - reins_story
     required_snippets:
       - reins-shell
     extra_dtc_overlay_files:

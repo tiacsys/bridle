@@ -3,23 +3,8 @@
 
 mainmenu "Bridle Reins startup test"
 
-config TEST_BROKEN_DEFAULT_PAGE
-	bool "Add an app whose default page does not exist"
-
-config TEST_BROKEN_OPEN
-	bool "Add a page without an open callback"
-
-config TEST_APP_WITHOUT_TITLE
-	bool "Add an app without a title"
-
-config TEST_PAGE_WITHOUT_TITLE
-	bool "Add a page without a title"
-
-config TEST_DUPLICATE_ACTION
-	bool "Add two actions with the same code"
-
-config TEST_WATCH_WITHOUT_UPDATE
-	bool "Let a page without an update callback watch a channel"
+config TEST_BROKEN_ENTRIES
+	bool "Add one entry for each mistake that the check finds"
 	depends on REINS_WATCH
 
 config TEST_LOST_OBSERVER

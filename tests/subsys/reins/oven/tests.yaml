@@ -5,6 +5,8 @@ common:
   tags:
     - bridle
     - reins
+    - reins_lvgl
+    - reins_sample
   sysbuild: false
   platform_allow:
     - native_sim

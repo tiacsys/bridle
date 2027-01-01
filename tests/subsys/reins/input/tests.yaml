@@ -5,6 +5,7 @@ common:
   tags:
     - bridle
     - reins
+    - reins_core
   sysbuild: false
   platform_allow:
     - native_sim
@@ -14,4 +15,6 @@ common:
     - native_sim
     - native_sim/native/64
 tests:
-  bridle.reins.input: {}
+  bridle.reins.input:
+    tags:
+      - basic

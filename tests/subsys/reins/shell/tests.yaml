@@ -9,6 +9,9 @@ common:
   sysbuild: false
 tests:
   bridle.reins.shell:
+    tags:
+      - basic
+      - reins_core
     platform_allow:
       - native_sim
       - native_sim/native/64
@@ -17,6 +20,8 @@ tests:
       - native_sim/native/64
       - qemu_cortex_m3
   bridle.reins.shell.off:
+    tags:
+      - reins_core
     extra_configs:
       - CONFIG_REINS_HOME="nowhere"
     platform_allow:
@@ -27,6 +32,8 @@ tests:
       - native_sim/native/64
       - qemu_cortex_m3
   bridle.reins.shell.display:
+    tags:
+      - reins_lvgl
     required_snippets:
       - reins-sim
     extra_args:
@@ -37,6 +44,8 @@ tests:
     integration_platforms:
       - native_sim/native/64
   bridle.reins.shell.display.no_ids:
+    tags:
+      - reins_lvgl
     required_snippets:
       - reins-sim
     extra_args:
