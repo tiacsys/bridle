@@ -18,6 +18,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    tell-or-ask
    change-language
    add-language
+   find-tight-places
    reusable-app
    page-versions
    run-at-startup

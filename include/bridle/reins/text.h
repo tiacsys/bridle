@@ -11,7 +11,10 @@
 #ifndef BRIDLE_INCLUDE_BRIDLE_REINS_TEXT_H_
 #define BRIDLE_INCLUDE_BRIDLE_REINS_TEXT_H_
 
+#include <stdbool.h>
+
 #include <zephyr/sys/iterable_sections.h>
+#include <zephyr/sys/util.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,6 +29,48 @@ extern "C" {
  * @{
  */
 
+/** @cond INTERNAL_HIDDEN */
+
+/* The artificial language joins strings, so an image without it has the same rule. */
+#define _REINS_CHECK_LITERAL(_string)                                                              \
+	BUILD_ASSERT(sizeof("" _string) > 0, "The text must be a string literal")
+
+/*
+ * The artificial language needs no translations by hand: each definition of a text also defines
+ * its translation, from the same string.
+ */
+#ifdef CONFIG_REINS_LANGUAGE_PSEUDO
+/*
+ * Longer by at least 40 percent, short texts by more, as in many real translations. Only texts
+ * with more than about 200 characters grow by less, because the last string is fixed. The compiler
+ * keeps only one of the strings, and it is constant data. The size counts the zero at the end. The
+ * spaces let a long text break into lines.
+ */
+#define _REINS_PSEUDO(_english)                                                                    \
+	(sizeof(_english) <= 6    ? "[" _english "~~~~]"                                           \
+	 : sizeof(_english) <= 11 ? "[" _english "~~~~~]"                                          \
+	 : sizeof(_english) <= 16 ? "[" _english "~~~~ ~~]"                                        \
+	 : sizeof(_english) <= 25 ? "[" _english "~~~~ ~~~~~]"                                     \
+	 : sizeof(_english) <= 37 ? "[" _english "~~~~ ~~~~ ~~~~~]"                                \
+	 : sizeof(_english) <= 55 ? "[" _english "~~~~ ~~~~ ~~~~ ~~~~ ~~]"                         \
+	 : sizeof(_english) <= 81 ? "[" _english "~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~]"              \
+	 : sizeof(_english) <= 121                                                                 \
+		 ? "[" _english "~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~]"               \
+		 : "[" _english "~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~"                \
+		   " ~~~~ ~~~~ ~~~~ ~~~~ ~~~~ ~~~~~]")
+
+#define _REINS_PSEUDO_TEXT(_id, _english)                                                          \
+	REINS_TRANSLATION_DEFINE(qps_ploc, _id, _REINS_PSEUDO(_english))
+#define _REINS_PSEUDO_TEXT_PLURAL(_id, _one, _other)                                               \
+	REINS_TRANSLATION_PLURAL_DEFINE(qps_ploc, _id, .one = _REINS_PSEUDO(_one),                 \
+					.other = _REINS_PSEUDO(_other))
+#else
+#define _REINS_PSEUDO_TEXT(_id, _english)            BUILD_ASSERT(true)
+#define _REINS_PSEUDO_TEXT_PLURAL(_id, _one, _other) BUILD_ASSERT(true)
+#endif
+
+/** @endcond */
+
 /** @brief A visible text. Define it with REINS_TEXT_DEFINE(). */
 struct reins_text {
 	/** Identifier, the same as the name of the variable */
@@ -37,14 +82,17 @@ struct reins_text {
 /**
  * @brief Define a visible text
  *
- * The identifier is a global symbol, so it has to be unique in the image.
+ * The identifier is a global symbol, so it has to be unique in the image. In C++, use this macro
+ * outside of a namespace.
  *
  * @param _id      Identifier, and name of the variable
- * @param _english English text
+ * @param _english English text, a string literal
  * @param ...      Optional comment for translators, not part of the image
  */
 #define REINS_TEXT_DEFINE(_id, _english, ...)                                                      \
 	extern const Z_DECL_ALIGN(struct reins_text) _id;                                          \
+	_REINS_CHECK_LITERAL(_english);                                                            \
+	_REINS_PSEUDO_TEXT(_id, _english);                                                         \
 	const STRUCT_SECTION_ITERABLE(reins_text, _id) = {                                         \
 		.id = #_id,                                                                        \
 		.english = _english,                                                               \
@@ -119,19 +167,23 @@ int reins_text_plural_check(const struct reins_text_plural *text);
 /**
  * @brief Define a visible text with a number, such as "1 minute" and "2 minutes"
  *
- * The identifier is a global symbol, so it has to be unique in the image.
+ * The identifier is a global symbol, so it has to be unique in the image. In C++, use this macro
+ * outside of a namespace.
  *
  * Both texts are format strings for the same arguments. The text for 1 can leave out the last
  * conversions, for example "One minute left" and "%d minutes left". All other conversions have to
  * be the same, in the same order. Otherwise Reins stays off, see @ref reins_configuration_errors.
  *
  * @param _id    Identifier, and name of the variable
- * @param _one   English text for 1
- * @param _other English text for all other numbers
+ * @param _one   English text for 1, a string literal
+ * @param _other English text for all other numbers, a string literal
  * @param ...    Optional comment for translators, not part of the image
  */
 #define REINS_TEXT_PLURAL_DEFINE(_id, _one, _other, ...)                                           \
 	extern const Z_DECL_ALIGN(struct reins_text_plural) _id;                                   \
+	_REINS_CHECK_LITERAL(_one);                                                                \
+	_REINS_CHECK_LITERAL(_other);                                                              \
+	_REINS_PSEUDO_TEXT_PLURAL(_id, _one, _other);                                              \
 	const STRUCT_SECTION_ITERABLE(reins_text_plural, _id) = {                                  \
 		.id = #_id,                                                                        \
 		.one = _one,                                                                       \
@@ -171,6 +223,11 @@ const char *reins_text_plural(const struct reins_text_plural *text, int number);
 
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef CONFIG_REINS_LANGUAGE_PSEUDO
+/* For the macros above. At the end, because this file needs the types from here. */
+#include <bridle/reins/language.h>
 #endif
 
 #endif /* BRIDLE_INCLUDE_BRIDLE_REINS_TEXT_H_ */

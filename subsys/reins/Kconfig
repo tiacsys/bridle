@@ -107,6 +107,18 @@ config REINS_LANGUAGE_DE
 	  on by default if CONFIG_REINS_LANGUAGE_DEFAULT is "de". Switch it off
 	  if the product brings its own German, the fonts stay.
 
+config REINS_LANGUAGE_PSEUDO
+	bool "Artificial language, for development"
+	default y if REINS_LANGUAGE_DEFAULT = "qps_ploc"
+	depends on REINS_LANGUAGE_SWITCHABLE || REINS_LANGUAGE_DEFAULT = "qps_ploc"
+	help
+	  Add the language "qps_ploc" to the image. It shows each English text
+	  longer and in brackets, such as "[Timer~~~~]". So you find places
+	  that are too small for a translation, and texts that do not come from
+	  REINS_TEXT_DEFINE(), because they have no brackets. This is on by
+	  default if CONFIG_REINS_LANGUAGE_DEFAULT is "qps_ploc". Do not enable
+	  it in a product that you deliver.
+
 # Not with English alone, so that such an image does not pay for the others
 config REINS_TRANSLATIONS
 	def_bool REINS_LANGUAGE_SWITCHABLE || REINS_LANGUAGE_DEFAULT != "en"

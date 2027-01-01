@@ -29,7 +29,7 @@ REINS_TEXT_PLURAL_DEFINE(alarm_over, "The baking time of one minute is over.",
 			 "The baking time of %d minutes is over.");
 
 /* Reins does not copy the text, so it only changes while no alarm is open. */
-static char text[48];
+static char text[96];
 static atomic_t open;
 static atomic_t id;
 static int minutes;

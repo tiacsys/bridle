@@ -8,6 +8,7 @@
 #include <limits.h>
 #include <string.h>
 
+#include <zephyr/sys/iterable_sections.h>
 #include <zephyr/ztest.h>
 
 #include <bridle/reins/backends/dummy.h>
@@ -29,13 +30,15 @@ ZTEST(reins_languages, test_list)
 	const struct reins_language *second = reins_language_next(first);
 	const struct reins_language *third = reins_language_next(second);
 	const struct reins_language *fourth = reins_language_next(third);
+	const struct reins_language *fifth = reins_language_next(fourth);
 
 	zassert_str_equal(first->code, "de");
 	zassert_str_equal(second->code, "en");
 	zassert_str_equal(second->name, "English");
 	zassert_str_equal(third->code, "pt_BR");
-	zassert_str_equal(fourth->code, "xx");
-	zassert_is_null(reins_language_next(fourth));
+	zassert_str_equal(fourth->code, "qps_ploc");
+	zassert_str_equal(fifth->code, "xx");
+	zassert_is_null(reins_language_next(fifth));
 
 	zassert_equal_ptr(reins_language_find("de"), first);
 	zassert_is_null(reins_language_find("fr"));
@@ -244,6 +247,7 @@ ZTEST(reins_translations, test_formats)
 		{"100 %%", "100 %%", true},
 		{"%d%%", "%d %%", true},
 		{"100 %", "100 %", true},
+		{"100 %", "[100 %~~~~]", true},
 		{"%d min left", "Noch %s min", false},
 		{"%d min left", "Noch min", false},
 		{"Time left", "Noch %d min", false},
@@ -267,6 +271,61 @@ ZTEST(reins_translations, test_formats)
 	ARRAY_FOR_EACH_PTR(cases, c) {
 		zassert_equal(reins_formats_match(c->english, c->translation), c->match,
 			      "\"%s\" and \"%s\"", c->english, c->translation);
+	}
+}
+
+/**
+ * @brief The artificial language shows each text longer and in brackets
+ *
+ * The conversions of a format string stay as they are.
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_translations, test_artificial)
+{
+	set_language("qps_ploc");
+
+	zassert_str_equal(reins_text(&hello_title), "[Hello~~~~]");
+	zassert_str_equal(reins_text(&hello_news), "[%d new from %s~~~~ ~~]");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 1), "[One minute~~~~~]");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 2), "[%d minutes~~~~~]");
+}
+
+static void check_artificial(const char *id, const char *english, const char *string)
+{
+	size_t size = strlen(english);
+	size_t length;
+
+	zassert_not_null(string, "%s is missing", id);
+	length = strlen(string);
+	zassert_true(length * 10 >= size * 14, "%s is too short: %s", id, string);
+	zassert_equal(string[0], '[', "%s", string);
+	zassert_mem_equal(&string[1], english, size, "%s", string);
+	zassert_equal(string[length - 1], ']', "%s", string);
+}
+
+/**
+ * @brief Each text of the image is in the artificial language, also a text of an app
+ *
+ * Nobody writes these translations, so a text without one is a mistake in Reins. Each of them is
+ * the English text in brackets, longer by at least 40 percent.
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_translations, test_artificial_all)
+{
+	const struct reins_language *language = reins_language_find("qps_ploc");
+
+	STRUCT_SECTION_FOREACH(reins_text, text) {
+		check_artificial(text->id, text->english, reins_translation_find(language, text));
+	}
+	STRUCT_SECTION_FOREACH(reins_text_plural, text) {
+		const struct reins_translation_plural *translation =
+			reins_translation_plural_find(language, text);
+
+		zassert_not_null(translation, "%s is missing", text->id);
+		check_artificial(text->id, text->one, translation->forms.one);
+		check_artificial(text->id, text->other, translation->forms.other);
 	}
 }
 
