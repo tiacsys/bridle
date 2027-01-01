@@ -293,7 +293,7 @@ Page pool
 It needs to be as large as the largest one.
 If it is large enough for the old and the new page together, the old page can stay until the new one is there.
 
-The largest page of the oven sample needs 272 bytes, because it keeps the points of a curve.
+The largest page of the oven sample needs 288 bytes, because it keeps the points of a curve.
 The pages of the lessons need 8 bytes each.
 A page state that does not fit does not compile, so you can simply try a smaller size.
 

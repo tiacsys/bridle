@@ -22,8 +22,8 @@
 #include <bridle/reins/language.h>
 #include <bridle/reins/reins.h>
 
-#include "baking.h"
-#include "heater.h"
+#include "service/baking.h"
+#include "service/heater.h"
 #include "widget_memory.h"
 
 /**

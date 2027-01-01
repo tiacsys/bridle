@@ -20,7 +20,7 @@
 
 #include <bridle/reins/reins.h>
 
-#include "baking.h"
+#include "service/baking.h"
 
 LOG_MODULE_REGISTER(oven_alarm, CONFIG_OVEN_LOG_LEVEL);
 

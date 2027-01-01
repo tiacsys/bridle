@@ -11,7 +11,7 @@
 #include <zephyr/zbus/zbus.h>
 #include <zephyr/ztest.h>
 
-#include "heater.h"
+#include "service/heater.h"
 
 /**
  * @defgroup bridle_reins_heater_tests Reins Heater Tests

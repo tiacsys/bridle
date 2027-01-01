@@ -17,7 +17,7 @@ These test suites check :ref:`reins`:
 * ``status_bar``: the status bar, its items and the clock, without a display, on a small one with touch for each kind of control, and with a bar of the product.
 * ``updates``: pages and status bar items that watch ``zbus`` channels, and a stress test with several senders, also with the address sanitizer.
 * ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.
-* ``monitor``: the presenter and the view model of the Monitor app, without a display, and the presenter also without LVGL.
+* ``oven_logic``: the parts of the :ref:`oven sample <reins-oven-sample>` that do not draw: its app state and the presenters of its pages, in an image without LVGL.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
 * ``lvgl``: a small app on the simulated display, operated by touch, with and without a transition, its dialogs, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
@@ -26,7 +26,7 @@ These test suites check :ref:`reins`:
 * ``buckles``: the components of the library Buckles, including long texts and missing memory.
 * ``layouts``: the layouts for pages, on a device with keys and on a small one with touch only.
 * ``launcher``: the launcher with more apps than fit on the display, one of them from a separate Zephyr module.
-* ``oven``: the :ref:`oven sample <reins-oven-sample>` on a small display, with its curve of the last minute, page changes while values arrive, and little widget memory, also with the address sanitizer and with each version of Monitor.
+* ``oven``: the :ref:`oven sample <reins-oven-sample>` on a small display, with its curve of the last minute, page changes while values arrive, and little widget memory, also with the address sanitizer.
 * ``robot``: whether the keywords for :ref:`stories <reins_test_workflow>` notice mistakes.
 
 The suites from ``lvgl`` on, and a part of ``shell``, need a display, which is simulated.
@@ -88,7 +88,7 @@ API Reference
    .. doxygengroup:: bridle_reins_heater_tests
       :project: bridle
 
-   .. doxygengroup:: bridle_reins_monitor_tests
+   .. doxygengroup:: bridle_reins_oven_logic_tests
       :project: bridle
 
    .. doxygengroup:: bridle_reins_shell_tests

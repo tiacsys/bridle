@@ -4,9 +4,11 @@
  */
 
 /*
- * The Monitor app as model, view and presenter (MVP), see monitor_app.c for what it does. The
- * model is the heater, and the presenter decides what to show. This is the view: it creates
- * the widgets and does what the presenter says. It also registers the app.
+ * An app that only watches the oven: the temperature, what the heater does, and a curve of
+ * the last minute. It does not know the oven app, both only know the heater.
+ *
+ * The presenter decides what to show. This is the view: it creates the widgets and does what
+ * the presenter says. It also registers the app.
  */
 
 #include <errno.h>
@@ -20,7 +22,7 @@
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
 
-#include "heater.h"
+#include "service/heater.h"
 #include "monitor_presenter.h"
 
 LOG_MODULE_REGISTER(monitor_app, CONFIG_MONITOR_LOG_LEVEL);

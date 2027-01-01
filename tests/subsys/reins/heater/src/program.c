@@ -7,7 +7,7 @@
 #include <zephyr/zbus/zbus.h>
 #include <zephyr/ztest.h>
 
-#include "heater.h"
+#include "service/heater.h"
 
 /* All states that the heater had, without repetitions */
 static enum heater_state history[32];
