@@ -15,6 +15,8 @@
 #include <zephyr/sys/util.h>
 #include <zephyr/zbus/zbus.h>
 
+#include <bridle/reins/text.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -57,6 +59,43 @@ struct reins_language {
 		.name = _name,                                                                     \
 	}
 
+/** @brief A text in another language. Define it with REINS_TRANSLATION_DEFINE(). */
+struct reins_translation {
+	/** Language of the string */
+	const struct reins_language *language;
+	/** The text that it translates */
+	const struct reins_text *text;
+	/** The translation, in UTF-8 */
+	const char *string;
+};
+
+/**
+ * @brief Translate a text
+ *
+ * The translation is constant data, and needs no RAM. It can be in any C file of the image, so
+ * a product translates its own texts, and also those of Reins. A text without a translation
+ * appears in English.
+ *
+ * The build fails if the language or the text does not exist, or if the image has two
+ * translations of one text into one language.
+ *
+ * If the English text is a format string, the translation has to have the same conversions in
+ * the same order, for example `%d` and `%s`. Otherwise Reins stays off, see
+ * @ref reins_configuration_errors.
+ *
+ * @param _code   Code of the language, such as `de`, see REINS_LANGUAGE_DEFINE()
+ * @param _id     Identifier of the text, see REINS_TEXT_DEFINE()
+ * @param _string Translation, in UTF-8
+ */
+#define REINS_TRANSLATION_DEFINE(_code, _id, _string)                                              \
+	extern const Z_DECL_ALIGN(struct reins_language) _reins_language_##_code;                  \
+	REINS_TEXT_DECLARE(_id);                                                                   \
+	const STRUCT_SECTION_ITERABLE(reins_translation, _reins_translation_##_code##_##_id) = {   \
+		.language = &_reins_language_##_code,                                              \
+		.text = &_id,                                                                      \
+		.string = _string,                                                                 \
+	}
+
 /** @brief Message of reins_language_chan */
 struct reins_language_msg {
 	/** Code of the current language */
@@ -65,6 +104,10 @@ struct reins_language_msg {
 
 /**
  * @brief Tells that the language has changed
+ *
+ * When Reins publishes, the visible page, the status bar and the dialog already show the new
+ * texts, see reins_lvgl_set_text(). A page that formats texts itself watches this channel and
+ * formats them again. During a page transition, Reins waits for its end.
  *
  * Reins publishes on the UI thread, so listeners run there, without the lock of the toolkit.
  * Several fast changes can result in one message with the last language. Only Reins publishes
@@ -113,6 +156,20 @@ const struct reins_language *reins_language_find(const char *code);
  * @return The next language, or NULL after the last one
  */
 const struct reins_language *reins_language_next(const struct reins_language *prev);
+
+/**
+ * @brief Find the translation of a text into a language
+ *
+ * Use reins_text() to show a text. This function is for checks, such as a test that all texts
+ * of the image have a translation.
+ *
+ * @param language Language of the image
+ * @param text     The text
+ *
+ * @return The translation, or NULL if there is none
+ */
+const char *reins_translation_find(const struct reins_language *language,
+				   const struct reins_text *text);
 
 /** @} */
 

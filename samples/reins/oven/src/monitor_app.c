@@ -95,7 +95,7 @@ static int monitor_update(struct reins_page_context *ctx, const struct zbus_chan
 	}
 	if (first || status.state != page->shown_state) {
 		page->shown_state = status.state;
-		lv_label_set_text_static(page->state, reins_text(states[status.state]));
+		reins_lvgl_set_text(page->state, states[status.state]);
 	}
 	extend_curve(page, &status);
 
@@ -188,8 +188,8 @@ static int monitor_open(struct reins_page_context *ctx)
 
 	lv_label_set_text_static(page->temperature, "--");
 	lv_label_set_text_static(page->state, "--");
-	lv_label_set_text_static(past, reins_text(&monitor_past));
-	lv_label_set_text_static(now, reins_text(&monitor_now));
+	reins_lvgl_set_text(past, &monitor_past);
+	reins_lvgl_set_text(now, &monitor_now);
 
 	reins_lvgl_set_id(page->temperature, "temperature");
 	reins_lvgl_set_id(page->state, "state");

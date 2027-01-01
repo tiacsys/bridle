@@ -11,6 +11,7 @@ zephyr_library_sources(
   )
 zephyr_library_sources_ifdef(CONFIG_REINS_DIALOG system_ui/reins_dialog.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_INPUT reins_input.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_LANGUAGE_DE languages/de.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SETTINGS reins_settings.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
@@ -58,4 +59,5 @@ zephyr_iterable_section(NAME reins_page_watch KVMA RAM_REGION GROUP RODATA_REGIO
 zephyr_iterable_section(NAME reins_startup KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_status_item KVMA RAM_REGION GROUP RODATA_REGION)
 zephyr_iterable_section(NAME reins_text KVMA RAM_REGION GROUP RODATA_REGION)
+zephyr_iterable_section(NAME reins_translation KVMA RAM_REGION GROUP RODATA_REGION)
 # zephyr-keep-sorted-stop

@@ -592,6 +592,8 @@ static void transition_exit(void *obj)
 	reins_backend.container_show(visible->ctx.container);
 	leave(leaving);
 	leaving = NULL;
+	/* A change of the language has waited for this. */
+	reins_settings_wake();
 }
 
 void reins_backend_transition_done(void)
@@ -800,8 +802,27 @@ bool reins_core_is_idle(void)
 		idle = pending.type == REQUEST_NONE;
 	}
 
-	return started && idle && leaving == NULL && !reins_dialog_is_busy();
+	return started && idle && leaving == NULL && !reins_dialog_is_busy() &&
+	       !reins_settings_announcing();
 }
+
+#ifdef CONFIG_REINS_SETTINGS
+bool reins_core_in_transition(void)
+{
+	return leaving != NULL;
+}
+
+void reins_core_show_language(void)
+{
+	if (visible == NULL) {
+		return;
+	}
+	if (reins_backend.language_changed != NULL) {
+		reins_backend.language_changed();
+	}
+	reins_status_bar_show(&visible->ctx);
+}
+#endif
 
 const struct reins_page *reins_core_visible(void)
 {

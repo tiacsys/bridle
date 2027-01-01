@@ -66,6 +66,9 @@ If a page is longer than the display, move the focus first.
    * - ``Set Value    <element>    <number>``
      - changes the value of a slider step by step, like a user;
        fails if the element cannot have this value
+   * - ``Change Language    <code>``
+     - changes the language of the device, for example to ``de``;
+       the app needs this language, see :ref:`reins_add_language`
 
 .. list-table:: Control the device
    :header-rows: 1

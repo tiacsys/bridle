@@ -81,6 +81,11 @@ typedef void (*reins_dialog_cb_t)(int answer, void *user_data);
  * Reins copies this structure, but none of the strings and arrays that it points to. All
  * of them have to stay valid and unchanged until the callback. Without a callback, they
  * have to stay valid as long as the dialog can be open.
+ *
+ * Each string can be given as a text of REINS_TEXT_DEFINE() instead, with the member whose
+ * name ends in `_id`. Then the dialog shows it in the current language, also if the language
+ * changes while the dialog is open. If both members are set, the text counts. A string that
+ * you have got from reins_text() stays in the language of that moment.
  */
 struct reins_dialog {
 	/** What it asks for */
@@ -91,10 +96,13 @@ struct reins_dialog {
 	const char *text;
 	/**
 	 * The label of the button of a message, or of the button for yes. NULL means "OK" or
-	 * "Yes". A choice does not use it.
+	 * "Yes", in the current language. A choice does not use it.
 	 */
 	const char *yes;
-	/** The label of the button for no of a confirmation. NULL means "No". */
+	/**
+	 * The label of the button for no of a confirmation. NULL means "No", in the current
+	 * language.
+	 */
 	const char *no;
 	/**
 	 * The answers of a choice. The first one has the focus at the start, so put an answer
@@ -112,6 +120,16 @@ struct reins_dialog {
 	 * starts when the dialog is opened, also if it is not visible yet. 0 means no limit.
 	 */
 	uint32_t timeout_ms;
+	/** Text for #title, or NULL */
+	const struct reins_text *title_id;
+	/** Text for #text, or NULL */
+	const struct reins_text *text_id;
+	/** Text for #yes, or NULL */
+	const struct reins_text *yes_id;
+	/** Text for #no, or NULL */
+	const struct reins_text *no_id;
+	/** Texts for #answers, #answer_count of them, or NULL */
+	const struct reins_text *const *answer_ids;
 };
 
 /**

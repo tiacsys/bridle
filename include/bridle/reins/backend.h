@@ -205,6 +205,14 @@ struct reins_backend {
 	 */
 	void (*status_bar_show)(const struct reins_status *status);
 
+	/**
+	 * @brief Show the texts of the page and of the dialog in the current language
+	 *
+	 * Optional. Reins calls it after reins_language_get() has changed, not during a
+	 * transition. It calls status_bar_show() after it.
+	 */
+	void (*language_changed)(void);
+
 #if defined(CONFIG_REINS_DIALOG) || defined(__DOXYGEN__)
 	/**
 	 * @brief Show a dialog above everything else

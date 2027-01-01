@@ -10,3 +10,4 @@ zephyr_library_sources(
   gallery_states.c
   gallery_theme.c
   )
+zephyr_library_sources_ifdef(CONFIG_REINS_LANGUAGE_DE gallery_de.c)

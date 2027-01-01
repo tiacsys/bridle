@@ -8,6 +8,7 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/iterable_sections.h>
 
+#include <bridle/reins/language.h>
 #include <bridle/reins/reins.h>
 
 #include "reins_internal.h"
@@ -109,8 +110,103 @@ const struct reins_page *reins_page_find(const char *name)
 	return NULL;
 }
 
+#ifdef CONFIG_REINS_SETTINGS
+
+/*
+ * Get the next conversion of a format string that takes an argument, as its types: "*" for
+ * each width or precision from the arguments, the length and the conversion, such as "*ld".
+ */
+static bool next_conversion(const char **format, char type[8])
+{
+	const char *at = *format;
+
+	while ((at = strchr(at, '%')) != NULL) {
+		size_t length = 0;
+		size_t size;
+
+		at++;
+		if (*at == '%') {
+			at++;
+			continue;
+		}
+		at += strspn(at, "-+ #0");
+		if (*at == '*') {
+			type[length++] = *at++;
+		} else {
+			at += strspn(at, "0123456789");
+		}
+		if (*at == '.') {
+			at++;
+			if (*at == '*') {
+				type[length++] = *at++;
+			} else {
+				at += strspn(at, "0123456789");
+			}
+		}
+		size = strspn(at, "hljztL");
+		memcpy(&type[length], at, MIN(size, 2));
+		length += MIN(size, 2);
+		at += size;
+		if (*at != '\0' && strchr("diouxXfFeEgGaAcspn", *at) != NULL) {
+			type[length++] = *at;
+			type[length] = '\0';
+			*format = at + 1;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool reins_formats_match(const char *english, const char *translation)
+{
+	while (true) {
+		char expected[8];
+		char found[8];
+		bool more = next_conversion(&english, expected);
+
+		if (next_conversion(&translation, found) != more) {
+			return false;
+		}
+		if (!more) {
+			return true;
+		}
+		if (strcmp(expected, found) != 0) {
+			return false;
+		}
+	}
+}
+
+/* A wrong conversion in a translation would crash the firmware when the text is formatted. */
+static int check_translations(void)
+{
+	int errors = 0;
+
+	STRUCT_SECTION_FOREACH(reins_translation, translation) {
+		if (translation->string == NULL ||
+		    !reins_formats_match(translation->text->english, translation->string)) {
+			LOG_ERR("The translation of %s into %s has other format conversions than "
+				"the English text",
+				translation->text->id, translation->language->code);
+			errors++;
+		}
+	}
+
+	return errors;
+}
+
+#endif /* CONFIG_REINS_SETTINGS */
+
 const char *reins_text(const struct reins_text *text)
 {
+#ifdef CONFIG_REINS_SETTINGS
+	const char *string = reins_translation_find(reins_language_get(), text);
+
+	if (string != NULL) {
+		return string;
+	}
+#endif
+
 	return text->english;
 }
 
@@ -180,6 +276,7 @@ int reins_registry_check(void)
 	}
 
 #ifdef CONFIG_REINS_SETTINGS
+	errors += check_translations();
 	if (reins_language_find(CONFIG_REINS_LANGUAGE_DEFAULT) == NULL) {
 		LOG_ERR("Default language %s does not exist", CONFIG_REINS_LANGUAGE_DEFAULT);
 		errors++;

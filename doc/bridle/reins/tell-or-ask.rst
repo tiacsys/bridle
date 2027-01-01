@@ -84,6 +84,8 @@ Keep them unchanged until Reins has called ``answered``.
 A string literal or a text from :c:macro:`REINS_TEXT_DEFINE` is always fine.
 If you write a text into a buffer, do not change it while the dialog is open.
 
+To let the texts follow the language, set ``title_id``, ``text_id``, ``yes_id``, ``no_id`` or ``answer_ids`` instead of the strings, see :ref:`reins_add_language`.
+
 The answer that is focused first
 ********************************
 

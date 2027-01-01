@@ -98,12 +98,12 @@ static int add_fixed(lv_obj_t *content, bool (*add)(lv_obj_t *content))
  * Widgets: one line for each state, with its name, a slider and a button
  */
 
-static lv_obj_t *add_label(lv_obj_t *parent, const char *text)
+static lv_obj_t *add_label(lv_obj_t *parent, const struct reins_text *text)
 {
 	lv_obj_t *label = lv_label_create(parent);
 
 	if (label != NULL) {
-		lv_label_set_text(label, text);
+		reins_lvgl_set_text(label, text);
 	}
 
 	return label;
@@ -124,7 +124,7 @@ static bool add_widgets(lv_obj_t *content)
 			return false;
 		}
 
-		label = add_label(content, reins_text(state->name));
+		label = add_label(content, state->name);
 		slider = lv_slider_create(content);
 		if (label == NULL || slider == NULL) {
 			return false;
@@ -154,7 +154,7 @@ static bool add_widgets(lv_obj_t *content)
 		reins_lvgl_set_id(button, state->button_id);
 		fix_state(button, state->state);
 
-		label = add_label(button, reins_text(&gallery_button));
+		label = add_label(button, &gallery_button);
 		if (label == NULL) {
 			return false;
 		}
@@ -206,9 +206,9 @@ static bool add_list(lv_obj_t *content)
 	ARRAY_FOR_EACH_PTR(states, state) {
 		const struct buckle_row description = {
 			.id = state->row_id,
-			.title = reins_text(state->name),
+			.title_id = state->name,
 			.icon = LV_SYMBOL_BELL,
-			.value = reins_text(&gallery_value),
+			.value_id = &gallery_value,
 		};
 		lv_obj_t *row;
 
@@ -229,7 +229,7 @@ static bool add_list(lv_obj_t *content)
 static bool add_bar(lv_obj_t *content, const struct state *state)
 {
 	const struct buckle_button button = {
-		.title = reins_text(state->name),
+		.title_id = state->name,
 		.clicked = do_nothing,
 	};
 	const struct buckle_button_bar description = {

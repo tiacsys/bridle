@@ -60,7 +60,15 @@ REINS_PAGE_WATCH(plain, main, water);
 REINS_ACTION_DEFINE(lights, REINS_ACTION_PRODUCT + 1);
 REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
 
+#ifdef CONFIG_REINS_SETTINGS
+/* A format conversion that the English text does not have */
+REINS_LANGUAGE_DEFINE(de, "Deutsch");
+REINS_TRANSLATION_DEFINE(de, plain_title, "Einfach %s");
+
+#define BROKEN_ENTRIES 7
+#else
 #define BROKEN_ENTRIES 6
+#endif
 #else
 #define BROKEN_ENTRIES 0
 #endif

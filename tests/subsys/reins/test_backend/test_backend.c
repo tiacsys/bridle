@@ -21,6 +21,7 @@ static int failing_creates;
 static int failing_dialogs;
 static bool transitions;
 static atomic_t submitted;
+static atomic_t language_changes;
 
 static char trace[512];
 static size_t trace_len;
@@ -203,6 +204,18 @@ static void test_status_bar_show(const struct reins_status *status)
 	reins_dummy_backend.status_bar_show(status);
 }
 
+/* Not in the trace, because a test can change the language very often */
+static void test_language_changed(void)
+{
+	check_context();
+	(void)atomic_inc(&language_changes);
+}
+
+int test_backend_language_changes(void)
+{
+	return atomic_get(&language_changes);
+}
+
 /* Only the shell commands ask for this. */
 static bool test_settle(void)
 {
@@ -263,6 +276,7 @@ const struct reins_backend reins_backend = {
 	.focus_set = test_focus_set,
 	.action = test_action,
 	.status_bar_show = test_status_bar_show,
+	.language_changed = test_language_changed,
 	.settle = test_settle,
 #ifdef CONFIG_REINS_DIALOG
 	.dialog_show = test_dialog_show,

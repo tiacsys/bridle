@@ -30,6 +30,13 @@
 int reins_registry_check(void);
 
 /**
+ * @brief Do two format strings take the same arguments?
+ *
+ * Only with @kconfig{CONFIG_REINS_SETTINGS}.
+ */
+bool reins_formats_match(const char *english, const char *translation);
+
+/**
  * @brief Keep other threads away from the toolkit, until reins_ui_unlock()
  *
  * Every work item of Reins on the UI thread does this first. Never call it with a spinlock,
@@ -117,6 +124,20 @@ void reins_settings_start(void);
 /** @brief Submit the work that could not be submitted before, see reins_core_wake() */
 void reins_settings_wake(void);
 
+/** @brief Is a change of the language not yet announced? */
+bool reins_settings_announcing(void);
+
+/** @brief Is a page transition running? Only on the UI thread. */
+bool reins_core_in_transition(void);
+
+/**
+ * @brief Show the texts of the visible page, the dialog and the status bar in the current
+ * language
+ *
+ * Only on the UI thread, with the lock of the toolkit, and not during a transition.
+ */
+void reins_core_show_language(void);
+
 #ifdef CONFIG_ZTEST
 /** @brief Forget the language, as after a restart. Only for tests, while nothing is pending. */
 void reins_settings_forget(void);
@@ -130,6 +151,11 @@ static inline void reins_settings_start(void)
 
 static inline void reins_settings_wake(void)
 {
+}
+
+static inline bool reins_settings_announcing(void)
+{
+	return false;
 }
 
 #endif /* CONFIG_REINS_SETTINGS */
@@ -147,6 +173,13 @@ void reins_watch_update_all(struct reins_page_context *ctx);
 
 /** @brief Submit the work item that looks for changes */
 void reins_watch_wake(void);
+
+/**
+ * @brief Let the visible page take the changes that wait, at once
+ *
+ * Only on the UI thread, with the lock of the toolkit.
+ */
+void reins_watch_update_changed(void);
 
 /**
  * @brief Look for observers of zbus channels that are never called, and log them
@@ -173,6 +206,10 @@ static inline void reins_watch_update_all(struct reins_page_context *ctx)
 }
 
 static inline void reins_watch_wake(void)
+{
+}
+
+static inline void reins_watch_update_changed(void)
 {
 }
 

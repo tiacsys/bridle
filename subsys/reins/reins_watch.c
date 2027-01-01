@@ -146,6 +146,11 @@ static void update_handler(struct k_work *work)
 	reins_ui_unlock();
 }
 
+void reins_watch_update_changed(void)
+{
+	update_changed();
+}
+
 void reins_watch_update_all(struct reins_page_context *ctx)
 {
 	STRUCT_SECTION_FOREACH(reins_page_watch, watch) {

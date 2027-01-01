@@ -34,7 +34,7 @@ static int launcher_open(struct reins_page_context *ctx)
 	     app = reins_app_next(app)) {
 		const struct buckle_row row = {
 			.id = app->name,
-			.title = reins_text(app->title),
+			.title_id = app->title,
 			/* The name of an app alone means its default page. */
 			.page = app->name,
 		};

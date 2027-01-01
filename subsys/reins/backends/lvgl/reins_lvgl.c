@@ -255,6 +255,9 @@ const struct reins_backend reins_backend = {
 	.container_delete = container_delete,
 	.focus_get = focus_get,
 	.focus_set = focus_set,
+#ifdef CONFIG_REINS_SETTINGS
+	.language_changed = reins_lvgl_language_changed,
+#endif
 	.action = reins_lvgl_focus_action,
 #ifdef CONFIG_REINS_STATUS_BAR
 	.status_bar_show = reins_lvgl_status_bar_show,

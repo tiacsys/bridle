@@ -65,13 +65,22 @@ config REINS_LVGL_THEME_CHESTNUT
 
 endchoice
 
+config REINS_LVGL_FONT_MONTSERRAT_DE
+	bool "Montserrat with German letters"
+	default y if REINS_LANGUAGE_DE
+	help
+	  Add the fonts reins_lvgl_montserrat_14, _18 and _28. They are like
+	  Montserrat of LVGL, with the same symbols, and also have the German
+	  letters, the euro sign, German quotation marks and the dash. Chestnut
+	  then uses them instead of the fonts of LVGL.
+
 config REINS_LVGL_THEME_CHESTNUT_MONTSERRAT
 	bool "Use the Montserrat fonts"
 	default y
 	depends on REINS_LVGL_THEME_CHESTNUT
-	select LV_FONT_MONTSERRAT_14
-	select LV_FONT_MONTSERRAT_18
-	select LV_FONT_MONTSERRAT_28
+	select LV_FONT_MONTSERRAT_14 if !REINS_LVGL_FONT_MONTSERRAT_DE
+	select LV_FONT_MONTSERRAT_18 if !REINS_LVGL_FONT_MONTSERRAT_DE
+	select LV_FONT_MONTSERRAT_28 if !REINS_LVGL_FONT_MONTSERRAT_DE
 	help
 	  Use Montserrat with 14, 18 and 28 pixels in Chestnut. If this is
 	  disabled, the product has to define reins_lvgl_chestnut_fonts.

@@ -8,14 +8,20 @@
 #include <zephyr/device.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/iterable_sections.h>
 #include <zephyr/zbus/zbus.h>
 #include <zephyr/ztest.h>
 
 #include <lvgl.h>
 #include <lvgl_zephyr.h>
+/* For lv_text_encoded_next(). LVGL can change this header at any time. */
+#include <lvgl_private.h>
 
+#include <bridle/reins/backends/lvgl.h>
+#include <bridle/reins/language.h>
 #include <bridle/reins/reins.h>
 
+#include "baking.h"
 #include "heater.h"
 #include "widget_memory.h"
 
@@ -149,6 +155,8 @@ static void before(void *fixture)
 {
 	ARG_UNUSED(fixture);
 
+	baking_stop();
+	zassert_ok(reins_language_set("en"));
 	heater_set_target(180);
 	zassert_ok(reins_home());
 	k_sleep(SETTLE);
@@ -464,6 +472,320 @@ ZTEST(reins_oven, test_back_from_timer)
 	zassert_true(is_visible("open-timer"), "Not on the main page");
 	key(INPUT_KEY_ESC);
 	zassert_true(is_visible("monitor"), "Not in the launcher");
+}
+
+/*
+ * German
+ */
+
+static void set_language(const char *code)
+{
+	zassert_ok(reins_language_set(code));
+	sync();
+}
+
+/* The label, or the label in the button or row with this id. Hold the lock of LVGL. */
+static const char *text_of(const char *id)
+{
+	lv_obj_t *obj = find(id);
+
+	/* A dialog is on the top layer. */
+	if (obj == NULL) {
+		obj = lv_obj_find_by_name(lv_layer_top(), id);
+	}
+	if (obj != NULL && !lv_obj_check_type(obj, &lv_label_class)) {
+		obj = lv_obj_get_child(obj, 0);
+	}
+
+	return obj != NULL && lv_obj_check_type(obj, &lv_label_class) ? lv_label_get_text(obj) : "";
+}
+
+static void expect(const char *id, const char *expected)
+{
+	char found[96];
+
+	lvgl_lock();
+	snprintk(found, sizeof(found), "%s", text_of(id));
+	lvgl_unlock();
+	zassert_str_equal(found, expected, "%s shows \"%s\", not \"%s\"", id, found, expected);
+}
+
+/* The widget with the frame of the focus, or NULL. Hold the lock of LVGL. */
+static lv_obj_t *focused_below(lv_obj_t *obj)
+{
+	if (lv_obj_has_state(obj, LV_STATE_FOCUS_KEY) && !lv_obj_is_hidden(obj)) {
+		return obj;
+	}
+	for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) {
+		lv_obj_t *found = focused_below(lv_obj_get_child(obj, i));
+
+		if (found != NULL) {
+			return found;
+		}
+	}
+
+	return NULL;
+}
+
+static bool has_focus(const char *id)
+{
+	lv_obj_t *obj;
+	bool focused;
+
+	lvgl_lock();
+	obj = find(id);
+	if (obj == NULL) {
+		obj = lv_obj_find_by_name(lv_layer_top(), id);
+	}
+	focused = obj != NULL && lv_obj_has_state(obj, LV_STATE_FOCUS_KEY);
+	lvgl_unlock();
+
+	return focused;
+}
+
+static void move_focus_to(const char *id)
+{
+	for (int i = 0; i < 12 && !has_focus(id); i++) {
+		key(INPUT_KEY_TAB);
+	}
+	zassert_true(has_focus(id), "%s does not get the focus", id);
+}
+
+/**
+ * @brief All texts of the image have a translation into each language
+ *
+ * The image has Reins, the launcher, the gallery, the oven and Monitor. A text that is the
+ * same in two languages has a translation as well, so that nobody has forgotten it.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_all_texts_translated)
+{
+	int missing = 0;
+
+	for (const struct reins_language *language = reins_language_next(NULL); language != NULL;
+	     language = reins_language_next(language)) {
+		if (strcmp(language->code, "en") == 0) {
+			continue;
+		}
+		STRUCT_SECTION_FOREACH(reins_text, text) {
+			if (reins_translation_find(language, text) == NULL) {
+				TC_PRINT("No translation into %s: %s \"%s\"\n", language->code,
+					 text->id, text->english);
+				missing++;
+			}
+		}
+	}
+
+	zassert_equal(missing, 0, "%d texts have no translation", missing);
+}
+
+/* Count the characters of a string that a font of the theme does not have. */
+static int missing_glyphs(const char *id, const char *string)
+{
+	int missing = 0;
+
+	for (int i = 0; i < REINS_LVGL_FONT_COUNT; i++) {
+		const lv_font_t *font = reins_lvgl_font(i);
+		uint32_t at = 0;
+		uint32_t character;
+
+		while ((character = lv_text_encoded_next(string, &at)) != 0) {
+			lv_font_glyph_dsc_t glyph;
+
+			if (character != '\n' &&
+			    !lv_font_get_glyph_dsc(font, &glyph, character, 0)) {
+				TC_PRINT("Font %d has no U+%04X, which %s needs\n", i, character,
+					 id);
+				missing++;
+			}
+		}
+	}
+
+	return missing;
+}
+
+/**
+ * @brief The fonts of the theme have all characters of all texts, in all languages
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_fonts_have_all_characters)
+{
+	int missing = 0;
+
+	lvgl_lock();
+	STRUCT_SECTION_FOREACH(reins_text, text) {
+		missing += missing_glyphs(text->id, text->english);
+	}
+	STRUCT_SECTION_FOREACH(reins_translation, translation) {
+		missing += missing_glyphs(translation->text->id, translation->string);
+	}
+	STRUCT_SECTION_FOREACH(reins_language, language) {
+		missing += missing_glyphs(language->code, language->name);
+	}
+	/* Also what a language can need that the texts do not have yet */
+	missing += missing_glyphs("German", "ÄÖÜäöüß€„“–°•");
+	lvgl_unlock();
+
+	zassert_equal(missing, 0, "%d characters are missing", missing);
+}
+
+/**
+ * @brief The German fonts have all that the fonts of LVGL have, with the same size
+ *
+ * So the pages look the same with both, and the symbols of LVGL work.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_fonts_like_lvgl)
+{
+	static const struct {
+		const lv_font_t *lvgl;
+		const lv_font_t *german;
+	} fonts[] = {
+		{&lv_font_montserrat_14, &reins_lvgl_montserrat_14},
+		{&lv_font_montserrat_18, &reins_lvgl_montserrat_18},
+		{&lv_font_montserrat_28, &reins_lvgl_montserrat_28},
+	};
+	int different = 0;
+	int count = 0;
+
+	lvgl_lock();
+	ARRAY_FOR_EACH_PTR(fonts, pair) {
+		different += pair->german->line_height != pair->lvgl->line_height;
+		different += pair->german->base_line != pair->lvgl->base_line;
+		for (uint32_t character = 0x20; character <= 0xffff; character++) {
+			lv_font_glyph_dsc_t a;
+			lv_font_glyph_dsc_t b;
+
+			if (!lv_font_get_glyph_dsc(pair->lvgl, &a, character, 0)) {
+				continue;
+			}
+			count++;
+			if (!lv_font_get_glyph_dsc(pair->german, &b, character, 0) ||
+			    a.adv_w != b.adv_w || a.box_w != b.box_w || a.box_h != b.box_h ||
+			    a.ofs_x != b.ofs_x || a.ofs_y != b.ofs_y) {
+				different++;
+			}
+		}
+	}
+	lvgl_unlock();
+
+	/* ASCII, the degree sign, the bullet and the symbols */
+	zassert_true(count > 3 * 150, "Only %d characters", count);
+	zassert_equal(different, 0, "%d differences", different);
+	zassert_equal_ptr(reins_lvgl_font(REINS_LVGL_FONT_NORMAL), &reins_lvgl_montserrat_18);
+}
+
+/**
+ * @brief A change of the language keeps the half-set timer and the focus
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_language_keeps_the_page)
+{
+	int32_t minutes;
+	lv_obj_t *before_change;
+	lv_obj_t *after_change;
+
+	open_page("oven/timer");
+	lvgl_lock();
+	lv_slider_set_value(find("baking-time-control"), 45, LV_ANIM_OFF);
+	lv_obj_send_event(find("baking-time-control"), LV_EVENT_VALUE_CHANGED, NULL);
+	lvgl_unlock();
+	move_focus_to("start");
+	expect("start", "Start");
+	lvgl_lock();
+	before_change = focused_below(lv_screen_active());
+	lvgl_unlock();
+
+	set_language("de");
+
+	expect("status-title", "Timer");
+	expect("baking-time", "45 min");
+	lvgl_lock();
+	minutes = lv_slider_get_value(find("baking-time-control"));
+	after_change = focused_below(lv_screen_active());
+	lvgl_unlock();
+	zassert_equal(minutes, 45);
+	zassert_equal_ptr(after_change, before_change);
+}
+
+/**
+ * @brief A question that is open shows German, and the user can still answer it
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_language_keeps_the_question)
+{
+	struct baking_status status;
+
+	baking_start(30);
+	open_page("oven/timer");
+	expect("start", "Stop");
+	move_focus_to("start");
+	key(INPUT_KEY_ENTER);
+	expect("dialog-title", "Stop baking?");
+	move_focus_to("dialog-yes");
+
+	set_language("de");
+
+	expect("dialog-title", "Backen beenden?");
+	expect("dialog-text", "Die restliche Zeit geht verloren.");
+	expect("dialog-yes", "Ja");
+	expect("dialog-no", "Nein");
+	expect("start", "Stopp");
+	zassert_true(has_focus("dialog-yes"));
+
+	key(INPUT_KEY_ENTER);
+	zassert_ok(zbus_chan_read(&baking_channel, &status, K_SECONDS(1)));
+	zassert_equal(status.left, 0, "The answer got lost");
+	expect("start", "Start");
+}
+
+/**
+ * @brief Texts with numbers follow the language, and so does the alarm
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_language_of_formatted_texts)
+{
+	const struct baking_status over = {.minutes = 2, .over = true};
+	bool closed;
+
+	open_page("oven/main");
+	expect("target", "Target 180 °C");
+	baking_start(30);
+	sync();
+	expect("baking-time", "30 min left");
+
+	set_language("de");
+	expect("status-title", "Ofen");
+	expect("target", "Ziel 180 °C");
+	expect("baking-time", "Noch 30 min");
+	expect("open-timer", "Timer");
+
+	/* The alarm of the oven sample, as if the time had run out */
+	baking_stop();
+	/* The service publishes on its own thread. */
+	k_sleep(SETTLE);
+	zassert_ok(zbus_chan_pub(&baking_channel, &over, K_SECONDS(1)));
+	sync();
+	expect("dialog-title", "Ofen");
+	expect("dialog-text", "Die Backzeit von 2 min ist um.");
+
+	set_language("en");
+	expect("dialog-title", "Oven");
+	expect("dialog-text", "The baking time of 2 min is over.");
+	expect("target", "Target 180 °C");
+	/* The first key only shows the focus. */
+	move_focus_to("dialog-ok");
+	key(INPUT_KEY_ENTER);
+	lvgl_lock();
+	closed = lv_obj_find_by_name(lv_layer_top(), "dialog") == NULL;
+	lvgl_unlock();
+	zassert_true(closed, "The alarm is still open");
 }
 
 ZTEST_SUITE(reins_oven, NULL, NULL, before, NULL, NULL);

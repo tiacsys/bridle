@@ -11,8 +11,9 @@
  * also not with the lock of the settings that is held while loading.
  *
  * What takes long happens elsewhere:
- * - The channel is published on the UI thread. It publishes the value that is current then, so
- *   the last message is always right, also if several threads change the value.
+ * - The UI thread first lets the core show the new texts, and then publishes the channel. It
+ *   takes the value that is current then, so the last message is always right, also if several
+ *   threads change the value, or if one changes it several times.
  * - The storage is written by a thread of its own, after a delay. Neither the UI thread nor the
  *   caller waits for the flash.
  *
@@ -112,6 +113,18 @@ const struct reins_language *reins_language_get(void)
 	return language != NULL ? language : default_language();
 }
 
+const char *reins_translation_find(const struct reins_language *language,
+				   const struct reins_text *text)
+{
+	STRUCT_SECTION_FOREACH(reins_translation, translation) {
+		if (translation->text == text && translation->language == language) {
+			return translation->string;
+		}
+	}
+
+	return NULL;
+}
+
 /*
  * The channel
  */
@@ -140,9 +153,21 @@ static void announce_handler(struct k_work *work)
 
 	ARG_UNUSED(work);
 
-	if (atomic_clear(&to_announce) == 0) {
+	if (atomic_get(&to_announce) == 0) {
 		return;
 	}
+
+	reins_ui_lock();
+	if (reins_core_in_transition()) {
+		/* The core calls reins_settings_wake() after it. */
+		reins_ui_unlock();
+		return;
+	}
+	/* Before the language is read, so that no change gets lost. */
+	(void)atomic_clear(&to_announce);
+	/* The display comes first, so that a listener finds the new texts there. */
+	reins_core_show_language();
+	reins_ui_unlock();
 
 	strncpy(msg.code, reins_language_get()->code, sizeof(msg.code) - 1);
 	/* The UI thread does not wait for somebody who holds the channel. */
@@ -152,7 +177,20 @@ static void announce_handler(struct k_work *work)
 		submit_announcement(REINS_BUSY_DELAY);
 	} else if (ret != 0) {
 		LOG_ERR("The new language cannot be announced (%d)", ret);
+	} else {
+		/*
+		 * A page that watches the channel updates now. So it is up to date when
+		 * something else runs on the UI thread, such as a shell command.
+		 */
+		reins_ui_lock();
+		reins_watch_update_changed();
+		reins_ui_unlock();
 	}
+}
+
+bool reins_settings_announcing(void)
+{
+	return atomic_get(&to_announce) != 0;
 }
 
 /*

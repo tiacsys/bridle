@@ -58,6 +58,8 @@ tests:
     required_snippets:
       - reins-sim
       - reins-shell
+    # Some stories change the language.
+    extra_args: EXTRA_CONF_FILE=german.conf
     extra_configs:
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
     harness: robot

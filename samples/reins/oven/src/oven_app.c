@@ -71,6 +71,11 @@ REINS_TEXT_DEFINE(stop_title, "Stop baking?");
 REINS_TEXT_DEFINE(stop_text, "The oven forgets the time that is left.");
 REINS_TEXT_DEFINE(stop_yes, "Stop");
 REINS_TEXT_DEFINE(stop_no, "Go on");
+REINS_TEXT_DEFINE(oven_start, "Start", "button that starts to bake");
+REINS_TEXT_DEFINE(oven_stop, "Stop", "button that stops to bake");
+REINS_TEXT_DEFINE(oven_back, "Back");
+REINS_TEXT_DEFINE(oven_target, "Target %d °C", "target temperature");
+REINS_TEXT_DEFINE(oven_left, "%d min left", "baking time that is left");
 
 /*
  * The parts of a page are below each other and share the height, so they fit on small displays,
@@ -111,7 +116,9 @@ static lv_obj_t *add_label(lv_obj_t *parent, enum reins_lvgl_font_role font,
 	return label;
 }
 
-static lv_obj_t *add_button(lv_obj_t *parent, const char *text, lv_event_cb_t clicked, void *data)
+/* A button with a text, or with a string that is the same in all languages */
+static lv_obj_t *add_button(lv_obj_t *parent, const char *string, const struct reins_text *text,
+			    lv_event_cb_t clicked, void *data)
 {
 	lv_obj_t *button = lv_button_create(parent);
 	lv_obj_t *label;
@@ -125,7 +132,11 @@ static lv_obj_t *add_button(lv_obj_t *parent, const char *text, lv_event_cb_t cl
 		return NULL;
 	}
 
-	lv_label_set_text(label, text);
+	if (text != NULL) {
+		reins_lvgl_set_text(label, text);
+	} else {
+		lv_label_set_text(label, string);
+	}
 	lv_obj_center(label);
 	lv_obj_add_event_cb(button, clicked, LV_EVENT_CLICKED, data);
 
@@ -157,7 +168,7 @@ static int show_baking(struct main_page *page)
 	if (status.left != page->shown_left) {
 		page->shown_left = status.left;
 		if (status.left > 0) {
-			lv_label_set_text_fmt(page->minutes, "%d min left", status.left);
+			lv_label_set_text_fmt(page->minutes, reins_text(&oven_left), status.left);
 		} else {
 			lv_label_set_text_fmt(page->minutes, "%d min", page->oven->minutes);
 		}
@@ -171,6 +182,19 @@ static int main_update(struct reins_page_context *ctx, const struct zbus_channel
 	struct main_page *page = ctx->state;
 	struct heater_status status;
 	int ret;
+
+#ifdef CONFIG_REINS_SETTINGS
+	/* The page formats some texts itself, so it formats them again in the new language. */
+	if (channel == &reins_language_chan) {
+		page->shown_target = -1;
+		page->shown_left = -1;
+		ret = show_baking(page);
+		if (ret != 0) {
+			return ret;
+		}
+		channel = &heater_channel;
+	}
+#endif
 
 	if (channel == &baking_channel) {
 		return show_baking(page);
@@ -189,7 +213,7 @@ static int main_update(struct reins_page_context *ctx, const struct zbus_channel
 	}
 	if (status.target != page->shown_target) {
 		page->shown_target = status.target;
-		lv_label_set_text_fmt(page->target, "Target %d °C", status.target);
+		lv_label_set_text_fmt(page->target, reins_text(&oven_target), status.target);
 		lv_obj_set_x(page->mark, lv_pct(status.target * 100 / HEATER_TARGET_MAX));
 	}
 
@@ -279,9 +303,9 @@ static int main_open(struct reins_page_context *ctx)
 	page->minutes = add_label(settings, REINS_LVGL_FONT_SMALL, REINS_LVGL_COLOR_TEXT_MUTED);
 	page->bar = lv_bar_create(container);
 	page->mark = page->bar != NULL ? add_mark(page->bar) : NULL;
-	cold = add_button(container, "-10", colder, NULL);
-	timer = add_button(container, "Timer", open_timer, NULL);
-	hot = add_button(container, "+10", hotter, NULL);
+	cold = add_button(container, "-10", NULL, colder, NULL);
+	timer = add_button(container, NULL, &timer_title, open_timer, NULL);
+	hot = add_button(container, "+10", NULL, hotter, NULL);
 	if (page->temperature == NULL || page->target == NULL || page->minutes == NULL ||
 	    page->mark == NULL || cold == NULL || timer == NULL || hot == NULL) {
 		/* Reins deletes the widgets that were created. */
@@ -345,10 +369,10 @@ static void ask_to_stop(struct timer_page *page)
 {
 	const struct reins_dialog question = {
 		.kind = REINS_DIALOG_CONFIRM,
-		.title = reins_text(&stop_title),
-		.text = reins_text(&stop_text),
-		.yes = reins_text(&stop_yes),
-		.no = reins_text(&stop_no),
+		.title_id = &stop_title,
+		.text_id = &stop_text,
+		.yes_id = &stop_yes,
+		.no_id = &stop_no,
 		.answered = stop_answered,
 		.user_data = page,
 	};
@@ -387,7 +411,7 @@ static int timer_update(struct reins_page_context *ctx, const struct zbus_channe
 	}
 
 	page->baking = status.left > 0;
-	lv_label_set_text_static(page->start, page->baking ? "Stop" : "Start");
+	reins_lvgl_set_text(page->start, page->baking ? &oven_stop : &oven_start);
 	if (!page->baking && page->question > 0) {
 		/* The baking time has run out, so there is nothing to ask any more. */
 		(void)reins_dialog_close(page->question);
@@ -412,8 +436,8 @@ static int timer_open(struct reins_page_context *ctx)
 	set_grid(container, rows);
 	page->minutes = add_label(container, REINS_LVGL_FONT_LARGE, REINS_LVGL_COLOR_TEXT);
 	slider = lv_slider_create(container);
-	button = add_button(container, "Back", back, NULL);
-	start = add_button(container, "Start", start_or_stop, page);
+	button = add_button(container, NULL, &oven_back, back, NULL);
+	start = add_button(container, NULL, &oven_start, start_or_stop, page);
 	if (page->minutes == NULL || slider == NULL || button == NULL || start == NULL) {
 		return -ENOMEM;
 	}
@@ -452,6 +476,9 @@ REINS_PAGE_DEFINE(oven, main, &oven_title, struct main_page, .open = main_open,
 		  .update = main_update);
 REINS_PAGE_WATCH(oven, main, heater_channel);
 REINS_PAGE_WATCH(oven, main, baking_channel);
+#ifdef CONFIG_REINS_SETTINGS
+REINS_PAGE_WATCH(oven, main, reins_language_chan);
+#endif
 REINS_PAGE_DEFINE(oven, timer, &timer_title, struct timer_page, .open = timer_open,
 		  .update = timer_update, .close = timer_close);
 REINS_PAGE_WATCH(oven, timer, baking_channel);

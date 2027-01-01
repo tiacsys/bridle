@@ -451,3 +451,19 @@ SPDX-License-Identifier = "BSD-3-Clause"
 SPDX-FileCopyrightText = "TiaC Systems"
 SPDX-FileComment = "Used by STM32CubeMX when configure the weact_bluepillplus_stm32f1xxxx board setup. Never linked into the firmware."
 Bridle-Description = "WeAct BluePill+ STM32F1 Board STM32CubeMX Configuration"
+
+[[annotations]]
+path = [
+    # zephyr-keep-sorted-start
+    "subsys/reins/backends/lvgl/fonts/*",
+    # zephyr-keep-sorted-stop
+]
+SPDX-License-Identifier = "OFL-1.1"
+SPDX-FileCopyrightText = [
+    "2011 The Montserrat Project Authors",
+    "2022 Fonticons, Inc.",
+]
+SPDX-FileComment = "Montserrat with German letters and the symbols of Font Awesome 5 Free, for Reins. Linked into the firmware if German is enabled."
+Bridle-Description = "Fonts of Reins with German Letters"
+Bridle-Origin = "https://github.com/JulietaUla/Montserrat"
+Bridle-Kconfig-Condition = "CONFIG_REINS_LVGL_FONT_MONTSERRAT_DE"

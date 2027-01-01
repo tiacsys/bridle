@@ -14,6 +14,7 @@ target_sources(app PRIVATE
   ${oven_dir}/heater.c
   ${oven_dir}/monitor_app.c
   ${oven_dir}/oven_app.c
+  ${oven_dir}/oven_de.c
   )
 target_include_directories(app PRIVATE ${oven_dir})
 include(../widget_memory/widget_memory.cmake)

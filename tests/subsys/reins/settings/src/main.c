@@ -41,6 +41,7 @@ static int page_open(struct reins_page_context *ctx)
 REINS_TEXT_DEFINE(hello_title, "Hello");
 REINS_APP_DEFINE(hello, &hello_title, "main", struct reins_no_state);
 REINS_PAGE_DEFINE(hello, main, &hello_title, struct reins_no_state, .open = page_open);
+REINS_PAGE_DEFINE(hello, other, &hello_title, struct reins_no_state, .open = page_open);
 
 static void language_changed(const struct zbus_channel *channel)
 {

@@ -29,6 +29,8 @@ The log lists all errors:
      - Add ``.update`` to :c:macro:`REINS_PAGE_DEFINE`, see :ref:`reins_data_updates`.
    * - ``Default language fr does not exist``
      - Correct :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT`, or add the language with :c:macro:`REINS_LANGUAGE_DEFINE`.
+   * - ``The translation of left into de has other format conversions than the English text``
+     - Use the same conversions in the same order, such as ``%d``, see :ref:`reins_add_language`.
    * - ``Actions door and light have the same code 0x1000``
      - Give one of them another number, see :c:macro:`REINS_ACTION_DEFINE`.
 
