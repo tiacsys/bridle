@@ -115,6 +115,33 @@ All three functions are optional, see :c:struct:`reins_lvgl_theme`.
 
 #. Style the container of a page in ``page``, for example without a border.
 
+Look at the theme
+*****************
+
+The gallery is an app that shows all roles, and the widgets in each state.
+
+#. Enable the gallery in the :file:`prj.conf` of the product:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_APP_GALLERY=y
+
+#. Open the gallery from the :term:`launcher`.
+   If the product has no launcher, make the gallery the :term:`home page` for a while:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_HOME="gallery"
+
+#. Compare the states on the pages ``gallery/widgets`` and ``gallery/buckles``.
+   If two of them look the same, change a style.
+
+#. Before you deliver the product, disable the gallery again.
+
+If a page of the gallery does not open and the log contains ``Not enough widget memory``, increase :kconfig:option:`CONFIG_LV_Z_MEM_POOL_SIZE`.
+
+You can also see the theme without the product, see :ref:`reins-gallery-sample`.
+
 Check the contrast
 ******************
 

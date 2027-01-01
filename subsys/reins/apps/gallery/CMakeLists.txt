@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# The gallery is an app like any other: it only uses the public API.
+zephyr_library_named(reins_app_gallery)
+zephyr_library_sources(
+  gallery.c
+  gallery_layouts.c
+  gallery_states.c
+  gallery_theme.c
+  )

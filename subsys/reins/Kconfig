@@ -165,6 +165,7 @@ config REINS_HOME_FAILURE_PANIC
 endchoice
 
 # zephyr-keep-sorted-start
+rsource "apps/gallery/Kconfig"
 rsource "apps/launcher/Kconfig"
 rsource "backends/Kconfig"
 rsource "buckles/Kconfig"

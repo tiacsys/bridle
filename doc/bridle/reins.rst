@@ -75,6 +75,7 @@ What works today
 * Pages that show new values of a service at once, see :ref:`reins_data_updates`
 * A :ref:`status bar <reins_status_bar_reference>` with a clock and items of your own
 * The theme Chestnut, and themes of your own
+* A gallery that shows all elements in the theme, see :ref:`reins-gallery-sample`
 * A simulator for the PC, see :ref:`snippet-reins-sim`
 
 Texts are only available in English.

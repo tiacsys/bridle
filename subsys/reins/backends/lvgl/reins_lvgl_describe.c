@@ -195,10 +195,12 @@ void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 			}
 		}
 
-		element.usable =
-			lv_obj_get_group(obj) != NULL && !lv_obj_has_state(obj, LV_STATE_DISABLED);
-		element.focused = lv_obj_has_state(obj, LV_STATE_FOCUS_KEY);
-		element.editing = lv_obj_has_state(obj, LV_STATE_EDITED);
+		/* Without a group, a page has only given it the look of a state. */
+		if (lv_obj_get_group(obj) != NULL) {
+			element.usable = !lv_obj_has_state(obj, LV_STATE_DISABLED);
+			element.focused = lv_obj_has_state(obj, LV_STATE_FOCUS_KEY);
+			element.editing = lv_obj_has_state(obj, LV_STATE_EDITED);
+		}
 		callback(&element, user_data);
 	}
 }
