@@ -24,3 +24,14 @@ tests:
       - CONFIG_LV_Z_AUTO_INIT=n
       # The other image has the default of the simulator, slide.
       - CONFIG_REINS_TRANSITION_NONE=y
+      # The page behind a translucent dialog is as bright as it can be.
+      - CONFIG_REINS_DIALOG_DIM=n
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT=y
+  # All tests of the dialogs again: with a transition, with little memory, and for leaks. The
+  # draw buffer is another one, too, so this cannot be a part of the images above.
+  bridle.reins.lvgl.dialog_effects:
+    extra_configs:
+      - CONFIG_LV_Z_VDB_SIZE=100
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR=y
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW=y
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT=y

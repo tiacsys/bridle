@@ -8,6 +8,7 @@
  * see https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
  */
 
+#include <errno.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -16,6 +17,7 @@
 #include <zephyr/sys/util.h>
 
 #include <lvgl.h>
+#include <lvgl_zephyr.h>
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/backends/lvgl_theme.h>
@@ -97,19 +99,66 @@ int reins_lvgl_contrast(lv_color_t a, lv_color_t b)
 	return MIN(contrast(a, b), contrast(rounded(a), rounded(b)));
 }
 
+/* The log names the pair if it has too little contrast. */
+static bool is_weak(const struct pair *pair, lv_color_t front, lv_color_t back, const char *where)
+{
+	int value = reins_lvgl_contrast(front, back);
+
+	if (value >= pair->minimum) {
+		return false;
+	}
+	LOG_WRN("%s%s has a contrast of %d.%02d, it needs %d.%02d", pair->name, where, value / 100,
+		value % 100, pair->minimum / 100, pair->minimum % 100);
+
+	return true;
+}
+
 int reins_lvgl_check_contrast(const uint32_t *colors)
 {
 	int weak = 0;
 
 	ARRAY_FOR_EACH_PTR(pairs, pair) {
-		int value = reins_lvgl_contrast(
-			lv_color_hex(reins_lvgl_theme_color(colors, pair->front)),
-			lv_color_hex(reins_lvgl_theme_color(colors, pair->back)));
+		weak += is_weak(pair, lv_color_hex(reins_lvgl_theme_color(colors, pair->front)),
+				lv_color_hex(reins_lvgl_theme_color(colors, pair->back)), "");
+	}
 
-		if (value < pair->minimum) {
-			LOG_WRN("%s has a contrast of %d.%02d, it needs %d.%02d", pair->name,
-				value / 100, value % 100, pair->minimum / 100, pair->minimum % 100);
-			weak++;
+	return weak;
+}
+
+/* The color of the widget over this one */
+static lv_color_t over(const lv_obj_t *obj, lv_color_t behind)
+{
+	return lv_color_mix(lv_obj_get_style_bg_color(obj, LV_PART_MAIN), behind,
+			    lv_obj_get_style_bg_opa(obj, LV_PART_MAIN));
+}
+
+int reins_lvgl_check_dialog_contrast(void)
+{
+	/* A blur never makes a page brighter or darker than its brightest and darkest color. */
+	lv_color_t on_white = lv_color_white();
+	lv_color_t on_black = lv_color_black();
+	lv_obj_t *box;
+	int weak = 0;
+
+	lvgl_lock();
+	box = reins_lvgl_dialog_obj();
+	if (box != NULL) {
+		const lv_obj_t *cover = lv_obj_get_parent(box);
+
+		on_white = over(box, over(cover, on_white));
+		on_black = over(box, over(cover, on_black));
+	}
+	lvgl_unlock();
+	if (box == NULL) {
+		return -ENOENT;
+	}
+
+	ARRAY_FOR_EACH_PTR(pairs, pair) {
+		lv_color_t front = reins_lvgl_color(pair->front);
+
+		if (pair->back == REINS_LVGL_COLOR_SURFACE) {
+			weak += is_weak(pair, front, on_white, " in a dialog over a white page");
+			weak += is_weak(pair, front, on_black, " in a dialog over a black page");
 		}
 	}
 

@@ -103,3 +103,31 @@ All of these roles are optional.
 
 The frame around the active widget must fit in the normal space.
 In Chestnut, it needs 6 pixels.
+
+Dialogs
+*******
+
+A dialog of Reins uses the roles above.
+A theme can add effects in :c:member:`reins_lvgl_theme.dialog`.
+This function is optional.
+Without it, a dialog is plain:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 35 35
+
+   * - Part
+     - Plain
+     - Effects of Chestnut, all off by default
+   * - The page behind the dialog
+     - with :kconfig:option:`CONFIG_REINS_DIALOG_DIM`, the color of the background covers a part of it
+     - blur with a radius of 12 pixels
+   * - Box
+     - the color of a surface, a frame of 2 pixels in the color of less important text
+     - 80 % opaque if the page is dimmed, otherwise 90 %
+   * - Around the box
+     - nothing
+     - black shadow with a width of 20 pixels, 4 pixels further down than the box
+
+If the box is translucent, the page changes the color behind the text.
+:c:func:`reins_lvgl_check_dialog_contrast` checks that the user can read the text over a white and over a black page.

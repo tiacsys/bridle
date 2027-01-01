@@ -20,6 +20,7 @@
 #include <lvgl_zephyr.h>
 
 #include <bridle/reins/backends/lvgl.h>
+#include <bridle/reins/backends/lvgl_theme.h>
 #include <bridle/reins/reins.h>
 
 #include "widget_memory.h"
@@ -1676,9 +1677,23 @@ ZTEST(reins_lvgl, test_dialog_memory)
 	zassert_not_null(strstr(last_warning, "bench/leaky"), "%s", last_warning);
 }
 
+/* Does the visible dialog have a shadow? */
+static bool has_shadow(void)
+{
+	lv_obj_t *box = dialog_element("dialog");
+	bool result;
+
+	lvgl_lock();
+	result = lv_obj_get_style_shadow_width(box, LV_PART_MAIN) > 0;
+	lvgl_unlock();
+
+	return result;
+}
+
 /**
  * @brief Verify that a dialog never crashes LVGL, whatever memory is left, and that a
- * system dialog appears when memory is free again.
+ * system dialog appears when memory is free again. If there is not enough memory for the
+ * shadow, the dialog appears without it, and the log has one warning.
  *
  * @ingroup bridle_reins_lvgl_tests
  */
@@ -1687,6 +1702,7 @@ ZTEST(reins_lvgl, test_dialog_little_memory)
 	static void *blocks[512];
 	int shown = 0;
 	int waited = 0;
+	int plain = 0;
 
 	dialog_before();
 	for (size_t keep = 0; keep < 40; keep += 2) {
@@ -1717,6 +1733,7 @@ ZTEST(reins_lvgl, test_dialog_little_memory)
 
 		if (visible) {
 			shown++;
+			plain += has_shadow() ? 0 : 1;
 		} else {
 			waited++;
 			/* Longer than the time between two tries */
@@ -1727,6 +1744,12 @@ ZTEST(reins_lvgl, test_dialog_little_memory)
 		close_dialog(id);
 	}
 	zassert_true(shown > 0 && waited > 0, "%d shown, %d waited", shown, waited);
+	if (IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW)) {
+		zassert_true(plain > 0 && plain < shown, "%d of %d are plain", plain, shown);
+		/* One for each plain dialog, and none for a dialog that waits */
+		zassert_equal(atomic_get(&warnings), plain, "%ld warnings, %d plain",
+			      atomic_get(&warnings), plain);
+	}
 	zassert_equal(dialog_calls, 20);
 }
 
@@ -1786,6 +1809,196 @@ ZTEST(reins_lvgl, test_dialog_in_open)
 	zassert_not_null(asks_groups[0]);
 	zassert_equal_ptr(asks_groups[0], asks_groups[1], "the button belongs to another page");
 	close_dialog(asks_id);
+}
+
+#define DISPLAY_WIDTH  DT_PROP(DT_CHOSEN(zephyr_display), width)
+#define DISPLAY_HEIGHT DT_PROP(DT_CHOSEN(zephyr_display), height)
+
+/* The right edge of an object behind the dialog, left of the center of the display */
+#define EDGE 100
+
+/* A white object on the page, from the left to EDGE, or NULL */
+static lv_obj_t *bright;
+
+/* The page belongs to the test, so it can add something that no page would have. */
+static void show_bright(bool show)
+{
+	lvgl_lock();
+	if (show) {
+		bright = lv_obj_create(current_container);
+		lv_obj_remove_style_all(bright);
+		lv_obj_set_size(bright, EDGE, DISPLAY_HEIGHT);
+		lv_obj_set_style_bg_opa(bright, LV_OPA_COVER, 0);
+		lv_obj_set_style_bg_color(bright, lv_color_white(), 0);
+	} else {
+		lv_obj_delete(bright);
+	}
+	lvgl_unlock();
+	k_sleep(SETTLE);
+}
+
+static int green(uint16_t x, uint16_t y)
+{
+	return (read_pixel(x, y) >> 5) & BIT_MASK(6);
+}
+
+/**
+ * @brief Verify that a dialog has exactly the effects that are enabled.
+ *
+ * @details
+ * The test looks at the pixels, because a style alone does not show that LVGL draws it. It runs
+ * without effects, with a translucent box, and with all effects.
+ *
+ * Arrange:
+ * - A dialog is open over a page with one color.
+ *
+ * Act:
+ * - Read a pixel below the box, and one far away from it.
+ * - Show a white object behind the left part of the dialog. Read a pixel in the box, and two
+ *   pixels above the box, on both sides of the edge of the object.
+ *
+ * Assert:
+ * - With the shadow, the page is darker next to the box. Otherwise it has the same color.
+ * - With the translucent box, the object changes the color inside of the box.
+ * - With the blur, the page has some of the color of the object next to its edge.
+ *
+ * @see reins_lvgl_theme::dialog
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_effects)
+{
+	lv_area_t box;
+	int next_to_box;
+	int far_away;
+	int inside[2];
+	int next_to_edge;
+	int page;
+	int id;
+
+	dialog_before();
+	open_page("bench/second");
+	k_sleep(SETTLE);
+	id = open_dialog(&question);
+	box = area_of("dialog");
+
+	next_to_box = green(DISPLAY_WIDTH / 2, box.y2 + 3);
+	far_away = green(DISPLAY_WIDTH / 2, DISPLAY_HEIGHT - 1);
+	inside[0] = green(box.x1 + 5, (box.y1 + box.y2) / 2);
+	show_bright(true);
+	inside[1] = green(box.x1 + 5, (box.y1 + box.y2) / 2);
+	next_to_edge = green(EDGE + 2, 10);
+	page = green(DISPLAY_WIDTH - 1, 10);
+	show_bright(false);
+	close_dialog(id);
+
+	TC_PRINT("Next to the box %d, page %d; box %d and %d; next to the edge %d, page %d\n",
+		 next_to_box, far_away, inside[0], inside[1], next_to_edge, page);
+	zassert_equal(next_to_box < far_away,
+		      IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW));
+	zassert_equal(inside[1] > inside[0],
+		      IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT));
+	zassert_equal(next_to_edge > page,
+		      IS_ENABLED(CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR));
+}
+
+static void take_shot(uint16_t *pixels)
+{
+	const struct display_buffer_descriptor desc = {
+		.buf_size = DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(uint16_t),
+		.width = DISPLAY_WIDTH,
+		.height = DISPLAY_HEIGHT,
+		.pitch = DISPLAY_WIDTH,
+	};
+
+	zassert_ok(display_read(display, 0, 0, &desc, pixels));
+}
+
+/**
+ * @brief Verify that a dialog looks right after something behind it has changed.
+ *
+ * @details
+ * LVGL draws only what has changed. But a blur also moves colors to the pixels around, and with
+ * a translucent box, the box has to change, too.
+ *
+ * Arrange:
+ * - A dialog is open.
+ *
+ * Act:
+ * - Show a white object on the page behind the dialog, and take a picture.
+ * - Draw the whole display again, and take another one.
+ *
+ * Assert:
+ * - Both pictures are the same.
+ *
+ * @see reins_lvgl_theme::dialog
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_value_behind)
+{
+	static uint16_t part[DISPLAY_WIDTH * DISPLAY_HEIGHT];
+	static uint16_t whole[DISPLAY_WIDTH * DISPLAY_HEIGHT];
+	int id;
+
+	dialog_before();
+	id = open_dialog(&question);
+	show_bright(true);
+	take_shot(part);
+	lvgl_lock();
+	lv_obj_invalidate(lv_screen_active());
+	lvgl_unlock();
+	k_sleep(SETTLE);
+	take_shot(whole);
+	show_bright(false);
+	close_dialog(id);
+
+	zassert_mem_equal(part, whole, sizeof(whole));
+}
+
+/**
+ * @brief Verify that the user can read a dialog over the brightest and the darkest page.
+ *
+ * @details
+ * This is how a product checks a theme with translucent dialogs. The test runs with a dimmed
+ * page and with one that is not dimmed.
+ *
+ * Arrange:
+ * - No dialog is open.
+ *
+ * Act:
+ * - Check the contrast without a dialog, and with one.
+ * - Make the box almost transparent, and check again.
+ *
+ * Assert:
+ * - Without a dialog, the result is -ENOENT.
+ * - The dialog of the theme has no color with too little contrast.
+ * - The dialog that is almost transparent has some.
+ *
+ * @see reins_lvgl_check_dialog_contrast()
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_dialog_contrast)
+{
+	int without;
+	int good;
+	int weak;
+	int id;
+
+	dialog_before();
+	without = reins_lvgl_check_dialog_contrast();
+	id = open_dialog(&question);
+	good = reins_lvgl_check_dialog_contrast();
+	lvgl_lock();
+	lv_obj_set_style_bg_opa(lv_obj_find_by_name(lv_layer_top(), "dialog"), LV_OPA_10, 0);
+	lvgl_unlock();
+	weak = reins_lvgl_check_dialog_contrast();
+	close_dialog(id);
+
+	zassert_equal(without, -ENOENT);
+	zassert_equal(good, 0);
+	zassert_true(weak > 0, "%d", weak);
 }
 
 ZTEST_SUITE(reins_lvgl, NULL, NULL, before, NULL, NULL);

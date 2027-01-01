@@ -96,6 +96,30 @@ struct reins_lvgl_theme {
 	 * @param container The container
 	 */
 	void (*page)(lv_obj_t *container);
+
+#if defined(CONFIG_REINS_LVGL_DIALOG_EFFECTS) || defined(__DOXYGEN__)
+	/**
+	 * @brief Change the look of a dialog, for example with a shadow
+	 *
+	 * Both widgets already have the plain look of Reins, as local styles. Change it with
+	 * the functions `lv_obj_set_style_...()`, but not the size or the position.
+	 *
+	 * Reins does not call this if there is little widget memory. If there is not enough
+	 * to draw a shadow, Reins creates the dialog again without this call. So the plain
+	 * look must also fit to the theme.
+	 *
+	 * Reins can call this several times for one dialog, and also for a dialog that never
+	 * appears. So only set styles, and do not keep the pointers.
+	 *
+	 * The theme has to select @kconfig{CONFIG_REINS_LVGL_DIALOG_EFFECTS}.
+	 *
+	 * @param cover What is between the page and the box, as large as the page, or as the
+	 *              display for a system dialog. To blur the page, blur the backdrop of
+	 *              this widget.
+	 * @param box   The surface with the text and the buttons
+	 */
+	void (*dialog)(lv_obj_t *cover, lv_obj_t *box);
+#endif
 };
 
 /**
@@ -144,6 +168,25 @@ int reins_lvgl_contrast(lv_color_t a, lv_color_t b);
  * @return Number of pairs with too little contrast, 0 if all are good
  */
 int reins_lvgl_check_contrast(const uint32_t *colors);
+
+/**
+ * @brief Check that the user can read the visible dialog, whatever page is behind it
+ *
+ * If a theme makes the box of a dialog translucent, the page changes the color behind the text.
+ * This checks all colors that Reins draws on a surface, over a white and over a black page. The
+ * log gets a warning for each color with too little contrast.
+ *
+ * It checks the visible widgets, so also a dialog that is plain because there was too little
+ * widget memory for the effects. It only reads `bg_color` and `bg_opa` of the cover and the box,
+ * not a gradient, `opa` or `recolor`.
+ *
+ * Needs @kconfig{CONFIG_REINS_LVGL_CONTRAST}. Meant for a test, in any thread that does not hold
+ * another lock.
+ *
+ * @return Number of pairs with too little contrast, 0 if all are good
+ * @retval -ENOENT if no dialog is visible
+ */
+int reins_lvgl_check_dialog_contrast(void);
 
 /** @} */
 
