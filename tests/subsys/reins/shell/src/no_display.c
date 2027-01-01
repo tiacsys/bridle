@@ -197,4 +197,31 @@ ZTEST(reins_shell, test_transition)
 	expect("\"page\":\"shop/cart\"");
 }
 
+/**
+ * @brief The answer says which dialog is visible
+ *
+ * A test program answers it with the same actions as a user.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_dialog)
+{
+	static const struct reins_dialog dialog = {
+		.kind = REINS_DIALOG_CONFIRM,
+		.title = "Pay now?",
+	};
+	int id = reins_dialog_open_system(&dialog, 0);
+
+	zassert_true(id > 0);
+	run("reins screen", 0);
+	expect("\"dialog\":{\"kind\":\"confirm\",\"system\":true}");
+	/* The user has to answer first. */
+	run("reins action home", 0);
+	expect("\"page\":\"shop/main\"");
+
+	zassert_ok(reins_dialog_close(id));
+	run("reins screen", 0);
+	expect_not("\"dialog\"");
+}
+
 ZTEST_SUITE(reins_shell, NULL, wait_for_shell, before, NULL, NULL);

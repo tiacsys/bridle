@@ -45,6 +45,15 @@ A keyword fails if it finds more than one element, because it is not clear which
      - checks that the text is somewhere on the display
    * - ``Screen Should Not Show    <text>``
      - checks that the text is not on the display
+   * - ``Dialog Should Be Open    <kind>``
+     - checks that a :term:`dialog` of the page is visible, of the kind ``message``, ``confirm``
+       or ``choice``; with ``of=system``, a dialog of the system; with ``within=20s``, the dialog
+       may need some time to open
+   * - ``No Dialog Should Be Open``
+     - checks that no dialog is visible
+
+While a dialog is visible, the keywords only see its elements.
+``Choose`` with the text of an answer, such as ``Choose    Yes``, answers it.
 
 These keywords only see the visible part of a page.
 If a page is longer than the display, move the focus first.

@@ -94,6 +94,32 @@ static void dummy_focus_set(void *container, uint16_t position)
 	((struct container *)container)->focus = position;
 }
 
+#ifdef CONFIG_REINS_DIALOG
+
+/* The visible dialog, instead of drawing it */
+static struct reins_dialog_view dialog_view;
+static bool dialog_visible;
+
+static bool dummy_dialog_show(const struct reins_dialog_view *view)
+{
+	dialog_view = *view;
+	dialog_visible = true;
+
+	return true;
+}
+
+static void dummy_dialog_hide(void)
+{
+	dialog_visible = false;
+}
+
+static uint16_t dummy_dialog_focus_get(void)
+{
+	return dialog_view.focus;
+}
+
+#endif /* CONFIG_REINS_DIALOG */
+
 static void dummy_action(reins_action_t action)
 {
 	(void)reins_backend_action(action);
@@ -139,6 +165,15 @@ static void dummy_status_bar_show(const struct reins_status *status)
 
 #endif /* CONFIG_REINS_STATUS_BAR */
 
+/* clang-format off */
+#ifdef CONFIG_REINS_DIALOG
+#define DUMMY_DIALOG_OPS                                                                           \
+	.dialog_show = dummy_dialog_show, .dialog_hide = dummy_dialog_hide,                        \
+	.dialog_focus_get = dummy_dialog_focus_get,
+#else
+#define DUMMY_DIALOG_OPS
+#endif
+
 #define DUMMY_BACKEND                                                                              \
 	{                                                                                          \
 		.init = dummy_init,                                                                \
@@ -149,8 +184,10 @@ static void dummy_status_bar_show(const struct reins_status *status)
 		.focus_get = dummy_focus_get,                                                      \
 		.focus_set = dummy_focus_set,                                                      \
 		.action = dummy_action,                                                            \
+		DUMMY_DIALOG_OPS                                                                   \
 		.status_bar_show = dummy_status_bar_show,                                          \
 	}
+/* clang-format on */
 
 const struct reins_backend reins_dummy_backend = DUMMY_BACKEND;
 
@@ -175,7 +212,10 @@ static void action_handler(struct k_work *work)
 {
 	struct action_item *item = CONTAINER_OF(work, struct action_item, work);
 
+	/* A callback of the page can use the toolkit, like after a key. */
+	reins_ui_lock();
 	item->handled = reins_backend_action(item->action);
+	reins_ui_unlock();
 }
 
 bool reins_dummy_action(reins_action_t action)
@@ -211,3 +251,46 @@ const char *reins_dummy_status_bar(void)
 {
 	return status_line;
 }
+
+#ifdef CONFIG_REINS_DIALOG
+
+const struct reins_dialog_view *reins_dummy_dialog(void)
+{
+	return dialog_visible ? &dialog_view : NULL;
+}
+
+void reins_dummy_dialog_focus_set(uint16_t position)
+{
+	if (dialog_visible) {
+		dialog_view.focus = position;
+	}
+}
+
+struct answer_item {
+	struct k_work work;
+	int answer;
+};
+
+static void answer_handler(struct k_work *work)
+{
+	reins_ui_lock();
+	reins_backend_dialog_answer(CONTAINER_OF(work, struct answer_item, work)->answer);
+	reins_ui_unlock();
+}
+
+void reins_dummy_dialog_answer(int answer)
+{
+	struct answer_item item = {.answer = answer};
+	struct k_work_sync sync;
+
+	if (!initialized) {
+		return;
+	}
+
+	k_work_init(&item.work, answer_handler);
+	k_work_submit_to_queue(&ui_queue, &item.work);
+	k_work_flush(&item.work, &sync);
+	reins_dummy_sync();
+}
+
+#endif /* CONFIG_REINS_DIALOG */

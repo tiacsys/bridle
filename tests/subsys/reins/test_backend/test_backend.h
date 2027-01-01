@@ -17,6 +17,9 @@ int test_backend_containers(void);
 /** @brief Let the next calls of container_create fail */
 void test_backend_fail_create(int calls);
 
+/** @brief Let the next calls of dialog_show fail, and dialog_fits as long as any is left */
+void test_backend_fail_dialog(int calls);
+
 /** @brief From now on, a page change takes until test_backend_end_transition(), or not any more */
 void test_backend_transitions(bool on);
 

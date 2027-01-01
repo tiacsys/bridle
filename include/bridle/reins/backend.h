@@ -17,6 +17,7 @@
 #include <zephyr/kernel.h>
 
 #include <bridle/reins/action.h>
+#include <bridle/reins/dialog.h>
 #include <bridle/reins/page.h>
 #include <bridle/reins/status_bar.h>
 
@@ -81,6 +82,24 @@ struct reins_status {
 	const char *title;
 	/** #REINS_ACTION_HOME or #REINS_ACTION_BACK, or 0 if there is no control */
 	reins_action_t control;
+};
+
+/** @brief A dialog that the backend has to show */
+struct reins_dialog_view {
+	/** What the caller has asked for. It stays valid while the dialog is visible. */
+	const struct reins_dialog *dialog;
+	/**
+	 * A dialog of the system covers the whole display. A dialog of a page leaves the status
+	 * bar free, so that the user can touch its control.
+	 */
+	bool system;
+	/**
+	 * Add an answer that cancels. This is set for a choice of a page if the device has no
+	 * key for back.
+	 */
+	bool cancel;
+	/** Position of the focus, 0 for a new dialog */
+	uint16_t focus;
 };
 
 /** @brief Where a page change leads, for transitions */
@@ -186,6 +205,43 @@ struct reins_backend {
 	 */
 	void (*status_bar_show)(const struct reins_status *status);
 
+#if defined(CONFIG_REINS_DIALOG) || defined(__DOXYGEN__)
+	/**
+	 * @brief Show a dialog above everything else
+	 *
+	 * Optional, together with `dialog_hide` and `dialog_focus_get`. Without them, Reins has no
+	 * dialogs. Only used if @kconfig{CONFIG_REINS_DIALOG} is enabled. At most one dialog is
+	 * shown at a time.
+	 *
+	 * From now on, the actions of the user belong to the dialog. The page below still gets
+	 * updates and can create widgets, and below a dialog of the system the page can also
+	 * change. A finger that is on the display must not reach the dialog. Draw the dialog
+	 * before the function returns, because Reins then drops all actions that have waited.
+	 *
+	 * For an answer, call reins_backend_dialog_answer().
+	 *
+	 * @param view What to show, only valid during the call
+	 *
+	 * @return false if there is not enough memory, then nothing is left of the dialog
+	 */
+	bool (*dialog_show)(const struct reins_dialog_view *view);
+
+	/** @brief Delete the visible dialog. The actions belong to the page again. */
+	void (*dialog_hide)(void);
+
+	/** @brief Get the position of the focus in the visible dialog */
+	uint16_t (*dialog_focus_get)(void);
+
+	/**
+	 * @brief Is there enough memory to show this dialog? Nothing is left of it afterwards.
+	 *
+	 * Optional. Without it, the answer is yes.
+	 *
+	 * @param view The dialog
+	 */
+	bool (*dialog_fits)(const struct reins_dialog_view *view);
+#endif
+
 	/**
 	 * @brief Draw all changes
 	 *
@@ -225,6 +281,16 @@ extern const struct reins_backend reins_backend;
  *         up to the backend, for example to move the focus.
  */
 bool reins_backend_action(reins_action_t action);
+
+/**
+ * @brief The user has answered the visible dialog, only on the UI thread
+ *
+ * It only notes the answer and submits a work item, so the backend can call it from an event
+ * of a widget of the dialog. Later calls for the same dialog have no effect.
+ *
+ * @param answer See #reins_dialog_cb_t
+ */
+void reins_backend_dialog_answer(int answer);
 
 /**
  * @brief The transition is over

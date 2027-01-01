@@ -40,7 +40,37 @@ The Developer Changes A Value With Keys
     And the developer selects More on the content page
     Then the content page shows a slider at 62
 
+The Developer Answers Each Kind Of Dialog With Keys
+    Given the developer is on the dialogs page of the gallery
+    When the developer opens the message and selects OK
+    Then the dialogs page shows the answer OK
+    When the developer opens the confirm and selects Yes
+    Then the dialogs page shows the answer Yes
+    When the developer opens the choice and selects Pizza
+    Then the dialogs page shows the answer Pizza
+    When the developer opens the confirm and goes back
+    Then the dialogs page shows the answer Cancelled
+
 *** Keywords ***
+The developer opens the ${kind} and selects ${answer}
+    Page Should Be    gallery/dialogs
+    Choose    id:${kind}
+    Dialog Should Be Open    ${kind}
+    Choose    ${answer}
+    No Dialog Should Be Open
+
+The developer opens the ${kind} and goes back
+    Page Should Be    gallery/dialogs
+    Choose    id:${kind}
+    Dialog Should Be Open    ${kind}
+    Trigger Action    back
+    No Dialog Should Be Open
+    Page Should Be    gallery/dialogs
+
+The dialogs page shows the answer ${answer}
+    Page Should Be    gallery/dialogs
+    Element Should Show    id:answer    ${answer}
+
 The developer is on the start page of the gallery
     Page Should Be    gallery/main
 

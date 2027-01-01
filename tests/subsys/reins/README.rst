@@ -7,7 +7,7 @@ These test suites check :ref:`reins`:
 
 * ``registry``: listing and finding apps and pages, including an app from a separate Zephyr module in the folder ``external_app``.
 * ``startup``: check of the configuration and startup handlers, with all possible errors in one image.
-* ``navigation``: page changes in all variants, including transitions, pages that fail to open and requests from several threads.
+* ``navigation``: page changes in all variants, including transitions, pages that fail to open and requests from several threads, and the rules for dialogs.
 * ``core_parts``: back stack and page pool on their own.
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
@@ -17,7 +17,7 @@ These test suites check :ref:`reins`:
 * ``updates``: pages and status bar items that watch ``zbus`` channels, and a stress test with several senders, also with the address sanitizer.
 * ``heater``: the heater of the :ref:`oven sample <reins-oven-sample>`, in an image without Reins.
 * ``shell``: the :ref:`shell commands <reins_shell_commands>`, without a display, on the simulated display, and while Reins is off.
-* ``lvgl``: a small app on the simulated display, operated by touch, with and without a transition, and the check for widget memory that a page leaves behind.
+* ``lvgl``: a small app on the simulated display, operated by touch, with and without a transition, its dialogs, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
 * ``display_fails``: a display that is not ready at boot, or that does not switch on at the first try.
 * ``theme``: a theme from a separate Zephyr module in the folder ``external_theme``, Chestnut with other fonts, the contrast of the colors in both, and themes that are not complete.

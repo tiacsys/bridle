@@ -159,6 +159,13 @@ static void work_handler(struct k_work *item)
 	reins_ui_unlock();
 }
 
+void reins_input_flush(void)
+{
+	K_SPINLOCK(&lock) {
+		waiting_count = 0;
+	}
+}
+
 void reins_input_wake(void)
 {
 	k_work_submit_to_queue(reins_backend.work_queue(), &work);

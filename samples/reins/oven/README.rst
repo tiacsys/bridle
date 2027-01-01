@@ -16,8 +16,11 @@ The app ``oven`` operates the oven:
 
 * ``oven/main`` shows the temperature, and two buttons change the target.
   The mark in the bar is the target, so the cook sees at a glance how far the oven is.
-* ``oven/timer`` sets the baking time with a slider.
-  The time is only an example for a value that both pages use, the oven does not switch off.
+* ``oven/timer`` sets the baking time with a slider, and starts or stops it.
+  It asks before it stops.
+  The oven does not switch off when the time is over.
+
+When the baking time is over, a :term:`system dialog` tells the cook, whatever page is open.
 
 The app ``monitor`` only watches the oven.
 Its page ``monitor/main`` shows the temperature, what the heater does, and a curve of the last 60 seconds.
@@ -36,8 +39,13 @@ The parts of the product
   It is a :term:`service` with a state machine: off, heating, holding and cooling.
   It does not use Reins, and it goes on heating whatever the display shows.
   Five times per second, and after each request, it publishes its status on the ``zbus`` channel ``heater_channel``.
+* :bridle_file:`samples/reins/oven/src/baking.c` counts the baking time down.
+  It is a service, too, and publishes on ``baking_channel``.
+* :bridle_file:`samples/reins/oven/src/alarm.c` is the bridge from this service to Reins.
+  It listens to the channel and opens the system dialog.
+  It is not a part of the service, which has to work without a display, and not a part of a page, because a page only exists while it is visible.
 * :bridle_file:`samples/reins/oven/src/oven_app.c` and :bridle_file:`samples/reins/oven/src/monitor_app.c` only present the data.
-  Both pages :term:`watch` the channel, and do not know about each other.
+  The pages :term:`watch` the channels of the services, and do not know about each other.
   The baking time is in the :term:`app state`, so it survives a page change.
   Pointers to widgets and the points of the curve are in the :term:`page state`.
 
@@ -75,6 +83,12 @@ The snippet is missing on purpose, because it adds the keys:
           -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y
 
 Touch the house in the status bar, or the title next to it, to return to the launcher.
+
+The alarm, without waiting
+==========================
+
+A baking time has at least one minute.
+Add ``-DCONFIG_BAKING_SECONDS_PER_MINUTE=1`` to see the alarm sooner.
 
 Without a user
 ==============

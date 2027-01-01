@@ -9,6 +9,7 @@ zephyr_library_sources(
   reins_page_pool.c
   reins_registry.c
   )
+zephyr_library_sources_ifdef(CONFIG_REINS_DIALOG system_ui/reins_dialog.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_INPUT reins_input.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)

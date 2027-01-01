@@ -118,6 +118,33 @@ class ReinsLibrary:
         if find(screen, text):
             raise AssertionError(f'The screen shows "{text}". {describe(screen)}')
 
+    @keyword
+    def dialog_should_be_open(self, kind, of='page', within=0):
+        """Check that the user sees a dialog of a kind, of a page or of the system.
+
+        The kind is ``message``, ``confirm`` or ``choice``, and ``of`` is ``page`` or
+        ``system``. Then the other keywords only see the elements of the dialog. With
+        ``within``, for example ``within=20s``, the dialog may need some time to open.
+        """
+        if of not in ('page', 'system'):
+            raise ValueError(f'"{of}" is neither "page" nor "system"')
+
+        end = time.monotonic() + timestr_to_secs(within)
+        while True:
+            screen = self.get_screen()
+            if screen.get('dialog') == {'kind': kind, 'system': of == 'system'}:
+                return
+            if time.monotonic() >= end:
+                raise AssertionError(f'There is no {kind} dialog of the {of}. {describe(screen)}')
+            time.sleep(LOOK_INTERVAL)
+
+    @keyword
+    def no_dialog_should_be_open(self):
+        """Check that the user does not see a dialog."""
+        screen = self.get_screen()
+        if 'dialog' in screen:
+            raise AssertionError(f'A dialog is open. {describe(screen)}')
+
     # Input
 
     @keyword
@@ -249,4 +276,5 @@ def describe(screen):
         if element.get('focused'):
             part += ' (focused)'
         parts.append(part)
-    return f'Page {screen["page"]} shows: ' + (', '.join(parts) or 'nothing')
+    dialog = ' below a dialog, which' if 'dialog' in screen else ''
+    return f'Page {screen["page"]}{dialog} shows: ' + (', '.join(parts) or 'nothing')

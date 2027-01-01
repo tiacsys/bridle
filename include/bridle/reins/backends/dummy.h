@@ -87,6 +87,29 @@ uint16_t reins_dummy_focus_get(void);
 const char *reins_dummy_status_bar(void);
 
 /**
+ * @brief Get the dialog that is visible
+ *
+ * @return What the backend has to show, or NULL if no dialog is visible
+ */
+const struct reins_dialog_view *reins_dummy_dialog(void);
+
+/**
+ * @brief Answer the visible dialog, as if the user had chosen the answer
+ *
+ * Waits until the callback is done. Needs @kconfig{CONFIG_REINS_DIALOG}.
+ *
+ * @param answer See #reins_dialog_cb_t
+ */
+void reins_dummy_dialog_answer(int answer);
+
+/**
+ * @brief Move the focus in the visible dialog
+ *
+ * @param position New position
+ */
+void reins_dummy_dialog_focus_set(uint16_t position);
+
+/**
  * @brief The functions of this backend
  *
  * A test can define #reins_backend itself and forward the calls to this one,

@@ -8,8 +8,9 @@
  * navigation API, and changes the page. All of it runs in one work item on the
  * UI thread, only the requests come from other threads.
  *
- * A state machine says what the GUI as a whole does: it shows a page, or it moves from one
- * page to the next. It does not know where back leads, this is in the functions below.
+ * A state machine says what the GUI as a whole does: it shows a page, it shows a dialog above
+ * the page, or it moves from one page to the next. It does not know where back leads, this is
+ * in the functions below. Which dialog is visible is in system_ui/reins_dialog.c.
  *
  * The apps and pages of the image are in reins_registry.c, and the input devices
  * in reins_input.c. How a page learns about new values is in reins_watch.c. A page that is not open
@@ -55,6 +56,10 @@ struct request {
 struct open_page {
 	struct reins_record record;
 	struct reins_page_context ctx;
+#ifdef CONFIG_REINS_DIALOG
+	/* It is open and not closing */
+	bool takes_dialogs;
+#endif
 };
 
 /* Which page is visible after a page change */
@@ -76,6 +81,9 @@ enum effect {
 /* States of the GUI as a whole */
 enum gui_state {
 	STATE_PAGE,
+#ifdef CONFIG_REINS_DIALOG
+	STATE_DIALOG,
+#endif
 	STATE_TRANSITION,
 };
 
@@ -142,8 +150,22 @@ static bool prepare(struct open_page *slot, const struct reins_record *record)
 		.depth = record->depth,
 		.container = container,
 	};
+#ifdef CONFIG_REINS_DIALOG
+	slot->takes_dialogs = true;
+#endif
 
 	return true;
+}
+
+/* Before close(), so that the callback of its dialog still finds the page and its state. */
+static void cancel_dialog(struct open_page *slot)
+{
+#ifdef CONFIG_REINS_DIALOG
+	slot->takes_dialogs = false;
+	reins_dialog_page_closes(&slot->ctx);
+#else
+	ARG_UNUSED(slot);
+#endif
 }
 
 static void release(struct open_page *slot)
@@ -186,6 +208,7 @@ static int enter(struct open_page *slot, bool restore_focus, enum effect effect)
 	ret = page->open(&slot->ctx);
 	if (ret != 0) {
 		reins_watch_stop(page);
+		cancel_dialog(slot);
 		release(slot);
 		return ret;
 	}
@@ -208,6 +231,7 @@ static int enter(struct open_page *slot, bool restore_focus, enum effect effect)
 
 static void leave(struct open_page *slot)
 {
+	cancel_dialog(slot);
 	if (slot->ctx.page->close != NULL) {
 		slot->ctx.page->close(&slot->ctx);
 	}
@@ -244,6 +268,7 @@ static void give_up(void)
 	}
 	reins_back_stack_clear();
 	reins_status_bar_show(NULL);
+	reins_dialog_off();
 }
 
 /*
@@ -276,6 +301,9 @@ static enum outcome change_page(const struct reins_record *target, bool restore_
 			}
 			if (leaving == NULL) {
 				leave(old);
+			} else {
+				/* The old page goes for sure, its dialog does not stay. */
+				cancel_dialog(old);
 			}
 			return OUTCOME_TARGET;
 		}
@@ -490,8 +518,12 @@ static void transition_exit(void *obj);
 
 #endif
 
+/* A dialog does not stop page changes, so both states run the same function. */
 static const struct smf_state states[] = {
 	[STATE_PAGE] = SMF_CREATE_STATE(NULL, page_run, NULL, NULL, NULL),
+#ifdef CONFIG_REINS_DIALOG
+	[STATE_DIALOG] = SMF_CREATE_STATE(NULL, page_run, NULL, NULL, NULL),
+#endif
 #ifdef CONFIG_REINS_PAGE_TRANSITIONS
 	[STATE_TRANSITION] = SMF_CREATE_STATE(NULL, transition_run, transition_exit, NULL, NULL),
 #endif
@@ -500,10 +532,14 @@ static const struct smf_state states[] = {
 static enum smf_state_result page_run(void *obj)
 {
 	struct request request;
-	k_spinlock_key_t key = k_spin_lock(&lock);
+	k_spinlock_key_t key;
 
 	ARG_UNUSED(obj);
 
+	/* A callback of a dialog can request a page, so this comes first. */
+	reins_dialog_finish();
+
+	key = k_spin_lock(&lock);
 	/* Not before the lock of the toolkit, so the last request wins, also after a long wait. */
 	request = pending;
 	pending.type = REQUEST_NONE;
@@ -516,6 +552,16 @@ static enum smf_state_result page_run(void *obj)
 	if (leaving != NULL) {
 		smf_set_state(&gui, &states[STATE_TRANSITION]);
 	} else {
+#ifdef CONFIG_REINS_DIALOG
+		const struct smf_state *next = &states[STATE_PAGE];
+
+		if (reins_dialog_update(visible != NULL ? &visible->ctx : NULL)) {
+			next = &states[STATE_DIALOG];
+		}
+		if (gui.current != next) {
+			smf_set_state(&gui, next);
+		}
+#endif
 		reins_input_wake();
 	}
 
@@ -579,6 +625,24 @@ static int submit(const struct request *request)
 	return 0;
 }
 
+#ifdef CONFIG_REINS_DIALOG
+void reins_core_submit(void)
+{
+	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+}
+
+bool reins_core_takes_dialogs(const struct reins_page_context *ctx)
+{
+	ARRAY_FOR_EACH_PTR(slots, slot) {
+		if (ctx == &slot->ctx) {
+			return slot->takes_dialogs;
+		}
+	}
+
+	return false;
+}
+#endif
+
 bool reins_core_page_change_first(void)
 {
 	bool waiting = false;
@@ -586,6 +650,8 @@ bool reins_core_page_change_first(void)
 	K_SPINLOCK(&lock) {
 		waiting = pending.type != REQUEST_NONE;
 	}
+	/* A dialog that is about to appear or to close also comes first. */
+	waiting = waiting || reins_dialog_is_busy();
 
 	if (waiting) {
 		/*
@@ -680,6 +746,17 @@ bool reins_backend_action(reins_action_t action)
 		return false;
 	}
 
+	switch (reins_dialog_take_action(action)) {
+	case REINS_DIALOG_TAKE_DONE:
+		return true;
+	case REINS_DIALOG_TAKE_PASS:
+		return false;
+	case REINS_DIALOG_TAKE_HOME:
+		return reins_home() == 0;
+	default:
+		break;
+	}
+
 	if (action == REINS_ACTION_HOME) {
 		return reins_home() == 0;
 	}
@@ -723,7 +800,7 @@ bool reins_core_is_idle(void)
 		idle = pending.type == REQUEST_NONE;
 	}
 
-	return started && idle && leaving == NULL;
+	return started && idle && leaving == NULL && !reins_dialog_is_busy();
 }
 
 const struct reins_page *reins_core_visible(void)

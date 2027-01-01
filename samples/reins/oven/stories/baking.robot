@@ -31,6 +31,13 @@ The Cook Can Follow The Oven Temperature Up To The Target Temperature
     Then the cook has seen the oven temperature rise in small steps
     And the cook has seen at a glance how hot the oven is
 
+The Cook Stops Baking Only After A Question
+    Given the cook has started to bake
+    When the cook wants to stop baking and decides to go on
+    Then the oven still bakes
+    When the cook wants to stop baking and confirms it
+    Then the oven does not bake any more
+
 *** Keywords ***
 The cook is on the ${page} page of the oven
     Open Page    oven/${page}
@@ -101,3 +108,27 @@ Values Of
     ${values} =    Evaluate
     ...    [e[$key] for s in $screens for e in s['elements'] if e.get('id') == $id]
     RETURN    ${values}
+
+The cook has started to bake
+    Open Page    oven/timer
+    Choose    id:start
+    Page Should Be    oven/main
+    Element Should Show    id:baking-time    30 min left
+
+The cook wants to stop baking and ${decision}
+    Open Page    oven/timer
+    Choose    id:start
+    Dialog Should Be Open    confirm
+    IF    $decision == 'decides to go on'
+        Choose    Go on
+    ELSE
+        Choose    Stop
+    END
+    No Dialog Should Be Open
+    Go Back To    oven/main
+
+The oven still bakes
+    Element Should Show    id:baking-time    30 min left
+
+The oven does not bake any more
+    Element Should Show    id:baking-time    30 min

@@ -12,6 +12,7 @@ if REINS_BACKEND_LVGL
 config REINS_APP_GALLERY
 	default n
 	select LV_USE_SLIDER
+	select REINS_DIALOG
 	select REINS_LAYOUTS
 	help
 	  Show the colors, fonts, spaces, widgets, components and layouts of

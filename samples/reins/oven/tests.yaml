@@ -76,6 +76,8 @@ tests:
       - reins-shell
     extra_configs:
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+      # The alarm story waits for the end of the baking time.
+      - CONFIG_BAKING_SECONDS_PER_MINUTE=5
     harness: robot
     harness_config:
       robot_testsuite: stories/monitor.robot
@@ -95,6 +97,8 @@ tests:
     extra_configs:
       - CONFIG_LV_COLOR_FORMAT_RGB565=y
       - CONFIG_SDL_DISPLAY_USE_HARDWARE_ACCELERATOR=n
+      # The alarm story waits for the end of the baking time.
+      - CONFIG_BAKING_SECONDS_PER_MINUTE=5
     harness: robot
     harness_config:
       robot_testsuite: stories/monitor.robot

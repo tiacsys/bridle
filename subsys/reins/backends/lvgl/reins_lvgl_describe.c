@@ -6,7 +6,7 @@
 /*
  * Tells the shell commands what the user sees. This looks at the whole screen and not
  * only at the container of the page, because LVGL puts some things next to it, such
- * as the open list of a dropdown.
+ * as the open list of a dropdown. While a dialog is visible, it only looks at the dialog.
  */
 
 #include <lvgl.h>
@@ -33,6 +33,12 @@ bool reins_lvgl_settle(void)
 
 	lv_refr_now(display);
 
+	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
+		if (is_moving(obj)) {
+			return false;
+		}
+	}
+	screen = reins_lvgl_dialog_obj();
 	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
 		if (is_moving(obj)) {
 			return false;
@@ -156,6 +162,10 @@ static void find_kind(lv_obj_t *obj, struct reins_element *element, char *choice
 void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
 {
 	lv_obj_t *screen = lv_display_get_screen_active(lv_display_get_default());
+
+	if (reins_lvgl_dialog_obj() != NULL) {
+		screen = reins_lvgl_dialog_obj();
+	}
 
 	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
 		struct reins_element element = {0};

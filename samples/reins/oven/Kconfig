@@ -1,9 +1,21 @@
 # SPDX-FileCopyrightText: 2026 TiaC Systems
 # SPDX-License-Identifier: Apache-2.0
 
+# The oven asks and warns with dialogs.
+config OVEN
+	select REINS_DIALOG
+
 config MONITOR
 	select LV_USE_CHART
 	select REINS_LAYOUTS
+
+config BAKING_SECONDS_PER_MINUTE
+	int "Length of a minute of the baking time, in seconds"
+	default 60
+	range 1 60
+	help
+	  Shorter minutes show the alarm of the oven earlier, for tests and
+	  demonstrations.
 
 # The oven itself comes first in the launcher.
 if OVEN

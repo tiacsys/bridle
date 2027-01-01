@@ -28,7 +28,47 @@ The Fixed States Do Not Stop The Developer
     When the developer selects back on the widgets page
     Then the developer is on the colors page of the gallery
 
+The Developer Answers Each Kind Of Dialog Without Keys
+    # The test suite "lvgl" touches the buttons of a dialog.
+    Given the developer came to the dialogs page from the main page
+    When the developer opens the message and selects OK
+    Then the dialogs page shows the answer OK
+    When the developer opens the confirm and selects No
+    Then the dialogs page shows the answer No
+    When the developer opens the choice and selects Cake
+    Then the dialogs page shows the answer Cake
+    # Without a key for back, a choice has an answer that cancels.
+    When the developer opens the choice and selects Cancel
+    Then the dialogs page shows the answer Cancelled
+
+The Developer Leaves A Dialog With The Status Bar
+    Given the developer came to the dialogs page from the main page
+    When the developer opens the confirm on the dialogs page
+    And the developer goes home with the status bar of the dialogs page
+    Then the developer is on the start page of the gallery
+
 *** Keywords ***
+The developer opens the ${kind} and selects ${answer}
+    Page Should Be    gallery/dialogs
+    Choose    id:${kind}
+    Dialog Should Be Open    ${kind}
+    Choose    ${answer}
+    No Dialog Should Be Open
+
+The developer opens the ${kind} on the dialogs page
+    Page Should Be    gallery/dialogs
+    Choose    id:${kind}
+    Dialog Should Be Open    ${kind}
+
+The developer goes home with the status bar of the ${page} page
+    Page Should Be    gallery/${page}
+    Trigger Action    home
+    No Dialog Should Be Open
+
+The dialogs page shows the answer ${answer}
+    Page Should Be    gallery/dialogs
+    Element Should Show    id:answer    ${answer}
+
 The developer is on the start page of the gallery
     Page Should Be    gallery/main
 

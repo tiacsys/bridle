@@ -10,6 +10,33 @@ config REINS_TOUCH
 	  This is found out from the devicetree if LVGL uses the touch panel. Reins
 	  then offers a way home on the display. It does not change how touch works.
 
+config REINS_DIALOG
+	bool "Dialogs"
+	select BUCKLES if REINS_BACKEND_LVGL
+	help
+	  Ready-made dialogs that pages and the rest of the firmware can open, to tell the
+	  user something or to ask for a decision. See <bridle/reins/dialog.h>.
+
+if REINS_DIALOG
+
+config REINS_DIALOG_WAITING
+	int "Number of dialogs of the system that can wait"
+	default 4
+	range 0 32
+	help
+	  Besides the visible one. Opening another one is an error. A dialog keeps its
+	  place until its callback has run.
+
+config REINS_DIALOG_DIM
+	bool "Show less of the page behind a dialog"
+	default y if ARCH_POSIX
+	depends on REINS_BACKEND_LVGL
+	help
+	  LVGL then mixes the color of the background into the page. It does this for the
+	  whole page, and again when the page changes, so measure it on your board first.
+
+endif # REINS_DIALOG
+
 choice REINS_STATUS_BAR_KIND
 	prompt "Status bar"
 	default REINS_STATUS_BAR_BRIDLE if REINS_BACKEND_LVGL
