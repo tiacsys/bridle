@@ -92,6 +92,7 @@
 /scripts/                                 @rexut
 /services/                                @rexut
 /subsys/                                  @rexut
+/subsys/reins/                            @rexut @tobiaskaestner
 /subsys/shell/                            @rexut
 /subsys/shell/modules/                    @rexut
 /zephyr/                                  @rexut

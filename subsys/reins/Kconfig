@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig REINS
+	bool "Reins, a small GUI environment"
+	help
+	  Reins manages apps and their pages on devices with a small display.
+
+subsys := REINS
+subsys-str := Reins
+rsource "../Kconfig.template.subsystem"
+
+if REINS
+
+config REINS_HOME
+	string "Home page"
+	help
+	  Name of the page that opens at startup, such as "bake/main". The name
+	  of an app alone means its default page. This option is mandatory.
+
+config REINS_PAGE_POOL_SIZE
+	int "Size of the page pool"
+	default 2048
+	range 64 65536
+	help
+	  Memory for the state of the open pages, in bytes. A page whose state
+	  is larger does not compile.
+
+endif # REINS

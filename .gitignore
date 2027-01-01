@@ -39,6 +39,7 @@
 *.exe
 *.out
 *.app
+!Kconfig.template.app
 *.i*86
 *.x86_64
 *.hex

@@ -173,7 +173,8 @@ jobs:
             --testsuite-root bridle/tests/shields/grove/dts_bindings \
             --testsuite-root bridle/tests/shields/x_grove_testbed/dts_bindings \
             --testsuite-root bridle/tests/snippets/usb-console/build_all \
-            --testsuite-root bridle/tests/subsys/kconfig_template
+            --testsuite-root bridle/tests/subsys/kconfig_template \
+            --testsuite-root bridle/tests/subsys/reins
 
       - name: Upload integration test logging
         uses: actions/upload-artifact@v7

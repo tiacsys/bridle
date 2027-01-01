@@ -1,0 +1,160 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file
+ * @brief Pages of Reins.
+ */
+
+#ifndef BRIDLE_INCLUDE_BRIDLE_REINS_PAGE_H_
+#define BRIDLE_INCLUDE_BRIDLE_REINS_PAGE_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <zephyr/sys/iterable_sections.h>
+#include <zephyr/toolchain.h>
+
+#include <bridle/reins/action.h>
+#include <bridle/reins/app.h>
+#include <bridle/reins/text.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief    Declaring and listing pages
+ * @defgroup reins_page Pages
+ * @ingroup  reins
+ * @since    4.6
+ * @version  0.1.0
+ * @{
+ */
+
+struct reins_page;
+
+/**
+ * @brief An open page
+ *
+ * It exists from just before `open` until just after `close`. Do not keep a
+ * pointer to it, or to anything in it, for longer than that.
+ */
+struct reins_page_context {
+	/** The page itself */
+	const struct reins_page *page;
+	/** Page state, zeroed before `open` */
+	void *state;
+	/** App state, shared by all pages of the app */
+	void *app_state;
+	/** Copy of the arguments, or NULL if there are none */
+	const void *args;
+	/** Size of the arguments in bytes */
+	size_t args_size;
+	/** Container of the toolkit, use the function of the backend instead */
+	void *container;
+};
+
+/**
+ * @brief A page. Define it with REINS_PAGE_DEFINE().
+ *
+ * All callbacks run on the same thread and must not block.
+ */
+struct reins_page {
+	/** App that the page belongs to */
+	const struct reins_app *app;
+	/** Name within the app, the second part of `bake/main` */
+	const char *name;
+	/** Title that the user sees */
+	const struct reins_text *title;
+	/** Size of the page state in bytes */
+	size_t state_size;
+	/** Position in lists, lower numbers come first */
+	uint16_t order;
+
+	/**
+	 * @brief Create the content of the page, mandatory
+	 *
+	 * On an error, Reins deletes the container and does not call `close`.
+	 * It then opens the previous page, or else the home page.
+	 *
+	 * @return 0 on success, or a negative error code
+	 */
+	int (*open)(struct reins_page_context *ctx);
+
+	/**
+	 * @brief Handle an action, optional
+	 *
+	 * @return true if the page has handled the action. If not, Reins does
+	 *         what it usually does, for example go back.
+	 */
+	bool (*action)(struct reins_page_context *ctx, reins_action_t action);
+
+	/**
+	 * @brief Release what `open` has acquired, optional
+	 *
+	 * Reins deletes the container with all its content afterwards.
+	 */
+	void (*close)(struct reins_page_context *ctx);
+};
+
+/** Alignment of the page state in bytes */
+#define REINS_PAGE_STATE_ALIGN 8
+
+/**
+ * @brief Define a page
+ *
+ * The page can be in another file or module than its app. If the app is not
+ * part of the image, the image does not link.
+ *
+ * @param _app        Name of the app, without quotes
+ * @param _name       Name of the page, a C identifier without quotes
+ * @param _title      Pointer to the title, see REINS_TEXT_DEFINE()
+ * @param _state_type Type of the page state, or `struct reins_no_state`
+ * @param ...         Callbacks and optional members, `.open` is mandatory
+ */
+#define REINS_PAGE_DEFINE(_app, _name, _title, _state_type, ...)                                   \
+	BUILD_ASSERT(sizeof(_state_type) <= CONFIG_REINS_PAGE_POOL_SIZE,                           \
+		     "State of page " #_app "/" #_name                                             \
+		     " is larger than CONFIG_REINS_PAGE_POOL_SIZE");                               \
+	BUILD_ASSERT(__alignof__(_state_type) <= REINS_PAGE_STATE_ALIGN,                           \
+		     "State of page " #_app "/" #_name " needs a larger alignment");               \
+	extern const Z_DECL_ALIGN(struct reins_app) _reins_app_##_app;                             \
+	extern const Z_DECL_ALIGN(struct reins_page) _reins_page_##_app##__##_name;                \
+	const STRUCT_SECTION_ITERABLE(reins_page, _reins_page_##_app##__##_name) = {               \
+		.app = &_reins_app_##_app,                                                         \
+		.name = #_name,                                                                    \
+		.title = _title,                                                                   \
+		.state_size = sizeof(_state_type),                                                 \
+		__VA_ARGS__}
+
+/**
+ * @brief Get the next page of an app, sorted by order and then by name
+ *
+ * @param app  App
+ * @param prev Previous page, or NULL to get the first one
+ *
+ * @return The next page, or NULL after the last one
+ */
+const struct reins_page *reins_page_next(const struct reins_app *app,
+					 const struct reins_page *prev);
+
+/**
+ * @brief Find a page by its name
+ *
+ * @param name Name such as `bake/main`, or `bake` for the default page
+ *
+ * @return The page, or NULL if it is not part of the image
+ */
+const struct reins_page *reins_page_find(const char *name);
+
+/** @} */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BRIDLE_INCLUDE_BRIDLE_REINS_PAGE_H_ */
