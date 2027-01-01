@@ -26,6 +26,7 @@
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/backend.h>
+#include <bridle/reins/language.h>
 #include <bridle/reins/navigation.h>
 #include <bridle/reins/page.h>
 
@@ -315,6 +316,48 @@ static int cmd_action(const struct shell *sh, size_t argc, char **argv)
 	return fail(sh, -ENOENT, "Action does not exist", argv[1]);
 }
 
+#ifdef CONFIG_REINS_SETTINGS
+
+static void add_languages(struct job *job)
+{
+	const struct reins_language *language = NULL;
+	const char *separator = "";
+
+	shell_fprintf_normal(job->sh, ",\"language\":");
+	print_string(job->sh, reins_language_get()->code);
+	shell_fprintf_normal(job->sh, ",\"languages\":[");
+	while ((language = reins_language_next(language)) != NULL) {
+		shell_fprintf_normal(job->sh, "%s{\"code\":", separator);
+		print_string(job->sh, language->code);
+		shell_fprintf_normal(job->sh, ",\"name\":");
+		print_string(job->sh, language->name);
+		shell_fprintf_normal(job->sh, "}");
+		separator = ",";
+	}
+	shell_fprintf_normal(job->sh, "]");
+}
+
+static int cmd_language(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .extend = add_languages};
+	int ret = check_on(sh);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	if (argc > 1) {
+		ret = reins_language_set(argv[1]);
+		if (ret != 0) {
+			return fail(sh, ret, "Language does not exist", argv[1]);
+		}
+	}
+
+	return answer(&job);
+}
+
+#endif /* CONFIG_REINS_SETTINGS */
+
 #ifdef CONFIG_REINS_SHELL_CAPTURE
 
 static const char *capture(struct job *job)
@@ -352,6 +395,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 	SHELL_CMD_ARG(capture, NULL,
 		      SHELL_HELP("Save a screenshot on the PC, in the format PPM", "<file>"),
 		      cmd_capture, 2, 0),
+#endif
+#ifdef CONFIG_REINS_SETTINGS
+	SHELL_CMD_ARG(language, NULL, SHELL_HELP("Show or change the language", "[<code>]"),
+		      cmd_language, 1, 1),
 #endif
 	SHELL_CMD_ARG(open, NULL, SHELL_HELP("Open a page", "<app>[/<page>]"), cmd_open, 2, 0),
 	SHELL_CMD_ARG(screen, NULL, SHELL_HELP("Tell what the user sees", ""), cmd_screen, 1, 0),

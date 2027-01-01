@@ -10,6 +10,7 @@ These test suites check :ref:`reins`:
 * ``navigation``: page changes in all variants, including transitions, pages that fail to open and requests from several threads, and the rules for dialogs.
 * ``core_parts``: back stack and page pool on their own.
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
+* ``settings``: the language, how it is saved and loaded with a storage that counts and fails, and without a storage.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
 * ``input``: from input events to actions, with buttons, knobs and an analog joystick, including a long press and an action of a separate Zephyr module.
 * ``way_back``: whether a page needs a button that leads back, for a key, a knob, a joystick and the control in the status bar, and whether the build warns if there is no way home.
@@ -60,6 +61,9 @@ API Reference
       :project: bridle
 
    .. doxygengroup:: bridle_reins_core_parts_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_settings_tests
       :project: bridle
 
    .. doxygengroup:: bridle_reins_dummy_tests

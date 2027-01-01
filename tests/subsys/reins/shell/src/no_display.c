@@ -22,6 +22,7 @@
 
 REINS_ACTION_DEFINE(pay, ACTION_PAY);
 REINS_TEXT_DEFINE(shop_title, "Shop");
+REINS_LANGUAGE_DEFINE(de, "Deutsch");
 
 static int payments;
 
@@ -222,6 +223,31 @@ ZTEST(reins_shell, test_dialog)
 	zassert_ok(reins_dialog_close(id));
 	run("reins screen", 0);
 	expect_not("\"dialog\"");
+}
+
+/**
+ * @brief Show and change the language
+ *
+ * The answer has the current language and those of the image.
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_language)
+{
+	run("reins language", 0);
+	expect("\"language\":\"en\",\"languages\":[{\"code\":\"de\",\"name\":\"Deutsch\"},"
+	       "{\"code\":\"en\",\"name\":\"English\"}]}");
+
+	run("reins language de", 0);
+	expect("\"page\":\"shop/main\"");
+	expect("\"language\":\"de\"");
+	zassert_str_equal(reins_language_get()->code, "de");
+
+	run("reins language fr", -ENOENT);
+	expect("\"ok\":false,\"error\":\"Language does not exist\",\"name\":\"fr\"");
+	zassert_str_equal(reins_language_get()->code, "de");
+
+	run("reins language en", 0);
 }
 
 ZTEST_SUITE(reins_shell, NULL, wait_for_shell, before, NULL, NULL);

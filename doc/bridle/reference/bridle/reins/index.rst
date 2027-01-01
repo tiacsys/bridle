@@ -83,6 +83,31 @@ Texts
 
 - :c:struct:`reins_text`
 
+Language
+********
+
+:ref:`reins_settings_reference` describes when the value is saved and loaded.
+
+.. doxygengroup:: reins_language
+   :project: bridle
+
+.. rubric:: Functions
+
+- :c:func:`reins_language_set()`
+- :c:func:`reins_language_get()`
+- :c:func:`reins_language_find()`
+- :c:func:`reins_language_next()`
+
+.. rubric:: Macros
+
+- :c:macro:`REINS_LANGUAGE_CODE_MAX`
+- :c:macro:`REINS_LANGUAGE_DEFINE`
+
+.. rubric:: Structures
+
+- :c:struct:`reins_language`
+- :c:struct:`reins_language_msg`
+
 Actions
 *******
 

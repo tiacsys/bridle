@@ -22,7 +22,8 @@
  *
  * Logs every error, not only the first one: a missing home page or default page, an app or
  * page without a title, a page without an open callback, a page that watches a channel without
- * an update callback, and two actions with the same code.
+ * an update callback, two actions with the same code, and a default language that the image does
+ * not have.
  *
  * @return Number of errors
  */
@@ -103,6 +104,35 @@ struct reins_page_context *reins_core_visible_context(void);
  * @param offers_home The device offers #REINS_ACTION_HOME on this page
  */
 bool reins_core_back_button_needed(uint8_t depth, bool offers_back, bool offers_home);
+
+#ifdef CONFIG_REINS_SETTINGS
+
+/**
+ * @brief Load the settings of Reins. Only on the UI thread, once, before the first page opens.
+ *
+ * Only the tree of Reins is loaded, the settings of others are left alone.
+ */
+void reins_settings_start(void);
+
+/** @brief Submit the work that could not be submitted before, see reins_core_wake() */
+void reins_settings_wake(void);
+
+#ifdef CONFIG_ZTEST
+/** @brief Forget the language, as after a restart. Only for tests, while nothing is pending. */
+void reins_settings_forget(void);
+#endif
+
+#else
+
+static inline void reins_settings_start(void)
+{
+}
+
+static inline void reins_settings_wake(void)
+{
+}
+
+#endif /* CONFIG_REINS_SETTINGS */
 
 #ifdef CONFIG_REINS_WATCH
 

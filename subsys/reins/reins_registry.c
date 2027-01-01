@@ -179,6 +179,13 @@ int reins_registry_check(void)
 		}
 	}
 
+#ifdef CONFIG_REINS_SETTINGS
+	if (reins_language_find(CONFIG_REINS_LANGUAGE_DEFAULT) == NULL) {
+		LOG_ERR("Default language %s does not exist", CONFIG_REINS_LANGUAGE_DEFAULT);
+		errors++;
+	}
+#endif
+
 	if (CONFIG_REINS_HOME[0] == '\0') {
 		LOG_ERR("CONFIG_REINS_HOME is not set");
 		errors++;

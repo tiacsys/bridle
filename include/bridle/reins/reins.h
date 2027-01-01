@@ -22,6 +22,7 @@
 #include <bridle/reins/action.h>
 #include <bridle/reins/app.h>
 #include <bridle/reins/dialog.h>
+#include <bridle/reins/language.h>
 #include <bridle/reins/navigation.h>
 #include <bridle/reins/page.h>
 #include <bridle/reins/startup.h>

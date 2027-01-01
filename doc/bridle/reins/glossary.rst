@@ -77,6 +77,10 @@ These terms have a fixed meaning in Reins.
       A part of the product that does the actual work, for example controls a heater.
       It does not know anything about Reins, and goes on whatever page is open.
 
+   setting
+      A value that the user selects and that Reins keeps, for example the language.
+      See :ref:`reins_settings_reference`.
+
    startup handler
       A function of the product that runs before the home page opens.
 
