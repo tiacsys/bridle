@@ -56,7 +56,7 @@ Usually the new page opens before the old one closes:
 
 #. ``open`` of the new page
 #. ``update`` of the new page, once for each channel that it :term:`watches <watch>`
-#. the new page becomes visible
+#. the new page becomes visible, at once or with a :term:`transition`
 #. ``close`` of the old page
 #. Reins deletes what the old page has drawn, and its state
 
@@ -70,6 +70,35 @@ If both do not fit, or the backend has no memory for a second page, the old page
 
    Do not rely on one of the two orders.
    If two pages of an app use the same thing, for example a sensor that only one of them can start, leave it to a service.
+
+Page changes with a transition
+==============================
+
+With a :term:`transition`, the user sees how one page moves over the other.
+The order of the steps stays the same, but the third one takes time, usually 200 ms.
+Your app has to know this:
+
+* Reins calls ``close`` of the old page after the transition.
+  Until then, both page states and the widgets of both pages exist.
+  Timers of the old page still run, too.
+* Only the new page gets updates.
+* The new page gets actions after the transition.
+  Reins keeps the actions that come earlier.
+* Touch has no effect during the transition.
+  A finger that is still on the display has to touch again.
+* If your code asks for another page during the transition, the request waits until the old page is closed.
+  If there are several requests, the last one wins.
+
+There is no transition in these cases:
+
+* The home page opens after the start of the device.
+* The two pages do not fit into memory together.
+* The display is off.
+* Another page than the requested one opens because of an error.
+
+A new page moves in from the right.
+If the user goes back or home, the old page moves out to the right.
+The product selects the transition, see :ref:`reins_select_transition`.
 
 If a page does not open
 ***********************

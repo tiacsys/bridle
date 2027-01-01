@@ -39,6 +39,9 @@ BUILD_ASSERT(CONFIG_REINS_INIT_PRIORITY > CONFIG_LV_Z_INIT_PRIORITY,
 #define CONTAINER_PARTS     4
 #define CONTAINER_PART_SIZE (sizeof(void *) > 4 ? 128 : 80)
 
+/* The most that reins_lvgl_has_blocks() can check */
+#define MAX_BLOCKS 8
+
 /* The only one so far */
 static lv_display_t *display;
 static bool display_on;
@@ -89,6 +92,9 @@ static int lvgl_backend_init(void)
 	if (ret == 0) {
 		ret = reins_lvgl_status_bar_init(display);
 	}
+	if (ret == 0) {
+		ret = reins_lvgl_transition_init(display);
+	}
 	lvgl_unlock();
 	if (ret != 0) {
 		LOG_ERR("The LVGL backend does not start (%d)", ret);
@@ -113,38 +119,17 @@ static void unlock(void)
 	lvgl_unlock();
 }
 
-/*
- * LVGL does not check all of its allocations, so ask before a container is created. This
- * is no error yet: Reins closes the old page and tries it again. So this does not use
- * reins_lvgl_has_memory(), which logs an error and wants the memory in one piece.
- */
-static bool has_memory_for_container(void)
-{
-	void *parts[CONTAINER_PARTS];
-	size_t count = 0;
-
-	while (count < CONTAINER_PARTS) {
-		parts[count] = lv_malloc(CONTAINER_PART_SIZE);
-		if (parts[count] == NULL) {
-			break;
-		}
-		count++;
-	}
-
-	for (size_t i = 0; i < count; i++) {
-		lv_free(parts[i]);
-	}
-
-	return count == CONTAINER_PARTS;
-}
-
 static void *container_create(const struct reins_page *page)
 {
 	struct reins_lvgl_window *window = windows[0].page == NULL ? &windows[0] : &windows[1];
 
 	__ASSERT(window->page == NULL, "There are never more than two open pages");
 
-	if (!has_memory_for_container()) {
+	/*
+	 * LVGL does not check all of its allocations, so ask before. This is no error yet:
+	 * Reins closes the old page and tries it again.
+	 */
+	if (!reins_lvgl_has_blocks(CONTAINER_PARTS, CONTAINER_PART_SIZE)) {
 		return NULL;
 	}
 
@@ -173,6 +158,14 @@ static void *container_create(const struct reins_page *page)
 	return window;
 }
 
+static void activate(struct reins_lvgl_window *window)
+{
+	lv_obj_set_hidden(window->obj, false);
+	window->shown = true;
+	reins_lvgl_focus_show(window);
+	reins_lvgl_memory_shown(window);
+}
+
 static void container_show(void *container)
 {
 	struct reins_lvgl_window *window = container;
@@ -181,11 +174,14 @@ static void container_show(void *container)
 	if (visible != NULL) {
 		lv_obj_set_hidden(visible->obj, true);
 	}
-	lv_obj_set_hidden(window->obj, false);
-	window->shown = true;
 	visible = window;
-	reins_lvgl_focus_show(window);
-	reins_lvgl_memory_shown(window);
+	if (window->shown) {
+		/* It was already active during the transition. */
+		reins_lvgl_transition_end();
+		reins_lvgl_memory_moved(window);
+	} else {
+		activate(window);
+	}
 
 	if (display_on) {
 		return;
@@ -201,6 +197,24 @@ static void container_show(void *container)
 	}
 	display_on = true;
 }
+
+#ifndef CONFIG_REINS_TRANSITION_NONE
+
+static bool transition_start(void *from, void *to, enum reins_direction direction)
+{
+	/* Nobody would see the transition if the display is not on. */
+	if (!display_on || !reins_lvgl_transition_has_memory()) {
+		return false;
+	}
+
+	activate(to);
+	reins_lvgl_focus_hide(from);
+	reins_lvgl_transition_start(from, to, direction);
+
+	return true;
+}
+
+#endif /* !CONFIG_REINS_TRANSITION_NONE */
 
 static void container_delete(void *container)
 {
@@ -232,6 +246,9 @@ const struct reins_backend reins_backend = {
 	.unlock = unlock,
 	.container_create = container_create,
 	.container_show = container_show,
+#ifndef CONFIG_REINS_TRANSITION_NONE
+	.transition_start = transition_start,
+#endif
 	.container_delete = container_delete,
 	.focus_get = focus_get,
 	.focus_set = focus_set,
@@ -244,6 +261,28 @@ const struct reins_backend reins_backend = {
 	.describe = reins_lvgl_describe,
 #endif
 };
+
+bool reins_lvgl_has_blocks(size_t count, size_t size)
+{
+	void *blocks[MAX_BLOCKS];
+	size_t allocated = 0;
+
+	__ASSERT_NO_MSG(count <= MAX_BLOCKS);
+
+	while (allocated < count) {
+		blocks[allocated] = lv_malloc(size);
+		if (blocks[allocated] == NULL) {
+			break;
+		}
+		allocated++;
+	}
+
+	for (size_t i = 0; i < allocated; i++) {
+		lv_free(blocks[i]);
+	}
+
+	return allocated == count;
+}
 
 bool reins_lvgl_has_memory(size_t size)
 {

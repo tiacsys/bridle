@@ -6,4 +6,6 @@ mainmenu "Bridle Reins updates test"
 config TEST_STRESS
 	bool "Several senders at once while pages open and close"
 
+rsource "../test_backend/Kconfig"
+
 source "Kconfig.zephyr"

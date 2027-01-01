@@ -221,6 +221,7 @@ Widget memory
 
 :kconfig:option:`CONFIG_LV_Z_MEM_POOL_SIZE` is the memory for everything that is on the display.
 During a page change, the widgets of both pages are there at the same time.
+A :term:`transition` needs a reserve of 2.5 KB on top of that, otherwise the page changes at once.
 
 .. list-table:: Largest use of the 32768 bytes, in bytes
    :header-rows: 1

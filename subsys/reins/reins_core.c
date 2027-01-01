@@ -8,6 +8,9 @@
  * navigation API, and changes the page. All of it runs in one work item on the
  * UI thread, only the requests come from other threads.
  *
+ * A state machine says what the GUI as a whole does: it shows a page, or it moves from one
+ * page to the next. It does not know where back leads, this is in the functions below.
+ *
  * The apps and pages of the image are in reins_registry.c, and the input devices
  * in reins_input.c. How a page learns about new values is in reins_watch.c. A page that is not open
  * exists only as a record, see reins_back_stack.h.
@@ -19,7 +22,9 @@
 #include <zephyr/init.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/smf.h>
 #include <zephyr/spinlock.h>
+#include <zephyr/sys/atomic.h>
 #include <zephyr/sys/iterable_sections.h>
 #include <zephyr/sys/util.h>
 
@@ -61,6 +66,19 @@ enum outcome {
 	OUTCOME_OFF,
 };
 
+/* What the user sees during a page change */
+enum effect {
+	EFFECT_NONE,
+	EFFECT_FORWARD,
+	EFFECT_BACKWARD,
+};
+
+/* States of the GUI as a whole */
+enum gui_state {
+	STATE_PAGE,
+	STATE_TRANSITION,
+};
+
 /* Shared with other threads, protected by the lock */
 static struct k_spinlock lock;
 static struct request pending;
@@ -69,9 +87,15 @@ static bool accepting;
 /* Only used on the UI thread */
 static struct open_page slots[2];
 static struct open_page *visible;
+/* The old page during a transition, otherwise NULL */
+static struct open_page *leaving;
 /* Home is not on the back stack, so it can never be dropped from there. */
 static struct reins_record home;
 static bool started;
+static struct smf_ctx gui;
+
+/* Set by the backend, from any context */
+static atomic_t transition_done;
 
 static void work_handler(struct k_work *work);
 static K_WORK_DEFINE(work, work_handler);
@@ -128,11 +152,31 @@ static void release(struct open_page *slot)
 	reins_page_pool_free(slot->ctx.state);
 }
 
+/* Move from the visible page to this one. False if the page has to change at once. */
+static bool start_transition(struct open_page *slot, enum effect effect)
+{
+	if (!IS_ENABLED(CONFIG_REINS_PAGE_TRANSITIONS) || effect == EFFECT_NONE ||
+	    visible == NULL || reins_backend.transition_start == NULL) {
+		return false;
+	}
+
+	/* Before the start, because the transition can be very short. */
+	(void)atomic_clear(&transition_done);
+	if (!reins_backend.transition_start(visible->ctx.container, slot->ctx.container,
+					    effect == EFFECT_FORWARD ? REINS_DIRECTION_FORWARD
+								     : REINS_DIRECTION_BACKWARD)) {
+		return false;
+	}
+	leaving = visible;
+
+	return true;
+}
+
 /*
  * Open a prepared page and show it. On an error, everything is released. The listener of the
  * page that was open before has to be off, because it can be the same page.
  */
-static int enter(struct open_page *slot, bool restore_focus)
+static int enter(struct open_page *slot, bool restore_focus, enum effect effect)
 {
 	const struct reins_page *page = slot->ctx.page;
 	int ret;
@@ -154,7 +198,9 @@ static int enter(struct open_page *slot, bool restore_focus)
 	}
 	/* The backend may draw at once when it shows the container, so the bar comes first. */
 	reins_status_bar_show(&slot->ctx);
-	reins_backend.container_show(slot->ctx.container);
+	if (!start_transition(slot, effect)) {
+		reins_backend.container_show(slot->ctx.container);
+	}
 	visible = slot;
 
 	return 0;
@@ -174,7 +220,7 @@ static int open_alone(const struct reins_record *record, bool restore_focus)
 	int ret;
 
 	visible = NULL;
-	ret = prepare(&slots[0], record) ? enter(&slots[0], restore_focus) : -ENOMEM;
+	ret = prepare(&slots[0], record) ? enter(&slots[0], restore_focus, EFFECT_NONE) : -ENOMEM;
 	if (ret != 0) {
 		LOG_ERR("Page %s/%s does not open (%d)", record->page->app->name,
 			record->page->name, ret);
@@ -203,9 +249,10 @@ static void give_up(void)
 /*
  * Change to another page. If possible, the new page opens before the old one
  * closes. Then the old page simply stays if something goes wrong. If the two do
- * not fit into memory together, the old page has to close first.
+ * not fit into memory together, the old page has to close first, and there is no transition.
  */
-static enum outcome change_page(const struct reins_record *target, bool restore_focus)
+static enum outcome change_page(const struct reins_record *target, bool restore_focus,
+				enum effect effect)
 {
 	struct open_page *old = visible;
 	struct reins_record previous = {0};
@@ -217,7 +264,7 @@ static enum outcome change_page(const struct reins_record *target, bool restore_
 			int ret;
 
 			reins_watch_stop(old->ctx.page);
-			ret = enter(new, restore_focus);
+			ret = enter(new, restore_focus, effect);
 			if (ret != 0) {
 				LOG_ERR("Page %s/%s does not open (%d), %s/%s stays open",
 					target->page->app->name, target->page->name, ret,
@@ -227,7 +274,9 @@ static enum outcome change_page(const struct reins_record *target, bool restore_
 				reins_watch_update_all(&old->ctx);
 				return OUTCOME_PREVIOUS;
 			}
-			leave(old);
+			if (leaving == NULL) {
+				leave(old);
+			}
 			return OUTCOME_TARGET;
 		}
 
@@ -265,13 +314,13 @@ static enum outcome change_page(const struct reins_record *target, bool restore_
  * Requests
  */
 
-static void go_home(void)
+static void go_home(enum effect effect)
 {
 	if (is_home(&visible->record)) {
 		return;
 	}
 
-	if (change_page(&home, true) == OUTCOME_TARGET) {
+	if (change_page(&home, true, effect) == OUTCOME_TARGET) {
 		reins_back_stack_clear();
 		LOG_INF("Home: %s/%s", home.page->app->name, home.page->name);
 	}
@@ -320,13 +369,13 @@ static void go_to_main_page(const struct reins_page *page)
 {
 	const struct reins_record target = {.page = page, .depth = 1};
 
-	switch (change_page(&target, false)) {
+	switch (change_page(&target, false, EFFECT_BACKWARD)) {
 	case OUTCOME_TARGET:
 		LOG_INF("Back: %s/%s", page->app->name, page->name);
 		break;
 	case OUTCOME_PREVIOUS:
 		/* Otherwise the user could never leave the page with back. */
-		go_home();
+		go_home(EFFECT_NONE);
 		break;
 	default:
 		break;
@@ -344,7 +393,7 @@ static void go_back(void)
 		if (page != NULL) {
 			go_to_main_page(page);
 		} else {
-			go_home();
+			go_home(EFFECT_BACKWARD);
 		}
 		return;
 	}
@@ -352,7 +401,7 @@ static void go_back(void)
 	target = *top;
 	/* Its own value is too large if the stack has dropped a page below it. */
 	target.depth = visible->record.depth - 1;
-	switch (change_page(&target, true)) {
+	switch (change_page(&target, true, EFFECT_BACKWARD)) {
 	case OUTCOME_TARGET:
 		reins_back_stack_pop();
 		LOG_INF("Back: %s/%s", target.page->app->name, target.page->name);
@@ -370,7 +419,7 @@ static void go_to(struct reins_record target, bool keep_current)
 	struct reins_record current = visible->record;
 
 	if (is_home(&target)) {
-		go_home();
+		go_home(EFFECT_BACKWARD);
 		return;
 	}
 	if (is_same(&target, &current)) {
@@ -386,7 +435,7 @@ static void go_to(struct reins_record target, bool keep_current)
 		target.depth = current.depth;
 	}
 
-	switch (change_page(&target, false)) {
+	switch (change_page(&target, false, EFFECT_FORWARD)) {
 	case OUTCOME_TARGET:
 		if (keep_current && !is_home(&current)) {
 			reins_back_stack_push(&current);
@@ -421,12 +470,95 @@ static void handle_request(const struct request *request)
 		go_back();
 		break;
 	case REQUEST_HOME:
-		go_home();
+		go_home(EFFECT_BACKWARD);
 		break;
 	default:
 		break;
 	}
 }
+
+/*
+ * States
+ */
+
+static enum smf_state_result page_run(void *obj);
+
+#ifdef CONFIG_REINS_PAGE_TRANSITIONS
+
+static enum smf_state_result transition_run(void *obj);
+static void transition_exit(void *obj);
+
+#endif
+
+static const struct smf_state states[] = {
+	[STATE_PAGE] = SMF_CREATE_STATE(NULL, page_run, NULL, NULL, NULL),
+#ifdef CONFIG_REINS_PAGE_TRANSITIONS
+	[STATE_TRANSITION] = SMF_CREATE_STATE(NULL, transition_run, transition_exit, NULL, NULL),
+#endif
+};
+
+static enum smf_state_result page_run(void *obj)
+{
+	struct request request;
+	k_spinlock_key_t key = k_spin_lock(&lock);
+
+	ARG_UNUSED(obj);
+
+	/* Not before the lock of the toolkit, so the last request wins, also after a long wait. */
+	request = pending;
+	pending.type = REQUEST_NONE;
+	k_spin_unlock(&lock, key);
+
+	if (request.type != REQUEST_NONE) {
+		handle_request(&request);
+	}
+
+	if (leaving != NULL) {
+		smf_set_state(&gui, &states[STATE_TRANSITION]);
+	} else {
+		reins_input_wake();
+	}
+
+	return SMF_EVENT_HANDLED;
+}
+
+#ifdef CONFIG_REINS_PAGE_TRANSITIONS
+
+/* Requests wait until the transition is over. */
+static enum smf_state_result transition_run(void *obj)
+{
+	ARG_UNUSED(obj);
+
+	if (atomic_clear(&transition_done) != 0) {
+		smf_set_state(&gui, &states[STATE_PAGE]);
+		/* For a request or an action that has waited */
+		k_work_submit_to_queue(reins_backend.work_queue(), &work);
+	}
+
+	return SMF_EVENT_HANDLED;
+}
+
+/* The rest of the page change, in the same order as without a transition */
+static void transition_exit(void *obj)
+{
+	ARG_UNUSED(obj);
+
+	reins_backend.container_show(visible->ctx.container);
+	leave(leaving);
+	leaving = NULL;
+}
+
+void reins_backend_transition_done(void)
+{
+	atomic_set(&transition_done, 1);
+	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+}
+
+#endif /* CONFIG_REINS_PAGE_TRANSITIONS */
+
+/*
+ * Navigation API
+ */
 
 static int submit(const struct request *request)
 {
@@ -463,7 +595,7 @@ bool reins_core_page_change_first(void)
 		k_work_submit_to_queue(reins_backend.work_queue(), &work);
 	}
 
-	return waiting;
+	return waiting || leaving != NULL;
 }
 
 static int submit_page(enum request_type type, const char *name, const void *args, size_t args_size)
@@ -591,7 +723,7 @@ bool reins_core_is_idle(void)
 		idle = pending.type == REQUEST_NONE;
 	}
 
-	return started && idle;
+	return started && idle && leaving == NULL;
 }
 
 const struct reins_page *reins_core_visible(void)
@@ -629,7 +761,7 @@ static void run_startup_handlers(void)
 
 static void open_first_page(void)
 {
-	if (change_page(&home, false) == OUTCOME_TARGET) {
+	if (change_page(&home, false, EFFECT_NONE) == OUTCOME_TARGET) {
 		LOG_INF("Started: %s/%s", home.page->app->name, home.page->name);
 	}
 }
@@ -637,8 +769,6 @@ static void open_first_page(void)
 static void work_handler(struct k_work *item)
 {
 	bool first = !started;
-	struct request request;
-	k_spinlock_key_t key;
 
 	ARG_UNUSED(item);
 
@@ -650,18 +780,10 @@ static void work_handler(struct k_work *item)
 
 	reins_ui_lock();
 	if (first) {
+		smf_set_initial(&gui, &states[STATE_PAGE]);
 		open_first_page();
 	}
-
-	/* Not before the lock, so that the last request wins, also after a long wait. */
-	key = k_spin_lock(&lock);
-	request = pending;
-	pending.type = REQUEST_NONE;
-	k_spin_unlock(&lock, key);
-
-	if (request.type != REQUEST_NONE) {
-		handle_request(&request);
-	}
+	(void)smf_run_state(&gui);
 	reins_ui_unlock();
 }
 

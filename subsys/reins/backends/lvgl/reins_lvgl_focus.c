@@ -92,6 +92,10 @@ static void touched(lv_event_t *event)
 {
 	ARG_UNUSED(event);
 
+	if (reins_lvgl_transition_is_running()) {
+		return;
+	}
+
 	focus_visible = false;
 	if (current != NULL) {
 		lv_group_set_editing(current->group, false);
@@ -520,6 +524,15 @@ void reins_lvgl_focus_show(struct reins_lvgl_window *window)
 	while (obj != NULL) {
 		lv_obj_stop_scroll_anim(obj);
 		obj = lv_obj_get_parent(obj);
+	}
+}
+
+void reins_lvgl_focus_hide(struct reins_lvgl_window *window)
+{
+	lv_obj_t *obj = lv_group_get_focused(window->group);
+
+	if (obj != NULL) {
+		lv_obj_remove_state(obj, LV_STATE_FOCUSED | LV_STATE_FOCUS_KEY | LV_STATE_EDITED);
 	}
 }
 

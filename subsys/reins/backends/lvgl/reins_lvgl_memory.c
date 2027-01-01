@@ -12,6 +12,10 @@
  * the list of children of the screen. So the check only compares states with
  * the same number of containers.
  *
+ * With a transition, the old page closes later than the new one opens. If one of the two
+ * changes in the meantime, nobody can tell which one needs the memory. Then there is no
+ * check at this page change.
+ *
  * Labels and some other widgets also add themselves to the list of events of the
  * display. LVGL does not release all of its memory when they are deleted, so
  * this list is left out.
@@ -92,7 +96,14 @@ void reins_lvgl_memory_created(struct reins_lvgl_window *window,
 
 void reins_lvgl_memory_shown(struct reins_lvgl_window *window)
 {
-	window->memory.content = used() - window->memory.empty;
+	window->memory.shown = used();
+	window->memory.content = window->memory.shown - window->memory.empty;
+	window->memory.changed = false;
+}
+
+void reins_lvgl_memory_moved(struct reins_lvgl_window *window)
+{
+	window->memory.changed = used() != window->memory.shown;
 }
 
 void reins_lvgl_memory_deleted(const struct reins_lvgl_window *window,
@@ -104,6 +115,8 @@ void reins_lvgl_memory_deleted(const struct reins_lvgl_window *window,
 		/* The page has not opened, nothing else has changed since then. */
 		compare(window->page, now, window->memory.before);
 		baseline += now - window->memory.before;
+	} else if (other != NULL && other->memory.changed) {
+		LOG_DBG("No memory check for %s/%s", window->page->app->name, window->page->name);
 	} else if (other != NULL) {
 		now -= other->memory.content;
 		compare(window->page, now, baseline);

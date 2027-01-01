@@ -91,6 +91,9 @@ These terms have a fixed meaning in Reins.
       Every image has exactly one theme.
       |BRIDLE| comes with Chestnut, a dark theme, and a product can bring its own.
 
+   transition
+      What the user sees between two pages, for example how the new page slides over the old one.
+
    update
       Reins tells a page that a value has changed, by calling its ``update`` on the :term:`UI thread`.
       The page reads the latest value itself.

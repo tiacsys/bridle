@@ -5,11 +5,14 @@
 
 #include <errno.h>
 
+#include <zephyr/kernel.h>
 #include <zephyr/ztest.h>
 
+#include <bridle/reins/backend.h>
 #include <bridle/reins/reins.h>
 
 #include "common.h"
+#include "test_backend.h"
 
 /*
  * Test app without a display: the page "cart" opens with the action next.
@@ -137,6 +140,61 @@ ZTEST(reins_shell, test_screen)
 	expect("\"page\":\"shop/main\"");
 	expect("\"settled\":true");
 	expect("\"elements\":[]");
+}
+
+static void end_handler(struct k_timer *timer)
+{
+	ARG_UNUSED(timer);
+
+	reins_backend_transition_done();
+}
+
+static K_TIMER_DEFINE(end_timer, end_handler, NULL);
+
+/**
+ * @brief Verify that the commands wait for the end of a transition.
+ *
+ * @details
+ * Act:
+ * - Open "shop/cart" with a transition of 100 ms.
+ * - Something else opens it, and in the meantime a command triggers the action back.
+ * - Trigger the action while the transition does not end.
+ *
+ * Assert:
+ * - The command answers after 100 ms.
+ * - The action goes to the new page, so "shop/main" is open after it.
+ * - The command fails after the timeout, and the page has not received the action.
+ *
+ * @see CONFIG_REINS_SHELL_TIMEOUT
+ *
+ * @ingroup bridle_reins_shell_tests
+ */
+ZTEST(reins_shell, test_transition)
+{
+	int64_t start = k_uptime_get();
+
+	test_backend_transitions(true);
+	k_timer_start(&end_timer, K_MSEC(100), K_NO_WAIT);
+	run("reins open shop/cart", 0);
+	expect("\"page\":\"shop/cart\",\"settled\":true");
+	zassert_true(k_uptime_get() - start >= 100);
+
+	k_timer_start(&end_timer, K_MSEC(100), K_MSEC(100));
+	run("reins action home", 0);
+	zassert_ok(reins_open("shop/cart", NULL, 0));
+	k_sleep(K_MSEC(10));
+	run("reins action back", 0);
+	expect("\"page\":\"shop/main\"");
+	k_timer_stop(&end_timer);
+
+	zassert_ok(reins_open("shop/cart", NULL, 0));
+	k_sleep(K_MSEC(10));
+	run("reins action back", -EBUSY);
+	expect("\"ok\":false");
+	test_backend_transitions(false);
+	test_backend_end_transition();
+	run("reins screen", 0);
+	expect("\"page\":\"shop/cart\"");
 }
 
 ZTEST_SUITE(reins_shell, NULL, wait_for_shell, before, NULL, NULL);

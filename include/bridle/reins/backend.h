@@ -83,6 +83,14 @@ struct reins_status {
 	reins_action_t control;
 };
 
+/** @brief Where a page change leads, for transitions */
+enum reins_direction {
+	/** To a new page */
+	REINS_DIRECTION_FORWARD,
+	/** Back to an earlier page, or to the home page */
+	REINS_DIRECTION_BACKWARD,
+};
+
 /**
  * @brief A backend
  *
@@ -125,6 +133,28 @@ struct reins_backend {
 	/** @brief Make a container visible, in place of the current one */
 	void (*container_show)(void *container);
 
+	/**
+	 * @brief Start to move from the current container to another one
+	 *
+	 * Optional, for an animated page change. Reins only calls it if
+	 * @kconfig{CONFIG_REINS_PAGE_TRANSITIONS} is enabled, which the backend selects.
+	 *
+	 * The function does not wait. When the transition is over, the backend calls
+	 * reins_backend_transition_done(). Reins then calls container_show() with the new
+	 * container, in which the backend cleans up, and deletes the old one. Until then:
+	 *
+	 * - Both containers exist. Only the new page gets updates.
+	 * - Requests and actions wait. The backend itself ignores touch.
+	 *
+	 * @param from      The current container
+	 * @param to        The new container, it is not visible yet
+	 * @param direction Where the page change leads
+	 *
+	 * @return false if there is no transition this time, for example because there is not
+	 *         enough memory. Reins then calls container_show() at once.
+	 */
+	bool (*transition_start)(void *from, void *to, enum reins_direction direction);
+
 	/** @brief Delete a container with all its content */
 	void (*container_delete)(void *container);
 
@@ -145,8 +175,8 @@ struct reins_backend {
 	/**
 	 * @brief Show the status bar with this content, or hide it
 	 *
-	 * Optional. It is called before container_show(), and again when an item has
-	 * changed. The backend asks each item for its text, see reins_status_item_next().
+	 * Optional. It is called before container_show() or transition_start(), and again when an
+	 * item has changed. The backend asks each item for its text, see reins_status_item_next().
 	 * If the user touches the control, it triggers the action of the control.
 	 *
 	 * The container of a page must leave space for the bar, unless the page hides it,
@@ -195,6 +225,15 @@ extern const struct reins_backend reins_backend;
  *         up to the backend, for example to move the focus.
  */
 bool reins_backend_action(reins_action_t action);
+
+/**
+ * @brief The transition is over
+ *
+ * A backend must call this after each transition that it has started, otherwise all page
+ * changes and actions wait forever. It only submits a work item, so any thread, any interrupt
+ * and the callback of an animation can call it.
+ */
+void reins_backend_transition_done(void);
 
 /**
  * @brief Get the next item of the status bar, from the highest priority to the lowest

@@ -23,6 +23,11 @@ All of this runs there, one after the other:
 * ``open``, ``update``, ``action`` and ``close`` of all pages
 * page changes and startup handlers
 
+A :term:`transition` does not block this thread.
+Reins starts it and returns, and LVGL draws one step after the other.
+In between, ``update``, timers and your own work items run as usual.
+At the end, a work item on this thread closes the old page.
+
 So a page never has to protect its state, the :term:`app state` or its widgets.
 Nothing else can happen until a callback returns.
 

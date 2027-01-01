@@ -14,6 +14,8 @@
 #include <bridle/reins/backends/dummy.h>
 #include <bridle/reins/reins.h>
 
+#include "test_backend.h"
+
 #include <garage/actions.h>
 
 /**
@@ -165,6 +167,8 @@ static void before(void *fixture)
 {
 	ARG_UNUSED(fixture);
 
+	test_backend_transitions(false);
+	test_backend_end_transition();
 	zassert_ok(reins_home());
 	sync();
 	assert_visible("hall");
@@ -426,6 +430,49 @@ ZTEST(reins_input, test_order_early_action)
 	sync();
 	zassert_str_equal(received, "sN", "Received %s", received);
 	assert_visible("hall/stairs");
+}
+
+/**
+ * @brief Verify that actions wait for the end of a transition, and that the UI thread rests until
+ * then.
+ *
+ * @details
+ * If the actions kept the UI thread busy, it could not draw the transition.
+ *
+ * Arrange:
+ * - The page change takes 100 ms.
+ *
+ * Act:
+ * - Press the key for select, which opens "hall/stairs". Press next twice, one of them during the
+ *   transition.
+ * - End the transition.
+ *
+ * Assert:
+ * - During the transition, no page gets an action, and Reins submits almost no work.
+ * - After it, the new page receives both.
+ *
+ * @see reins_page::action
+ * @see reins_backend::transition_start
+ *
+ * @ingroup bridle_reins_input_tests
+ */
+ZTEST(reins_input, test_transition)
+{
+	int submitted;
+
+	test_backend_transitions(true);
+	key(INPUT_KEY_ENTER);
+	key(INPUT_KEY_PAGEDOWN);
+	k_sleep(K_MSEC(50));
+	submitted = test_backend_submitted();
+	key(INPUT_KEY_PAGEDOWN);
+	k_sleep(K_MSEC(50));
+	submitted = test_backend_submitted() - submitted;
+	zassert_str_equal(received, "s");
+	zassert_true(submitted <= 2, "%d work items", submitted);
+
+	test_backend_end_transition();
+	zassert_str_equal(received, "sNN");
 }
 
 /**

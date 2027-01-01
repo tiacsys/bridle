@@ -49,10 +49,10 @@ static inline void reins_ui_unlock(void)
 }
 
 /**
- * @brief Is a page change waiting?
+ * @brief Is a page change waiting or running? Only on the UI thread.
  *
- * If so, it is in the work queue afterwards. Work that has to come after it only needs to
- * submit itself again.
+ * If so, actions have to wait. Do not submit the work again in the meantime, because a
+ * transition takes a long time. The core calls reins_input_wake() after it.
  */
 bool reins_core_page_change_first(void);
 
@@ -75,10 +75,14 @@ bool reins_core_is_on(void);
 /** @brief The user has triggered an action. Only on the UI thread. */
 void reins_core_trigger(reins_action_t action);
 
-/** @brief Has the home page opened, and is no page change waiting? Only on the UI thread. */
+/**
+ * @brief Has the home page opened, and is no page change waiting or running?
+ *
+ * Only on the UI thread.
+ */
 bool reins_core_is_idle(void);
 
-/** @brief Get the visible page, or NULL. Only on the UI thread. */
+/** @brief Get the visible page, or NULL. During a transition the new one. Only on the UI thread. */
 const struct reins_page *reins_core_visible(void);
 
 /** @brief Get the context of the visible page, or NULL. Only on the UI thread. */
@@ -162,12 +166,19 @@ int reins_capture(const char *path);
  */
 void reins_input_start(void);
 
+/** @brief Handle the actions that have waited for a page change */
+void reins_input_wake(void);
+
 /** @brief Does the devicetree map an input to this action? */
 bool reins_input_offers(reins_action_t action);
 
 #else
 
 static inline void reins_input_start(void)
+{
+}
+
+static inline void reins_input_wake(void)
 {
 }
 

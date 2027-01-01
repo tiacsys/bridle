@@ -119,7 +119,7 @@ static bool put(reins_action_t action)
 
 /*
  * Only one action at a time. If it opens another page, the next action waits for the
- * page change, so that it reaches the new page.
+ * page change, so that it reaches the new page. The core wakes this queue after it.
  */
 static void handle_next(void)
 {
@@ -128,7 +128,6 @@ static void handle_next(void)
 	bool more = false;
 
 	if (reins_core_page_change_first()) {
-		k_work_submit_to_queue(reins_backend.work_queue(), &work);
 		return;
 	}
 
@@ -160,6 +159,11 @@ static void work_handler(struct k_work *item)
 	reins_ui_unlock();
 }
 
+void reins_input_wake(void)
+{
+	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+}
+
 static void pass_on(reins_action_t action, uint32_t steps)
 {
 	uint32_t dropped = 0;
@@ -173,7 +177,7 @@ static void pass_on(reins_action_t action, uint32_t steps)
 		LOG_WRN("Too many actions, %u dropped", dropped);
 	}
 
-	k_work_submit_to_queue(reins_backend.work_queue(), &work);
+	reins_input_wake();
 }
 
 /*

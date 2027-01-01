@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/display.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log_backend.h>
@@ -18,6 +19,7 @@
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/backends/lvgl_status_bar.h>
+#include <bridle/reins/backends/lvgl_theme.h>
 #include <bridle/reins/reins.h>
 
 #include "widget_memory.h"
@@ -31,6 +33,13 @@
 #define SETTLE K_MSEC(150)
 
 #define HEIGHT CONFIG_REINS_STATUS_BAR_HEIGHT
+
+/* A page change with its transition, and a bit more */
+#ifdef CONFIG_REINS_TRANSITION_DURATION
+#define TRANSITION K_MSEC(CONFIG_REINS_TRANSITION_DURATION + 10)
+#else
+#define TRANSITION K_NO_WAIT
+#endif
 
 #define CONTROL_BACK IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_BACK)
 #define HAS_CONTROL  !IS_ENABLED(CONFIG_REINS_STATUS_BAR_CONTROL_NOTHING)
@@ -165,6 +174,8 @@ REINS_PAGE_DEFINE(house, broken, &house_title, struct reins_no_state, .open = br
 static void sync(void)
 {
 	k_work_queue_drain(lvgl_get_workqueue(), false);
+	k_sleep(TRANSITION);
+	k_work_queue_drain(lvgl_get_workqueue(), false);
 }
 
 static void open_page(const char *name)
@@ -217,6 +228,8 @@ static void tap(int32_t x, int32_t y)
 	k_sleep(SETTLE);
 	input_report_key(touch, INPUT_BTN_TOUCH, 0, true, K_FOREVER);
 	k_sleep(SETTLE);
+	/* The tap can change the page. */
+	sync();
 }
 
 static void before(void *fixture)
@@ -728,6 +741,102 @@ ZTEST(reins_status_bar_display, test_out_of_memory)
 	lvgl_unlock();
 	refresh();
 	assert_title("House");
+}
+
+static uint16_t read_pixel(uint16_t x, uint16_t y)
+{
+	uint16_t pixel = 0;
+	const struct display_buffer_descriptor desc = {
+		.buf_size = sizeof(pixel),
+		.width = 1,
+		.height = 1,
+		.pitch = 1,
+	};
+
+	(void)display_read(DEVICE_DT_GET(DT_CHOSEN(zephyr_display)), x, y, &desc, &pixel);
+
+	return pixel;
+}
+
+/**
+ * @brief Verify that the status bar keeps its place during a transition.
+ *
+ * @details
+ * "house/cellar" hides the bar. The upper half of each page is a button in the primary color.
+ * Only for the image with transitions.
+ *
+ * Act:
+ * - Open "house/kitchen", "house/cellar" and "house/kitchen" again with an argument, and go back
+ *   three times. Look at the display after 30 ms, and at the end.
+ *
+ * Assert:
+ * - The bar is always at the same place.
+ * - If the page that moves has a bar, the bar is visible on its whole width.
+ * - If "house/cellar" moves, it covers the bar on the right. On the left, the bar is still
+ *   visible.
+ * - At the end, the bar is only hidden on "house/cellar".
+ *
+ * @see CONFIG_REINS_TRANSITION_SLIDE
+ *
+ * @ingroup bridle_reins_status_bar_tests
+ */
+ZTEST(reins_status_bar_display, test_transition)
+{
+	/* The page to open, or NULL to go back */
+	static const struct {
+		const char *page;
+		bool covered;
+		bool visible_after;
+	} cases[] = {
+		{"house/kitchen", false, true},
+		{"house/cellar", true, false},
+		{"house/kitchen", false, true},
+		{NULL, false, false},
+		{NULL, true, true},
+		{NULL, false, true},
+	};
+	uint16_t bar = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_SURFACE));
+	uint16_t page = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
+
+	if (IS_ENABLED(CONFIG_REINS_TRANSITION_NONE)) {
+		ztest_test_skip();
+	}
+
+	ARRAY_FOR_EACH(cases, i) {
+		int arg = i;
+		uint16_t left;
+		uint16_t right;
+		uint32_t children;
+		bool visible;
+		lv_area_t area;
+
+		zassert_ok(cases[i].page != NULL ? reins_open(cases[i].page, &arg, sizeof(arg))
+						 : reins_back());
+		k_sleep(K_MSEC(30));
+		lvgl_lock();
+		lv_refr_now(NULL);
+		children = lv_obj_get_child_count(lv_screen_active());
+		left = read_pixel(1, 1);
+		right = read_pixel(230, HEIGHT / 2);
+		lvgl_unlock();
+		zassert_equal(children, 3, "Step %d has no transition", (int)i);
+		zassert_equal(left, bar, "Step %d: %x", (int)i, left);
+		zassert_equal(right == page, cases[i].covered, "Step %d: %x", (int)i, right);
+		zassert_equal(right == bar, !cases[i].covered, "Step %d: %x", (int)i, right);
+
+		sync();
+		lvgl_lock();
+		lv_refr_now(NULL);
+		visible = lv_obj_is_visible(find_bar());
+		lv_obj_get_coords(find_bar(), &area);
+		left = read_pixel(1, 1);
+		lvgl_unlock();
+		zassert_equal(visible, cases[i].visible_after, "Step %d", (int)i);
+		zassert_equal(area.x1, 0);
+		zassert_equal(area.y1, 0);
+		zassert_equal(left == bar, visible, "Step %d: %x", (int)i, left);
+	}
+	zassert_equal(atomic_get(&warnings), 0);
 }
 
 ZTEST_SUITE(reins_status_bar_display, NULL, NULL, before, NULL, NULL);
