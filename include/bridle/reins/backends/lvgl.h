@@ -15,6 +15,7 @@
 
 #include <zephyr/sys/util.h>
 
+#include <bridle/reins/asset.h>
 #include <bridle/reins/icon.h>
 #include <bridle/reins/page.h>
 #include <bridle/reins/text.h>
@@ -217,6 +218,34 @@ void reins_lvgl_set_icon(lv_obj_t *image, const struct reins_icon *icon, enum re
  * @return A `const lv_image_dsc_t *`, or NULL if the icon has no picture
  */
 const void *reins_lvgl_icon(const struct reins_icon *icon, enum reins_icon_size size);
+
+/**
+ * @brief Show a picture behind the content of a page
+ *
+ * Call this in reins_page::open. The theme decides how much of the picture the user sees, so that
+ * all texts are easy to read. A widget with a color of its own, such as a row of a list, covers
+ * the picture.
+ *
+ * If there is no picture, the page has the plain background of the theme, and the log says why.
+ *
+ * @param ctx   The open page
+ * @param asset Picture, one of reins_page::assets
+ */
+void reins_lvgl_set_background(const struct reins_page_context *ctx,
+			       const struct reins_asset *asset);
+
+/**
+ * @brief Show a picture on an image widget
+ *
+ * The user sees it as it is, without the layer of a background. If there is no picture, the
+ * image stays empty.
+ *
+ * @param ctx   The open page
+ * @param image An image on this page, from lv_image_create()
+ * @param asset Picture, one of reins_page::assets
+ */
+void reins_lvgl_set_asset(const struct reins_page_context *ctx, lv_obj_t *image,
+			  const struct reins_asset *asset);
 
 /**
  * @brief Give an element an id, so that tests can find it

@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - bridle
+    - reins
+    - reins_lvgl
+    - snippets
+  sysbuild: false
+  required_snippets:
+    - reins-sim
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  bridle.reins.assets.flash: {}
+  # The same pages in a product without pictures
+  bridle.reins.assets.off:
+    extra_configs:
+      - CONFIG_REINS_ASSETS=n

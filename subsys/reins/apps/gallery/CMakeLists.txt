@@ -11,6 +11,10 @@ zephyr_library_sources(
   gallery_states.c
   gallery_theme.c
   )
+zephyr_library_sources_ifdef(CONFIG_REINS_ASSETS gallery_picture.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LANGUAGE_DE gallery_de.c)
 reins_icons(SYMBOLS notifications COLOR lightbulb)
 reins_icons(COLOR design_ideas LAUNCHER)
+if(CONFIG_REINS_ASSETS)
+  reins_assets(assets/morning.svg)
+endif()

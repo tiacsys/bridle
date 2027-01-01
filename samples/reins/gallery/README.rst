@@ -43,6 +43,8 @@ To see the gallery in your own product, see :ref:`reins_write_theme`.
    * - ``gallery/bar``
      - A bar, and buttons that change its value.
        The page ``gallery/effects`` opens it if bars move.
+   * - ``gallery/morning``
+     - Texts in front of a picture, only with :kconfig:option:`CONFIG_REINS_ASSETS`, see :ref:`reins_add_picture`.
    * - ``gallery/list``, ``gallery/content``, ``gallery/plain``
      - The three :ref:`layouts <reins_layouts>`.
        You can operate the widgets on these pages.

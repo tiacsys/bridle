@@ -25,6 +25,11 @@ The Developer Changes A Bar That Glides
     When the developer selects More on the bar page
     Then the bar page shows a bar at 80
 
+The Developer Reads A Page With A Picture Behind It
+    Given the developer is on the effects page of the gallery
+    When the developer opens the row picture of the effects page
+    Then the morning page shows its text
+
 *** Keywords ***
 The developer is on the ${page} page of the gallery
     Open Page    gallery/${page}
@@ -54,3 +59,11 @@ The developer selects ${button} on the bar page
 The bar page shows a bar at ${value}
     Page Should Be    gallery/bar
     Element Should Show    id:bar    ${value}
+
+The developer opens the row ${row} of the effects page
+    Page Should Be    gallery/effects
+    Choose    id:${row}
+
+The morning page shows its text
+    Page Should Be    gallery/morning
+    Screen Should Show    Every text is easy to read, whatever the picture shows.

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <!--
+  SPDX-FileCopyrightText: 2026 TiaC Systems
+  SPDX-License-Identifier: Apache-2.0
+  -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa9e6"/>
+      <stop offset=".6" stop-color="#ffd9a0"/>
+      <stop offset="1" stop-color="#fff3d6"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v240H0z"/>
+  <circle cx="226" cy="104" r="34" fill="#fffbe8"/>
+  <path fill="#b58ac0" d="M0 150 60 92l38 34 50-62 66 78 44-34 62 52v80H0z"/>
+  <path fill="#4f8a6b" d="M0 172c60-34 110-22 160 0s110 20 160-8v76H0z"/>
+  <path fill="#24523f" d="M0 214c70-28 130-18 190 0s90 10 130-4v30H0z"/>
+</svg>

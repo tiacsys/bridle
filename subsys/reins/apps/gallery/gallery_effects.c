@@ -34,6 +34,7 @@ REINS_TEXT_DEFINE(gallery_translucent, "Dialog with a translucent box");
 REINS_TEXT_DEFINE(gallery_blur, "Dialog above a blurred page");
 REINS_TEXT_DEFINE(gallery_roll, "Long texts move to their end and back", "has to be too long");
 REINS_TEXT_DEFINE(gallery_bar, "Bar");
+REINS_TEXT_DEFINE(gallery_picture, "Picture behind a page");
 REINS_TEXT_DEFINE(gallery_effect_on, "On", "value in a row of a list, short");
 REINS_TEXT_DEFINE(gallery_effect_off, "Off", "value in a row of a list, short");
 REINS_TEXT_DEFINE(gallery_effect_dialog, "Dialog");
@@ -93,6 +94,12 @@ static int effects_open(struct reins_page_context *ctx)
 			.title = &gallery_bar,
 			.on = IS_ENABLED(CONFIG_REINS_LVGL_BAR_GLIDE),
 			.page = "gallery/bar",
+		},
+		{
+			.id = "picture",
+			.title = &gallery_picture,
+			.on = IS_ENABLED(CONFIG_REINS_ASSETS),
+			.page = "gallery/morning",
 		},
 	};
 	lv_obj_t *list = reins_layout_list(ctx);

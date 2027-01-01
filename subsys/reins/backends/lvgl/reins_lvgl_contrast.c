@@ -164,3 +164,23 @@ int reins_lvgl_check_dialog_contrast(void)
 
 	return weak;
 }
+
+int reins_lvgl_check_picture_contrast(const uint32_t *colors, lv_opa_t opa)
+{
+	lv_color_t plain =
+		lv_color_hex(reins_lvgl_theme_color(colors, REINS_LVGL_COLOR_BACKGROUND));
+	lv_color_t on_white = lv_color_mix(lv_color_white(), plain, opa);
+	lv_color_t on_black = lv_color_mix(lv_color_black(), plain, opa);
+	int weak = 0;
+
+	ARRAY_FOR_EACH_PTR(pairs, pair) {
+		lv_color_t front = lv_color_hex(reins_lvgl_theme_color(colors, pair->front));
+
+		if (pair->back == REINS_LVGL_COLOR_BACKGROUND) {
+			weak += is_weak(pair, front, on_white, " over a white picture");
+			weak += is_weak(pair, front, on_black, " over a black picture");
+		}
+	}
+
+	return weak;
+}
