@@ -13,10 +13,10 @@ If :ref:`reins` is new to you, start with its :ref:`tutorials <reins_tutorials>`
 The device starts with the :term:`launcher`.
 It comes with Reins, and shows the two apps of this sample:
 
-* :bridle_file:`samples/reins/launcher/src/lamp.c` has a list of settings on its main page.
+* ``lamp`` has a list of settings on its main page.
   One of them changes at once, and the other two open a page.
   The app only remembers the settings, there is no real lamp.
-* :bridle_file:`samples/reins/launcher/src/about.c` shows some information about the device.
+* ``about`` shows some information about the device.
 
 The :term:`status bar` at the top shows the title of the page and the clock.
 While the lamp is on, it also shows an item of the lamp app.
@@ -39,6 +39,17 @@ Each page uses a :term:`layout`:
      - ``lamp/brightness``, ``about/main``
    * - plain
      - ``about/license``
+
+The files of the apps
+=====================
+
+Each app has a folder in :bridle_file:`samples/reins/launcher/src`.
+``lamp_app.c`` contains the :term:`app state` of the lamp with its start values and limits, and its item in the status bar.
+Whether the lamp is on is not in the app state, because the status bar needs it, too.
+``about_app.c`` contains a function that both pages of this app use.
+Each page is a file in :file:`pages`.
+``launcher_de.c`` contains the German texts of both apps.
+:ref:`reins_app_structure` explains this structure.
 
 Requirements
 ************
@@ -74,6 +85,18 @@ The snippet is missing on purpose, because it adds the keys:
 Touch the house in the status bar, or the title next to it, to return to the launcher.
 The pages behind the main page of an app now also have a button with an arrow at the bottom, which leads back.
 The code of the apps is the same.
+
+In German
+=========
+
+.. code-block:: console
+
+   $ west build -b native_sim/native/64 -S reins-sim -S reins-shell -t run \
+          bridle/samples/reins/launcher -- -DCONFIG_REINS_LANGUAGE_DE=y \
+          -DCONFIG_REINS_SETTINGS=y -DCONFIG_ZBUS=y
+
+Type ``reins language de`` in the terminal.
+The apps speak German, see :ref:`reins_add_language`.
 
 .. rubric:: Sample Output
 

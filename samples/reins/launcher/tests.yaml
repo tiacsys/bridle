@@ -36,6 +36,11 @@ tests:
     required_snippets:
       - reins-sim
       - reins-shell
+    # Some stories change the language.
+    extra_configs:
+      - CONFIG_REINS_LANGUAGE_DE=y
+      - CONFIG_REINS_SETTINGS=y
+      - CONFIG_ZBUS=y
     harness: robot
     harness_config:
       robot_testsuite: stories/apps.robot

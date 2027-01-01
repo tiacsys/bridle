@@ -76,8 +76,8 @@ This is for the display with 1.3 inch:
 
    Memory region         Used Size  Region Size  %age Used
          BOOT_FLASH:         256 B        256 B    100.00%
-              FLASH:      389132 B    2096896 B     18.56%
-                RAM:       77280 B       264 KB     28.59%
+              FLASH:      390952 B    2096896 B     18.64%
+                RAM:       77368 B       264 KB     28.62%
 
 Copy it to the board
 ********************

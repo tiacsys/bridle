@@ -12,7 +12,7 @@ Define the item
 
 #. Write a function that returns the text, or ``NULL`` to hide the item:
 
-   .. literalinclude:: ../../../samples/reins/launcher/src/lamp.c
+   .. literalinclude:: ../../../samples/reins/launcher/src/lamp/lamp_app.c
       :language: c
       :start-at: static const char *status_text
       :end-before: REINS_STATUS_ITEM_DEFINE
@@ -23,7 +23,7 @@ Define the item
 
 #. Register the item:
 
-   .. literalinclude:: ../../../samples/reins/launcher/src/lamp.c
+   .. literalinclude:: ../../../samples/reins/launcher/src/lamp/lamp_app.c
       :language: c
       :start-at: REINS_STATUS_ITEM_DEFINE
       :end-at: REINS_STATUS_ITEM_DEFINE
@@ -38,10 +38,10 @@ Tell when the text changes
 Reins asks all items when a page opens.
 In between, call :c:func:`reins_status_bar_refresh`:
 
-.. literalinclude:: ../../../samples/reins/launcher/src/lamp.c
+.. literalinclude:: ../../../samples/reins/launcher/src/lamp/lamp_app.c
    :language: c
-   :start-at: static void set_power
-   :end-before: /*
+   :start-at: void lamp_switch
+   :end-before: void lamp_change_brightness
 
 You can call it from any thread and from an interrupt, for example in a service.
 If the text depends on data of another thread, protect the data as usual.

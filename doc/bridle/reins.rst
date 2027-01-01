@@ -83,7 +83,7 @@ Texts are available in English and German, see :ref:`reins_add_language` for oth
 Where to start
 **************
 
-* **Try it:** the samples :ref:`reins-launcher-sample` and :ref:`reins-oven-sample` run on a PC, so you do not need a board.
+* **Try it:** the :ref:`samples <reins-samples>` run on a PC, so you do not need a board.
 * **Learn it:** the :ref:`tutorials <reins_tutorials>` start with an app of about 30 lines, and lead to a small oven on a real board.
 * **Solve a task:** the :ref:`how-to guides <reins_howto>` show the steps, for example to connect a button.
 * **Understand it:** the :ref:`explanations <reins_explanation>` tell why Reins works as it does.

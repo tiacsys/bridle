@@ -15,6 +15,8 @@
 
 #define ROOM_TEMPERATURE 20
 #define DEFAULT_TARGET   180
+#define MIN_TARGET       50
+#define MAX_TARGET       250
 #define STEP_PERIOD      K_MSEC(500)
 #define STEP_DEGREES     5
 
@@ -30,7 +32,7 @@ int heater_target(void)
 
 void heater_set_target(int value)
 {
-	atomic_set(&target, value);
+	atomic_set(&target, CLAMP(value, MIN_TARGET, MAX_TARGET));
 }
 
 static void step_handler(struct k_work *work)

@@ -56,6 +56,20 @@ A Device With A Key For Back Needs No Button For It
     When the user opens the color page from the main page of the lamp app
     Then the color page of the lamp app has no button that leads back
 
+The User Changes The Language While A Page Is Open
+    Given the user is on the main page of the lamp app
+    When the user changes the language to German
+    Then the main page of the lamp app is in German
+    When the user opens the color page from the main page of the lamp app
+    And the user changes the language to English
+    Then the color page of the lamp app is in English
+
+All Buttons And Long Texts Follow The Language
+    Given the user is on the brightness page of the lamp app
+    When the user changes the language to German
+    Then the buttons of the brightness page are in German
+    And the pages of the about app follow the language
+
 *** Keywords ***
 The launcher shows the apps ${first} and ${second}
     Page Should Be    launcher/main
@@ -105,6 +119,41 @@ The ${setting} on the main page of the lamp app is ${value}
 The ${page} page of the lamp app has no button that leads back
     Page Should Be    lamp/${page}
     Screen Should Not Show    id:back
+
+The user changes the language to German
+    Change Language    de
+
+The user changes the language to English
+    Change Language    en
+
+The main page of the lamp app is in German
+    Page Should Be    lamp/main
+    Element Should Show    id:power    Licht
+    Element Should Show    id:power    Aus
+    Element Should Show    id:brightness    Helligkeit
+    Element Should Show    id:color    Farbe
+    Element Should Show    id:color    Weiß
+
+The color page of the lamp app is in English
+    Page Should Be    lamp/color
+    Element Should Show    id:white    White
+    Element Should Show    id:white    Current
+    Element Should Show    id:yellow    Yellow
+
+The buttons of the brightness page are in German
+    Page Should Be    lamp/brightness
+    Element Should Show    id:darker    Dunkler
+    Element Should Show    id:lighter    Heller
+
+The pages of the about app follow the language
+    Open Page    about/main
+    Element Should Show    id:open-license    Lizenz
+    Change Language    en
+    Element Should Show    id:open-license    License
+    Open Page    about/license
+    Change Language    de
+    Element Should Show    id:license
+    ...    Der Code dieses Beispiels steht unter der Apache-Lizenz, Version 2.0.
 
 The title in the status bar is ${title}
     Element Should Show    id:status-title    ${title}
