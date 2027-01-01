@@ -18,3 +18,13 @@ tests:
   bridle.reins.oven.asan:
     extra_configs:
       - CONFIG_ASAN=y
+  # The other two versions of Monitor. The address sanitizer finds a widget that observes a
+  # page that is closed.
+  bridle.reins.oven.mvp:
+    extra_configs:
+      - CONFIG_ASAN=y
+      - CONFIG_MONITOR_MVP=y
+  bridle.reins.oven.mvvm:
+    extra_configs:
+      - CONFIG_ASAN=y
+      - CONFIG_MONITOR_MVVM=y

@@ -33,6 +33,30 @@ app := MONITOR
 app-str := Monitor
 source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
 
+# The three versions look and work the same, they are here to compare their code.
+choice MONITOR_STRUCTURE
+	prompt "Structure of the Monitor app"
+	default MONITOR_ONE_FILE
+	depends on MONITOR
+
+config MONITOR_ONE_FILE
+	bool "Page and logic in one file"
+
+config MONITOR_MVP
+	bool "Model, view and presenter (MVP)"
+	help
+	  A presenter decides what the page shows, and calls functions of the
+	  page. The presenter does not use LVGL.
+
+config MONITOR_MVVM
+	bool "Model, view and view model (MVVM)"
+	select LV_USE_OBSERVER
+	help
+	  A view model has the values of the page as subjects of LVGL, and the
+	  widgets observe them.
+
+endchoice
+
 rsource "Kconfig.heater"
 
 source "Kconfig.zephyr"

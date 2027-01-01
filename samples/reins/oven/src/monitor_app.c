@@ -31,6 +31,12 @@ LOG_MODULE_REGISTER(monitor_app, CONFIG_MONITOR_LOG_LEVEL);
 /* One line for every 50 °C, including the one at the bottom and the one at the top */
 #define CURVE_LINES (HEATER_TARGET_MAX / 50 + 1)
 
+/*
+ * More widget memory than the page needs. LVGL does not check all of its allocations, so the
+ * page asks before it creates its widgets.
+ */
+#define WIDGET_MEMORY (sizeof(void *) > 4 ? 5120 : 3584)
+
 /* The curve is in the page state, so it starts again each time the page opens. */
 struct monitor_page {
 	lv_obj_t *temperature;
@@ -170,11 +176,16 @@ static int add_curve(struct monitor_page *page, lv_obj_t *parent)
 
 static int monitor_open(struct reins_page_context *ctx)
 {
-	lv_obj_t *content = reins_layout_content(ctx, NULL, 0);
 	struct monitor_page *page = ctx->state;
+	lv_obj_t *content;
 	lv_obj_t *past;
 	lv_obj_t *now;
 
+	if (!reins_lvgl_has_memory(WIDGET_MEMORY)) {
+		return -ENOMEM;
+	}
+
+	content = reins_layout_content(ctx, NULL, 0);
 	if (content == NULL || add_texts(content, &page->temperature, &page->state) != 0 ||
 	    add_curve(page, content) != 0 || add_texts(content, &past, &now) != 0) {
 		return -ENOMEM;

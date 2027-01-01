@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/display.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/iterable_sections.h>
@@ -40,6 +41,11 @@
 
 #define PAGE_CHANGES    100
 #define WARM_UP_CHANGES 12
+
+/* More widget memory than Monitor needs, also on a 64-bit PC */
+#define LARGE_PIECE 8192
+/* Enough widget memory for the launcher, but not for Monitor */
+#define SMALL_PIECE 1536
 
 static const struct device *const touch = DEVICE_DT_GET(DT_CHOSEN(zephyr_touch));
 
@@ -215,6 +221,60 @@ ZTEST(reins_oven, test_curve_starts_empty)
 	zassert_not_equal(curve[POINTS - 1], LV_CHART_POINT_NONE);
 }
 
+/* Count the pixels of the display that have the color of the curve. */
+static int count_curve_pixels(void)
+{
+	static uint16_t pixels[DT_PROP(DT_CHOSEN(zephyr_display), width)];
+	const struct device *display = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
+	const struct display_buffer_descriptor desc = {
+		.buf_size = sizeof(pixels),
+		.width = ARRAY_SIZE(pixels),
+		.height = 1,
+		.pitch = ARRAY_SIZE(pixels),
+	};
+	uint16_t color = lv_color_to_u16(reins_lvgl_color(REINS_LVGL_COLOR_PRIMARY));
+	int count = 0;
+	int ret = 0;
+
+	lvgl_lock();
+	for (uint16_t y = 0; y < DT_PROP(DT_CHOSEN(zephyr_display), height) && ret == 0; y++) {
+		ret = display_read(display, 0, y, &desc, pixels);
+		ARRAY_FOR_EACH_PTR(pixels, pixel) {
+			count += *pixel == color;
+		}
+	}
+	lvgl_unlock();
+	zassert_ok(ret);
+
+	return count;
+}
+
+/**
+ * @brief The curve on the display grows while the page is open
+ *
+ * The other tests only read the points. If nobody told LVGL about a new point, they would
+ * succeed, but the user would see an old curve.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_curve_is_drawn)
+{
+	int before_growth;
+	int after_growth;
+
+	/* The temperature stays the same, so the labels do not change any more. */
+	k_sleep(K_SECONDS(60));
+	open_page("monitor");
+	k_sleep(K_SECONDS(5));
+	before_growth = count_curve_pixels();
+	k_sleep(K_SECONDS(20));
+	after_growth = count_curve_pixels();
+
+	zassert_true(before_growth > 0, "There is no curve");
+	zassert_true(after_growth > 3 * before_growth, "%d pixels, before %d", after_growth,
+		     before_growth);
+}
+
 static void block_handler(struct k_work *work)
 {
 	ARG_UNUSED(work);
@@ -300,6 +360,51 @@ ZTEST(reins_oven, test_page_changes)
 	k_timer_stop(&hurry);
 	zassert_equal(widget_memory_used(), start, "%zu bytes instead of %zu", widget_memory_used(),
 		      start);
+}
+
+/**
+ * @brief With little widget memory, Monitor opens completely or not at all
+ *
+ * The launcher closes first if there is not enough memory for both. If the memory is still not
+ * enough, the user is back in the launcher, and Monitor has left nothing behind.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_little_memory)
+{
+	size_t start = 0;
+	int opened = 0;
+
+	for (size_t size = SMALL_PIECE; size <= LARGE_PIECE; size += 128) {
+		bool complete;
+		bool launcher;
+
+		lvgl_lock();
+		widget_memory_leave(size);
+		lvgl_unlock();
+		zassert_ok(reins_open("monitor", NULL, 0));
+		sync();
+		lvgl_lock();
+		widget_memory_release();
+		complete = find("temperature") != NULL && find("state") != NULL &&
+			   find("curve") != NULL;
+		launcher = find("monitor") != NULL;
+		lvgl_unlock();
+
+		zassert_true(complete != launcher, "%zu bytes: neither of the pages", size);
+		opened += complete;
+		/* The heater publishes, so a widget that is gone gets a value now. */
+		k_sleep(SETTLE);
+		zassert_ok(reins_home());
+		k_sleep(SETTLE);
+		if (size == SMALL_PIECE) {
+			start = widget_memory_used();
+		}
+		zassert_equal(widget_memory_used(), start, "%zu bytes instead of %zu, with %zu",
+			      widget_memory_used(), start, size);
+	}
+
+	zassert_true(opened > 0, "Monitor needs more than %d bytes", LARGE_PIECE);
 }
 
 /**
@@ -786,6 +891,29 @@ ZTEST(reins_oven, test_language_of_formatted_texts)
 	closed = lv_obj_find_by_name(lv_layer_top(), "dialog") == NULL;
 	lvgl_unlock();
 	zassert_true(closed, "The alarm is still open");
+}
+
+/**
+ * @brief What the heater does is in the new language at once, and also after the next change
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_language_of_monitor)
+{
+	/* Until the oven has the target temperature */
+	k_sleep(K_SECONDS(60));
+	open_page("monitor");
+	expect("state", "Holding");
+
+	set_language("de");
+	expect("state", "Hält");
+
+	heater_set_target(100);
+	k_sleep(SETTLE);
+	expect("state", "Kühlt");
+
+	set_language("en");
+	expect("state", "Cooling");
 }
 
 ZTEST_SUITE(reins_oven, NULL, NULL, before, NULL, NULL);
