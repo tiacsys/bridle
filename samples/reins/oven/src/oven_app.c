@@ -15,6 +15,11 @@ LOG_MODULE_REGISTER(oven_app, CONFIG_OVEN_LOG_LEVEL);
 
 #define DEFAULT_MINUTES 30
 
+/* Up to this baking time, a step is one minute */
+#define SMALL_STEPS_UNTIL 10
+/* Minutes of a step above that */
+#define LARGE_STEP        5
+
 REINS_TEXT_DEFINE(oven_title, "Oven");
 REINS_TEXT_DEFINE(timer_title, "Timer");
 REINS_TEXT_DEFINE(oven_back, "Back");
@@ -22,6 +27,22 @@ REINS_TEXT_DEFINE(oven_back, "Back");
 void oven_set_minutes(struct oven *oven, int minutes)
 {
 	oven->minutes = CLAMP(minutes, OVEN_MINUTES_MIN, OVEN_MINUTES_MAX);
+}
+
+void oven_step_minutes(struct oven *oven, bool longer)
+{
+	int minutes = oven->minutes;
+
+	if (longer) {
+		int step = minutes < SMALL_STEPS_UNTIL ? 1 : LARGE_STEP;
+
+		minutes = ROUND_DOWN(minutes, step) + step;
+	} else {
+		int step = minutes <= SMALL_STEPS_UNTIL ? 1 : LARGE_STEP;
+
+		minutes = ROUND_UP(minutes, step) - step;
+	}
+	oven_set_minutes(oven, minutes);
 }
 
 static void oven_init(void *state)

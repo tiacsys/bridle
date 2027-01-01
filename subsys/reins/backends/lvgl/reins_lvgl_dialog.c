@@ -46,11 +46,6 @@
 /* How much of the page a cover lets through, from 0 to 255 */
 #define DIMMED 160
 
-REINS_TEXT_DEFINE(reins_dialog_ok, "OK");
-REINS_TEXT_DEFINE(reins_dialog_yes, "Yes");
-REINS_TEXT_DEFINE(reins_dialog_no, "No");
-REINS_TEXT_DEFINE(reins_dialog_cancel, "Cancel");
-
 static lv_obj_t *layer;
 static lv_obj_t *cover;
 /* The box with its group for the focus, or nothing */

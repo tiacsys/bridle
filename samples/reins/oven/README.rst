@@ -17,6 +17,7 @@ The app ``oven`` operates the oven:
 * ``oven/main`` shows the temperature, and two buttons change the target.
   The mark in the bar is the target, so the cook sees at a glance how far the oven is.
 * ``oven/timer`` sets the baking time with a slider, and starts or stops it.
+  With ``CONFIG_OVEN_PAGE_TIMER_BUTTONS``, it has buttons instead of the slider, see :ref:`reins_page_versions`.
   It asks before it stops.
   The oven does not switch off when the time is over.
 
@@ -52,7 +53,7 @@ There is no ``main()``, because all parts start by themselves.
 The files of the apps
 =====================
 
-The app ``oven`` has two pages, and each page has a file of its own:
+The app ``oven`` has two pages, and each version of a page has a file of its own:
 
 .. list-table::
    :header-rows: 1
@@ -65,10 +66,10 @@ The app ``oven`` has two pages, and each page has a file of its own:
        The state survives a page change.
    * - ``pages/main.c``
      - The page ``oven/main``, which draws and decides in one file.
-   * - ``pages/timer.c``
-     - The widgets of the page ``oven/timer``.
+   * - ``pages/timer_slider.c`` and ``pages/timer_buttons.c``
+     - The widgets of the page ``oven/timer``, one file for each version.
    * - ``pages/timer_presenter.c``
-     - The decisions of this page, for example when it asks before it stops.
+     - The decisions of both versions, for example when it asks before it stops.
    * - ``oven_widgets.c``
      - The widgets that both pages use, and their places.
    * - ``oven_de.c``
@@ -126,8 +127,10 @@ The snippet is missing on purpose, because it adds the keys:
 .. code-block:: console
 
    $ west build -b native_sim/native/64 -t run bridle/samples/reins/oven -- \
-          -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y
+          -DEXTRA_DTC_OVERLAY_FILE=touch_only.overlay -DCONFIG_LV_COLOR_FORMAT_RGB565=y \
+          -DCONFIG_OVEN_PAGE_TIMER_BUTTONS=y
 
+The timer page has buttons here, because they are easier to touch than a slider.
 Touch the house in the status bar, or the title next to it, to return to the launcher.
 
 The alarm, without waiting

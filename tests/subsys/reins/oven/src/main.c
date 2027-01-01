@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <zephyr/device.h>
@@ -22,6 +23,7 @@
 #include <bridle/reins/language.h>
 #include <bridle/reins/reins.h>
 
+#include "oven_app.h"
 #include "service/baking.h"
 #include "service/heater.h"
 #include "widget_memory.h"
@@ -106,7 +108,8 @@ static bool is_visible(const char *id)
 	return visible;
 }
 
-static void tap(const char *id)
+/* Touch the element for this long. */
+static void hold(const char *id, int ms)
 {
 	lv_area_t area;
 	lv_obj_t *obj;
@@ -122,9 +125,14 @@ static void tap(const char *id)
 	input_report_abs(touch, INPUT_ABS_X, (area.x1 + area.x2) / 2, false, K_FOREVER);
 	input_report_abs(touch, INPUT_ABS_Y, (area.y1 + area.y2) / 2, false, K_FOREVER);
 	input_report_key(touch, INPUT_BTN_TOUCH, 1, true, K_FOREVER);
-	k_sleep(K_MSEC(150));
+	k_sleep(K_MSEC(ms));
 	input_report_key(touch, INPUT_BTN_TOUCH, 0, true, K_FOREVER);
 	k_sleep(K_MSEC(150));
+}
+
+static void tap(const char *id)
+{
+	hold(id, 150);
 }
 
 /* Copy the curve, from the oldest point to the newest one. */
@@ -159,9 +167,14 @@ static int64_t middle_of_second(void)
 
 static void before(void *fixture)
 {
+	struct oven *oven = reins_page_find("oven")->app->state;
+
 	ARG_UNUSED(fixture);
 
 	baking_stop();
+	lvgl_lock();
+	oven_set_minutes(oven, 30);
+	lvgl_unlock();
 	zassert_ok(reins_language_set("en"));
 	heater_set_target(180);
 	zassert_ok(reins_home());
@@ -783,6 +796,116 @@ ZTEST(reins_oven, test_fonts_like_lvgl)
 	zassert_equal_ptr(reins_lvgl_font(REINS_LVGL_FONT_NORMAL), &reins_lvgl_montserrat_18);
 }
 
+/* The baking time is 30 minutes before. */
+static void set_45_minutes(void)
+{
+	if (IS_ENABLED(CONFIG_OVEN_PAGE_TIMER_BUTTONS)) {
+		for (int i = 0; i < 3; i++) {
+			tap("longer");
+		}
+		return;
+	}
+
+	lvgl_lock();
+	lv_slider_set_value(find("baking-time-control"), 45, LV_ANIM_OFF);
+	lv_obj_send_event(find("baking-time-control"), LV_EVENT_VALUE_CHANGED, NULL);
+	lvgl_unlock();
+}
+
+#ifdef CONFIG_OVEN_PAGE_TIMER_BUTTONS
+
+/* Pixels that Chestnut draws around the widget with the focus */
+#define FOCUS_FRAME 6
+
+static void set_minutes(int minutes)
+{
+	struct oven *oven = reins_page_find("oven")->app->state;
+
+	lvgl_lock();
+	oven_set_minutes(oven, minutes);
+	lvgl_unlock();
+}
+
+/**
+ * @brief A short touch is one step, and a button that is held goes on
+ *
+ * The button does not add another step when the finger leaves it.
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_timer_hold)
+{
+	int minutes;
+
+	open_page("oven/timer");
+	expect("baking-time", "30 min");
+	tap("longer");
+	expect("baking-time", "35 min");
+	tap("shorter");
+	expect("baking-time", "30 min");
+
+	/* LVGL reports a long press after 400 ms, and then again every 100 ms. */
+	hold("longer", 450);
+	expect("baking-time", "35 min");
+
+	hold("longer", 1500);
+	lvgl_lock();
+	minutes = atoi(text_of("baking-time"));
+	lvgl_unlock();
+	zassert_between_inclusive(minutes, 35 + 8 * 5, 35 + 14 * 5);
+
+	hold("shorter", 5000);
+	expect("baking-time", "1 min");
+}
+
+/**
+ * @brief The cook sets the baking time with keys: left and right select the button
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_timer_keys)
+{
+	open_page("oven/timer");
+	move_focus_to("shorter");
+	key(INPUT_KEY_RIGHT);
+	zassert_true(has_focus("longer"));
+	key(INPUT_KEY_ENTER);
+	expect("baking-time", "35 min");
+	key(INPUT_KEY_ENTER);
+	expect("baking-time", "40 min");
+
+	key(INPUT_KEY_LEFT);
+	zassert_true(has_focus("shorter"));
+	key(INPUT_KEY_ENTER);
+	expect("baking-time", "35 min");
+}
+
+/**
+ * @brief The longest baking time fits between the two buttons, also with the frame of the focus
+ *
+ * @ingroup bridle_reins_oven_tests
+ */
+ZTEST(reins_oven, test_timer_fits)
+{
+	lv_area_t shorter;
+	lv_area_t minutes;
+	lv_area_t longer;
+
+	set_minutes(OVEN_MINUTES_MAX);
+	open_page("oven/timer");
+	k_sleep(SETTLE);
+	lvgl_lock();
+	lv_obj_get_coords(find("shorter"), &shorter);
+	lv_obj_get_coords(find("baking-time"), &minutes);
+	lv_obj_get_coords(find("longer"), &longer);
+	lvgl_unlock();
+
+	zassert_true(minutes.x1 - shorter.x2 > FOCUS_FRAME, "%d, %d", shorter.x2, minutes.x1);
+	zassert_true(longer.x1 - minutes.x2 > FOCUS_FRAME, "%d, %d", minutes.x2, longer.x1);
+}
+
+#endif /* CONFIG_OVEN_PAGE_TIMER_BUTTONS */
+
 /**
  * @brief A change of the language keeps the half-set timer and the focus
  *
@@ -790,15 +913,11 @@ ZTEST(reins_oven, test_fonts_like_lvgl)
  */
 ZTEST(reins_oven, test_language_keeps_the_page)
 {
-	int32_t minutes;
 	lv_obj_t *before_change;
 	lv_obj_t *after_change;
 
 	open_page("oven/timer");
-	lvgl_lock();
-	lv_slider_set_value(find("baking-time-control"), 45, LV_ANIM_OFF);
-	lv_obj_send_event(find("baking-time-control"), LV_EVENT_VALUE_CHANGED, NULL);
-	lvgl_unlock();
+	set_45_minutes();
 	move_focus_to("start");
 	expect("start", "Start");
 	lvgl_lock();
@@ -810,11 +929,17 @@ ZTEST(reins_oven, test_language_keeps_the_page)
 	expect("status-title", "Timer");
 	expect("baking-time", "45 min");
 	lvgl_lock();
-	minutes = lv_slider_get_value(find("baking-time-control"));
 	after_change = focused_below(lv_screen_active());
 	lvgl_unlock();
-	zassert_equal(minutes, 45);
 	zassert_equal_ptr(after_change, before_change);
+	if (IS_ENABLED(CONFIG_OVEN_PAGE_TIMER_SLIDER)) {
+		int32_t minutes;
+
+		lvgl_lock();
+		minutes = lv_slider_get_value(find("baking-time-control"));
+		lvgl_unlock();
+		zassert_equal(minutes, 45);
+	}
 }
 
 /**

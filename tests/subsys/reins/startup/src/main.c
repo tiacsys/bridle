@@ -82,8 +82,9 @@ struct level {
 };
 
 /*
- * Each entry has a single mistake, and there is one for each kind. Another one is in Kconfig: the
- * app garage expects that the product brings the page garage/light, which nobody does.
+ * Each entry has a single mistake, and there is one for each kind. Two more are in Kconfig:
+ * the app garage expects that the product brings the pages garage/cellar and garage/light, which
+ * nobody does.
  */
 REINS_APP_DEFINE(no_default, &plain_title, "missing", struct reins_no_state);
 REINS_PAGE_DEFINE(no_default, main, &plain_title, struct reins_no_state, .open = open_page);
@@ -104,7 +105,7 @@ REINS_ACTION_DEFINE(music, REINS_ACTION_PRODUCT + 1);
 REINS_LANGUAGE_DEFINE(de, "Deutsch");
 REINS_TRANSLATION_DEFINE(de, plain_title, "Einfach %s");
 
-#define BROKEN_ENTRIES 8
+#define BROKEN_ENTRIES 9
 #else
 #define BROKEN_ENTRIES 0
 #endif
@@ -172,9 +173,8 @@ static int expected_errors(void)
  * Arrange:
  * - One image has an entry for each kind of mistake: a missing default page, an app and a page
  *   without a title, a page without an open callback, a page that watches a channel without an
- *   update callback, two actions with the same code, and a page that the product has to bring,
- *   but does not. Its home page and its default language
- *   do not exist either.
+ *   update callback, two actions with the same code, and two pages that the product has to
+ *   bring, but does not. Its home page and its default language do not exist either.
  * - In another image, the only mistake is that no home page is set.
  *
  * Act:

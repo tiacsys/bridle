@@ -18,3 +18,8 @@ tests:
   bridle.reins.oven.asan:
     extra_configs:
       - CONFIG_ASAN=y
+  # The other version of the timer page
+  bridle.reins.oven.buttons:
+    extra_configs:
+      - CONFIG_ASAN=y
+      - CONFIG_OVEN_PAGE_TIMER_BUTTONS=y

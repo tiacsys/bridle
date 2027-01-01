@@ -14,4 +14,19 @@ config TEST_LOST_OBSERVER
 config TEST_BROKEN_BACKEND
 	bool "Let the backend fail"
 
+# A second page that has versions, next to garage/light. Nobody defines it.
+if GARAGE
+
+choice GARAGE_PAGE_CELLAR
+	prompt "Cellar page of Garage"
+
+endchoice
+
+endif # GARAGE
+
+app := GARAGE
+page := CELLAR
+page-name := garage/cellar
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.page"
+
 source "Kconfig.zephyr"

@@ -11,6 +11,8 @@
 #ifndef OVEN_APP_H_
 #define OVEN_APP_H_
 
+#include <stdbool.h>
+
 #include <bridle/reins/app.h>
 #include <bridle/reins/text.h>
 
@@ -37,5 +39,13 @@ REINS_TEXT_DECLARE(oven_back);
 
 /** @brief Set the baking time, limited to the range above. This does not start to bake. */
 void oven_set_minutes(struct oven *oven, int minutes);
+
+/**
+ * @brief Make the baking time one step shorter or longer, within the same range
+ *
+ * A step is 1 minute up to 10 minutes, and 5 minutes above. Above 10 minutes, each step leads to
+ * a multiple of 5 minutes.
+ */
+void oven_step_minutes(struct oven *oven, bool longer);
 
 #endif /* OVEN_APP_H_ */

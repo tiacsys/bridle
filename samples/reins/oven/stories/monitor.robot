@@ -4,9 +4,14 @@
 *** Settings ***
 Documentation    What a cook sees in the Monitor app while the oven works.
 Resource         ${BUILD_DIR}/reins.resource
+Resource         timer_${TIMER_PAGE}.resource
 Test Setup       Start Device
 Test Teardown    Stop Device
 Test Timeout     2 minutes
+
+*** Variables ***
+# The version of the timer page in the image, "slider" or "buttons"
+${TIMER_PAGE}    slider
 
 *** Test Cases ***
 The Cook Opens Monitor From The Launcher And Sees The Temperature Rise
@@ -65,7 +70,7 @@ The cook goes home from the Monitor app to the launcher
 
 The cook has started to bake for ${minutes} min
     Open Page    oven/timer
-    Set Value    id:baking-time-control    ${minutes}
+    The cook sets the baking time on the timer page to ${minutes} min
     Choose    id:start
     Page Should Be    oven/main
 

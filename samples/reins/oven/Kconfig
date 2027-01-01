@@ -29,6 +29,29 @@ app := OVEN
 app-str := Oven
 source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"
 
+if OVEN
+
+choice OVEN_PAGE_TIMER
+	prompt "Timer page of Oven"
+
+config OVEN_PAGE_TIMER_SLIDER
+	bool "With a slider"
+	select LV_USE_SLIDER
+
+config OVEN_PAGE_TIMER_BUTTONS
+	bool "With buttons"
+	help
+	  Two buttons make the baking time shorter and longer. With touch, a
+	  button that is held goes on. A key makes one step for each press.
+
+endchoice
+
+endif # OVEN
+
+page := TIMER
+page-name := oven/timer
+source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.page"
+
 app := MONITOR
 app-str := Monitor
 source "$(ZEPHYR_BRIDLE_MODULE_DIR)/subsys/reins/Kconfig.template.app"

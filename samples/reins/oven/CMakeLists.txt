@@ -16,8 +16,10 @@ target_sources_ifdef(CONFIG_OVEN app PRIVATE
   src/oven_app.c
   src/oven_widgets.c
   src/pages/main.c
-  src/pages/timer.c
   src/pages/timer_presenter.c
   )
+# With CONFIG_OVEN_PAGE_TIMER_CUSTOM, the product brings the page.
+target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_BUTTONS app PRIVATE src/pages/timer_buttons.c)
+target_sources_ifdef(CONFIG_OVEN_PAGE_TIMER_SLIDER app PRIVATE src/pages/timer_slider.c)
 target_sources_ifdef(CONFIG_REINS_LANGUAGE_DE app PRIVATE src/oven_de.c)
 target_include_directories(app PRIVATE src)

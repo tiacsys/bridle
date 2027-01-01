@@ -4,9 +4,14 @@
 *** Settings ***
 Documentation    What a cook does with the oven.
 Resource         ${BUILD_DIR}/reins.resource
+Resource         timer_${TIMER_PAGE}.resource
 Test Setup       Start Device
 Test Teardown    Stop Device
 Test Timeout     2 minutes
+
+*** Variables ***
+# The version of the timer page in the image, "slider" or "buttons"
+${TIMER_PAGE}    slider
 
 *** Test Cases ***
 The Oven Heats Up To The Target Temperature And Holds It
@@ -80,10 +85,6 @@ The baking time on the ${page} page is ${time}
     Page Should Be    oven/${page}
     Element Should Show    id:baking-time    ${time}
 
-The cook sets the baking time on the timer page to ${minutes} min
-    Page Should Be    oven/timer
-    Set Value    id:baking-time-control    ${minutes}
-
 The cook goes back to the main page
     Go Back To    oven/main
 
@@ -156,10 +157,7 @@ The timer page speaks German and is still half set
     Page Should Be    oven/timer
     Screen Should Show    Zurück
     Element Should Show    id:baking-time    45 min
-    Element Should Show    id:baking-time-control    45
-    ${screen} =    Get Screen
-    ${focused} =    Evaluate    [e.get('id') for e in $screen['elements'] if e.get('focused')]
-    Should Be Equal    ${focused}[0]    baking-time-control
+    The cook can go on to set the baking time of 45 min
 
 The cook starts to bake in German
     Choose    id:start
