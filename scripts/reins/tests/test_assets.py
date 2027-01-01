@@ -140,3 +140,40 @@ def test_one_name_for_two_pictures(tmp_path, capsys):
     assert build(tmp_path, lines)[0] == 1
     assert 'asset_a' in capsys.readouterr().err
     assert build(tmp_path, lines[:1] * 2)[0] == 0
+
+
+def test_files(tmp_path):
+    """The images are in files, and a file that is not needed any more disappears."""
+    folder = tmp_path / 'files'
+    folder.mkdir()
+    (folder / 'old.bin').write_bytes(b'old')
+    halves(tmp_path / 'a.png')
+
+    code, source, _ = build(
+        tmp_path,
+        [f'asset_a|8x4|{tmp_path / "a.png"}'],
+        *('--lvgl', str(lvgl()), '--files', str(folder)),
+    )
+
+    assert code == 0
+    assert sorted(file.name for file in folder.iterdir()) == ['.complete', 'a.bin']
+    data = (folder / 'a.bin').read_bytes()
+    assert data[:12] == bytes([0x19, 0x12, 0, 0, 8, 0, 4, 0, 16, 0, 0, 0])
+    assert len(data) == 12 + 8 * 4 * 2
+    assert '.image' not in source
+    assert 'reins_assets_sim' not in source
+
+
+def test_files_for_the_simulator(tmp_path):
+    """The simulator gets the same files in its image."""
+    halves(tmp_path / 'a.png')
+
+    code, source, _ = build(
+        tmp_path,
+        [f'asset_a|8x4|{tmp_path / "a.png"}'],
+        *('--lvgl', str(lvgl()), '--files', str(tmp_path / 'files'), '--sim'),
+    )
+
+    assert code == 0
+    assert '{"a", a_file, sizeof(a_file)},' in source
+    assert '0x19, 0x12,' in source

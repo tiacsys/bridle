@@ -55,7 +55,8 @@ bool reins_lvgl_settle(void)
 		 look(reins_lvgl_dialog_obj(), &gliding);
 
 	/* The time to wait for a bar starts when nothing else moves. */
-	return !reins_lvgl_wait_for_glide(gliding && !moving) && !moving;
+	return !reins_lvgl_wait_for_glide(gliding && !moving) && !moving &&
+	       !reins_lvgl_assets_are_loading();
 }
 
 static bool is_label(const lv_obj_t *obj)

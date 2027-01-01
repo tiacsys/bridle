@@ -29,7 +29,7 @@ You need a :file:`.png`, :file:`.jpg` or :file:`.svg` file, and the Python packa
    .. literalinclude:: ../../../subsys/reins/apps/gallery/gallery_picture.c
       :language: c
       :start-at: static int morning_open
-      :end-before: lv_obj_set_flex_flow
+      :end-before: static int evening_open
 
    .. literalinclude:: ../../../subsys/reins/apps/gallery/gallery_picture.c
       :language: c
@@ -61,3 +61,52 @@ Know the costs
 A picture needs 2 bytes of flash for each pixel, and 3 bytes if parts of it are transparent.
 One picture for a display with 320 x 240 pixels needs 150 KB.
 LVGL draws it directly from flash, so it needs no RAM.
+
+Load the pictures from files
+****************************
+
+If the pictures need too much of the flash that contains the code, put them into a file system, for example on an external flash or an SD card.
+The pages stay as they are.
+
+#. Choose files, and name their folder:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_ASSETS=y
+      CONFIG_REINS_ASSETS_FILES=y
+      CONFIG_REINS_ASSETS_PATH="/lfs/reins"
+
+#. Mount the file system before Reins starts, for example with ``automount`` in the devicetree.
+
+#. Copy the files with the ending :file:`.bin` from the folder :file:`reins_assets` in the build folder to the device.
+   FAT needs :kconfig:option:`CONFIG_FS_FATFS_LFN` for names with more than 8 letters.
+   The simulator does this itself.
+
+A page opens at once, and its pictures follow when they are in RAM.
+A background can appear slowly, see :kconfig:option:`CONFIG_REINS_ASSETS_FADE`.
+If the user leaves the page before that, Reins stops loading.
+
+If a file is missing, damaged or too large, the page keeps its plain background, and the log says why.
+Reins tries it again the next time that the page opens.
+
+Choose the budget
+=================
+
+The pictures have memory of their own, :kconfig:option:`CONFIG_REINS_ASSETS_BUDGET`.
+It has to be enough for all pictures of one page.
+If your pictures have different sizes, add some reserve, because the free space can be in several pieces.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Budget
+     - What the user sees
+   * - one page
+     - Each time that a page with another picture opens, the picture comes after the page.
+       During a transition, the new page has no picture yet.
+   * - two pages or more
+     - The pictures of the last pages are still there when the user goes back.
+
+A picture stays in RAM until another one needs the space.
+Then the one goes that no page has used for the longest time.

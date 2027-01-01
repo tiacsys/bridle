@@ -33,9 +33,9 @@ extern "C" {
  * then makes the picture and defines `asset_<name>`. The members are only for Reins.
  */
 struct reins_asset {
-	/** Name, for messages in the log */
+	/** Name, for messages in the log. Its file is called `<name>.bin`. */
 	const char *name;
-	/** Picture in the format of the backend, or NULL without @kconfig{CONFIG_REINS_ASSETS} */
+	/** Picture in the format of the backend, or NULL if it is not in flash */
 	const void *image;
 };
 

@@ -10,6 +10,7 @@ zephyr_library_sources(
   reins_lvgl_text.c
   reins_lvgl_theme.c
   )
+zephyr_library_sources_ifdef(CONFIG_REINS_ASSETS_FILES reins_lvgl_asset_file.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK reins_lvgl_memory.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_DIALOG reins_lvgl_dialog.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LVGL_BAR_GLIDE reins_lvgl_glide.c)

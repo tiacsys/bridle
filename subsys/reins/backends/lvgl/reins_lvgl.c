@@ -157,6 +157,7 @@ static void *container_create(const struct reins_page *page)
 	lv_obj_set_hidden(window->obj, true);
 	reins_lvgl_memory_created(window, other_window(window));
 	window->page = page;
+	reins_lvgl_assets_open(window, page);
 
 	return window;
 }
@@ -226,6 +227,7 @@ static void container_delete(void *container)
 
 	reins_lvgl_focus_delete(window);
 	lv_obj_delete(window->obj);
+	reins_lvgl_assets_close(window);
 	if (visible == window) {
 		visible = NULL;
 	}

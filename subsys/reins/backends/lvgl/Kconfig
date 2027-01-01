@@ -224,6 +224,15 @@ config REINS_TRANSITION_DURATION
 	  During this time both pages need memory, touch has no effect, and
 	  actions and requests wait.
 
+config REINS_ASSETS_FADE
+	int "Time in which a background picture appears, in milliseconds"
+	default 0
+	range 0 5000
+	depends on REINS_ASSETS_FILES
+	help
+	  When the picture of a page is loaded, it appears slowly. With 0, it is
+	  there at once.
+
 config REINS_LVGL_CONTRAST
 	bool "Functions that check the contrast of a theme"
 	default y if ZTEST

@@ -77,6 +77,8 @@ REINS_TRANSLATION_DEFINE(de, gallery_bar_more, "Mehr");
 
 #ifdef CONFIG_REINS_ASSETS
 /* Picture */
+REINS_TRANSLATION_DEFINE(de, gallery_evening, "Abend");
+REINS_TRANSLATION_DEFINE(de, gallery_evening_text, "Diese Seite hat ihr eigenes Bild.");
 REINS_TRANSLATION_DEFINE(de, gallery_morning, "Morgen");
 REINS_TRANSLATION_DEFINE(de, gallery_morning_text,
 			 "Jeder Text ist gut lesbar, egal was das Bild zeigt.");

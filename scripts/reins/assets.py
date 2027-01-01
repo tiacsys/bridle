@@ -7,6 +7,8 @@
 
     assets.py build   writes a C file with the images for LVGL. The build of an app calls it.
 
+With --files, the images are in files, and the C file only has their names.
+
 Each picture fills the size that the build asks for. If it has another shape, its edges are cut
 off. The build needs the packages in zephyr/requirements-reins.txt.
 """
@@ -95,17 +97,73 @@ def image_of(asset, lvgl, align):
     return color_format, convert(lvgl, png.getvalue(), color_format, align)
 
 
-def c_source(assets, lvgl, align):
+def file_of(color_format, image):
+    """Return the content of an image file for LVGL. Call this after convert()."""
+    from LVGLImage import ColorFormat, LVGLImageHeader
+
+    width, height, stride, data = image
+    return bytes(LVGLImageHeader(ColorFormat[color_format], width, height, stride).binary) + data
+
+
+def write_files(files, folder):
+    """Write the files of all assets, and remove those that are not needed any more."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob('*.bin'):
+        if old.stem not in files:
+            old.unlink()
+    for name, data in files.items():
+        (folder / f'{name}.bin').write_bytes(data)
+    (folder / '.complete').touch()
+
+
+def c_table(files):
+    """Return the C code with the content of all files, for the simulator."""
+    parts = ['#include <reins_assets_sim.h>\n']
+    rows = []
+    for name, data in files.items():
+        lines = [
+            '\t' + ' '.join(f'0x{byte:02x},' for byte in data[i : i + 16])
+            for i in range(0, len(data), 16)
+        ]
+        parts.append(
+            '\n'.join([f'static const unsigned char {name}_file[] = {{', *lines, '};', ''])
+        )
+        rows.append(f'\t{{"{name}", {name}_file, sizeof({name}_file)}},')
+    parts.append(
+        '\n'.join(
+            [
+                'const struct reins_assets_sim_file reins_assets_sim_files[] = {',
+                *rows,
+                '\t{0},',
+                '};',
+            ]
+        )
+        + '\n'
+    )
+    return '\n'.join(parts)
+
+
+def c_source(assets, options):
     """Return the C file with all assets. Without LVGL, they have no pictures."""
     parts = [LICENSE, '#include <reins_assets.h>\n']
-    if lvgl:
+    files = {}
+    if options.lvgl and not options.files:
         parts.append('#include <lvgl.h>\n')
     for asset in assets:
-        members = [f'\t.name = "{asset.name.removeprefix("asset_")}",']
-        if lvgl:
-            parts.append(c_image(f'{asset.name}_image', *image_of(asset, lvgl, align)))
-            members.append(f'\t.image = &{asset.name}_image,')
+        name = asset.name.removeprefix('asset_')
+        members = [f'\t.name = "{name}",']
+        if options.lvgl:
+            picture = image_of(asset, options.lvgl, options.align)
+            if options.files:
+                files[name] = file_of(*picture)
+            else:
+                parts.append(c_image(f'{asset.name}_image', *picture))
+                members.append(f'\t.image = &{asset.name}_image,')
         parts.append('\n'.join([f'const struct reins_asset {asset.name} = {{', *members, '};', '']))
+    if options.files:
+        write_files(files, options.files)
+    if options.sim:
+        parts.append(c_table(files))
     return '\n'.join(parts)
 
 
@@ -131,7 +189,7 @@ def c_header(assets):
 def build(options):
     """Write the C file and the header."""
     assets = read_list(options.list.read_text(encoding='utf-8'))
-    options.source.write_text(c_source(assets, options.lvgl, options.align), encoding='utf-8')
+    options.source.write_text(c_source(assets, options), encoding='utf-8')
     write_if_changed(options.header, c_header(assets))
 
 
@@ -150,6 +208,8 @@ def parse(arguments):
     command.add_argument('--source', type=Path, required=True, help='C file to write')
     command.add_argument('--header', type=Path, required=True, help='header to write')
     command.add_argument('--lvgl', type=Path, help='folder of LVGL; without it, no pictures')
+    command.add_argument('--files', type=Path, help='folder for the images, instead of the C file')
+    command.add_argument('--sim', action='store_true', help='also put the files in the C file')
     command.add_argument('--align', type=int, default=1, help='alignment of a line in bytes')
 
     return parser.parse_args(arguments)

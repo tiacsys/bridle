@@ -112,7 +112,7 @@ Icons
 Assets
 ******
 
-:ref:`reins_add_picture` describes how a page uses them.
+:ref:`reins_add_picture` describes how a page uses them, and how they come from files.
 
 .. doxygengroup:: reins_asset
    :project: bridle
