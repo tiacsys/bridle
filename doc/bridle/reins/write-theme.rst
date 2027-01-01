@@ -133,6 +133,18 @@ All functions are optional, see :c:struct:`reins_lvgl_theme`.
    For a shadow, use the styles ``shadow_...`` of LVGL and not ``drop_shadow_...``.
    Reins checks only for the first kind that there is enough memory.
 
+#. If long texts or bars should move, select the options for it in the :file:`Kconfig` of the theme:
+
+   .. code-block:: kconfig
+
+      config MY_THEME_MOTION
+              bool "Long texts and bars move"
+              depends on MY_THEME && LV_USE_BAR
+              select REINS_LVGL_TEXT_ROLL
+              select REINS_LVGL_BAR_GLIDE
+
+   The theme needs no code for this, see :ref:`reins_motion`.
+
 Look at the theme
 *****************
 

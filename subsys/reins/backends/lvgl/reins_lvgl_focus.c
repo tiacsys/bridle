@@ -75,6 +75,47 @@ static void press(void)
 	lv_indev_read(editor);
 }
 
+static struct reins_lvgl_window *active(void)
+{
+	return dialog != NULL ? dialog : current;
+}
+
+#ifdef CONFIG_REINS_LVGL_TEXT_ROLL
+
+/* The focus or the window has changed, so other texts have to roll. */
+static bool roll_changed;
+/* The user has not seen the page or the dialog yet. */
+static bool page_new;
+static bool dialog_new;
+
+void reins_lvgl_focus_roll(bool opened)
+{
+	roll_changed = true;
+	page_new = page_new || opened;
+}
+
+/*
+ * LVGL is about to draw. Before that, a page can still change. For example, LVGL gives the focus
+ * to a new row before the row has its label.
+ */
+static void update_roll(lv_event_t *event)
+{
+	bool *is_new = dialog != NULL ? &dialog_new : &page_new;
+
+	ARG_UNUSED(event);
+
+	if (!roll_changed) {
+		return;
+	}
+	roll_changed = false;
+	reins_lvgl_roll_update(active(), focus_visible, *is_new);
+	if (!reins_lvgl_transition_is_running()) {
+		*is_new = false;
+	}
+}
+
+#endif /* CONFIG_REINS_LVGL_TEXT_ROLL */
+
 /*
  * Visibility of the focus
  */
@@ -92,11 +133,7 @@ static void update_focus(lv_group_t *group)
 	} else {
 		lv_obj_remove_state(obj, LV_STATE_FOCUS_KEY);
 	}
-}
-
-static struct reins_lvgl_window *active(void)
-{
-	return dialog != NULL ? dialog : current;
+	reins_lvgl_focus_roll(false);
 }
 
 static void touched(lv_event_t *event)
@@ -513,6 +550,9 @@ int reins_lvgl_focus_init(lv_display_t *display)
 	lv_indev_set_display(editor, display);
 	/* LVGL only reads it when there is an action. */
 	lv_indev_set_mode(editor, LV_INDEV_MODE_EVENT);
+#ifdef CONFIG_REINS_LVGL_TEXT_ROLL
+	lv_display_add_event_cb(display, update_roll, LV_EVENT_REFR_START, NULL);
+#endif
 
 	return 0;
 }
@@ -576,6 +616,10 @@ void reins_lvgl_focus_dialog_show(struct reins_lvgl_window *window, uint16_t pos
 	if (focus_visible) {
 		show_focus(window, LV_ANIM_OFF);
 	}
+#ifdef CONFIG_REINS_LVGL_TEXT_ROLL
+	dialog_new = true;
+	reins_lvgl_focus_roll(false);
+#endif
 }
 
 void reins_lvgl_focus_dialog_hide(void)
@@ -583,6 +627,7 @@ void reins_lvgl_focus_dialog_hide(void)
 	dialog = NULL;
 	if (current != NULL) {
 		reins_lvgl_focus_show(current);
+		reins_lvgl_focus_roll(false);
 	}
 }
 #endif /* CONFIG_REINS_DIALOG */

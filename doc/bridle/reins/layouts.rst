@@ -44,6 +44,7 @@ It opens a page, calls a function, or both, see :c:struct:`buckle_row`.
 :c:func:`buckle_list_set_value` changes the value while the page is open.
 
 A title that is too long ends with dots.
+The theme can also move it, see :ref:`reins_motion`.
 The value gets up to half of the width.
 
 Content with actions

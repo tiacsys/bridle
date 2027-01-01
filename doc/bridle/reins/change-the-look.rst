@@ -151,6 +151,86 @@ An image without effects has the same size as before.
    The sizes come from the build.
    The effects were only tested in the simulator, not on a board, and nobody has measured the time to draw.
 
+.. _reins_motion:
+
+Move long texts and bars
+************************
+
+By default, a text that is too long ends with dots, and a bar jumps to a new value.
+Chestnut can move both:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 55
+
+   * - Option
+     - Effect
+   * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL`
+     - While an element has the :term:`focus`, a text in it that is too long moves to its end and back.
+       All other long texts end with dots.
+       If the user works with touch, no focus is visible.
+       Then the long texts of all elements move once when the page opens.
+   * - :kconfig:option:`CONFIG_REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE`
+     - A bar moves to its new value.
+       If another value comes during that time, the bar goes on from where it is.
+
+#. Enable what you need in the :file:`prj.conf` of the product:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL=y
+      CONFIG_REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE=y
+
+#. If a bar is too fast or too slow, set the duration in milliseconds:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_LVGL_BAR_GLIDE_DURATION=300
+
+#. Look at the motion on the real device.
+   If it is not smooth, disable it.
+
+The pages do not change.
+A page sets the value of a bar with ``LV_ANIM_OFF``, as before.
+
+Motion never blocks the input.
+With keys, the display draws the element with the focus again and again, as long as its text is too long.
+This costs energy.
+Nothing moves during a :term:`transition` or behind a :term:`dialog`.
+If the dialog blurs the page, the texts in the dialog do not move either, because each step would draw the whole page again.
+
+These parts do not move:
+
+- a text that does not belong to an element, for example a heading
+- the text of an element that is disabled
+- a text with more than one line
+- the title in the status bar
+- the first value of a bar when its page opens, and the first value after a new range
+- a slider, because it follows the finger
+
+If there is not enough widget memory to move a text, the text ends with dots.
+
+The :ref:`shell commands <reins_shell_commands>` report the whole text, also if the user sees dots.
+They wait until a bar has reached its value, but not longer than one glide takes, and they do not wait for a text.
+
+Measured in the same way as the :ref:`effects of dialogs <reins_dialog_effects>`:
+
+.. list-table:: Additional memory for motion, in bytes
+   :header-rows: 1
+
+   * - Option
+     - Flash
+     - RAM
+   * - Long texts
+     - 1200
+     - 0
+   * - Bars
+     - 460
+     - 0
+
+Each bar also needs a few bytes of widget memory.
+An image without these options has the same size as before.
+
 Use your own theme
 ******************
 

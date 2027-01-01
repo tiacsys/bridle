@@ -251,6 +251,114 @@ bool reins_lvgl_transition_is_running(void);
 
 #endif /* CONFIG_REINS_TRANSITION_NONE */
 
+#ifdef CONFIG_REINS_LVGL_TEXT_ROLL
+
+/**
+ * @brief Let the right texts roll, and give all others their dots back
+ *
+ * Call it each time that the focus, the page or the dialog has changed.
+ *
+ * @param window  What gets the actions, or NULL
+ * @param focused Is the focus visible? If not, only a new page or dialog rolls, once.
+ * @param opened  Has the window just appeared?
+ */
+void reins_lvgl_roll_update(const struct reins_lvgl_window *window, bool focused, bool opened);
+
+/** @brief Is this a label that rolls now, or would roll if its text was too long? */
+bool reins_lvgl_is_rolling(lv_obj_t *obj);
+
+/**
+ * @brief Can the user see the whole text of this label, because it rolls?
+ *
+ * This is also true if it only rolls while its element has the focus. It says nothing about
+ * the length of the text.
+ */
+bool reins_lvgl_can_roll(const lv_obj_t *label);
+
+/**
+ * @brief Put the whole text of a label into it instead of the dots, or the dots back
+ *
+ * LVGL must not work with the label between the two calls.
+ */
+void reins_lvgl_swap_dots(lv_obj_t *label);
+
+/**
+ * @brief Call reins_lvgl_roll_update() before LVGL draws again
+ *
+ * @param opened Is there a new page? It also counts as new later, if a dialog or a transition
+ *               still hides it.
+ */
+void reins_lvgl_focus_roll(bool opened);
+
+#else
+
+static inline bool reins_lvgl_is_rolling(lv_obj_t *obj)
+{
+	ARG_UNUSED(obj);
+
+	return false;
+}
+
+static inline bool reins_lvgl_can_roll(const lv_obj_t *label)
+{
+	ARG_UNUSED(label);
+
+	return false;
+}
+
+static inline void reins_lvgl_swap_dots(lv_obj_t *label)
+{
+	ARG_UNUSED(label);
+}
+
+static inline void reins_lvgl_focus_roll(bool opened)
+{
+	ARG_UNUSED(opened);
+}
+
+#endif /* CONFIG_REINS_LVGL_TEXT_ROLL */
+
+#ifdef CONFIG_REINS_LVGL_BAR_GLIDE
+
+/** @brief Let this new widget glide to its values if it is a bar */
+void reins_lvgl_glide_add(lv_obj_t *obj);
+
+/** @brief Is this a bar that has not reached its value yet? */
+bool reins_lvgl_is_gliding(const lv_obj_t *obj);
+
+/**
+ * @brief Does a story have to wait for a bar?
+ *
+ * Call it again and again while the story waits. A bar with a live value may never stand still,
+ * so the answer is no after the time that one glide takes.
+ *
+ * @param gliding Does any bar glide now?
+ */
+bool reins_lvgl_wait_for_glide(bool gliding);
+
+#else
+
+static inline void reins_lvgl_glide_add(lv_obj_t *obj)
+{
+	ARG_UNUSED(obj);
+}
+
+static inline bool reins_lvgl_is_gliding(const lv_obj_t *obj)
+{
+	ARG_UNUSED(obj);
+
+	return false;
+}
+
+static inline bool reins_lvgl_wait_for_glide(bool gliding)
+{
+	ARG_UNUSED(gliding);
+
+	return false;
+}
+
+#endif /* CONFIG_REINS_LVGL_BAR_GLIDE */
+
 #ifdef CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK
 
 /** @brief Call before the container of a window is created */
@@ -322,6 +430,13 @@ void reins_lvgl_language_changed(void);
 
 /** @brief Can LVGL allocate this many blocks of this size now? Does not log an error. */
 bool reins_lvgl_has_blocks(size_t count, size_t size);
+
+/*
+ * More widget memory than LVGL needs to draw, in addition to the widgets. It crashes if it
+ * has none for that. The pages of the gallery need up to 1.5 KB on a 64-bit system.
+ */
+#define REINS_LVGL_DRAW_BLOCKS     6
+#define REINS_LVGL_DRAW_BLOCK_SIZE (sizeof(void *) > 4 ? 512 : 320)
 
 /** @brief Color of a role in these colors of a theme, as 0xRRGGBB with a mark, or its default */
 uint32_t reins_lvgl_theme_color(const uint32_t *colors, enum reins_lvgl_color_role role);

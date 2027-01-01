@@ -92,6 +92,54 @@ config REINS_LVGL_DIALOG_EFFECTS
 	  The theme changes the look of dialogs, with reins_lvgl_theme.dialog. A
 	  theme selects this only if it needs it, because it costs some flash.
 
+config REINS_LVGL_TEXT_ROLL
+	bool
+	help
+	  A text that is too long moves to its end and back while its element has
+	  the focus. A theme selects this only if it needs it, because it costs
+	  some flash.
+
+config REINS_LVGL_BAR_GLIDE
+	bool
+	depends on LV_USE_BAR
+	help
+	  A bar moves to its new value. A theme selects this only if it needs it,
+	  because it costs some flash.
+
+config REINS_LVGL_BAR_GLIDE_DURATION
+	int "Time that a bar needs to its new value, in milliseconds"
+	default 200
+	range 50 1000
+	depends on REINS_LVGL_BAR_GLIDE
+
+if REINS_LVGL_THEME_CHESTNUT
+
+config REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL
+	bool "Long texts move"
+	select REINS_LVGL_TEXT_ROLL
+	help
+	  If the text of an element is too long, it moves to its end and back
+	  while the element has the focus. All other long texts end with dots.
+	  If no focus is visible, because the user works with touch, the long
+	  texts of all elements move once when the page opens. Headings, plain
+	  texts and the texts of disabled elements never move. Nothing moves
+	  during a transition and behind a dialog, or in a dialog that blurs the
+	  page.
+
+	  With keys, the display draws the element with the focus again and again
+	  as long as its text is too long. This costs energy.
+
+config REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE
+	bool "Bars glide to a new value"
+	depends on LV_USE_BAR
+	select REINS_LVGL_BAR_GLIDE
+	help
+	  A bar does not jump to a new value, but moves there. Its first value
+	  appears at once, and also a value that comes with a new range, during a
+	  transition or behind a dialog. A slider does not glide.
+
+endif # REINS_LVGL_THEME_CHESTNUT
+
 if REINS_LVGL_THEME_CHESTNUT && REINS_DIALOG
 
 config REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW

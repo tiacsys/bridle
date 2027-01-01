@@ -40,13 +40,6 @@ LOG_MODULE_DECLARE(reins_lvgl, CONFIG_REINS_BACKEND_LVGL_LOG_LEVEL);
 /* More widget memory than any single part of a dialog needs, and its texts, see Buckles */
 #define PART_SIZE (sizeof(void *) > 4 ? 2048 : 1280)
 
-/*
- * More widget memory than LVGL needs to draw, in addition to the widgets. It crashes if it
- * has none for that. The pages of the gallery need up to 1.5 KB on a 64-bit system.
- */
-#define DRAW_BLOCKS     6
-#define DRAW_BLOCK_SIZE (sizeof(void *) > 4 ? 512 : 320)
-
 /* How much of the page a cover lets through, from 0 to 255 */
 #define DIMMED 160
 
@@ -375,7 +368,7 @@ static bool add_effects(void)
 		}
 	}
 	/* LVGL needs the rest at the same time. */
-	enough = reins_lvgl_has_blocks(DRAW_BLOCKS, DRAW_BLOCK_SIZE);
+	enough = reins_lvgl_has_blocks(REINS_LVGL_DRAW_BLOCKS, REINS_LVGL_DRAW_BLOCK_SIZE);
 	lv_free(shadow);
 
 	return enough;
@@ -409,7 +402,8 @@ static bool build_with(const struct reins_dialog_view *view, bool effects)
 		lv_obj_delete(cover);
 		return false;
 	}
-	complete = add_box(view) && reins_lvgl_has_blocks(DRAW_BLOCKS, DRAW_BLOCK_SIZE) &&
+	complete = add_box(view) &&
+		   reins_lvgl_has_blocks(REINS_LVGL_DRAW_BLOCKS, REINS_LVGL_DRAW_BLOCK_SIZE) &&
 		   (!effects || add_effects());
 	/* New widgets belong to the page again. */
 	lv_group_set_default(page_group);

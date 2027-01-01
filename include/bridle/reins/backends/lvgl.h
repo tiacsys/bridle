@@ -182,6 +182,9 @@ bool reins_lvgl_has_memory(size_t size);
  * Before you set another string on the label, call this function with NULL. Otherwise the
  * next change of the language overwrites your string.
  *
+ * If a long text should end with dots, set the long mode of the label first. LVGL cannot write
+ * dots into the constant string that the label gets otherwise.
+ *
  * A text that the page formats, such as "%d min left", is not for this function. The page
  * watches the language with REINS_PAGE_WATCH_LANGUAGE() and formats it again.
  *

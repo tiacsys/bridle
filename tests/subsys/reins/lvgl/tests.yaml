@@ -27,6 +27,9 @@ tests:
       # The page behind a translucent dialog is as bright as it can be.
       - CONFIG_REINS_DIALOG_DIM=n
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT=y
+      # Without the blur, texts also roll in a dialog.
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE=y
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL=y
   # All tests of the dialogs again: with a transition, with little memory, and for leaks. The
   # draw buffer is another one, too, so this cannot be a part of the images above.
   bridle.reins.lvgl.dialog_effects:
@@ -35,3 +38,9 @@ tests:
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_BLUR=y
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_SHADOW=y
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT=y
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE=y
+      - CONFIG_REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL=y
+      # A story must not wait for a text that rolls.
+      - CONFIG_REINS_SHELL=y
+      - CONFIG_SHELL=y
+      - CONFIG_SHELL_BACKEND_DUMMY=y
