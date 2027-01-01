@@ -40,6 +40,8 @@ tests:
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_DIALOG_TRANSLUCENT=y
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE=y
       - CONFIG_REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL=y
+      # Here a text rolls as long as its element has the focus.
+      - CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS=0
       # A story must not wait for a text that rolls.
       - CONFIG_REINS_SHELL=y
       - CONFIG_SHELL=y

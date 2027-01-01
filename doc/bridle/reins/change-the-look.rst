@@ -216,6 +216,13 @@ The gallery shows all effects, see :ref:`reins-gallery-sample`.
 
       CONFIG_REINS_LVGL_BAR_GLIDE_DURATION=300
 
+#. If a text with the focus should move more or less often than three times, set the number of rounds.
+   With ``0``, it never stops:
+
+   .. code-block:: cfg
+
+      CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS=5
+
 #. Look at the motion on the real device.
    If it is not smooth, disable it.
 
@@ -223,8 +230,8 @@ The pages do not change.
 A page sets the value of a bar with ``LV_ANIM_OFF``, as before.
 
 Motion never blocks the input.
-With keys, the display draws the element with the focus again and again, as long as its text is too long.
-This costs energy.
+With keys, the display draws the element with the focus again and again while its text moves, and this costs energy.
+So the text stops after some rounds, and moves again when its element gets the focus the next time.
 Nothing moves during a :term:`transition` or behind a :term:`dialog`.
 If the dialog blurs the page, the texts in the dialog do not move either, because each step would draw the whole page again.
 

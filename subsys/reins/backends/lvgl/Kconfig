@@ -99,6 +99,16 @@ config REINS_LVGL_TEXT_ROLL
 	  the focus. A theme selects this only if it needs it, because it costs
 	  some flash.
 
+config REINS_LVGL_TEXT_ROLL_ROUNDS
+	int "How often a text with the focus moves to its end and back"
+	default 3
+	range 0 100
+	depends on REINS_LVGL_TEXT_ROLL
+	help
+	  After that, the text ends with dots, and the display does not have to
+	  draw any more. The text moves again when its element gets the focus the
+	  next time. With 0, it moves as long as the element has the focus.
+
 config REINS_LVGL_BAR_GLIDE
 	bool
 	depends on LV_USE_BAR
@@ -127,7 +137,7 @@ config REINS_LVGL_THEME_CHESTNUT_TEXT_ROLL
 	  page.
 
 	  With keys, the display draws the element with the focus again and again
-	  as long as its text is too long. This costs energy.
+	  while its text moves, see REINS_LVGL_TEXT_ROLL_ROUNDS.
 
 config REINS_LVGL_THEME_CHESTNUT_BAR_GLIDE
 	bool "Bars glide to a new value"

@@ -239,6 +239,19 @@ static lv_obj_t *glide_bar;
 REINS_TEXT_DEFINE(bench_long_title, LONG_TITLE);
 REINS_TEXT_DEFINE(bench_other_title, "Another title that does not fit into its row either");
 
+static bool add_long_rows(lv_obj_t *list)
+{
+	ARRAY_FOR_EACH(long_rows, i) {
+		long_rows[i] =
+			buckle_list_add(list, &(const struct buckle_row){.title = LONG_TITLE});
+		if (long_rows[i] == NULL) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
 /* Two rows with long titles, and a bar at the top left that has a value from the start */
 static int motion_open(struct reins_page_context *ctx)
 {
@@ -257,15 +270,8 @@ static int motion_open(struct reins_page_context *ctx)
 	list = buckle_list_create(current_container, NULL);
 	lv_obj_set_y(list, 40);
 	lv_obj_set_height(list, 150);
-	ARRAY_FOR_EACH(long_rows, i) {
-		long_rows[i] =
-			buckle_list_add(list, &(const struct buckle_row){.title = LONG_TITLE});
-		if (long_rows[i] == NULL) {
-			return -ENOMEM;
-		}
-	}
 
-	return 0;
+	return add_long_rows(list) ? 0 : -ENOMEM;
 }
 
 static int hungry_open(struct reins_page_context *ctx)
@@ -2101,6 +2107,25 @@ static bool moves(lv_obj_t *label)
 	return false;
 }
 
+/* Does it move at some time? A text stands still for a while each time that it turns. */
+static __maybe_unused bool moves_soon(lv_obj_t *label)
+{
+	for (int i = 0; i < 4; i++) {
+		if (moves(label)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static __maybe_unused void set_title(int row, const char *title)
+{
+	lvgl_lock();
+	lv_label_set_text(title_of(row), title);
+	lvgl_unlock();
+}
+
 /**
  * @brief Verify that only the text of the element with the focus rolls.
  *
@@ -2150,6 +2175,87 @@ ZTEST(reins_lvgl, test_roll_focus)
 	zassert_true(has_dots(title_of(1)));
 	zassert_mem_equal(lv_label_get_text(title_of(1)), "Another title", 13);
 	zassert_false(moves(title_of(1)));
+}
+
+/**
+ * @brief Verify that a text with the focus stops after some rounds, so the display can rest.
+ *
+ * @details
+ * CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS is the number of rounds. One image has 0, so its texts never
+ * stop.
+ *
+ * Arrange:
+ * - The user works with keys. The page with the long titles is open.
+ *
+ * Act:
+ * - Wait longer than all rounds need.
+ * - Give the row another value.
+ * - Move the focus away and back.
+ * - Give the row a short title for the same time, and then the long one again.
+ * - Wait longer than all rounds need. Then delete the rows and add them again.
+ *
+ * Assert:
+ * - The title ends with dots and stands still, also after the new value.
+ * - When the focus comes back, the title moves again.
+ * - The long title also moves after the short one.
+ * - The title of the new row moves, although LVGL can give it the address of the old one.
+ * - With 0 rounds, the title moves all the time.
+ *
+ * @ingroup bridle_reins_lvgl_tests
+ */
+ZTEST(reins_lvgl, test_roll_rounds)
+{
+#ifdef CONFIG_REINS_LVGL_TEXT_ROLL
+	const bool stops = CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS > 0;
+	lv_obj_t *list;
+	bool added;
+
+	use_keys();
+	open_page("bench/motion");
+	k_sleep(ROLL_STARTS);
+	zassert_true(moves_soon(title_of(0)));
+
+	for (int i = 0; i < MAX(CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS, 1); i++) {
+		k_sleep(ROLL_ENDS);
+	}
+	zassert_equal(has_dots(title_of(0)), stops);
+	zassert_equal(moves_soon(title_of(0)), !stops);
+
+	lvgl_lock();
+	(void)buckle_list_set_value(long_rows[0], "9 C");
+	lvgl_unlock();
+	k_sleep(ROLL_STARTS);
+	zassert_equal(moves_soon(title_of(0)), !stops);
+
+	press_key(INPUT_KEY_DOWN);
+	press_key(INPUT_KEY_UP);
+	k_sleep(ROLL_STARTS);
+	zassert_true(moves_soon(title_of(0)));
+
+	/* A text that fits does not use up its rounds. */
+	set_title(0, "Short");
+	for (int i = 0; i < MAX(CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS, 1); i++) {
+		k_sleep(ROLL_ENDS);
+	}
+	set_title(0, LONG_TITLE);
+	k_sleep(ROLL_STARTS);
+	zassert_true(moves_soon(title_of(0)));
+
+	for (int i = 0; i < MAX(CONFIG_REINS_LVGL_TEXT_ROLL_ROUNDS, 1); i++) {
+		k_sleep(ROLL_ENDS);
+	}
+	zassert_equal(moves_soon(title_of(0)), !stops);
+	lvgl_lock();
+	list = lv_obj_get_parent(long_rows[0]);
+	lv_obj_clean(list);
+	added = add_long_rows(list);
+	lvgl_unlock();
+	zassert_true(added);
+	k_sleep(ROLL_STARTS);
+	zassert_true(moves_soon(title_of(0)));
+#else
+	ztest_test_skip();
+#endif
 }
 
 /**
