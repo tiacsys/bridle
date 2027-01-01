@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# Usage:
+# This template defines the options that every subsystem needs. They are only
+# visible when the subsystem itself is enabled.
+#
+# The following arguments are mandatory:
+#	- subsys:
+#		Name of the subsystem's own switch, without CONFIG_.
+#		Example: "REINS"
+#	- subsys-str:
+#		Name of the subsystem in prompts.
+#		Example: "Reins"
+#
+# The following options are defined:
+#	- $(subsys)_INIT_PRIORITY
+#	- $(subsys)_SHELL
+#	- $(subsys)_LOG_LEVEL, and the choice that sets it
+#
+# To use another default, define the option with only a "default" line before
+# the template is included. Put it inside "if $(subsys)", otherwise the option
+# also exists when the subsystem is disabled. The conditions of the template do not
+# apply to such a line, so the shell commands need "default y if SHELL".
+#
+# The template sets the variables "module" and "module-str".
+
+if $(subsys)
+
+config $(subsys)_INIT_PRIORITY
+	int "$(subsys-str) init priority"
+	default APPLICATION_INIT_PRIORITY
+	range 0 99
+	help
+	  Priority of the initialization within its init level. A lower number
+	  runs earlier.
+
+config $(subsys)_SHELL
+	bool "$(subsys-str) shell commands"
+	depends on SHELL
+	help
+	  Add the commands of this subsystem to the shell. They are off by
+	  default, because a shell in a product should only have the commands
+	  that somebody has chosen.
+
+module := $(subsys)
+module-str := $(subsys-str)
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # $(subsys)
