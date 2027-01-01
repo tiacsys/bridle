@@ -9,8 +9,8 @@ menuconfig BUCKLES
 	select LV_USE_IMAGE
 	select LV_USE_LABEL
 	help
-	  Ready-made parts of a page, such as a list. They use the colors and
-	  fonts of the theme, and work with touch and with keys.
+	  Ready-made parts of a page, such as a list. They use the colors, fonts
+	  and spaces of the theme, and work with touch and with keys.
 
 if BUCKLES
 

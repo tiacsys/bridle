@@ -23,17 +23,17 @@ tests:
       - CONFIG_LV_FONT_MONTSERRAT_14=n
       - CONFIG_LV_FONT_UNSCII_8=y
       - CONFIG_LV_FONT_UNSCII_16=y
+      # a state has its colors at once
+      - CONFIG_LV_THEME_DEFAULT_TRANSITION_TIME=0
   bridle.reins.theme.incomplete:
     extra_configs:
-      - CONFIG_TEST_THEME=y
       - CONFIG_TEST_THEME_INCOMPLETE=y
   bridle.reins.theme.no_fonts:
     extra_configs:
-      - CONFIG_TEST_THEME=y
       - CONFIG_TEST_THEME_INCOMPLETE=y
       - CONFIG_TEST_THEME_NO_FONTS=y
   bridle.reins.theme.own:
     extra_configs:
       # nothing may need this font
       - CONFIG_LV_FONT_MONTSERRAT_14=n
-      - CONFIG_TEST_THEME=y
+      - CONFIG_MEADOW_THEME=y

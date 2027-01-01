@@ -4,6 +4,7 @@
  */
 
 #include <errno.h>
+#include <string.h>
 
 #include <zephyr/device.h>
 #include <zephyr/drivers/display.h>
@@ -51,15 +52,162 @@ REINS_PAGE_DEFINE(paint, main, &paint_title, struct reins_no_state, .open = main
 
 #ifdef CONFIG_REINS_LVGL_THEME_CHESTNUT
 
+/* The product brings the fonts of Chestnut. */
 const lv_font_t *const reins_lvgl_chestnut_fonts[REINS_LVGL_FONT_COUNT] = {
 	[REINS_LVGL_FONT_SMALL] = &lv_font_unscii_8,
 	[REINS_LVGL_FONT_NORMAL] = &lv_font_unscii_16,
 	[REINS_LVGL_FONT_LARGE] = &lv_font_unscii_16,
 };
 
+/**
+ * @brief Verify that the check finds weak colors.
+ *
+ * @details
+ * The expected values are known: black on white has 21 by definition, and the gray #777777 is
+ * the usual example for a text that is almost good enough on white, with 4.48.
+ *
+ * Arrange:
+ * - The colors of Chestnut, but the less important text is dark.
+ *
+ * Act:
+ * - Get the contrast of black, white and gray, and of a gray that RGB565 makes darker.
+ * - Check the colors.
+ *
+ * Assert:
+ * - The contrast is as expected, and the order of the colors does not matter.
+ * - The result is the lower value of the exact and the rounded colors.
+ * - Two pairs are weak: this text on the background and on a surface.
+ *
+ * @see reins_lvgl_contrast()
+ * @see reins_lvgl_check_contrast()
+ *
+ * @ingroup bridle_reins_theme_tests
+ */
+ZTEST(reins_theme, test_weak_contrast)
+{
+	uint32_t colors[REINS_LVGL_COLOR_COUNT];
+
+	zassert_equal(reins_lvgl_contrast(lv_color_black(), lv_color_white()), 2100);
+	zassert_equal(reins_lvgl_contrast(lv_color_white(), lv_color_black()), 2100);
+	zassert_equal(reins_lvgl_contrast(lv_color_white(), lv_color_white()), 100);
+	zassert_equal(reins_lvgl_contrast(lv_color_hex(0x777777), lv_color_white()), 447);
+	/* The exact value is 4.18, but RGB565 shows 0x6b6d6b. */
+	zassert_equal(reins_lvgl_contrast(lv_color_hex(0x6f6f6f), lv_color_black()), 402);
+
+	memcpy(colors, reins_lvgl_theme.colors, sizeof(colors));
+	colors[REINS_LVGL_COLOR_TEXT_MUTED] = REINS_LVGL_RGB(0x705c50);
+	zassert_equal(reins_lvgl_check_contrast(colors), 2);
+}
+
+/* The color of a part as the user sees it, with the changes for the state of the widget */
+static lv_color_t seen(lv_obj_t *obj, lv_part_t part, lv_color_t color)
+{
+	lv_color32_t recolor = lv_obj_get_style_recolor_recursive(obj, part);
+
+	return lv_color_mix(lv_color_make(recolor.red, recolor.green, recolor.blue), color,
+			    recolor.alpha);
+}
+
+static int text_contrast(lv_state_t state)
+{
+	lv_color_t text;
+	lv_color_t back;
+
+	lv_obj_add_state(button, state);
+	text = seen(label, LV_PART_MAIN, lv_obj_get_style_text_color(label, LV_PART_MAIN));
+	back = lv_obj_get_style_bg_opa(button, LV_PART_MAIN) == LV_OPA_COVER
+		       ? seen(button, LV_PART_MAIN, lv_obj_get_style_bg_color(button, LV_PART_MAIN))
+		       : reins_lvgl_color(REINS_LVGL_COLOR_BACKGROUND);
+	lv_obj_remove_state(button, state);
+
+	return reins_lvgl_contrast(text, back);
+}
+
+/**
+ * @brief Verify that the user can read a button in each state.
+ *
+ * @details
+ * Chestnut changes the colors of a button that is pressed or disabled. The check of the roles
+ * does not know the resulting colors. A row of a list is a button in other colors.
+ *
+ * Arrange:
+ * - The home page is open. It has one button with a label.
+ *
+ * Act:
+ * - Set each state of the button, once as it is and once in the colors of a row.
+ *
+ * Assert:
+ * - The contrast of the label is always at least 4.5.
+ * - A disabled button is empty and has a line at its edge, so the difference is not only the
+ *   color.
+ *
+ * @see reins_lvgl_contrast()
+ *
+ * @ingroup bridle_reins_theme_tests
+ */
+ZTEST(reins_theme, test_states)
+{
+	static const lv_state_t states[] = {LV_STATE_DEFAULT, LV_STATE_FOCUS_KEY, LV_STATE_PRESSED,
+					    LV_STATE_DISABLED};
+	int as_button[ARRAY_SIZE(states)];
+	int as_row[ARRAY_SIZE(states)];
+	lv_opa_t filled;
+	int32_t line;
+
+	k_sleep(SETTLE);
+
+	/* A test that fails while it holds the lock would stop all others. */
+	lvgl_lock();
+	ARRAY_FOR_EACH(states, i) {
+		as_button[i] = text_contrast(states[i]);
+	}
+
+	lv_obj_set_style_bg_color(button, reins_lvgl_color(REINS_LVGL_COLOR_SURFACE), 0);
+	lv_obj_set_style_text_color(button, reins_lvgl_color(REINS_LVGL_COLOR_TEXT_MUTED), 0);
+	ARRAY_FOR_EACH(states, i) {
+		as_row[i] = text_contrast(states[i]);
+	}
+
+	lv_obj_add_state(button, LV_STATE_DISABLED);
+	filled = lv_obj_get_style_bg_opa(button, LV_PART_MAIN);
+	line = lv_obj_get_style_outline_width(button, LV_PART_MAIN);
+	lvgl_unlock();
+
+	ARRAY_FOR_EACH(states, i) {
+		zassert_true(as_button[i] >= 450, "Button, state %d: %d", states[i], as_button[i]);
+		zassert_true(as_row[i] >= 450, "Row, state %d: %d", states[i], as_row[i]);
+	}
+	zassert_equal(filled, LV_OPA_TRANSP);
+	zassert_equal(line, 1);
+}
+
 #endif
 
 #ifndef CONFIG_TEST_THEME_INCOMPLETE
+
+/**
+ * @brief Verify that the colors of the theme have enough contrast.
+ *
+ * @details
+ * This is how a product checks its own theme. The test runs with Chestnut and with Meadow.
+ *
+ * Arrange:
+ * - The image contains the theme.
+ *
+ * Act:
+ * - Check the colors of the theme.
+ *
+ * Assert:
+ * - No pair of text and background is too weak. The log names those that are.
+ *
+ * @see reins_lvgl_check_contrast()
+ *
+ * @ingroup bridle_reins_theme_tests
+ */
+ZTEST(reins_theme, test_contrast)
+{
+	zassert_equal(reins_lvgl_check_contrast(reins_lvgl_theme.colors), 0);
+}
 
 /**
  * @brief Verify that the product decides about all fonts.
@@ -102,7 +250,40 @@ ZTEST(reins_theme, test_fonts)
 
 #endif /* !CONFIG_TEST_THEME_INCOMPLETE */
 
-#if defined(CONFIG_TEST_THEME) && !defined(CONFIG_TEST_THEME_INCOMPLETE)
+#if defined(CONFIG_MEADOW_THEME)
+
+/**
+ * @brief Verify that a theme can leave out the optional roles.
+ *
+ * @details
+ * A theme that is older than a role does not know it. It must still work, and the role has
+ * to fit to the rest of the theme.
+ *
+ * Arrange:
+ * - The theme does not set #REINS_LVGL_COLOR_FOCUS, and of the spaces only the normal one,
+ *   with 10 pixels.
+ *
+ * Act:
+ * - Get the color and all spaces.
+ *
+ * Assert:
+ * - The color is that of the text.
+ * - The spaces are 5, 10 and 15 pixels.
+ *
+ * @see reins_lvgl_color()
+ * @see reins_lvgl_spacing()
+ *
+ * @ingroup bridle_reins_theme_tests
+ */
+ZTEST(reins_theme, test_optional_roles)
+{
+	zassert_equal(lv_color_to_u32(reins_lvgl_color(REINS_LVGL_COLOR_FOCUS)),
+		      lv_color_to_u32(reins_lvgl_color(REINS_LVGL_COLOR_TEXT)));
+
+	zassert_equal(reins_lvgl_spacing(REINS_LVGL_SPACING_SMALL), 5);
+	zassert_equal(reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL), 10);
+	zassert_equal(reins_lvgl_spacing(REINS_LVGL_SPACING_LARGE), 15);
+}
 
 static uint16_t read_pixel(uint16_t x, uint16_t y)
 {
@@ -121,11 +302,12 @@ static uint16_t read_pixel(uint16_t x, uint16_t y)
 }
 
 /**
- * @brief Verify that a product can use a theme of its own.
+ * @brief Verify that a theme can come from a module of the product.
  *
  * @details
- * The theme in theme.c does not build on a theme of LVGL. It has a black background,
- * green buttons, and a padding of 7 pixels on the left of each page.
+ * The theme Meadow is in a separate Zephyr module, in the folder external_theme. It does not
+ * build on a theme of LVGL. It has a black background, green buttons, and a padding of 7
+ * pixels on the left of each page.
  *
  * Arrange:
  * - The home page is open and drawn. It has one button in the middle.
@@ -196,6 +378,32 @@ ZTEST(reins_theme, test_incomplete)
 
 	zassert_equal(reins_home(), -ENODEV);
 	zassert_is_null(container);
+}
+
+/**
+ * @brief Verify that a theme does not need to set any space.
+ *
+ * @details
+ * The spaces came later than the colors and the fonts, so a theme without them is no error.
+ *
+ * Arrange:
+ * - The theme has no array with spaces.
+ *
+ * Act:
+ * - Get all spaces.
+ *
+ * Assert:
+ * - They are 4, 8 and 12 pixels.
+ *
+ * @see reins_lvgl_spacing()
+ *
+ * @ingroup bridle_reins_theme_tests
+ */
+ZTEST(reins_theme, test_no_spacing)
+{
+	zassert_equal(reins_lvgl_spacing(REINS_LVGL_SPACING_SMALL), 4);
+	zassert_equal(reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL), 8);
+	zassert_equal(reins_lvgl_spacing(REINS_LVGL_SPACING_LARGE), 12);
 }
 
 #endif

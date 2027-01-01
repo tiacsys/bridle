@@ -249,12 +249,14 @@ LVGL backend
 - :c:func:`reins_lvgl_container()`
 - :c:func:`reins_lvgl_color()`
 - :c:func:`reins_lvgl_font()`
+- :c:func:`reins_lvgl_spacing()`
 - :c:func:`reins_lvgl_has_memory()`
 
 .. rubric:: Enumerations
 
 - :c:enum:`reins_lvgl_color_role`
 - :c:enum:`reins_lvgl_font_role`
+- :c:enum:`reins_lvgl_spacing_role`
 
 LVGL status bar
 ***************
@@ -283,6 +285,11 @@ LVGL themes
 .. rubric:: Structures
 
 - :c:struct:`reins_lvgl_theme`
+
+.. rubric:: Functions
+
+- :c:func:`reins_lvgl_contrast()`
+- :c:func:`reins_lvgl_check_contrast()`
 
 .. rubric:: Variables
 

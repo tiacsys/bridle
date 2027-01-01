@@ -3,19 +3,12 @@
 
 mainmenu "Bridle Reins theme test"
 
-# This is how a product adds its own theme.
 choice REINS_LVGL_THEME
 
-config TEST_THEME
-	bool "Theme of this test"
-	select LV_FONT_UNSCII_8
-	select LV_FONT_UNSCII_16
+config TEST_THEME_INCOMPLETE
+	bool "Theme without a color and a font"
 
 endchoice
-
-config TEST_THEME_INCOMPLETE
-	bool "Leave out a color and a font"
-	depends on TEST_THEME
 
 config TEST_THEME_NO_FONTS
 	bool "Leave out all fonts"

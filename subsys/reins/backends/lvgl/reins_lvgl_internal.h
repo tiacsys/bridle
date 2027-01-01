@@ -8,11 +8,13 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include <lvgl.h>
 
 #include <bridle/reins/action.h>
 #include <bridle/reins/backend.h>
+#include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/page.h>
 
 /** @brief Measured by the memory check, in bytes of the LVGL heap */
@@ -156,5 +158,8 @@ static inline void reins_lvgl_memory_deleted(const struct reins_lvgl_window *win
 }
 
 #endif /* CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK */
+
+/** @brief Color of a role in these colors of a theme, as 0xRRGGBB with a mark, or its default */
+uint32_t reins_lvgl_theme_color(const uint32_t *colors, enum reins_lvgl_color_role role);
 
 #endif /* BRIDLE_SUBSYS_REINS_BACKENDS_LVGL_REINS_LVGL_INTERNAL_H_ */

@@ -20,7 +20,7 @@ These test suites check :ref:`reins`:
 * ``lvgl``: a small app on the simulated display, operated by touch, and the check for widget memory that a page leaves behind.
 * ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
 * ``display_fails``: a display that is not ready at boot, or that does not switch on at the first try.
-* ``theme``: a theme of the product, Chestnut with other fonts, and a theme that is not complete.
+* ``theme``: a theme from a separate Zephyr module in the folder ``external_theme``, Chestnut with other fonts, the contrast of the colors in both, and themes that are not complete.
 * ``buckles``: the components of the library Buckles, including long texts and missing memory.
 * ``layouts``: the layouts for pages, on a device with keys and on a small one with touch only.
 * ``launcher``: the launcher with more apps than fit on the display, one of them from a separate Zephyr module.

@@ -102,4 +102,4 @@ Components
 
 The rows and buttons are :term:`components <component>` of Buckles, the component library of Reins.
 You can also use them without a layout, see :ref:`the API reference <reins_api>`.
-They take their colors and fonts from the :term:`theme`.
+They take their colors, fonts and spaces from the :term:`theme`.

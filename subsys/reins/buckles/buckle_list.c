@@ -89,6 +89,7 @@ static bool add_content(lv_obj_t *obj, const struct buckle_row *row)
 
 lv_obj_t *buckle_list_create(lv_obj_t *parent, const char *id)
 {
+	int32_t space = reins_lvgl_spacing(REINS_LVGL_SPACING_NORMAL);
 	lv_obj_t *list = buckles_container(parent, id);
 
 	if (list == NULL) {
@@ -96,8 +97,8 @@ lv_obj_t *buckle_list_create(lv_obj_t *parent, const char *id)
 	}
 
 	lv_obj_set_size(list, LV_PCT(100), LV_PCT(100));
-	lv_obj_set_style_pad_all(list, BUCKLES_GAP, 0);
-	lv_obj_set_style_pad_row(list, BUCKLES_GAP, 0);
+	lv_obj_set_style_pad_all(list, space, 0);
+	lv_obj_set_style_pad_row(list, space, 0);
 	lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
 	lv_obj_set_scroll_dir(list, LV_DIR_VER);
 
@@ -106,6 +107,7 @@ lv_obj_t *buckle_list_create(lv_obj_t *parent, const char *id)
 
 lv_obj_t *buckle_list_add(lv_obj_t *list, const struct buckle_row *row)
 {
+	int32_t space = reins_lvgl_spacing(REINS_LVGL_SPACING_LARGE);
 	size_t texts = strlen(row->title) + (row->value != NULL ? strlen(row->value) : 0);
 	lv_obj_t *obj;
 
@@ -121,9 +123,9 @@ lv_obj_t *buckle_list_add(lv_obj_t *list, const struct buckle_row *row)
 	lv_obj_set_size(obj, LV_PCT(100), BUCKLES_TOUCH_SIZE);
 	lv_obj_set_flex_flow(obj, LV_FLEX_FLOW_ROW);
 	lv_obj_set_flex_align(obj, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-	lv_obj_set_style_pad_hor(obj, 12, 0);
+	lv_obj_set_style_pad_hor(obj, space, 0);
 	lv_obj_set_style_pad_ver(obj, 0, 0);
-	lv_obj_set_style_pad_column(obj, 12, 0);
+	lv_obj_set_style_pad_column(obj, space, 0);
 	/* A row is a button, but it should not stand out like one. */
 	lv_obj_set_style_bg_color(obj, reins_lvgl_color(REINS_LVGL_COLOR_SURFACE), 0);
 	lv_obj_set_style_text_color(obj, reins_lvgl_color(REINS_LVGL_COLOR_TEXT), 0);

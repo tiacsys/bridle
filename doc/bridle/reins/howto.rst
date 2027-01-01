@@ -12,6 +12,7 @@ If Reins is new to you, start with the :ref:`tutorials <reins_tutorials>`.
    move-between-pages
    map-buttons
    change-the-look
+   write-theme
    show-in-launcher
    add-status-item
    reusable-app

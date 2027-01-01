@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+choice REINS_LVGL_THEME
+
+config MEADOW_THEME
+	bool "Meadow"
+	depends on REINS_BACKEND_LVGL
+	select LV_FONT_UNSCII_8
+	select LV_FONT_UNSCII_16
+	help
+	  A black theme with green buttons.
+
+endchoice
