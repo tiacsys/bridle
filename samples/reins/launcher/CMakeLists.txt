@@ -16,5 +16,8 @@ target_sources_ifdef(CONFIG_LAMP app PRIVATE
   src/lamp/pages/color.c
   src/lamp/pages/main.c
   )
+if(CONFIG_LAMP)
+  reins_icons(SYMBOLS power_settings_new visibility water_drop)
+endif()
 target_sources_ifdef(CONFIG_REINS_LANGUAGE_DE app PRIVATE src/launcher_de.c)
 target_include_directories(app PRIVATE src)

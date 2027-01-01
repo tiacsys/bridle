@@ -7,3 +7,4 @@ zephyr_library_sources(
   buckle_button_bar.c
   buckle_list.c
   )
+reins_icons(SYMBOLS chevron_left)

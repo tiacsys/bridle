@@ -15,6 +15,7 @@
 #include <bridle/reins/buckles/list.h>
 #include <bridle/reins/layout.h>
 #include <bridle/reins/reins.h>
+#include <reins_icons.h>
 
 #include "lamp/lamp_app.h"
 
@@ -55,7 +56,7 @@ static int main_open(struct reins_page_context *ctx)
 	const struct buckle_row power_row = {
 		.id = "power",
 		.title_id = &lamp_power,
-		.icon = LV_SYMBOL_POWER,
+		.icon_id = &symbol_power_settings_new,
 		.value_id = power_text(),
 		.clicked = switch_power,
 		.user_data = page,
@@ -64,14 +65,14 @@ static int main_open(struct reins_page_context *ctx)
 		{
 			.id = "brightness",
 			.title_id = &lamp_brightness,
-			.icon = LV_SYMBOL_EYE_OPEN,
+			.icon_id = &symbol_visibility,
 			.value = brightness,
 			.page = "lamp/brightness",
 		},
 		{
 			.id = "color",
 			.title_id = &lamp_color,
-			.icon = LV_SYMBOL_TINT,
+			.icon_id = &symbol_water_drop,
 			.value_id = lamp_colors[lamp->color].name,
 			.page = "lamp/color",
 		},

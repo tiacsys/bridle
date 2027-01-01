@@ -11,6 +11,7 @@
 
 #include <bridle/reins/backends/lvgl.h>
 #include <bridle/reins/buckles/button_bar.h>
+#include <reins_icons.h>
 
 #include "buckles_internal.h"
 
@@ -58,7 +59,11 @@ static bool add_back(lv_obj_t *bar, lv_event_cb_t clicked)
 	if (arrow == NULL) {
 		return false;
 	}
-	lv_image_set_src(arrow, LV_SYMBOL_LEFT);
+	if (IS_ENABLED(CONFIG_REINS_ICONS)) {
+		reins_lvgl_set_icon(arrow, &symbol_chevron_left, REINS_ICON_SMALL);
+	} else {
+		lv_image_set_src(arrow, LV_SYMBOL_LEFT);
+	}
 	lv_obj_center(arrow);
 
 	return true;
