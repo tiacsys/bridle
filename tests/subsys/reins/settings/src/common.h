@@ -32,6 +32,9 @@ extern int language_updates;
 REINS_TEXT_DECLARE(hello_title);
 REINS_TEXT_DECLARE(hello_untranslated);
 REINS_TEXT_DECLARE(hello_news);
+REINS_TEXT_PLURAL_DECLARE(hello_minutes);
+REINS_TEXT_PLURAL_DECLARE(hello_days);
+REINS_TEXT_PLURAL_DECLARE(hello_years);
 
 /* Wait until Reins has published what there is to publish */
 void sync_ui(void);

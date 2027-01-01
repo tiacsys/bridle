@@ -75,15 +75,23 @@ Texts
 .. rubric:: Functions
 
 - :c:func:`reins_text()`
+- :c:func:`reins_text_plural()`
 
 .. rubric:: Macros
 
 - :c:macro:`REINS_TEXT_DECLARE`
 - :c:macro:`REINS_TEXT_DEFINE`
+- :c:macro:`REINS_TEXT_PLURAL_DECLARE`
+- :c:macro:`REINS_TEXT_PLURAL_DEFINE`
 
 .. rubric:: Structures
 
 - :c:struct:`reins_text`
+- :c:struct:`reins_text_plural`
+
+.. rubric:: Enumerations
+
+- :c:enum:`reins_plural_form`
 
 Language
 ********
@@ -100,6 +108,7 @@ Language
 - :c:func:`reins_language_find()`
 - :c:func:`reins_language_next()`
 - :c:func:`reins_is_language_chan()`
+- :c:func:`reins_translation_plural_find()`
 
 .. rubric:: Macros
 
@@ -107,11 +116,18 @@ Language
 - :c:macro:`REINS_LANGUAGE_DEFINE`
 - :c:macro:`REINS_PAGE_WATCH_LANGUAGE`
 - :c:macro:`REINS_LANGUAGE_LISTENER_DEFINE`
+- :c:macro:`REINS_TRANSLATION_PLURAL_DEFINE`
+
+.. rubric:: Type definitions
+
+- :c:type:`reins_plural_rule_t`
 
 .. rubric:: Structures
 
 - :c:struct:`reins_language`
 - :c:struct:`reins_language_msg`
+- :c:struct:`reins_plural_forms`
+- :c:struct:`reins_translation_plural`
 
 Actions
 *******

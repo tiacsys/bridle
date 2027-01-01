@@ -34,6 +34,13 @@ The log lists all errors:
      - Correct :kconfig:option:`CONFIG_REINS_LANGUAGE_DEFAULT`, or add the language with :c:macro:`REINS_LANGUAGE_DEFINE`.
    * - ``The translation of left into de has other format conversions than the English text``
      - Use the same conversions in the same order, such as ``%d``, see :ref:`reins_add_language`.
+   * - ``The form "one" of minutes in de has other format conversions than the English text``
+     - Use the conversions of the English text for all numbers, in the same order.
+       Only the last ones can be missing, see :ref:`reins_text_with_number`.
+   * - ``Text minutes has no form "other"``
+     - Give :c:macro:`REINS_TEXT_PLURAL_DEFINE` the English text for all other numbers, not ``NULL``.
+   * - ``The form "other" of minutes in de is missing, or has other format conversions than the English text``
+     - Add ``.other`` to :c:macro:`REINS_TRANSLATION_PLURAL_DEFINE`, with all conversions of the English text.
    * - ``Actions door and light have the same code 0x1000``
      - Give one of them another number, see :c:macro:`REINS_ACTION_DEFINE`.
 

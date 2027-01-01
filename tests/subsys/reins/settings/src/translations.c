@@ -5,6 +5,7 @@
 
 /* Languages and translations, and what happens when the language changes while a page is visible */
 
+#include <limits.h>
 #include <string.h>
 
 #include <zephyr/ztest.h>
@@ -27,12 +28,14 @@ ZTEST(reins_languages, test_list)
 	const struct reins_language *first = reins_language_next(NULL);
 	const struct reins_language *second = reins_language_next(first);
 	const struct reins_language *third = reins_language_next(second);
+	const struct reins_language *fourth = reins_language_next(third);
 
 	zassert_str_equal(first->code, "de");
 	zassert_str_equal(second->code, "en");
 	zassert_str_equal(second->name, "English");
 	zassert_str_equal(third->code, "pt_BR");
-	zassert_is_null(reins_language_next(third));
+	zassert_str_equal(fourth->code, "xx");
+	zassert_is_null(reins_language_next(fourth));
 
 	zassert_equal_ptr(reins_language_find("de"), first);
 	zassert_is_null(reins_language_find("fr"));
@@ -92,6 +95,63 @@ ZTEST(reins_translations, test_text)
 
 	zassert_str_equal(reins_translation_find(de, &hello_title), "Hallo");
 	zassert_is_null(reins_translation_find(de, &hello_untranslated));
+}
+
+/**
+ * @brief A text with a number has the form that the current language uses for this number
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_translations, test_plural)
+{
+	zassert_str_equal(reins_text_plural(&hello_minutes, 1), "One minute");
+	zassert_str_equal(reins_text_plural(&hello_minutes, -1), "One minute");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 0), "%d minutes");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 2), "%d minutes");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 21), "%d minutes");
+	zassert_str_equal(reins_text_plural(&hello_minutes, INT_MIN), "%d minutes");
+
+	set_language("de");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 1), "Eine Minute");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 0), "%d Minuten");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 21), "%d Minuten");
+
+	set_language("pt_BR");
+	zassert_str_equal(reins_text_plural(&hello_days, 0), "%d dia");
+	zassert_str_equal(reins_text_plural(&hello_days, 1), "%d dia");
+	zassert_str_equal(reins_text_plural(&hello_days, 2), "%d dias");
+
+	set_language("xx");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 0), "zero");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 21), "one %d");
+	zassert_str_equal(reins_text_plural(&hello_minutes, -21), "one %d");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 2), "two");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 3), "few %d");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 4), "many %d");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 5), "other %d");
+	zassert_str_equal(reins_text_plural(&hello_minutes, 99), "other %d", "Wrong rule");
+}
+
+/**
+ * @brief A missing form is "other", and a missing translation is English by the English rule
+ *
+ * In the test language, 21 has the form "one", which would be wrong for the English text.
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_translations, test_plural_missing)
+{
+	const struct reins_language *xx = reins_language_find("xx");
+
+	set_language("xx");
+	zassert_str_equal(reins_text_plural(&hello_days, 1), "one %d");
+	zassert_str_equal(reins_text_plural(&hello_days, 0), "other %d");
+	zassert_str_equal(reins_text_plural(&hello_days, 3), "other %d");
+	zassert_str_equal(reins_text_plural(&hello_years, 1), "%d year");
+	zassert_str_equal(reins_text_plural(&hello_years, 21), "%d years");
+
+	zassert_str_equal(reins_translation_plural_find(xx, &hello_days)->forms.other, "other %d");
+	zassert_is_null(reins_translation_plural_find(xx, &hello_years));
 }
 
 /**
@@ -192,11 +252,58 @@ ZTEST(reins_translations, test_formats)
 		{"%lld", "%ld", false},
 		{"%s", "%.*s", false},
 		{"%d", "%d %s", false},
+		/* A width reads one argument more, and a precision limits the string. */
+		{"%*s", "%.*s", false},
+		{"%.5s", "%s", false},
+		{"%.5s of %5d", "%8.5s von %3d", true},
+		/* Some C libraries read an argument here, others do not. */
+		{"Minutes", "%1$s", false},
+		{"%1$s of %2$d", "%1$s von %2$d", true},
+		{"%1$s of %2$d", "%2$s von %1$d", false},
+		{"%d m", "%d %k", false},
+		{"100 % of all", "100 %, alle", false},
 	};
 
 	ARRAY_FOR_EACH_PTR(cases, c) {
 		zassert_equal(reins_formats_match(c->english, c->translation), c->match,
 			      "\"%s\" and \"%s\"", c->english, c->translation);
+	}
+}
+
+/**
+ * @brief A form of a text with a number can leave out the last arguments, but no others
+ *
+ * printf() ignores arguments that are left. If a form leaves out the first one of two, the second
+ * conversion gets a wrong argument.
+ *
+ * @ingroup bridle_reins_settings_tests
+ */
+ZTEST(reins_translations, test_plural_formats)
+{
+	static const struct {
+		const char *other;
+		const char *form;
+		bool fits;
+	} cases[] = {
+		{"%d minutes", "%d minute", true},
+		{"%d minutes", "One minute", true},
+		{"%s: %d minutes", "%s: one minute", true},
+		{"%d minutes", "One minute, 100 %%", true},
+		{"%d minutes of %s", "One minute of %s", false},
+		{"%d minutes", "%s minute", false},
+		{"%d minutes", "%ld minute", false},
+		{"%d minutes", "%d minute of %d", false},
+		{"Minutes", "%d minute", false},
+		/* Some C libraries take an argument here, others do not. */
+		{"%d minutes", "%1$s minute", false},
+		{"%d minutes", "%d minute %1$s", false},
+		{"%d of %d", "%1$s %d", false},
+		{"Minutes", "%1$s", false},
+	};
+
+	ARRAY_FOR_EACH_PTR(cases, c) {
+		zassert_equal(reins_format_fits(c->other, c->form), c->fits, "\"%s\" and \"%s\"",
+			      c->other, c->form);
 	}
 }
 

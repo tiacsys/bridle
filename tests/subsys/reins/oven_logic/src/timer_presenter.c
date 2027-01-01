@@ -118,7 +118,8 @@ void baking_stop(void)
 REINS_TEXT_DEFINE(oven_target, "Target %d °C");
 REINS_TEXT_DEFINE(oven_left, "%d min left");
 REINS_TEXT_DEFINE(alarm_title, "Oven");
-REINS_TEXT_DEFINE(alarm_over, "The baking time of %d min is over.");
+REINS_TEXT_PLURAL_DEFINE(alarm_over, "The baking time of one minute is over.",
+			 "The baking time of %d minutes is over.");
 
 static int main_open(struct reins_page_context *ctx)
 {
