@@ -1,0 +1,219 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+# The test time of a pull request must stay constant while Bridle grows.
+# Everything else runs in the nightly acceptance test.
+name: QA Pull Request Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      # detect changes in code
+      - 'applications/**'
+      - 'arch/**'
+      - 'boards/**'
+      - 'drivers/**'
+      - 'include/**'
+      - 'lib/**'
+      - 'samples/**'
+      - 'soc/**'
+      - 'subsys/**'
+      - 'tests/**'
+      # detect changes in parameter sets
+      - '**_defconfig'
+      - '**.conf'
+      - '**.dts*'
+      - '**.overlay'
+      # detect changes in meta models
+      - 'dts/**'
+      - '**/Kconfig*'
+      - '**.yaml'
+      # detect changes in build system
+      - 'cmake/**'
+      - 'modules/**'
+      - '**/CMakeLists.txt'
+      - 'zephyr/requirements-*'
+      - 'zephyr/requirements.txt'
+      # detect changes in manifest
+      - 'submanifests/*.yml'
+      - 'west.yml'
+      # detect changes in workflow
+      - '.github/workflows/qa-pull-request.yml'
+      - 'scripts/ci/**'
+      # not intended for documentation
+      - '!docs/**'
+      - '!**.rst*'
+
+jobs:
+  qa-pull-request:
+    name: Test the changes of the pull request
+    if: ${{ github.repository_owner == 'tiacsys' && !github.event.pull_request.draft }}
+    runs-on: [self-hosted, ci-32g-x8, linux, x64, container, for-zephyr-qa]
+    container:
+      image: ghcr.io/zephyrproject-rtos/ci:v0.29.4
+      options: '--cpus 4 --memory 8g --entrypoint /bin/bash'
+    env:
+      ZEPHYR_SDK_INSTALL_DIR: /opt/toolchains/zephyr-sdk-1.0.1
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Apply container owner mismatch workaround
+        run: |
+          # FIXME: The owner UID of the GITHUB_WORKSPACE directory may not
+          #        match the container user UID because of the way GitHub
+          #        Actions runner is implemented. Remove this workaround when
+          #        GitHub comes up with a fundamental fix for this problem.
+          git config --global --add safe.directory ${GITHUB_WORKSPACE}
+
+      - name: Apply container HTTP/2 framing layer workaround
+        run: |
+          # FIXME: For unknown reasons, the local development host and CI is
+          #        running in temporary "Error in the HTTP2 framing layer".
+          #        Forcing the historical but still supported HTTP/1.1 layer
+          #        seems to be a stable workaround - happened in Oct. 2023.
+          git config --global --add http.version HTTP/1.1
+
+      - name: Update GitHub PATH for west
+        run: |
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      # It is important that this is run before any caching tasks as cleanups
+      # are run in reverse order (and you do not want to cleanup before the
+      # caching is saved).
+      - name: Clean working directory
+        uses: tiacsys/clean-after-action@v4
+        #
+        # Could also be implemented with the new pre- and post-job hook scripts:
+        #
+        # - https://stackoverflow.com/questions/70483902
+        # - https://devopsjournal.io/blog/2023/06/21/GitHub-container-based-Action-cleanup
+        # - https://docs.github.com/actions/hosting-your-own-runners/running-scripts-before-or-after-a-job
+        #
+        with:
+          keep-git: false
+
+      - name: Checkout the code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 100
+          show-progress: true
+          path: workspace/bridle
+          ref: ${{ github.ref }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          working-directory: workspace
+          enable-cache: true
+
+      - name: Create and enter Python 3.12 virtual environment
+        working-directory: workspace
+        run: |
+          uv venv --python 3.12 --clear .venv
+          source .venv/bin/activate
+          echo "$PATH" > $GITHUB_PATH
+
+      - name: Setup Zephyr SDK
+        run: |
+          "${ZEPHYR_SDK_INSTALL_DIR}/setup.sh" -t all -l -h -c
+
+      - name: Install base dependencies
+        working-directory: workspace
+        run: |
+          which python3 && python3 --version
+          which uv && uv --version
+          uv pip install --upgrade --requirement bridle/zephyr/requirements-base.txt
+          uv pip show --files west
+          which west && west --version
+
+      - name: West init and update
+        working-directory: workspace
+        run: |
+          west init --local bridle
+          west update --fetch-opt=--depth=100 --fetch=always --narrow --stats
+          west zephyr-export
+          west bridle-export
+
+      - name: Install build and test dependencies
+        working-directory: workspace
+        run: |
+          # uv pip install --upgrade --requirement zephyr/scripts/requirements-base.txt
+          # uv pip install --upgrade --requirement zephyr/scripts/requirements-build-test.txt
+          # uv pip install --upgrade --requirement zephyr/scripts/requirements-run-test.txt
+          # uv pip install --upgrade --requirement zephyr/scripts/requirements-extras.txt
+          # uv pip install --upgrade --requirement zephyr/scripts/requirements-compliance.txt
+          # uv pip install --upgrade --requirement bridle/zephyr/requirements-build.txt
+          west packages pip | xargs uv pip install --upgrade
+
+      - name: Test the test selection
+        working-directory: workspace
+        run: |
+          python3 -m pytest bridle/scripts/ci/tests
+
+      # The checkout is the pull request merged into its base, so the base is
+      # the first parent. In a stack, this is the pull request below.
+      - name: Select the tests
+        id: select
+        working-directory: workspace/bridle
+        run: |
+          python3 scripts/ci/select_tests.py --base HEAD^1 \
+            --head HEAD^2 --json ../selection.json \
+            --testsuite-root samples/reins \
+            --testsuite-root tests/subsys \
+            > ../scenarios.txt
+          cat ../scenarios.txt
+          if [ -s ../scenarios.txt ]; then
+            echo "tests=true" >> $GITHUB_OUTPUT
+          fi
+          if git diff --name-only HEAD^1 | grep -E \
+            -e '^(arch|boards|cmake|drivers|dts|modules|soc|submanifests)/' \
+            -e '^snippets/usb-console/' \
+            -e '^tests/(quarantine.yaml|shields/|snippets/)' \
+            -e '^west.yml'
+          then
+            echo "shields=true" >> $GITHUB_OUTPUT
+          fi
+
+      # The leak check of AddressSanitizer does not work in this container.
+      - name: Run the selected tests in the simulator
+        if: ${{ steps.select.outputs.tests }}
+        working-directory: workspace
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          SDL_VIDEODRIVER: dummy
+        run: |
+          roots=()
+          for root in bridle/samples/reins bridle/tests/subsys; do
+            [ ! -d ${root} ] || roots+=(--testsuite-root ${root})
+          done
+          west twister --verbose --jobs 4 \
+            --outdir twister-out --no-clean --inline-logs \
+            --platform native_sim/native/64 "${roots[@]}" \
+            $(sed 's/^/--scenario /' scenarios.txt)
+
+      - name: Build integration tests for shields and snippets
+        if: ${{ !cancelled() && steps.select.outputs.shields }}
+        working-directory: workspace
+        run: |
+          west twister --verbose --jobs 4 \
+            --outdir twister-out-shields --no-clean --inline-logs \
+            --integration --cmake-only \
+            --quarantine-list bridle/tests/quarantine.yaml \
+            --testsuite-root bridle/tests/shields/grove/dts_bindings \
+            --testsuite-root bridle/tests/shields/x_grove_testbed/dts_bindings \
+            --testsuite-root bridle/tests/snippets/usb-console/build_all
+
+      - name: Upload the test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: twister-pull-request
+          if-no-files-found: ignore
+          path: |
+            workspace/selection.json
+            workspace/twister-out*/twister.json
+            workspace/twister-out*/twister.log
+            workspace/twister-out*/twister.xml
