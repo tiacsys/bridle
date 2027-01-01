@@ -122,8 +122,7 @@ static bool is_usable(const lv_obj_t *obj, const lv_obj_t *container)
 	return true;
 }
 
-/* The next widget in the tree below root: children first, then siblings */
-static lv_obj_t *next_in_tree(lv_obj_t *obj, const lv_obj_t *root)
+lv_obj_t *reins_lvgl_next_in_tree(lv_obj_t *obj, const lv_obj_t *root)
 {
 	if (lv_obj_get_child_count(obj) > 0) {
 		return lv_obj_get_child(obj, 0);
@@ -150,7 +149,8 @@ static lv_obj_t *find_neighbor(const struct reins_lvgl_window *window, const lv_
 	lv_obj_t *after = NULL;
 	bool passed = false;
 
-	for (lv_obj_t *obj = window->obj; obj != NULL; obj = next_in_tree(obj, window->obj)) {
+	for (lv_obj_t *obj = window->obj; obj != NULL;
+	     obj = reins_lvgl_next_in_tree(obj, window->obj)) {
 		if (obj == from) {
 			passed = true;
 			continue;
@@ -296,7 +296,7 @@ static lv_obj_t *find_nearest(const lv_group_t *group, lv_obj_t *root, const lv_
 
 	lv_obj_get_coords(from, &from_area);
 
-	for (lv_obj_t *obj = root; obj != NULL; obj = next_in_tree(obj, root)) {
+	for (lv_obj_t *obj = root; obj != NULL; obj = reins_lvgl_next_in_tree(obj, root)) {
 		lv_area_t area;
 		int32_t length;
 
@@ -543,7 +543,8 @@ uint16_t reins_lvgl_focus_get(const struct reins_lvgl_window *window)
 		return 0;
 	}
 
-	for (lv_obj_t *obj = window->obj; obj != NULL; obj = next_in_tree(obj, window->obj)) {
+	for (lv_obj_t *obj = window->obj; obj != NULL;
+	     obj = reins_lvgl_next_in_tree(obj, window->obj)) {
 		if (obj == focused) {
 			return position;
 		}
@@ -559,7 +560,8 @@ void reins_lvgl_focus_set(struct reins_lvgl_window *window, uint16_t position)
 {
 	lv_obj_t *found = NULL;
 
-	for (lv_obj_t *obj = window->obj; obj != NULL; obj = next_in_tree(obj, window->obj)) {
+	for (lv_obj_t *obj = window->obj; obj != NULL;
+	     obj = reins_lvgl_next_in_tree(obj, window->obj)) {
 		if (lv_obj_get_group(obj) != window->group) {
 			continue;
 		}

@@ -1,0 +1,172 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Tells the shell commands what the user sees. This looks at the whole screen and not
+ * only at the container of the page, because LVGL puts some things next to it, such
+ * as the open list of a dropdown.
+ */
+
+#include <lvgl.h>
+
+#include <bridle/reins/backend.h>
+
+#include "reins_lvgl_internal.h"
+
+/* Longer choices are cut off. */
+#define CHOICE_SIZE 64
+
+/* An endless animation does not count, for example that of a spinner. */
+static bool is_moving(lv_obj_t *obj)
+{
+	const lv_anim_t *anim = lv_anim_get(obj, NULL);
+
+	return anim != NULL && lv_anim_get_repeat_count(anim) != LV_ANIM_REPEAT_INFINITE;
+}
+
+bool reins_lvgl_settle(void)
+{
+	lv_display_t *display = lv_display_get_default();
+	lv_obj_t *screen = lv_display_get_screen_active(display);
+
+	lv_refr_now(display);
+
+	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
+		if (is_moving(obj)) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static bool is_label(const lv_obj_t *obj)
+{
+	return lv_obj_check_type(obj, &lv_label_class);
+}
+
+/* The widget that a label belongs to, for example its button, or NULL */
+static const lv_obj_t *owner(const lv_obj_t *label)
+{
+	const lv_obj_t *obj = lv_obj_get_parent(label);
+
+	while (obj != NULL && lv_obj_get_group(obj) == NULL) {
+		obj = lv_obj_get_parent(obj);
+	}
+
+	return obj;
+}
+
+/* The first label inside a widget is its name. */
+static lv_obj_t *name_label(const lv_obj_t *widget)
+{
+	lv_obj_t *root = (lv_obj_t *)widget;
+
+	for (lv_obj_t *obj = root; obj != NULL; obj = reins_lvgl_next_in_tree(obj, root)) {
+		if (obj != root && is_label(obj) && owner(obj) == widget) {
+			return obj;
+		}
+	}
+
+	return NULL;
+}
+
+static void find_kind(lv_obj_t *obj, struct reins_element *element, char *choice)
+{
+#if LV_USE_SWITCH
+	if (lv_obj_check_type(obj, &lv_switch_class)) {
+		element->kind = REINS_ELEMENT_SWITCH;
+		element->value = lv_obj_has_state(obj, LV_STATE_CHECKED);
+		return;
+	}
+#endif
+#if LV_USE_CHECKBOX
+	if (lv_obj_check_type(obj, &lv_checkbox_class)) {
+		element->kind = REINS_ELEMENT_SWITCH;
+		element->value = lv_obj_has_state(obj, LV_STATE_CHECKED);
+		element->text = lv_checkbox_get_text(obj);
+		return;
+	}
+#endif
+#if LV_USE_DROPDOWN
+	if (lv_obj_check_type(obj, &lv_dropdown_class)) {
+		element->kind = REINS_ELEMENT_CHOICE;
+		lv_dropdown_get_selected_str(obj, choice, CHOICE_SIZE);
+		element->text = choice;
+		return;
+	}
+#endif
+#if LV_USE_BAR
+	/* This includes the slider. */
+	if (lv_obj_has_class(obj, &lv_bar_class)) {
+		element->kind = REINS_ELEMENT_VALUE;
+		element->value = lv_bar_get_value(obj);
+		return;
+	}
+#endif
+#if LV_USE_ARC
+	if (lv_obj_check_type(obj, &lv_arc_class)) {
+		element->kind = REINS_ELEMENT_VALUE;
+		element->value = lv_arc_get_value(obj);
+		return;
+	}
+#endif
+#if LV_USE_SPINBOX
+	if (lv_obj_check_type(obj, &lv_spinbox_class)) {
+		element->kind = REINS_ELEMENT_VALUE;
+		element->value = lv_spinbox_get_value(obj);
+		return;
+	}
+#endif
+#if LV_USE_BUTTON
+	if (lv_obj_check_type(obj, &lv_button_class)) {
+		element->kind = REINS_ELEMENT_BUTTON;
+		return;
+	}
+#endif
+	element->kind = REINS_ELEMENT_OTHER;
+}
+
+void reins_lvgl_describe(reins_element_cb_t callback, void *user_data)
+{
+	lv_obj_t *screen = lv_display_get_screen_active(lv_display_get_default());
+
+	for (lv_obj_t *obj = screen; obj != NULL; obj = reins_lvgl_next_in_tree(obj, screen)) {
+		struct reins_element element = {0};
+		char choice[CHOICE_SIZE];
+
+		if (!lv_obj_is_visible(obj)) {
+			continue;
+		}
+
+		if (is_label(obj)) {
+			const lv_obj_t *widget = owner(obj);
+
+			if (widget != NULL && name_label(widget) == obj) {
+				/* Already reported with the widget */
+				continue;
+			}
+			element.kind = REINS_ELEMENT_TEXT;
+			element.text = lv_label_get_text(obj);
+		} else {
+			const lv_obj_t *label = name_label(obj);
+
+			find_kind(obj, &element, choice);
+			if (element.kind == REINS_ELEMENT_OTHER && lv_obj_get_group(obj) == NULL) {
+				/* Only a container or a decoration */
+				continue;
+			}
+			if (element.text == NULL && label != NULL) {
+				element.text = lv_label_get_text(label);
+			}
+		}
+
+		element.usable =
+			lv_obj_get_group(obj) != NULL && !lv_obj_has_state(obj, LV_STATE_DISABLED);
+		element.focused = lv_obj_has_state(obj, LV_STATE_FOCUS_KEY);
+		element.editing = lv_obj_has_state(obj, LV_STATE_EDITED);
+		callback(&element, user_data);
+	}
+}

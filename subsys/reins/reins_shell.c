@@ -1,0 +1,299 @@
+/*
+ * SPDX-FileCopyrightText: 2026 TiaC Systems
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Shell commands that operate the GUI with actions, and tell what is on the display.
+ * They are made for test programs: each command answers with exactly one line, which
+ * starts with "@reins " and continues with JSON.
+ *
+ * A command answers when its effect is visible. For that it asks again and again on
+ * the UI thread, until no page change is waiting and nothing moves any more. So a
+ * test never has to guess how long something takes.
+ */
+
+#include <errno.h>
+#include <string.h>
+
+#include <zephyr/kernel.h>
+#include <zephyr/shell/shell.h>
+#include <zephyr/sys/iterable_sections.h>
+#include <zephyr/sys/util.h>
+
+#include <bridle/reins/action.h>
+#include <bridle/reins/backend.h>
+#include <bridle/reins/navigation.h>
+#include <bridle/reins/page.h>
+
+#include "reins_internal.h"
+
+#define PREFIX "@reins "
+
+/* How long to wait before looking again */
+#define POLL_INTERVAL K_MSEC(5)
+
+/* A command that is running. The shell waits while the UI thread works on it. */
+struct job {
+	struct k_work work;
+	const struct shell *sh;
+
+	/* What the command is about: the name of an action, a page or a file */
+	const char *name;
+
+	/*
+	 * Optional, runs once before the answer. It returns NULL on success, or the
+	 * reason why the command is not possible.
+	 */
+	const char *(*prepare)(struct job *job);
+	/* Optional, adds something to a successful answer */
+	void (*extend)(struct job *job);
+
+	reins_action_t action;
+	bool last_try;
+	bool answered;
+	int ret;
+};
+
+static void run_on_ui_thread(struct job *job, k_work_handler_t handler)
+{
+	struct k_work_sync sync;
+
+	k_work_init(&job->work, handler);
+	k_work_submit_to_queue(reins_backend.work_queue(), &job->work);
+	k_work_flush(&job->work, &sync);
+}
+
+/*
+ * Answers
+ */
+
+static void print_string(const struct shell *sh, const char *string)
+{
+	shell_fprintf_normal(sh, "\"");
+	while (*string != '\0') {
+		size_t plain = 0;
+
+		while ((uint8_t)string[plain] >= ' ' && string[plain] != '"' &&
+		       string[plain] != '\\') {
+			plain++;
+		}
+		if (plain > 0) {
+			shell_fprintf_normal(sh, "%.*s", (int)plain, string);
+			string += plain;
+			continue;
+		}
+
+		shell_fprintf_normal(sh, "\\u%04x", (uint8_t)*string);
+		string++;
+	}
+	shell_fprintf_normal(sh, "\"");
+}
+
+static int fail(const struct shell *sh, int ret, const char *reason, const char *name)
+{
+	shell_fprintf_normal(sh, PREFIX "{\"ok\":false,\"error\":\"%s\",\"name\":", reason);
+	print_string(sh, name);
+	shell_fprintf_normal(sh, "}\n");
+
+	return ret;
+}
+
+static void answer_handler(struct k_work *work)
+{
+	struct job *job = CONTAINER_OF(work, struct job, work);
+	bool settled =
+		reins_core_is_idle() && (reins_backend.settle == NULL || reins_backend.settle());
+	const struct reins_page *page = reins_core_visible();
+	const char *reason = NULL;
+
+	if (!settled && !job->last_try) {
+		return;
+	}
+	job->answered = true;
+
+	if (page == NULL) {
+		job->ret = fail(job->sh, -ENODEV, "No page is open", CONFIG_REINS_HOME);
+		return;
+	}
+
+	if (job->prepare != NULL) {
+		reason = job->prepare(job);
+	}
+	if (reason != NULL) {
+		job->ret = fail(job->sh, -EIO, reason, job->name);
+		return;
+	}
+
+	shell_fprintf_normal(job->sh, PREFIX "{\"ok\":true,\"page\":\"%s/%s\",\"settled\":%s",
+			     page->app->name, page->name, settled ? "true" : "false");
+	if (job->extend != NULL) {
+		job->extend(job);
+	}
+	shell_fprintf_normal(job->sh, "}\n");
+}
+
+static int answer(struct job *job)
+{
+	k_timepoint_t end = sys_timepoint_calc(K_MSEC(CONFIG_REINS_SHELL_TIMEOUT));
+
+	while (true) {
+		job->last_try = sys_timepoint_expired(end);
+		run_on_ui_thread(job, answer_handler);
+		if (job->answered) {
+			return job->ret;
+		}
+		k_sleep(POLL_INTERVAL);
+	}
+}
+
+static int check_on(const struct shell *sh)
+{
+	return reins_core_is_on() ? 0 : fail(sh, -ENODEV, "Reins is off", CONFIG_REINS_HOME);
+}
+
+/*
+ * Commands
+ */
+
+struct element_list {
+	const struct shell *sh;
+	bool started;
+};
+
+static void print_element(const struct reins_element *element, void *user_data)
+{
+	static const char *const kinds[] = {
+		[REINS_ELEMENT_TEXT] = "text",     [REINS_ELEMENT_BUTTON] = "button",
+		[REINS_ELEMENT_VALUE] = "value",   [REINS_ELEMENT_SWITCH] = "switch",
+		[REINS_ELEMENT_CHOICE] = "choice", [REINS_ELEMENT_OTHER] = "other",
+	};
+	struct element_list *list = user_data;
+	const struct shell *sh = list->sh;
+
+	shell_fprintf_normal(sh, "%s{\"kind\":\"%s\"", list->started ? "," : "",
+			     kinds[element->kind]);
+	list->started = true;
+	if (element->text != NULL) {
+		shell_fprintf_normal(sh, ",\"text\":");
+		print_string(sh, element->text);
+	}
+	if (element->kind == REINS_ELEMENT_VALUE || element->kind == REINS_ELEMENT_SWITCH) {
+		shell_fprintf_normal(sh, ",\"value\":%d", element->value);
+	}
+	shell_fprintf_normal(sh, "%s%s%s}", element->usable ? ",\"usable\":true" : "",
+			     element->focused ? ",\"focused\":true" : "",
+			     element->editing ? ",\"editing\":true" : "");
+}
+
+static void add_elements(struct job *job)
+{
+	struct element_list list = {.sh = job->sh};
+
+	shell_fprintf_normal(job->sh, ",\"elements\":[");
+	if (reins_backend.describe != NULL) {
+		reins_backend.describe(print_element, &list);
+	}
+	shell_fprintf_normal(job->sh, "]");
+}
+
+static int cmd_screen(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .extend = add_elements};
+	int ret = check_on(sh);
+
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	return ret != 0 ? ret : answer(&job);
+}
+
+static int cmd_open(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh};
+	int ret = check_on(sh);
+
+	ARG_UNUSED(argc);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	ret = reins_open(argv[1], NULL, 0);
+	if (ret != 0) {
+		return fail(sh, ret, "Page does not exist", argv[1]);
+	}
+
+	return answer(&job);
+}
+
+static void action_handler(struct k_work *work)
+{
+	reins_core_trigger(CONTAINER_OF(work, struct job, work)->action);
+}
+
+static int cmd_action(const struct shell *sh, size_t argc, char **argv)
+{
+	int ret = check_on(sh);
+
+	ARG_UNUSED(argc);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	STRUCT_SECTION_FOREACH(reins_action, action) {
+		if (strcmp(action->name, argv[1]) == 0) {
+			struct job job = {.sh = sh, .action = action->code};
+
+			run_on_ui_thread(&job, action_handler);
+			return answer(&job);
+		}
+	}
+
+	return fail(sh, -ENOENT, "Action does not exist", argv[1]);
+}
+
+#ifdef CONFIG_REINS_SHELL_CAPTURE
+
+static const char *capture(struct job *job)
+{
+	switch (reins_capture(job->name)) {
+	case 0:
+		return NULL;
+	case -ENOTSUP:
+		return "The display does not use RGB565";
+	case -EIO:
+		return "The file cannot be written";
+	default:
+		return "The display cannot be read";
+	}
+}
+
+static int cmd_capture(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .name = argv[1], .prepare = capture};
+	int ret = check_on(sh);
+
+	ARG_UNUSED(argc);
+
+	return ret != 0 ? ret : answer(&job);
+}
+
+#endif /* CONFIG_REINS_SHELL_CAPTURE */
+
+SHELL_STATIC_SUBCMD_SET_CREATE(
+	reins_commands,
+	SHELL_CMD_ARG(action, NULL,
+		      SHELL_HELP("Trigger an action, as if an input device had done it", "<name>"),
+		      cmd_action, 2, 0),
+#ifdef CONFIG_REINS_SHELL_CAPTURE
+	SHELL_CMD_ARG(capture, NULL,
+		      SHELL_HELP("Save a screenshot on the PC, in the format PPM", "<file>"),
+		      cmd_capture, 2, 0),
+#endif
+	SHELL_CMD_ARG(open, NULL, SHELL_HELP("Open a page", "<app>[/<page>]"), cmd_open, 2, 0),
+	SHELL_CMD_ARG(screen, NULL, SHELL_HELP("Tell what the user sees", ""), cmd_screen, 1, 0),
+	SHELL_SUBCMD_SET_END);
+
+SHELL_CMD_REGISTER(reins, &reins_commands, "Operate the GUI, made for tests", NULL);

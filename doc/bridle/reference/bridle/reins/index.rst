@@ -136,6 +136,15 @@ Backend
 .. rubric:: Structures
 
 - :c:struct:`reins_backend`
+- :c:struct:`reins_element`
+
+.. rubric:: Enumerations
+
+- :c:enum:`reins_element_kind`
+
+.. rubric:: Type definitions
+
+- :c:type:`reins_element_cb_t`
 
 LVGL backend
 ************
