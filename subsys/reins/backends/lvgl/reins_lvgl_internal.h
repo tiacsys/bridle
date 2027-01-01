@@ -11,6 +11,7 @@
 
 #include <lvgl.h>
 
+#include <bridle/reins/action.h>
 #include <bridle/reins/page.h>
 
 /** @brief Measured by the memory check, in bytes of the LVGL heap */
@@ -28,6 +29,8 @@ struct reins_lvgl_window {
 	/** Page, or NULL if this window is not in use */
 	const struct reins_page *page;
 	lv_obj_t *obj;
+	/** Widgets that can have the focus */
+	lv_group_t *group;
 	/** The page has opened without an error */
 	bool shown;
 	struct reins_lvgl_memory memory;
@@ -41,6 +44,37 @@ struct reins_lvgl_window {
  * @retval -ENOMEM Not enough widget memory
  */
 int reins_lvgl_theme_init(lv_display_t *display);
+
+/**
+ * @brief Prepare keys and focus, after LVGL has found its touch panels
+ *
+ * @retval 0       On success
+ * @retval -ENOMEM Not enough widget memory
+ */
+int reins_lvgl_focus_init(lv_display_t *display);
+
+/**
+ * @brief Create the group of a window, before the page creates its widgets
+ *
+ * @retval 0       On success
+ * @retval -ENOMEM Not enough widget memory
+ */
+int reins_lvgl_focus_create(struct reins_lvgl_window *window);
+
+/** @brief Call when the window becomes visible, from now on it gets the actions */
+void reins_lvgl_focus_show(struct reins_lvgl_window *window);
+
+/** @brief Delete the group, before the widgets */
+void reins_lvgl_focus_delete(struct reins_lvgl_window *window);
+
+/** @brief Get the position of the focus */
+uint16_t reins_lvgl_focus_get(const struct reins_lvgl_window *window);
+
+/** @brief Set the focus, to the last element if there are fewer */
+void reins_lvgl_focus_set(struct reins_lvgl_window *window, uint16_t position);
+
+/** @brief Handle an action of the user */
+void reins_lvgl_focus_action(reins_action_t action);
 
 #ifdef CONFIG_REINS_BACKEND_LVGL_MEMORY_CHECK
 

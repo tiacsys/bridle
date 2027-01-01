@@ -121,6 +121,11 @@ static void test_focus_set(void *container, uint16_t position)
 	reins_dummy_backend.focus_set(container, position);
 }
 
+static void test_action(reins_action_t action)
+{
+	reins_dummy_backend.action(action);
+}
+
 const struct reins_backend reins_backend = {
 	.init = test_init,
 	.work_queue = test_work_queue,
@@ -129,4 +134,5 @@ const struct reins_backend reins_backend = {
 	.container_delete = test_container_delete,
 	.focus_get = test_focus_get,
 	.focus_set = test_focus_set,
+	.action = test_action,
 };

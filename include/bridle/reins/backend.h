@@ -66,6 +66,14 @@ struct reins_backend {
 
 	/** @brief Set the focus, to the last element if there are fewer */
 	void (*focus_set)(void *container, uint16_t position);
+
+	/**
+	 * @brief The user has triggered an action with an input device
+	 *
+	 * The backend can use the action itself, for example while the user
+	 * edits a value. Otherwise it calls reins_backend_action().
+	 */
+	void (*action)(reins_action_t action);
 };
 
 /**

@@ -41,7 +41,9 @@ Building and Running
 
    $ west build -b native_sim/native/64 -S reins-sim -t run bridle/samples/reins/oven
 
-A window opens, and the left mouse button is the finger on the touch panel.
+A window opens.
+Use the left mouse button as the finger on the touch panel, or the arrow keys, :kbd:`Enter` and :kbd:`Esc`.
+:ref:`snippet-reins-sim` lists all keys.
 Press :kbd:`Ctrl+C` in the terminal to stop.
 
 .. rubric:: Sample Output

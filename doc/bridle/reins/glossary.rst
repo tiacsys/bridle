@@ -7,6 +7,10 @@ These terms have a fixed meaning in Reins.
 
 .. glossary::
 
+   action
+      What the user wants to do, for example go back, independent of the input device.
+      The devicetree maps input devices to actions.
+
    app
       A part of the product with a name and a title of its own, made of one or more pages.
       An app only presents data.
@@ -30,6 +34,10 @@ These terms have a fixed meaning in Reins.
 
    default page
       The page that opens when only the app is named, for example ``bake`` instead of ``bake/main``.
+
+   focus
+      Marks the element that the next :term:`action` applies to.
+      It is hidden while the user touches the display, and the :term:`theme` decides what it looks like.
 
    home page
       The page that opens at startup, selected with :kconfig:option:`CONFIG_REINS_HOME`.

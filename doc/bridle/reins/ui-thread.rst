@@ -19,6 +19,7 @@ All of this runs there, one after the other:
 
 * LVGL reads the touch panel, runs its timers and animations, and draws
 * event callbacks of widgets, for example after a click
+* the :term:`actions <action>` of all input devices
 * ``open``, ``action`` and ``close`` of all pages
 * page changes and startup handlers
 

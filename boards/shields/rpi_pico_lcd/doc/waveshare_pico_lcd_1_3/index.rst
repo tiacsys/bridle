@@ -113,6 +113,30 @@ which increments every second. See also Zephyr sample:
 
 .. include:: lvgl_basic.rsti
 
+Reins
+=====
+
+The shield is prepared for :ref:`reins`, the small GUI environment of |BRIDLE|.
+Joystick and buttons have these meanings:
+
+.. list-table::
+   :header-rows: 1
+
+   * - On the shield
+     - Action
+   * - :hwftlbl-joy:`UP`, :hwftlbl-joy:`DOWN`, :hwftlbl-joy:`LEFT`, :hwftlbl-joy:`RIGHT`
+     - moves the focus, or changes a value
+   * - :hwftlbl-joy:`ENTER`
+     - select
+   * - :hwftlbl-btn:`B`
+     - back
+   * - :hwftlbl-btn:`A`
+     - home
+   * - :hwftlbl-btn:`X`, :hwftlbl-btn:`Y`
+     - free for the actions of a product, see :ref:`reins_map_buttons`
+
+See also Bridle sample: :ref:`reins-oven-sample`.
+
 TF/microSD Demonstration
 ========================
 

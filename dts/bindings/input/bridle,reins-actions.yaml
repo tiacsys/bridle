@@ -1,0 +1,110 @@
+# SPDX-FileCopyrightText: 2026 TiaC Systems
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Maps input events to the actions of Reins
+
+  Listens for input events and passes the matching actions to Reins. There can be
+  several of these nodes, for example one per input device.
+
+  There are three kinds of input events, and each one has a list of codes and a
+  list of actions:
+
+  - keys, for buttons, keypads and joysticks with switches
+  - relative axes, for example for knobs
+  - absolute axes, for example for analog joysticks
+
+  An action is either REINS_ACTION_* from bridle/dt-bindings/reins/action.h or an
+  action of the product. These start at REINS_ACTION_PRODUCT.
+
+  A key triggers its action when it is pressed. For actions on a long press, put
+  a node with the compatible "zephyr,input-longpress" in between.
+
+  Touch panels do not need a mapping.
+
+compatible: "bridle,reins-actions"
+
+properties:
+  input:
+    type: phandle
+    description: |
+      Input device, which must be enabled. If not specified, listen for the
+      events of all devices. Mandatory with abs-codes, because touch panels
+      report their position on absolute axes, too.
+
+  key-codes:
+    type: array
+    description: |
+      Key codes (INPUT_KEY_* or INPUT_BTN_*), each one only once.
+
+  key-actions:
+    type: array
+    description: |
+      One action for each entry of key-codes.
+
+  rel-codes:
+    type: array
+    description: |
+      Codes of relative axes (INPUT_REL_*), each one only once.
+
+  rel-actions:
+    type: array
+    description: |
+      Two actions for each entry of rel-codes, the first one for negative steps
+      and the second one for positive steps. Each step triggers the action once.
+
+  abs-codes:
+    type: array
+    description: |
+      Codes of absolute axes (INPUT_ABS_*), each one only once.
+
+  abs-actions:
+    type: array
+    description: |
+      Two actions for each entry of abs-codes, the first one for abs-low and the
+      second one for abs-high. The action is triggered once, and again only after
+      the axis was back in the middle half between abs-low and abs-high. So its
+      rest position has to be about halfway between them.
+
+  abs-low:
+    type: array
+    description: |
+      One value for each entry of abs-codes. The first action is triggered at this
+      value and below.
+
+  abs-high:
+    type: array
+    description: |
+      One value for each entry of abs-codes. The second action is triggered at
+      this value and above.
+
+examples:
+  - |
+    #include <bridle/dt-bindings/reins/action.h>
+    #include <zephyr/dt-bindings/input/input-event-codes.h>
+
+    / {
+        button-actions {
+            compatible = "bridle,reins-actions";
+            input = <&gpio_keys>;
+            key-codes = <INPUT_KEY_ENTER INPUT_KEY_ESC>;
+            key-actions = <REINS_ACTION_SELECT REINS_ACTION_BACK>;
+        };
+
+        knob-actions {
+            compatible = "bridle,reins-actions";
+            input = <&qdec>;
+            rel-codes = <INPUT_REL_WHEEL>;
+            rel-actions = <REINS_ACTION_PREVIOUS REINS_ACTION_NEXT>;
+        };
+
+        joystick-actions {
+            compatible = "bridle,reins-actions";
+            input = <&analog_axis>;
+            abs-codes = <INPUT_ABS_X INPUT_ABS_Y>;
+            abs-actions = <REINS_ACTION_LEFT REINS_ACTION_RIGHT
+                           REINS_ACTION_UP REINS_ACTION_DOWN>;
+            abs-low = <64 64>;
+            abs-high = <192 192>;
+        };
+    };

@@ -11,11 +11,13 @@ These test suites check :ref:`reins`:
 * ``core_parts``: back stack and page pool on their own.
 * ``home_fails``: what happens if not even the home page opens, for each choice in Kconfig.
 * ``dummy``: a small app, tested with the dummy backend in the same way as a product would do it.
+* ``input``: from input events to actions, with buttons, knobs and an analog joystick, including a long press and an action of a separate Zephyr module.
 * ``lvgl``: a small app on the simulated display, operated by touch, and the check for widget memory that a page leaves behind.
+* ``focus``: a small app operated by arrow keys and mouse wheel, with and without a touch panel.
 * ``display_fails``: a display that is not ready at boot, or that does not switch on at the first try.
 * ``theme``: a theme of the product, Chestnut with other fonts, and a theme that is not complete.
 
-Apart from the last three, they do not need a display, because they use the :ref:`dummy backend <reins_test_without_display>`.
+Apart from the last four, they do not need a display, because they use the :ref:`dummy backend <reins_test_without_display>`.
 The folder ``test_backend`` wraps it for some of the suites, to record what Reins does and to simulate errors.
 
    .. code-block:: console
@@ -27,7 +29,7 @@ The folder ``test_backend`` wraps it for some of the suites, to record what Rein
              --integration \
              --testsuite-root bridle/tests/subsys/reins
 
-The suites ``lvgl`` and ``theme`` open a window.
+The suites ``lvgl``, ``focus`` and ``theme`` open a window.
 Set ``SDL_VIDEODRIVER=dummy`` in the environment to run them without one, for example on a server.
 
 API Reference
@@ -51,7 +53,13 @@ API Reference
    .. doxygengroup:: bridle_reins_home_fails_tests
       :project: bridle
 
+   .. doxygengroup:: bridle_reins_input_tests
+      :project: bridle
+
    .. doxygengroup:: bridle_reins_lvgl_tests
+      :project: bridle
+
+   .. doxygengroup:: bridle_reins_focus_tests
       :project: bridle
 
    .. doxygengroup:: bridle_reins_display_fails_tests
