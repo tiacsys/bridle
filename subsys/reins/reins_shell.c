@@ -17,7 +17,9 @@
  */
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <zephyr/drivers/display.h>
@@ -32,6 +34,7 @@
 #include <bridle/reins/language.h>
 #include <bridle/reins/navigation.h>
 #include <bridle/reins/page.h>
+#include <bridle/reins/text.h>
 
 #include "reins_internal.h"
 
@@ -107,6 +110,7 @@ static int fail(const struct shell *sh, int ret, const char *reason, const char 
 	shell_fprintf_normal(sh, PREFIX "{\"ok\":false,\"error\":\"%s\",\"name\":", reason);
 	print_string(sh, name);
 	shell_fprintf_normal(sh, "}\n");
+	reins_shell_time_stop();
 
 	return ret;
 }
@@ -142,6 +146,7 @@ static void try_to_answer(struct job *job)
 		job->extend(job);
 	}
 	shell_fprintf_normal(job->sh, "}\n");
+	reins_shell_time_stop();
 }
 
 static void answer_handler(struct k_work *work)
@@ -339,6 +344,7 @@ static int cmd_fit(const struct shell *sh, size_t argc, char **argv)
 				     PREFIX "{\"ok\":false,\"supported\":false,\"error\":\"The "
 					    "backend cannot check this\",\"name\":\"%s\"}\n",
 				     argv[0]);
+		reins_shell_time_stop();
 		return -ENOTSUP;
 	}
 
@@ -445,6 +451,104 @@ static int cmd_preview(const struct shell *sh, size_t argc, char **argv)
 }
 
 #endif /* CONFIG_REINS_LANGUAGE_SWITCHABLE */
+
+/* The forms that a text with a number has in the current language */
+static void print_forms(const struct shell *sh, const struct reins_text_plural *text)
+{
+	const char *forms[REINS_PLURAL_OTHER + 1];
+	size_t count = 0;
+
+	/* The rules of all languages repeat after 100, only a few have one more for millions. */
+	for (int number = 0; number <= 100; number++) {
+		const char *form = reins_text_plural(text, number);
+		bool is_new = true;
+
+		for (size_t i = 0; i < count; i++) {
+			is_new = is_new && forms[i] != form;
+		}
+		if (is_new && count < ARRAY_SIZE(forms)) {
+			shell_fprintf_normal(sh, "%s", count > 0 ? "," : "");
+			print_string(sh, form);
+			forms[count++] = form;
+		}
+	}
+}
+
+/* English is the source, so it needs no translation. */
+static void print_translated(const struct shell *sh, bool found)
+{
+	if (!found && strcmp(reins_language_get()->code, "en") != 0) {
+		shell_fprintf_normal(sh, ",\"translated\":false");
+	}
+}
+
+static void add_texts(struct job *job)
+{
+	const struct reins_language *language = reins_language_get();
+	const char *separator = "";
+
+	add_languages(job);
+	shell_fprintf_normal(job->sh, ",\"texts\":[");
+	STRUCT_SECTION_FOREACH(reins_text, text) {
+		shell_fprintf_normal(job->sh, "%s{\"id\":", separator);
+		print_string(job->sh, text->id);
+		shell_fprintf_normal(job->sh, ",\"text\":");
+		print_string(job->sh, reins_text(text));
+		print_translated(job->sh, reins_translation_find(language, text) != NULL);
+		shell_fprintf_normal(job->sh, "}");
+		separator = ",";
+	}
+	STRUCT_SECTION_FOREACH(reins_text_plural, text) {
+		shell_fprintf_normal(job->sh, "%s{\"id\":", separator);
+		print_string(job->sh, text->id);
+		shell_fprintf_normal(job->sh, ",\"forms\":[");
+		print_forms(job->sh, text);
+		shell_fprintf_normal(job->sh, "]");
+		print_translated(job->sh, reins_translation_plural_find(language, text) != NULL);
+		shell_fprintf_normal(job->sh, "}");
+		separator = ",";
+	}
+	shell_fprintf_normal(job->sh, "]");
+}
+
+static int cmd_texts(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .extend = add_texts};
+	int ret = check_on(sh);
+
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	return ret != 0 ? ret : answer(&job);
+}
+
+static void add_time(struct job *job)
+{
+	shell_fprintf_normal(job->sh, ",\"time\":%lld,\"stops\":%s", (long long)k_uptime_get(),
+			     IS_ENABLED(CONFIG_REINS_SHELL_TIME) ? "true" : "false");
+}
+
+static int cmd_wait(const struct shell *sh, size_t argc, char **argv)
+{
+	struct job job = {.sh = sh, .extend = add_time};
+	int ret = check_on(sh);
+	unsigned long duration;
+	char *end;
+
+	ARG_UNUSED(argc);
+
+	if (ret != 0) {
+		return ret;
+	}
+
+	duration = strtoul(argv[1], &end, 10);
+	if (*end != '\0' || end == argv[1] || duration > INT_MAX) {
+		return fail(sh, -EINVAL, "Not a number of milliseconds", argv[1]);
+	}
+	k_sleep(K_MSEC(duration));
+
+	return answer(&job);
+}
 
 #ifdef CONFIG_REINS_SHELL_CAPTURE
 
@@ -588,6 +692,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 		      cmd_preview, 1, 1),
 #endif
 	SHELL_CMD_ARG(screen, NULL, SHELL_HELP("Tell what the user sees", ""), cmd_screen, 1, 0),
+	SHELL_CMD_ARG(texts, NULL, SHELL_HELP("List all texts in the current language", ""),
+		      cmd_texts, 1, 0),
+	SHELL_CMD_ARG(wait, NULL, SHELL_HELP("Wait, then tell the time in ms", "<ms>"), cmd_wait, 2,
+		      0),
 	SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(reins, &reins_commands, "Operate the GUI, made for tests", NULL);

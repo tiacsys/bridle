@@ -1,0 +1,3 @@
+{"suite": "Baking", "story": "The Cook Stops Baking", "page": "bake/main", "language": "de", "width": 8, "height": 6, "problem": "shortened", "text": "Zieltemperatur 180 °C", "id": "target"}
+{"suite": "Baking", "story": "The Cook Stops Baking", "page": "bake/main", "language": "en", "width": 8, "height": 6, "dialog": {"kind": "confirm", "system": false}, "problem": "cut", "text": "Stop baking?"}
+{"suite": "Baking", "story": "Another One", "page": "bake/time", "language": "de", "width": 8, "height": 6, "problem": "covered", "text": "Backzeit", "id": "time"}

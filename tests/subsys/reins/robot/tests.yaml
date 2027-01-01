@@ -35,3 +35,34 @@ tests:
       - native_sim/native/64
     integration_platforms:
       - native_sim/native/64
+  bridle.reins.robot.time:
+    # The option changes how the time goes on for the whole image.
+    required_snippets:
+      - reins-sim
+      - reins-shell
+    extra_configs:
+      - CONFIG_REINS_SHELL_TIME=y
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/time.robot
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
+  bridle.reins.robot.time.no_display:
+    # A backend that cannot look for texts answers in another way.
+    required_snippets:
+      - reins-shell
+    extra_args: CONF_FILE=no_display.conf
+    extra_configs:
+      - CONFIG_REINS_SHELL_TIME=y
+    harness: robot
+    harness_config:
+      robot_testsuite: stories/time.robot
+      robot_option: --include no_display
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64

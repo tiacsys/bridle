@@ -32,6 +32,10 @@ They work in the shell of Zephyr, see :external+zephyr:ref:`shell_api`.
      - shows another language without choosing it, so it is not saved;
        without a code, it shows the chosen language again,
        only with :kconfig:option:`CONFIG_REINS_LANGUAGE_SWITCHABLE`
+   * - ``reins texts``
+     - lists the languages of the image, and all its texts in the current language
+   * - ``reins wait <ms>``
+     - waits, and tells the time since the start of the device, see `Stop the time`_
    * - ``reins capture <file>``
      - saves a screenshot on the PC, in the simple image format PPM
    * - ``reins capture <file> <count> <ms>``
@@ -44,6 +48,17 @@ The names of the actions are ``previous``, ``next``, ``up``, ``down``, ``left``,
 The commands do not need any input device, so they also work for a product that only has a touch panel.
 
 ``capture`` only works in the simulator, with a display in the color format RGB565.
+
+Stop the time
+*************
+
+A temperature or a clock changes by itself, so two screenshots of the same page can be different.
+With :kconfig:option:`CONFIG_REINS_SHELL_TIME`, the time of the simulator stops after each answer, and goes on with the next command.
+Then the same commands always lead to the same screenshots.
+
+``reins wait`` lets the time go on, and with it a series of screenshots.
+After a command that is not from Reins, the time goes on until the next command of Reins has answered.
+So do not use one in between if the screenshots have to be the same.
 
 Try the commands
 ****************
@@ -115,7 +130,13 @@ This is the answer if a command is not possible:
    * - ``settled``
      - ``false`` if something was still moving when the command answered
    * - ``language``, ``languages``
-     - only for ``reins language``, ``reins preview`` and ``reins fit``: the current code, and a list with the ``code`` and ``name`` of each language
+     - only for ``reins language``, ``reins preview``, ``reins fit`` and ``reins texts``: the current code, and a list with the ``code`` and ``name`` of each language
+   * - ``texts``
+     - only for ``reins texts``: a list with the ``id`` and ``text`` of each text,
+       and a text with a number has a list of its ``forms`` instead of ``text``.
+       ``translated`` is ``false`` if the text has no translation into the current language, so it is in English.
+   * - ``time``, ``stops``
+     - only for ``reins wait``: the time in milliseconds, and whether it stops after an answer
    * - ``dialog``
      - only while a :term:`dialog` is visible: its ``kind`` (``message``, ``confirm`` or ``choice``),
        and ``system``, which is ``true`` for a :term:`system dialog`.

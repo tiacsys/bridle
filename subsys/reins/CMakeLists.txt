@@ -18,6 +18,7 @@ zephyr_library_sources_ifdef(CONFIG_REINS_LANGUAGE_SWITCHABLE reins_settings.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_LAYOUTS reins_layout.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL reins_shell.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_CAPTURE reins_capture.c)
+zephyr_library_sources_ifdef(CONFIG_REINS_SHELL_TIME reins_shell_time.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_BAR system_ui/reins_status_bar.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_STATUS_CLOCK system_ui/reins_status_clock.c)
 zephyr_library_sources_ifdef(CONFIG_REINS_WATCH reins_watch.c)
@@ -35,6 +36,9 @@ endif()
 
 if(CONFIG_REINS_SHELL_CAPTURE)
   target_sources(native_simulator INTERFACE reins_capture_bottom.c)
+endif()
+if(CONFIG_REINS_SHELL_TIME)
+  target_sources(native_simulator INTERFACE reins_shell_time_bottom.c)
 endif()
 
 # In a function, because the file ends with return().
